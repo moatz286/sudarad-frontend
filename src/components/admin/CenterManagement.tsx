@@ -1,0 +1,492 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '../../lib/utils';
+import {
+  Search,
+  RefreshCw,
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Calendar,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+  FileText,
+} from 'lucide-react';
+import api from '../../api/axios';
+import { format } from 'date-fns';
+import CenterDetails from './CenterDetails';
+
+interface MedicalCenter {
+  id: string;
+  name: string;
+  licenseNumber: string;
+  address: string;
+  phone: string;
+  email: string;
+  website?: string;
+  isVerified: boolean;
+  logo?: string;
+  createdAt: string;
+  verifiedAt?: string;
+  stats: {
+    totalStudies: number;
+    activeStudies: number;
+    completedStudies: number;
+    totalRadiologists: number;
+    totalSpent: number;
+    averageRating: number;
+  };
+  admin: {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+  };
+  pricing: Array<{
+    modality: string;
+    price: number;
+    isApproved: boolean;
+  }>;
+  contracts: Array<{
+    id: string;
+    radiologistName: string;
+    startDate: string;
+    endDate: string;
+    status: 'active' | 'expired' | 'pending';
+  }>;
+}
+
+const CenterManagement: React.FC = () => {
+  const [centers, setCenters] = useState<MedicalCenter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
+  const [sortBy, setSortBy] = useState<'name' | 'date' | 'studies'>('date');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedCenterId, setSelectedCenterId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchCenters();
+  }, []);
+
+  const handleViewDetails = (centerId: string) => {
+    setSelectedCenterId(centerId);
+    setShowDetailsModal(true);
+  };
+
+  const fetchCenters = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/centers');
+      const centersData = response.data?.data || response.data || [];
+
+      // Enhanced mock data for demonstration
+      const enhancedCenters = Array.isArray(centersData) ? centersData.map((center: any, index: number) => ({
+        ...center,
+        email: center.admin?.email || `contact@${center.name.toLowerCase().replace(/\s+/g, '')}.com`,
+        website: center.website || `https://${center.name.toLowerCase().replace(/\s+/g, '')}.com`,
+        verifiedAt: center.isVerified ? new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString() : undefined,
+        stats: {
+          totalStudies: Math.floor(Math.random() * 500) + 50,
+          activeStudies: Math.floor(Math.random() * 50) + 5,
+          completedStudies: Math.floor(Math.random() * 400) + 40,
+          totalRadiologists: Math.floor(Math.random() * 30) + 5,
+          totalSpent: Math.floor(Math.random() * 100000) + 10000,
+          averageRating: (Math.random() * 2 + 3).toFixed(1),
+        },
+        pricing: [
+          { modality: 'CT', price: Math.floor(Math.random() * 300) + 400, isApproved: Math.random() > 0.3 },
+          { modality: 'MRI', price: Math.floor(Math.random() * 400) + 600, isApproved: Math.random() > 0.3 },
+          { modality: 'XRAY', price: Math.floor(Math.random() * 100) + 150, isApproved: Math.random() > 0.3 },
+          { modality: 'FLUOROSCOPY', price: Math.floor(Math.random() * 200) + 250, isApproved: Math.random() > 0.3 },
+        ],
+        contracts: Array.from({ length: Math.floor(Math.random() * 5) + 1 }, (_, i) => ({
+          id: `contract-${i}`,
+          radiologistName: `Dr. ${['Smith', 'Johnson', 'Williams', 'Brown', 'Jones'][Math.floor(Math.random() * 5)]}`,
+          startDate: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000).toISOString(),
+          endDate: new Date(Date.now() + Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
+          status: ['active', 'active', 'active', 'expired', 'pending'][Math.floor(Math.random() * 5)] as any,
+        })),
+      })) : [];
+
+      setCenters(enhancedCenters);
+    } catch (error) {
+      console.error('Failed to fetch centers:', error);
+      setError('Failed to load centers. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyCenter = async (centerId: string) => {
+    try {
+      await api.post(`/centers/${centerId}/verify`);
+      setCenters(prev =>
+        prev.map(center =>
+          center.id === centerId
+            ? {
+                ...center,
+                isVerified: true,
+                verifiedAt: new Date().toISOString()
+              }
+            : center
+        )
+      );
+    } catch (error) {
+      console.error('Failed to verify center:', error);
+    }
+  };
+
+  const filteredCenters = centers.filter(center => {
+    const matchesSearch =
+      center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      center.licenseNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      center.admin.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      center.address.toLowerCase().includes(searchTerm.toLowerCase());
+
+    if (filterStatus === 'verified') return matchesSearch && center.isVerified;
+    if (filterStatus === 'pending') return matchesSearch && !center.isVerified;
+    return matchesSearch;
+  });
+
+  const sortedCenters = [...filteredCenters].sort((a, b) => {
+    if (sortBy === 'name') return a.name.localeCompare(b.name);
+    if (sortBy === 'date') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (sortBy === 'studies') return b.stats.totalStudies - a.stats.totalStudies;
+    return 0;
+  });
+
+  const paginatedCenters = sortedCenters.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-6"
+    >
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-secondary-900">Medical Centers</h1>
+          <p className="text-secondary-500 mt-1">Manage and verify medical centers</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={cn(
+              "p-2 rounded-xl transition-colors",
+              viewMode === 'grid' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+            )}
+          >
+            <Building2 size={20} />
+          </button>
+          <button
+            onClick={() => setViewMode('table')}
+            className={cn(
+              "p-2 rounded-xl transition-colors",
+              viewMode === 'table' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+            )}
+          >
+            <FileText size={20} />
+          </button>
+          <button
+            onClick={fetchCenters}
+            className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+            title="Refresh"
+          >
+            <RefreshCw size={20} className="text-secondary-600" />
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+          <p className="text-red-600">{error}</p>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="card p-4">
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+            <input
+              type="text"
+              placeholder="Search by name, license, email, or address..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value as any)}
+              className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+            >
+              <option value="all">All Centers</option>
+              <option value="verified">Verified Only</option>
+              <option value="pending">Pending Only</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+            >
+              <option value="date">Sort by Date</option>
+              <option value="name">Sort by Name</option>
+              <option value="studies">Sort by Studies</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Centers Display */}
+      {viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <AnimatePresence>
+            {paginatedCenters.map((center, index) => (
+              <motion.div
+                key={center.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="card overflow-hidden group cursor-pointer hover:shadow-xl transition-all"
+                onClick={() => handleViewDetails(center.id)}
+              >
+                {/* Header with image */}
+                <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-600 relative">
+                  {center.logo && (
+                    <img
+                      src={center.logo}
+                      alt={center.name}
+                      className="absolute -bottom-8 left-4 w-20 h-20 rounded-2xl border-4 border-white object-cover"
+                    />
+                  )}
+                  <div className="absolute top-3 right-3">
+                    <span className={cn(
+                      "px-3 py-1 rounded-full text-xs font-medium",
+                      center.isVerified
+                        ? "bg-green-100 text-green-700"
+                        : "bg-amber-100 text-amber-700"
+                    )}>
+                      {center.isVerified ? 'Verified' : 'Pending'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-5 pt-12">
+                  <h3 className="font-semibold text-secondary-900 mb-1">{center.name}</h3>
+                  <p className="text-sm text-secondary-500 mb-3">{center.licenseNumber}</p>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    <div className="text-center p-2 bg-secondary-50 rounded-lg">
+                      <p className="text-xs text-secondary-500">Studies</p>
+                      <p className="font-semibold text-secondary-900">{center.stats.totalStudies}</p>
+                    </div>
+                    <div className="text-center p-2 bg-secondary-50 rounded-lg">
+                      <p className="text-xs text-secondary-500">Active</p>
+                      <p className="font-semibold text-secondary-900">{center.stats.activeStudies}</p>
+                    </div>
+                    <div className="text-center p-2 bg-secondary-50 rounded-lg">
+                      <p className="text-xs text-secondary-500">Rating</p>
+                      <p className="font-semibold text-secondary-900">{center.stats.averageRating}</p>
+                    </div>
+                  </div>
+
+                  {/* Contact Info */}
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center gap-2 text-secondary-600">
+                      <MapPin size={14} />
+                      <span className="truncate">{center.address}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-secondary-600">
+                      <Phone size={14} />
+                      <span>{center.phone}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-secondary-600">
+                      <Mail size={14} />
+                      <span className="truncate">{center.admin.email}</span>
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-secondary-100">
+                    <div className="flex items-center gap-1 text-xs text-secondary-400">
+                      <Calendar size={12} />
+                      <span>Joined {format(new Date(center.createdAt), 'MMM yyyy')}</span>
+                    </div>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDetails(center.id);
+                      }}
+                      className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                    >
+                      View Details
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      ) : (
+        /* Table View */
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="table-header">
+                <tr>
+                  <th className="px-6 py-4 text-left">Center</th>
+                  <th className="px-6 py-4 text-left">License</th>
+                  <th className="px-6 py-4 text-left">Contact</th>
+                  <th className="px-6 py-4 text-left">Status</th>
+                  <th className="px-6 py-4 text-left">Studies</th>
+                  <th className="px-6 py-4 text-left">Rating</th>
+                  <th className="px-6 py-4 text-left">Joined</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <AnimatePresence>
+                  {paginatedCenters.map((center, index) => (
+                    <motion.tr
+                      key={center.id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className="table-row cursor-pointer hover:bg-secondary-50"
+                      onClick={() => handleViewDetails(center.id)}
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold overflow-hidden">
+                            {center.logo ? (
+                              <img src={center.logo} alt={center.name} className="w-full h-full object-cover" />
+                            ) : (
+                              <Building2 size={20} />
+                            )}
+                          </div>
+                          <span className="font-medium text-secondary-900">{center.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-secondary-600">{center.licenseNumber}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="text-sm text-secondary-900">{center.admin.name}</span>
+                          <span className="text-xs text-secondary-500">{center.admin.email}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={cn(
+                          "px-2 py-1 rounded-full text-xs font-medium",
+                          center.isVerified
+                            ? "bg-green-100 text-green-700"
+                            : "bg-amber-100 text-amber-700"
+                        )}>
+                          {center.isVerified ? 'Verified' : 'Pending'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-1">
+                          <FileText size={14} className="text-secondary-400" />
+                          <span>{center.stats.totalStudies}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-1">
+                          <Star size={14} className="text-amber-400" />
+                          <span>{center.stats.averageRating}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-secondary-600">
+                        {format(new Date(center.createdAt), 'MMM dd, yyyy')}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDetails(center.id);
+                          }}
+                          className="p-2 hover:bg-secondary-200 rounded-lg transition-colors"
+                        >
+                          <Eye size={18} className="text-secondary-600" />
+                        </button>
+                      </td>
+                    </motion.tr>
+                  ))}
+                </AnimatePresence>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-secondary-500">
+          Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, sortedCenters.length)} of {sortedCenters.length} centers
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
+            Page {page + 1} of {Math.ceil(sortedCenters.length / rowsPerPage)}
+          </span>
+          <button
+            onClick={() => setPage(p => p + 1)}
+            disabled={(page + 1) * rowsPerPage >= sortedCenters.length}
+            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
+
+      {/* Center Details Modal */}
+      <AnimatePresence>
+        {showDetailsModal && selectedCenterId && (
+          <CenterDetails
+            centerId={selectedCenterId}
+            onClose={() => {
+              setShowDetailsModal(false);
+              setSelectedCenterId(null);
+            }}
+            isModal={true}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+export default CenterManagement;

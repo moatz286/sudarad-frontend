@@ -1,0 +1,336 @@
+// src/types/index.ts
+export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN';
+export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
+export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
+export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
+export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
+
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  isActive: boolean;
+  phone?: string;
+  avatarUrl?: string;
+  signatureUrl?: string;
+  title?: string;
+  department?: string;
+  medicalCenter?: MedicalCenter;
+  radiologist?: Radiologist;
+}
+
+export interface MedicalCenter {
+  id: string;
+  name: string;
+  licenseNumber: string;
+  address: string;
+  phone: string;
+  isVerified: boolean;
+  logo?: string;
+  adminId: string;
+  email?: string;
+  website?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  admin?: User;
+  pricing?: CenterPricing[];
+  contracts?: Contract[];
+  _count?: {
+    studies: number;
+    contracts: number;
+  };
+}
+
+// Add CenterPricing interface
+export interface CenterPricing {
+  id: string;
+  centerId: string;
+  modality: string;
+  price: number;
+  isApproved: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
+  comments?: string;
+  createdAt: string;
+  updatedAt: string;
+  center?: MedicalCenter;
+}
+
+// Add Contract interface
+export interface Contract {
+  id: string;
+  centerId: string;
+  radiologistId: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  terms?: string;
+  createdAt: string;
+  updatedAt: string;
+  center?: MedicalCenter;
+  radiologist?: Radiologist;
+  radiologistName?: string;
+  status?: 'active' | 'expired' | 'pending';
+}
+
+export interface Radiologist {
+  id: string;
+  userId: string;
+  licenseNumber: string;
+  certificate: string;
+  specialization: string[];
+  workPreference: WorkPreference;
+  specialInterests: string[];
+  rating: number;
+  totalReviews: number;
+  slots: number;
+  tier: string;
+  isVerified: boolean;
+  bio?: string;
+  profileImage?: string;
+  createdAt: string;
+  updatedAt: string;
+  user?: {
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  phone?: string;
+  title?: string;
+}
+
+export interface DicomViewerSeriesItem {
+  id: string;
+  label: string;
+  seriesNumber?: number;
+  modality?: string;
+  thumbnailUrl?: string;
+  imageCount?: number;
+}
+
+export interface DicomViewerMetadata {
+  viewerUrl?: string;
+  wadoUrl?: string;
+  studyUid?: string;
+  patientOrientation?: string;
+  windowLevel?: string;
+  notes?: string;
+  series?: DicomViewerSeriesItem[];
+}
+
+export interface Study {
+  id: string;
+  studyInstanceUID: string;
+  patientId: string;
+  patientName: string;
+  patientAge?: number;
+  patientGender?: string;
+  modality: string;
+  description?: string;
+  isTumorCase: boolean;
+  isUrgent: boolean;
+  status: StudyStatus;
+  price: number;
+  dicomPath: string;
+  deadline: string;
+  createdAt: string;
+  centerId: string;
+  center: {
+    id: string;
+    name: string;
+  };
+  claim?: StudyClaim;
+  reports?: Report[];
+  viewerMetadata?: DicomViewerMetadata;
+}
+
+export interface StudyClaim {
+  id: string;
+  studyId: string;
+  radiologistId: string;
+  claimedAt: string;
+  expiresAt: string;
+  isActive: boolean;
+  reboundAt?: string;
+}
+
+export interface ReportTemplateSection {
+  key: string;
+  label: string;
+  type: ReportTemplateSectionType;
+  placeholder?: string;
+  defaultValue?: string;
+}
+
+export interface ReportTemplate {
+  id: string;
+  modality: string;
+  title: string;
+  description?: string;
+  sections: ReportTemplateSection[];
+  footer?: string;
+  isDefault?: boolean;
+}
+
+export interface SpeechToTextState {
+  supported: boolean;
+  listening: boolean;
+  transcript: string;
+  error?: string;
+}
+
+export interface ReportQrData {
+  reportId?: string;
+  studyId: string;
+  reportVersion?: number;
+  verifyUrl: string;
+  codeValue: string;
+  imageDataUrl?: string;
+}
+
+export interface Report {
+  id: string;
+  studyId: string;
+  radiologistId: string;
+  content: string;
+  findings?: any;
+  impression?: string;
+  qrCode?: string;
+  qrData?: ReportQrData;
+  templateId?: string;
+  templateModality?: string;
+  dicomViewerSnapshotUrl?: string;
+  speechToTextTranscript?: string;
+  status: ReportStatus;
+  version: number;
+  previousVersion?: string;
+  submittedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  radiologist?: {
+    user: {
+      firstName: string;
+      lastName: string;
+    };
+  };
+}
+
+export interface BaseProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  title?: string;
+  avatarUrl?: string;
+  signatureUrl?: string;
+}
+
+export interface SystemAdminProfile extends BaseProfile {
+  role: 'SYSTEM_ADMIN';
+  department?: string;
+  permissions?: string[];
+  bio?: string;
+}
+
+export interface CenterAdminProfile extends BaseProfile {
+  position: string;
+  center: any;
+  role: 'MEDICAL_CENTER_ADMIN';
+  centerName?: string;
+  centerLicenseNumber?: string;
+  address?: string;
+  isVerified?: boolean;
+  bio?: string;
+}
+
+export interface RadiologistProfileData extends BaseProfile {
+  role: 'RADIOLOGIST';
+  licenseNumber: string;
+  specialization: string[];
+  workPreference: WorkPreference;
+  specialInterests: string[];
+  bio?: string;
+  certificate?: string;
+  profileImage?: string;
+  rating?: number;
+  totalReviews?: number;
+  tier?: string;
+  isVerified?: boolean;
+}
+
+export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;
+
+export interface UpdateSystemAdminProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  title?: string;
+  department?: string;
+  bio?: string;
+  avatarUrl?: string;
+  signatureUrl?: string;
+}
+
+export interface UpdateCenterAdminProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  title?: string;
+  centerName?: string;
+  centerLicenseNumber?: string;
+  address?: string;
+  bio?: string;
+  avatarUrl?: string;
+  signatureUrl?: string;
+}
+
+export interface UpdateRadiologistProfilePayload {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  title?: string;
+  licenseNumber?: string;
+  specialization?: string[];
+  workPreference?: WorkPreference;
+  specialInterests?: string[];
+  bio?: string;
+  avatarUrl?: string;
+  signatureUrl?: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: string;
+  user: User;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  centerName?: string;
+  licenseNumber?: string;
+}
+
+// Add Notification interface
+export interface Notification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  data?: any;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}

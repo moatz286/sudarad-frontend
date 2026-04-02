@@ -1,0 +1,204 @@
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { cn } from '../../lib/utils';
+import {
+  Bell,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  DollarSign,
+  MessageSquare,
+  FileText,
+  UserPlus,
+  Trash2,
+  CheckCheck,
+  X,
+} from 'lucide-react';
+import api from '../../api/axios';
+import { format } from 'date-fns';
+import { useAuth } from '../../contexts/AuthContext';
+
+interface Notification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  data?: any;
+  createdAt: string;
+}
+
+const NotificationsPage: React.FC = () => {
+  const { user } = useAuth();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  const fetchNotifications = async () => {
+    try {
+      const response = await api.get('/notifications');
+      const data = response.data?.data || response.data || [];
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to fetch notifications:', error);
+      setNotifications([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAsRead = async (id: string) => {
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    try {
+      await api.patch('/notifications/read-all');
+      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications(notifications.filter(n => n.id !== id));
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
+
+  const getIcon = (type: string) => {
+    switch (type) {
+      case 'STUDY_CLAIMED':
+        return <UserPlus className="text-blue-500" size={20} />;
+      case 'REPORT_SUBMITTED':
+        return <FileText className="text-green-500" size={20} />;
+      case 'DEADLINE_WARNING':
+      case 'CRITICAL':
+        return <AlertTriangle className="text-amber-500" size={20} />;
+      case 'PAYMENT':
+        return <DollarSign className="text-green-500" size={20} />;
+      default:
+        return <Bell className="text-secondary-500" size={20} />;
+    }
+  };
+
+  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const filteredNotifications = filter === 'all' ? notifications : notifications.filter(n => !n.isRead);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-secondary-900">Notifications</h1>
+          <p className="mt-1 text-secondary-500">Stay updated with your activity</p>
+        </div>
+        <div className="flex items-center gap-3">
+          {unreadCount > 0 && (
+            <button onClick={markAllAsRead} className="btn-secondary inline-flex items-center gap-2">
+              <CheckCheck size={16} />
+              Mark all as read
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setFilter('all')}
+          className={cn(
+            "px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+            filter === 'all' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+          )}
+        >
+          All ({notifications.length})
+        </button>
+        <button
+          onClick={() => setFilter('unread')}
+          className={cn(
+            "px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+            filter === 'unread' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+          )}
+        >
+          Unread ({unreadCount})
+        </button>
+      </div>
+
+      {/* Notifications List */}
+      <div className="space-y-3">
+        {filteredNotifications.length === 0 ? (
+          <div className="card p-12 text-center">
+            <Bell size={48} className="mx-auto mb-4 text-secondary-300" />
+            <p className="text-secondary-500">No notifications yet</p>
+          </div>
+        ) : (
+          filteredNotifications.map((notification) => (
+            <div
+              key={notification.id}
+              className={cn(
+                "card p-5 transition-all hover:shadow-md",
+                !notification.isRead ? "border-l-4 border-l-blue-500" : ""
+              )}
+            >
+              <div className="flex items-start gap-4">
+                <div className="p-2 rounded-xl bg-secondary-100">
+                  {getIcon(notification.type)}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-semibold text-secondary-900">{notification.title}</h3>
+                      <p className="text-secondary-600 text-sm mt-1">{notification.message}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-secondary-400 flex items-center gap-1">
+                        <Clock size={12} />
+                        {format(new Date(notification.createdAt), 'MMM dd, HH:mm')}
+                      </span>
+                      <button
+                        onClick={() => deleteNotification(notification.id)}
+                        className="p-1 hover:bg-red-50 rounded-lg text-red-500"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  {!notification.isRead && (
+                    <button
+                      onClick={() => markAsRead(notification.id)}
+                      className="mt-3 text-xs text-blue-600 hover:text-blue-700"
+                    >
+                      Mark as read
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </motion.div>
+  );
+};
+
+export default NotificationsPage;

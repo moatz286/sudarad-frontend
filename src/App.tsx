@@ -1,0 +1,148 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Box, CircularProgress, Typography } from '@mui/material';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import Layout from './components/common/Layout';
+import ProfileRoute from './components/common/ProfileRoute';
+import AdminLayout from './components/admin/AdminLayout';
+
+import Login from './components/auth/Login';
+import Register from './components/auth/Register';
+
+import CenterDashboard from './components/centers/CenterDashboard';
+import StudyUpload from './components/studies/StudyUpload';
+import StudyList from './components/studies/StudyList';
+import StudyDetails from './components/studies/StudyDetails';
+
+import RadiologistDashboard from './components/radiologists/RadiologistDashboard';
+import AvailableStudies from './components/radiologists/AvailableStudies';
+import RadiologistProfile from './components/radiologists/RadiologistProfile';
+
+import AdminDashboard from './components/admin/AdminDashboard';
+import CenterManagement from './components/admin/CenterManagement';
+import UserManagement from './components/admin/UserManagement';
+import AuditLogs from './components/admin/AuditLogs';
+import PricingApproval from './components/admin/PricingApproval';
+import RadiologistManagement from './components/admin/RadiologistManagement';
+import SystemMonitor from './components/admin/SystemMonitor';
+import CenterDetails from './components/admin/CenterDetails';
+import TeachingLibrary from './components/radiologists/TeachingLibrary';
+import BookmarkList from './components/radiologists/BookmarkList';
+import CenterSettings from './components/centers/CenterSettings';
+import CenterRadiologists from './components/centers/CenterRadiologists';
+import CenterPricing from './components/centers/CenterPricing';
+import NotificationsPage from './components/common/NotificationsPage';
+
+const roleRedirects: Record<string, string> = {
+  MEDICAL_CENTER_ADMIN: '/center/dashboard',
+  RADIOLOGIST: '/radiologist/dashboard',
+  SYSTEM_ADMIN: '/admin/dashboard',
+};
+
+const LoadingScreen: React.FC = () => (
+  <Box
+    sx={{
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      height: '100vh',
+      flexDirection: 'column',
+      gap: 2,
+    }}
+  >
+    <CircularProgress size={60} />
+    <Typography variant="body1" color="textSecondary">
+      Loading...
+    </Typography>
+  </Box>
+);
+
+const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
+  <Typography variant="h5">{title} (Coming Soon)</Typography>
+);
+
+const RootRedirect: React.FC = () => {
+  const { isAuthenticated, user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Navigate to={roleRedirects[user?.role ?? ''] ?? '/login'} replace />;
+};
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <ToastContainer position="top-right" autoClose={3000} />
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
+            <Route element={<Layout />}>
+              <Route path="/center/dashboard" element={<CenterDashboard />} />
+              <Route path="/center/upload" element={<StudyUpload />} />
+              <Route path="/center/studies" element={<StudyList />} />
+              <Route path="/center/studies/:id" element={<StudyDetails />} />
+              <Route path="/center/pricing" element={<CenterPricing />} />
+              <Route path="/center/radiologists" element={<CenterRadiologists />} />
+              <Route path="/center/settings" element={<CenterSettings />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['RADIOLOGIST']} />}>
+            <Route element={<Layout />}>
+              <Route path="/radiologist/dashboard" element={<RadiologistDashboard />} />
+              <Route path="/radiologist/available" element={<AvailableStudies />} />
+              <Route path="/radiologist/my-studies" element={<StudyList />} />
+              <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
+              <Route path="/radiologist/teaching" element={<TeachingLibrary  />} />
+              <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
+              <Route path="/radiologist/profile" element={<RadiologistProfile />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<UserManagement />} />
+              <Route path="/admin/centers" element={<CenterManagement />} />
+              <Route path="/admin/centers/:id" element={<CenterDetails />} />
+              <Route path="/admin/radiologists" element={<RadiologistManagement />} />
+              <Route path="/admin/pricing" element={<PricingApproval />} />
+              <Route path="/admin/monitor" element={<SystemMonitor />} />
+              <Route path="/admin/audit" element={<AuditLogs />} />
+            </Route>
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN', 'RADIOLOGIST']} />}>
+            <Route element={<Layout />}>
+              <Route path="/notifications" element={<NotificationsPage />} />
+            </Route>
+          </Route>
+    
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/profile" element={<ProfileRoute />} />
+            </Route>
+          </Route>
+        
+          <Route path="/unauthorized" element={<PlaceholderPage title="Unauthorized Access" />} />
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
