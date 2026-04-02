@@ -1,0 +1,337 @@
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { cn } from '../../lib/utils';
+import {
+  Bell,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Search,
+  Settings,
+  ShieldCheck,
+  Stethoscope,
+  Upload,
+  UserCircle2,
+  Users,
+  X,
+  GraduationCap,
+  FileText,
+} from 'lucide-react';
+
+type NavigationItem = {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+};
+
+const centerNavigationItems: NavigationItem[] = [
+  { to: '/center/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/center/upload', label: 'Upload Study', icon: Upload },
+  { to: '/center/studies', label: 'My Studies', icon: FileText },
+  { to: '/center/radiologists', label: 'Radiologists', icon: Users },
+  { to: '/center/pricing', label: 'Pricing', icon: CircleDollarSign },
+  { to: '/profile', label: 'Profile', icon: UserCircle2 },
+  { to: '/center/settings', label: 'Settings', icon: Settings },
+];
+
+const radiologistNavigationItems: NavigationItem[] = [
+  { to: '/radiologist/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/radiologist/available', label: 'Available Studies', icon: Search },
+  { to: '/radiologist/my-studies', label: 'My Studies', icon: Stethoscope },
+  { to: '/radiologist/teaching', label: 'Teaching Library', icon: GraduationCap },
+  { to: '/radiologist/bookmarks', label: 'Bookmarks', icon: Bookmark },
+  { to: '/radiologist/profile', label: 'Profile', icon: UserCircle2 },
+];
+
+const Layout: React.FC = () => {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isRadiologist = user?.role === 'RADIOLOGIST' || location.pathname.startsWith('/radiologist');
+  const navigationItems = isRadiologist ? radiologistNavigationItems : centerNavigationItems;
+
+  const currentPage = useMemo(
+    () =>
+      navigationItems.find((item) =>
+        item.to === navigationItems[0]?.to
+          ? location.pathname === item.to
+          : location.pathname.startsWith(item.to)
+      )?.to ?? navigationItems[0]?.to,
+    [location.pathname, navigationItems]
+  );
+
+  const currentPageLabel =
+    (!isRadiologist && location.pathname === '/profile'
+      ? 'Profile'
+      : navigationItems.find((item) => item.to === currentPage)?.label) ?? 'Dashboard';
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const handleProfileNavigation = () => {
+    navigate(isRadiologist ? '/radiologist/profile' : '/profile');
+  };
+  const handleNotificationsNavigation = () => {
+    navigate('/notifications');
+  };
+  const initials =
+    `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.trim() ||
+    user?.email?.[0]?.toUpperCase() ||
+    'SU';
+
+  const roleLabel = isRadiologist ? 'Radiologist Portal' : 'Medical Center Portal';
+  const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
+
+  const renderNavItems = () =>
+    navigationItems.map((item) => {
+      const Icon = item.icon;
+      const isActive = currentPage === item.to;
+
+      return (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          onClick={() => setMobileMenuOpen(false)}
+          className={cn(
+            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-all duration-200',
+            isActive
+              ? 'bg-blue-50 text-blue-600 shadow-sm ring-1 ring-blue-100'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+            sidebarCollapsed ? 'justify-center' : 'justify-start'
+          )}
+        >
+          <Icon size={20} className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')} />
+          {!sidebarCollapsed && (
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              {item.label}
+            </motion.span>
+          )}
+        </NavLink>
+      );
+    });
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <motion.aside
+        initial={false}
+        animate={{ width: sidebarCollapsed ? 88 : 280 }}
+        className="fixed left-0 top-0 z-50 hidden h-full border-r border-slate-200 bg-white lg:block"
+      >
+        <div className="flex h-full flex-col">
+          <div
+            className={cn(
+              'flex h-20 items-center border-b border-slate-200 px-4',
+              sidebarCollapsed ? 'justify-center' : 'justify-between'
+            )}
+          >
+            {!sidebarCollapsed && (
+              <div>
+                <p className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  Sudarad
+                </p>
+                <p className="text-xs text-slate-500">{roleLabel}</p>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
+          </div>
+
+          <div className="border-b border-slate-200 px-4 py-5">
+            <button
+              type="button"
+              onClick={handleProfileNavigation}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                sidebarCollapsed ? 'justify-center' : 'justify-start'
+              )}
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                {initials}
+              </div>
+              {!sidebarCollapsed && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'user@sudarad.com'}</p>
+                </motion.div>
+              )}
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+
+          <div className="border-t border-slate-200 p-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50',
+                sidebarCollapsed ? 'justify-center' : 'justify-start'
+              )}
+            >
+              <LogOut size={20} />
+              {!sidebarCollapsed && <span>Logout</span>}
+            </button>
+          </div>
+        </div>
+      </motion.aside>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.aside
+            initial={{ x: -320 }}
+            animate={{ x: 0 }}
+            exit={{ x: -320 }}
+            transition={{ type: 'spring', damping: 24, stiffness: 260 }}
+            className="fixed left-0 top-0 z-50 h-full w-72 border-r border-slate-200 bg-white lg:hidden"
+          >
+            <div className="flex h-full flex-col">
+              <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
+                <div>
+                  <p className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                    Sudarad
+                  </p>
+                  <p className="text-xs text-slate-500">{roleLabel}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  aria-label="Close menu"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="border-b border-slate-200 px-4 py-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleProfileNavigation();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                    {initials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">{user?.email ?? 'user@sudarad.com'}</p>
+                  </div>
+                </button>
+              </div>
+
+              <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+
+              <div className="border-t border-slate-200 p-3">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50"
+                >
+                  <LogOut size={20} />
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      <main className={cn('min-h-screen transition-all duration-300', sidebarCollapsed ? 'lg:ml-[88px]' : 'lg:ml-[280px]')}>
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+          <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu size={20} />
+              </button>
+
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{roleLabel}</p>
+                <h1 className="truncate text-lg font-semibold text-slate-900">{currentPageLabel}</h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={handleNotificationsNavigation}
+                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                aria-label="Notifications"
+              >
+                <Bell size={18} />
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleProfileNavigation}
+                className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
+              >
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                  {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}
+                </div>
+                <div className="text-left">
+                  <p className="max-w-[160px] truncate text-sm font-medium text-slate-900">
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                  </p>
+                  <p className="text-xs text-slate-500">{profileActionLabel}</p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="p-4 sm:p-6"
+        >
+          <Outlet />
+        </motion.div>
+      </main>
+    </div>
+  );
+};
+
+export default Layout;

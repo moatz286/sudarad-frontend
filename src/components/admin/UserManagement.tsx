@@ -1,0 +1,388 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '../../lib/utils';
+import {
+  Search,
+  RefreshCw,
+  Eye,
+  Edit2,
+  Trash2,
+  UserCheck,
+  UserX,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  Mail,
+  Calendar,
+  Shield,
+} from 'lucide-react';
+import api from '../../api/axios';
+import { format } from 'date-fns';
+
+interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+  lastLogin?: string;
+}
+
+const UserManagement: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [filterRole, setFilterRole] = useState<string>('all');
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/users');
+      const usersData = response.data?.data || response.data || [];
+      setUsers(Array.isArray(usersData) ? usersData : []);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      setError('Failed to load users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
+    try {
+      await api.patch(`/users/${userId}`, { isActive: !currentStatus });
+      setUsers(prevUsers =>
+        prevUsers.map(user =>
+          user.id === userId ? { ...user, isActive: !currentStatus } : user
+        )
+      );
+    } catch (error) {
+      console.error('Failed to toggle user status:', error);
+      setError('Failed to update user status');
+    }
+  };
+
+  const getRoleBadgeColor = (role: string) => {
+    switch (role) {
+      case 'SYSTEM_ADMIN':
+        return 'badge-error';
+      case 'MEDICAL_CENTER_ADMIN':
+        return 'badge-info';
+      case 'RADIOLOGIST':
+        return 'badge-success';
+      default:
+        return 'badge-warning';
+    }
+  };
+
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = 
+      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.lastName.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesRole = filterRole === 'all' || user.role === filterRole;
+    
+    return matchesSearch && matchesRole;
+  });
+
+  const paginatedUsers = filteredUsers.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-6"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-secondary-900">User Management</h1>
+          <p className="text-secondary-500 mt-1">Manage system users and their permissions</p>
+        </div>
+        <button
+          onClick={fetchUsers}
+          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+        >
+          <RefreshCw size={20} className="text-secondary-600" />
+        </button>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+          <p className="text-red-600">{error}</p>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="card p-4">
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+            <input
+              type="text"
+              placeholder="Search users by name or email..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+          </div>
+          <select
+            value={filterRole}
+            onChange={(e) => setFilterRole(e.target.value)}
+            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+          >
+            <option value="all">All Roles</option>
+            <option value="SYSTEM_ADMIN">System Admin</option>
+            <option value="MEDICAL_CENTER_ADMIN">Center Admin</option>
+            <option value="RADIOLOGIST">Radiologist</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Users Table */}
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="table-header">
+              <tr>
+                <th className="px-6 py-4 text-left">User</th>
+                <th className="px-6 py-4 text-left">Email</th>
+                <th className="px-6 py-4 text-left">Role</th>
+                <th className="px-6 py-4 text-left">Status</th>
+                <th className="px-6 py-4 text-left">Joined</th>
+                <th className="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <AnimatePresence>
+                {paginatedUsers.map((user, index) => (
+                  <motion.tr
+                    key={user.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    className="table-row"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold">
+                          {user.firstName[0]}{user.lastName[0]}
+                        </div>
+                        <div>
+                          <p className="font-medium text-secondary-900">
+                            {user.firstName} {user.lastName}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <Mail size={16} className="text-secondary-400" />
+                        <span className="text-secondary-600">{user.email}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={cn("badge", getRoleBadgeColor(user.role))}>
+                        {user.role.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={cn(
+                        "badge",
+                        user.isActive ? "badge-success" : "badge-error"
+                      )}>
+                        {user.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <Calendar size={16} className="text-secondary-400" />
+                        <span className="text-secondary-600">
+                          {format(new Date(user.createdAt), 'MMM dd, yyyy')}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => setSelectedUser(user)}
+                          className="p-2 hover:bg-secondary-100 rounded-lg transition-colors"
+                        >
+                          <Eye size={18} className="text-secondary-600" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleUserStatus(user.id, user.isActive)}
+                          className={cn(
+                            "p-2 rounded-lg transition-colors",
+                            user.isActive 
+                              ? "hover:bg-red-50 text-red-600" 
+                              : "hover:bg-green-50 text-green-600"
+                          )}
+                        >
+                          {user.isActive ? <UserX size={18} /> : <UserCheck size={18} />}
+                        </button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                ))}
+              </AnimatePresence>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between px-6 py-4 border-t border-secondary-100">
+          <p className="text-sm text-secondary-500">
+            Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredUsers.length)} of {filteredUsers.length} users
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
+              Page {page + 1} of {Math.ceil(filteredUsers.length / rowsPerPage)}
+            </span>
+            <button
+              onClick={() => setPage(p => p + 1)}
+              disabled={(page + 1) * rowsPerPage >= filteredUsers.length}
+              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* User Details Modal */}
+      <AnimatePresence>
+        {selectedUser && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+            onClick={() => setSelectedUser(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-bold text-secondary-900">User Details</h2>
+                  <button
+                    onClick={() => setSelectedUser(null)}
+                    className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+                  >
+                    <MoreVertical size={20} />
+                  </button>
+                </div>
+
+                <div className="space-y-6">
+                  {/* User Header */}
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+                      {selectedUser.firstName[0]}{selectedUser.lastName[0]}
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-semibold text-secondary-900">
+                        {selectedUser.firstName} {selectedUser.lastName}
+                      </h3>
+                      <p className="text-secondary-500">{selectedUser.email}</p>
+                    </div>
+                  </div>
+
+                  {/* Details Grid */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-secondary-50 rounded-xl">
+                      <p className="text-sm text-secondary-500 mb-1">Role</p>
+                      <span className={cn("badge", getRoleBadgeColor(selectedUser.role))}>
+                        {selectedUser.role.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div className="p-4 bg-secondary-50 rounded-xl">
+                      <p className="text-sm text-secondary-500 mb-1">Status</p>
+                      <span className={cn(
+                        "badge",
+                        selectedUser.isActive ? "badge-success" : "badge-error"
+                      )}>
+                        {selectedUser.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <div className="p-4 bg-secondary-50 rounded-xl">
+                      <p className="text-sm text-secondary-500 mb-1">Joined</p>
+                      <p className="font-medium">
+                        {format(new Date(selectedUser.createdAt), 'MMMM dd, yyyy')}
+                      </p>
+                    </div>
+                    <div className="p-4 bg-secondary-50 rounded-xl">
+                      <p className="text-sm text-secondary-500 mb-1">Last Login</p>
+                      <p className="font-medium">
+                        {selectedUser.lastLogin 
+                          ? format(new Date(selectedUser.lastLogin), 'MMMM dd, yyyy HH:mm')
+                          : 'Never'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex justify-end gap-3 pt-4 border-t border-secondary-100">
+                    <button
+                      onClick={() => setSelectedUser(null)}
+                      className="btn-secondary"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={() => handleToggleUserStatus(selectedUser.id, selectedUser.isActive)}
+                      className={cn(
+                        "btn-primary",
+                        selectedUser.isActive ? "bg-red-600 hover:bg-red-700" : ""
+                      )}
+                    >
+                      {selectedUser.isActive ? 'Deactivate User' : 'Activate User'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+export default UserManagement;

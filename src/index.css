@@ -1,0 +1,156 @@
+/* Tailwind CSS v4 */
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* Source files where Tailwind should look for classes - v4 syntax */
+@source "./components/**/*.{js,ts,jsx,tsx}";
+@source "./App.tsx";
+
+/* Font import */
+
+/* Custom base styles */
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Custom component classes */
+@layer components {
+  .card {
+    background-color: white;
+    border-radius: 1.5rem;
+    border-width: 1px;
+    border-color: #f1f5f9;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    transition-property: box-shadow;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
+  
+  .card:hover {
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  }
+  
+  .stat-card {
+    background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
+    --tw-gradient-from: #ffffff;
+    --tw-gradient-to: #f8fafc;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+    border-radius: 1.5rem;
+    border-width: 1px;
+    border-color: #f1f5f9;
+    padding: 1.5rem;
+  }
+  
+  .btn-primary {
+    background-color: #2563eb;
+    color: white;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
+  
+  .btn-primary:hover {
+    background-color: #1d4ed8;
+    box-shadow: 0 10px 15px -3px rgb(37 99 235 / 0.3), 0 4px 6px -4px rgb(37 99 235 / 0.3);
+  }
+  
+  .btn-secondary {
+    background-color: white;
+    border-width: 1px;
+    border-color: #e2e8f0;
+    color: #334155;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
+  
+  .btn-secondary:hover {
+    background-color: #f8fafc;
+  }
+  
+  .badge-success {
+    background-color: #dcfce7;
+    color: #166534;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .badge-warning {
+    background-color: #fef3c7;
+    color: #92400e;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .badge-error {
+    background-color: #fee2e2;
+    color: #991b1b;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .badge-info {
+    background-color: #dbeafe;
+    color: #1e40af;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .table-header {
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  
+  .table-row {
+    border-bottom-width: 1px;
+    border-color: #f1f5f9;
+  }
+  
+  .table-row:hover {
+    background-color: #f8fafc;
+  }
+  
+  .alarm-banner {
+    background-image: linear-gradient(to right, #fffbeb, #fef2f2);
+    border-left-width: 4px;
+    border-color: #ef4444;
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+}
