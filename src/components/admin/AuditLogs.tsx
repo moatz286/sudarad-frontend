@@ -305,7 +305,7 @@ const AuditLogs: React.FC = () => {
               count={filteredLogs.length}
               rowsPerPage={rowsPerPage}
               page={page}
-              onPageChange={(e, p) => setPage(p)}
+              onPageChange={(_e, p) => setPage(p)}
               onRowsPerPageChange={(e) => {
                 setRowsPerPage(parseInt(e.target.value, 10));
                 setPage(0);
