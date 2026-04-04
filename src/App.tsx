@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
+import Collaboration from './components/common/Collaboration';
 import AdminLayout from './components/admin/AdminLayout';
 
 import Login from './components/auth/Login';
@@ -30,6 +31,8 @@ import PricingApproval from './components/admin/PricingApproval';
 import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
 import CenterDetails from './components/admin/CenterDetails';
+import ReportsPage from './components/reports/ReportsPage';
+import ReportDetails from './components/reports/ReportDetails';
 import TeachingLibrary from './components/radiologists/TeachingLibrary';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
@@ -94,6 +97,8 @@ function App() {
               <Route path="/center/upload" element={<StudyUpload />} />
               <Route path="/center/studies" element={<StudyList />} />
               <Route path="/center/studies/:id" element={<StudyDetails />} />
+              <Route path="/center/reports" element={<ReportsPage />} />
+              <Route path="/center/reports/:reportId" element={<ReportDetails />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
@@ -106,6 +111,8 @@ function App() {
               <Route path="/radiologist/available" element={<AvailableStudies />} />
               <Route path="/radiologist/my-studies" element={<StudyList />} />
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
+              <Route path="/radiologist/reports" element={<ReportsPage />} />
+              <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
               <Route path="/radiologist/teaching" element={<TeachingLibrary  />} />
               <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
               <Route path="/radiologist/profile" element={<RadiologistProfile />} />
@@ -118,6 +125,9 @@ function App() {
               <Route path="/admin/users" element={<UserManagement />} />
               <Route path="/admin/centers" element={<CenterManagement />} />
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
+              <Route path="/admin/reports" element={<ReportsPage />} />
+              <Route path="/admin/reports/:reportId" element={<ReportDetails />} />
+              <Route path="/admin/collaboration" element={<Collaboration />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
@@ -127,6 +137,7 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN', 'RADIOLOGIST']} />}>
             <Route element={<Layout />}>
               <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/collaboration" element={<Collaboration />} />
             </Route>
           </Route>
     

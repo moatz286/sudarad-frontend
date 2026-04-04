@@ -34,19 +34,16 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/center/upload', label: 'Upload Study', icon: Upload },
   { to: '/center/studies', label: 'My Studies', icon: FileText },
-  { to: '/center/radiologists', label: 'Radiologists', icon: Users },
-  { to: '/center/pricing', label: 'Pricing', icon: CircleDollarSign },
-  { to: '/profile', label: 'Profile', icon: UserCircle2 },
-  { to: '/center/settings', label: 'Settings', icon: Settings },
+  { to: '/center/reports', label: 'Reports', icon: FileText },
+  { to: '/center/collaboration', label: 'Collaboration', icon: FileText },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/radiologist/available', label: 'Available Studies', icon: Search },
   { to: '/radiologist/my-studies', label: 'My Studies', icon: Stethoscope },
-  { to: '/radiologist/teaching', label: 'Teaching Library', icon: GraduationCap },
-  { to: '/radiologist/bookmarks', label: 'Bookmarks', icon: Bookmark },
-  { to: '/radiologist/profile', label: 'Profile', icon: UserCircle2 },
+  { to: '/radiologist/reports', label: 'Reports', icon: FileText },
+  { to: '/radiologist/collaboration', label: 'Collaboration', icon: FileText },
 ];
 
 const Layout: React.FC = () => {
@@ -149,7 +146,7 @@ const Layout: React.FC = () => {
           >
             {!sidebarCollapsed && (
               <div>
-                <p className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
                 <p className="text-xs text-slate-500">{roleLabel}</p>
@@ -174,7 +171,7 @@ const Layout: React.FC = () => {
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
                 {initials}
               </div>
               {!sidebarCollapsed && (
@@ -218,7 +215,7 @@ const Layout: React.FC = () => {
             <div className="flex h-full flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
                 <div>
-                  <p className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
                   <p className="text-xs text-slate-500">{roleLabel}</p>
@@ -271,7 +268,7 @@ const Layout: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <main className={cn('min-h-screen transition-all duration-300', sidebarCollapsed ? 'lg:ml-[88px]' : 'lg:ml-[280px]')}>
+      <main className={cn('min-h-screen transition-all duration-300', sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70')}>
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -310,7 +307,7 @@ const Layout: React.FC = () => {
                   {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}
                 </div>
                 <div className="text-left">
-                  <p className="max-w-[160px] truncate text-sm font-medium text-slate-900">
+                  <p className="max-w-40 truncate text-sm font-medium text-slate-900">
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                   </p>
                   <p className="text-xs text-slate-500">{profileActionLabel}</p>
