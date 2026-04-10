@@ -1,0 +1,61 @@
+import axios from './axios';
+import { type AuditLog, type MedicalCenter, type Radiologist, type SystemMetrics, type User } from '../types';
+
+export const getAdminDashboard = async (): Promise<User> => {
+    const response = await axios.get('/admin/dashboard');
+    return response.data;
+};
+
+export const getUsers = async (): Promise<User[]> => {
+    const response = await axios.get('/admin/users');
+    return response.data;
+};
+
+export const createUser = async (userData: Partial<User>): Promise<User> => {
+    const response = await axios.post('/admin/users', userData);
+    return response.data;
+};
+
+export const updateUser = async (id: string, userData: Partial<User>): Promise<User> => {
+    const response = await axios.put(`/admin/users/${id}`, userData);
+    return response.data;
+};
+
+export const deleteUser = async (id: string): Promise<void> => {
+    await axios.delete(`/admin/users/${id}`);
+};
+
+export const getRadiologists = async (): Promise<Radiologist[]> => {
+    const response = await axios.get('/admin/radiologists');
+    return response.data;
+};
+
+export const approveRadiologist = async (id: string): Promise<Radiologist> => {
+    const response = await axios.put(`/admin/radiologists/${id}/approve`);
+    return response.data;
+};
+
+export const getCenters = async (): Promise<MedicalCenter[]> => {
+    const response = await axios.get('/admin/centers');
+    return response.data;
+};
+
+export const approveCenter = async (id: string): Promise<MedicalCenter> => {
+    const response = await axios.put(`/admin/centers/${id}/approve`);
+    return response.data;
+};
+
+export const getAuditLogs = async (): Promise<AuditLog[]> => {
+    const response = await axios.get('/admin/audit-logs');
+    return response.data;
+};
+
+export const getSystemMetrics = async (): Promise<SystemMetrics> => {
+    const response = await axios.get('/admin/system-metrics');
+    return response.data;
+};
+
+export const approvePricing = async (centerId: string, pricingData: any): Promise<any> => {
+    const response = await axios.put(`/admin/centers/${centerId}/pricing/approve`, pricingData);
+    return response.data;
+};

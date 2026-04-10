@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Alert,
   Checkbox,
@@ -10,7 +10,7 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { ArrowLeft, FolderOpen, UploadCloud, CheckCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, FolderOpen, UploadCloud, CheckCircle, AlertCircle, DollarSign } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -21,6 +21,8 @@ import { useNavigate } from 'react-router-dom';
 import dicomParser from 'dicom-parser';
 import { cn } from '../../lib/utils';
 import VerificationGuard from '../common/VerificationGuard';
+import { getCenterPricing } from '../../api/centers';
+import { completeChunkedUpload, initChunkedUpload, uploadChunk, uploadStudyBatch, uploadStudyStream } from '../../api/studies';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -56,6 +58,13 @@ interface DicomMetadata {
   seriesDescription?: string;
   studyDate?: string;
   studyTime?: string;
+}
+
+interface PricingInfo {
+  id: string;
+  modality: string;
+  price: number;
+  isApproved: boolean;
 }
 
 const schema = yup.object({
@@ -97,17 +106,11 @@ const StudyUpload: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [showFileList, setShowFileList] = useState(false);
   const [extractingMetadata, setExtractingMetadata] = useState(false);
-  const [formValues, setFormValues] = useState<StudyFormData>({
-    studyInstanceUID: '',
-    patientId: '',
-    patientName: '',
-    patientAge: undefined,
-    patientGender: '',
-    modality: '',
-    description: '',
-    isTumorCase: false,
-    centerId: user?.medicalCenter?.id || '',
-  });
+  const [pricingInfo, setPricingInfo] = useState<PricingInfo[]>([]);
+  const [loadingPricing, setLoadingPricing] = useState(false);
+  const [selectedModalityPrice, setSelectedModalityPrice] = useState<number | null>(null);
+  const [isModalityApproved, setIsModalityApproved] = useState(false);
+  const [centerId, setCenterId] = useState<string | null>(null);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as any,
@@ -122,6 +125,103 @@ const StudyUpload: React.FC = () => {
       description: '',
     },
   });
+
+  const watchedModality = watch('modality');
+
+  // First, get the center ID
+  useEffect(() => {
+    const getCenterId = async () => {
+      try {
+        const response = await api.get('/centers/my-center');
+        const center = response.data?.data || response.data;
+        if (center?.id) {
+          setCenterId(center.id);
+          console.log('Center ID fetched:', center.id);
+        }
+      } catch (err) {
+        console.error('Failed to fetch center ID:', err);
+      }
+    };
+    
+    getCenterId();
+  }, []);
+
+  // Fetch pricing info when centerId is available
+  useEffect(() => {
+    if (centerId) {
+      console.log('Fetching pricing for center:', centerId);
+      fetchPricingInfo();
+    }
+  }, [centerId]);
+
+  // Check price when modality changes
+  useEffect(() => {
+    console.log('Checking pricing for modality:', watchedModality, 'Pricing info:', pricingInfo);
+    
+    if (watchedModality && pricingInfo.length > 0) {
+      const pricing = pricingInfo.find(p => p.modality === watchedModality);
+      console.log('Found pricing:', pricing);
+      
+      if (pricing) {
+        setSelectedModalityPrice(pricing.price);
+        const approved = pricing.isApproved === true;
+        setIsModalityApproved(approved);
+        console.log('Price:', pricing.price, 'Approved:', approved);
+        
+        if (!approved) {
+          setError(`Pricing for ${watchedModality} modality is pending approval. Please wait for admin approval.`);
+        } else {
+          if (error && error.includes('pending approval')) {
+            setError('');
+          }
+        }
+      } else {
+        setSelectedModalityPrice(null);
+        setIsModalityApproved(false);
+        setError(`No pricing configured for ${watchedModality} modality. Please contact your center administrator.`);
+      }
+    } else if (watchedModality && pricingInfo.length === 0) {
+      console.log('Pricing info not loaded yet, waiting...');
+    }
+  }, [watchedModality, pricingInfo]);
+
+  const fetchPricingInfo = async () => {
+    if (!centerId) {
+      console.log('No center ID available');
+      return;
+    }
+
+    setLoadingPricing(true);
+    try {
+      const data = await getCenterPricing(centerId);
+      console.log('Raw pricing data from API:', data);
+      
+      // Ensure we're mapping the data correctly
+      const mappedPricing = (data || []).map((item: any) => ({
+        id: item.id,
+        modality: item.modality,
+        price: item.price,
+        isApproved: item.isApproved === true,
+      }));
+      
+      console.log('Mapped pricing:', mappedPricing);
+      setPricingInfo(mappedPricing);
+      
+      // If modality is already selected, trigger the effect
+      if (watchedModality) {
+        const pricing = mappedPricing.find(p => p.modality === watchedModality);
+        if (pricing) {
+          setSelectedModalityPrice(pricing.price);
+          setIsModalityApproved(pricing.isApproved);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch pricing info:', err);
+      setError('Unable to load pricing information. Please refresh and try again.');
+    } finally {
+      setLoadingPricing(false);
+    }
+  };
 
   // Watch form values to detect if fields have content
   const watchedValues = watch();
@@ -292,73 +392,98 @@ const StudyUpload: React.FC = () => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  // In StudyUpload.tsx, update onSubmit
-  const onSubmit = async (data: StudyFormData) => {
-    if (files.length === 0) {
-      setError('Please select files to upload');
-      return;
-    }
+// StudyUpload.tsx - Simplified onSubmit with streaming
+// StudyUpload.tsx - Updated onSubmit function
+const onSubmit = async (data: StudyFormData) => {
+  if (files.length === 0) {
+    setError('Please select files to upload');
+    return;
+  }
 
-    setUploading(true);
-    setUploadProgress(0);
-    setError('');
+  if (!isModalityApproved) {
+    setError(`Cannot upload: Pricing for ${data.modality} modality is not approved.`);
+    return;
+  }
 
+  if (!selectedModalityPrice) {
+    setError(`Cannot upload: No pricing configured for ${data.modality} modality.`);
+    return;
+  }
+
+  setUploading(true);
+  setUploadProgress(0);
+  setError('');
+
+  try {
+    console.log(`Starting streaming upload of ${files.length} files...`);
+    
+    // Update UI to show uploading status
     setFiles(prev => prev.map(f => ({ ...f, status: 'uploading', progress: 0 })));
-
-    let successCount = 0;
-    let failCount = 0;
-
-    for (let i = 0; i < files.length; i++) {
-      const fileObj = files[i];
-      const formData = new FormData();
-      formData.append('dicom', fileObj.file);
-      formData.append('studyInstanceUID', data.studyInstanceUID);
-      formData.append('patientId', data.patientId);
-      formData.append('patientName', data.patientName);
-      if (data.patientAge) formData.append('patientAge', data.patientAge.toString());
-      if (data.patientGender) formData.append('patientGender', data.patientGender);
-      formData.append('modality', data.modality);
-      if (data.description) formData.append('description', data.description);
-      formData.append('isTumorCase', data.isTumorCase.toString());
-      formData.append('centerId', data.centerId);
-
-      try {
-        await api.post('/studies', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          onUploadProgress: (progressEvent) => {
-            const percentCompleted = Math.round(
-              (progressEvent.loaded * 100) / (progressEvent.total || 1)
-            );
-            setUploadProgress(Math.round((i + percentCompleted / 100) / files.length * 100));
-            setFiles(prev => prev.map((f, idx) =>
-              idx === i ? { ...f, progress: percentCompleted } : f
-            ));
-          },
-        });
-        setFiles(prev => prev.map((f, idx) =>
-          idx === i ? { ...f, status: 'success' } : f
-        ));
-        successCount++;
-      } catch (err: any) {
-        setFiles(prev => prev.map((f, idx) =>
-          idx === i ? { ...f, status: 'error', error: 'Upload failed' } : f
-        ));
-        failCount++;
+    
+    // Ensure centerId is provided - use the state centerId or from user or from form data
+    const finalCenterId = centerId || data.centerId || user?.medicalCenter?.id;
+    
+    if (!finalCenterId) {
+      throw new Error('Center ID not found. Please refresh and try again.');
+    }
+    
+    console.log('Using centerId:', finalCenterId);
+    
+    // Prepare metadata with all required fields
+    const metadata = {
+      studyInstanceUID: data.studyInstanceUID,
+      patientId: data.patientId,
+      patientName: data.patientName,
+      patientAge: data.patientAge,
+      patientGender: data.patientGender,
+      modality: data.modality,
+      description: data.description,
+      isTumorCase: data.isTumorCase,
+      centerId: finalCenterId, // Use the verified centerId
+    };
+    
+    console.log('Metadata being sent:', metadata);
+    
+    // Upload using streaming
+    const study = await uploadStudyStream(
+      files.map(f => f.file),
+      metadata,
+      (progress) => {
+        setUploadProgress(progress);
+        // Update individual file progress (approximate)
+        setFiles(prev => prev.map(f => ({ 
+          ...f, 
+          progress: Math.min(progress, 100)
+        })));
       }
-    }
-
-    if (successCount === files.length) {
-      setTimeout(() => {
-        navigate('/center/studies');
-      }, 1500);
-    } else if (successCount > 0) {
-      setError(`${successCount} files uploaded, ${failCount} failed`);
-    } else {
-      setError('Upload failed');
-    }
-
+    );
+    
+    console.log('Study created successfully:', study);
+    
+    // Mark all files as successful
+    setFiles(prev => prev.map(f => ({ ...f, status: 'success', progress: 100 })));
+    
+    // Navigate to studies list
+    setTimeout(() => {
+      navigate('/center/studies');
+    }, 1500);
+    
+  } catch (err: any) {
+    console.error('Upload error:', err);
+    const errorMessage = err.message || 'Upload failed. Please try again.';
+    setError(errorMessage);
+    
+    // Mark all files as failed
+    setFiles(prev => prev.map(f => ({ 
+      ...f, 
+      status: 'error', 
+      error: errorMessage 
+    })));
+  } finally {
     setUploading(false);
-  };
+  }
+}; 
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'success':
@@ -421,6 +546,15 @@ const StudyUpload: React.FC = () => {
           </div>
         )}
 
+        {loadingPricing && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <div className="flex items-center gap-3">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-amber-600"></div>
+              <p className="text-amber-700">Loading pricing information...</p>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <div className="space-y-6 xl:col-span-2">
@@ -477,7 +611,7 @@ const StudyUpload: React.FC = () => {
                           </div>
                           {file.metadata && (
                             <div className="mt-1 text-xs text-secondary-500">
-                              {file.metadata.modality && <span>Modality: {file.metadata.modality} • </span>}
+                              {file.metadata.modality && <span>Modality: {file.metadata.modality}  </span>}
                               {file.metadata.patientName && <span>Patient: {file.metadata.patientName}</span>}
                             </div>
                           )}
@@ -564,7 +698,6 @@ const StudyUpload: React.FC = () => {
                     label="Patient Age"
                     type="number"
                     {...register('patientAge')}
-
                     error={!!errors.patientAge}
                     helperText={errors.patientAge?.message}
                     InputLabelProps={{ shrink: hasValue('patientAge') }}
@@ -587,6 +720,26 @@ const StudyUpload: React.FC = () => {
                       )}
                     />
                   </FormControl>
+
+                  {/* Price Display */}
+                  {watchedModality && (
+                    <div className="p-3 bg-secondary-50 rounded-xl">
+                      <div className="flex items-center gap-2">
+                        <DollarSign size={16} className="text-green-600" />
+                        <span className="text-sm text-secondary-600">Price for {watchedModality}:</span>
+                        {selectedModalityPrice ? (
+                          <span className="font-semibold text-secondary-900">${selectedModalityPrice}</span>
+                        ) : (
+                          <span className="text-amber-600">Not configured</span>
+                        )}
+                        {isModalityApproved ? (
+                          <span className="ml-2 text-xs text-green-600">✓ Approved</span>
+                        ) : selectedModalityPrice ? (
+                          <span className="ml-2 text-xs text-amber-600">⚠ Pending Approval</span>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Description - with shrink prop */}
                   <TextField
@@ -624,8 +777,14 @@ const StudyUpload: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
+                    <span className="text-secondary-500">Modality Price</span>
+                    <span className="font-semibold text-secondary-900">
+                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
                     <span className="text-secondary-500">Auto-filled Fields</span>
-                    <span className="text-green-600 text-sm">✓ Patient Info</span>
+                    <span className="text-green-600 text-sm"> Patient Info</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-500">Status</span>
@@ -649,6 +808,36 @@ const StudyUpload: React.FC = () => {
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold text-secondary-900 mb-4">Price Validation</h2>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-secondary-600">Selected Modality:</span>
+                    <span className="font-medium text-secondary-900">{watchedModality || 'Not selected'}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-secondary-600">Price:</span>
+                    <span className="font-medium text-secondary-900">
+                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'Not configured'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-secondary-600">Approval Status:</span>
+                    <span className={cn(
+                      "font-medium",
+                      isModalityApproved ? "text-green-600" : "text-amber-600"
+                    )}>
+                      {isModalityApproved ? 'Approved' : 'Pending Approval'}
+                    </span>
+                  </div>
+                  {!isModalityApproved && selectedModalityPrice && (
+                    <div className="mt-2 p-2 bg-amber-50 rounded-lg text-xs text-amber-600">
+                      ⚠️ Pricing is configured but waiting for admin approval. You cannot upload until approved.
                     </div>
                   )}
                 </div>
@@ -695,8 +884,9 @@ const StudyUpload: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={uploading || files.length === 0 || extractingMetadata}
-              className="btn-primary inline-flex items-center gap-2"
+              disabled={uploading || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
+              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+              title={!isModalityApproved && watchedModality ? "Pricing not approved" : ""}
             >
               {uploading ? (
                 <>
@@ -713,8 +903,6 @@ const StudyUpload: React.FC = () => {
           </div>
         </form>
       </motion.div>
-
-
     </VerificationGuard>
   );
 };

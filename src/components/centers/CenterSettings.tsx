@@ -80,18 +80,25 @@ const CenterSettings: React.FC = () => {
     setSuccess('');
     
     try {
-      await api.patch(`/centers/${center.id}`, {
+      // Only send fields that the backend expects
+      // Note: email might be handled by a different endpoint
+      const updateData: any = {
         name: center.name,
         address: center.address,
         phone: center.phone,
-        email: center.email,
-        website: center.website,
-      });
+      };
+      
+      // Only include website if it exists and is valid
+      if (center.website && center.website.trim() !== '') {
+        updateData.website = center.website;
+      }
+      
+      await api.patch(`/centers/${center.id}`, updateData);
       setSuccess('Settings saved successfully');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save settings:', err);
-      setError('Failed to save settings');
+      setError(err.response?.data?.message || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
@@ -125,6 +132,7 @@ const CenterSettings: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
         <p className="text-red-700">Failed to load center data</p>
+        <button onClick={fetchCenter} className="btn-primary mt-4">Retry</button>
       </div>
     );
   }
@@ -204,6 +212,7 @@ const CenterSettings: React.FC = () => {
                     placeholder="Enter phone number"
                   />
                 </div>
+                <p className="text-xs text-secondary-400 mt-1">Format: +249XXXXXXXXX</p>
               </div>
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
@@ -218,16 +227,16 @@ const CenterSettings: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">Email (Read Only)</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
                   <input 
                     value={center.email} 
-                    onChange={(e) => setCenter({ ...center, email: e.target.value })} 
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Enter email"
+                    disabled
+                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl bg-slate-50 text-slate-500"
                   />
                 </div>
+                <p className="text-xs text-secondary-400 mt-1">Email cannot be changed from settings</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-1">Website</label>

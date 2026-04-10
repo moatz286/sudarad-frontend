@@ -31,7 +31,7 @@ interface MedicalCenter {
   logo?: string;
   createdAt: string;
   verifiedAt?: string;
-  stats: {
+  stats?: {
     totalStudies: number;
     activeStudies: number;
     completedStudies: number;
@@ -39,18 +39,18 @@ interface MedicalCenter {
     totalSpent: number;
     averageRating: number;
   };
-  admin: {
+  admin?: {
     id: string;
     name: string;
     email: string;
     phone?: string;
   };
-  pricing: Array<{
+  pricing?: Array<{
     modality: string;
     price: number;
     isApproved: boolean;
   }>;
-  contracts: Array<{
+  contracts?: Array<{
     id: string;
     radiologistName: string;
     startDate: string;
@@ -87,37 +87,26 @@ const CenterManagement: React.FC = () => {
     try {
       const response = await api.get('/centers');
       const centersData = response.data?.data || response.data || [];
-
-      // Enhanced mock data for demonstration
-      const enhancedCenters = Array.isArray(centersData) ? centersData.map((center: any, index: number) => ({
+      
+      // Ensure each center has default stats if missing
+      const centersWithDefaults = centersData.map((center: MedicalCenter) => ({
         ...center,
-        email: center.admin?.email || `contact@${center.name.toLowerCase().replace(/\s+/g, '')}.com`,
-        website: center.website || `https://${center.name.toLowerCase().replace(/\s+/g, '')}.com`,
-        verifiedAt: center.isVerified ? new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString() : undefined,
-        stats: {
-          totalStudies: Math.floor(Math.random() * 500) + 50,
-          activeStudies: Math.floor(Math.random() * 50) + 5,
-          completedStudies: Math.floor(Math.random() * 400) + 40,
-          totalRadiologists: Math.floor(Math.random() * 30) + 5,
-          totalSpent: Math.floor(Math.random() * 100000) + 10000,
-          averageRating: (Math.random() * 2 + 3).toFixed(1),
+        stats: center.stats || {
+          totalStudies: 0,
+          activeStudies: 0,
+          completedStudies: 0,
+          totalRadiologists: 0,
+          totalSpent: 0,
+          averageRating: 0,
         },
-        pricing: [
-          { modality: 'CT', price: Math.floor(Math.random() * 300) + 400, isApproved: Math.random() > 0.3 },
-          { modality: 'MRI', price: Math.floor(Math.random() * 400) + 600, isApproved: Math.random() > 0.3 },
-          { modality: 'XRAY', price: Math.floor(Math.random() * 100) + 150, isApproved: Math.random() > 0.3 },
-          { modality: 'FLUOROSCOPY', price: Math.floor(Math.random() * 200) + 250, isApproved: Math.random() > 0.3 },
-        ],
-        contracts: Array.from({ length: Math.floor(Math.random() * 5) + 1 }, (_, i) => ({
-          id: `contract-${i}`,
-          radiologistName: `Dr. ${['Smith', 'Johnson', 'Williams', 'Brown', 'Jones'][Math.floor(Math.random() * 5)]}`,
-          startDate: new Date(Date.now() - Math.random() * 180 * 24 * 60 * 60 * 1000).toISOString(),
-          endDate: new Date(Date.now() + Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
-          status: ['active', 'active', 'active', 'expired', 'pending'][Math.floor(Math.random() * 5)] as any,
-        })),
-      })) : [];
-
-      setCenters(enhancedCenters);
+        admin: center.admin || {
+          id: '',
+          name: 'N/A',
+          email: 'N/A',
+        },
+      }));
+      
+      setCenters(centersWithDefaults);
     } catch (error) {
       console.error('Failed to fetch centers:', error);
       setError('Failed to load centers. Please try again.');
@@ -126,30 +115,13 @@ const CenterManagement: React.FC = () => {
     }
   };
 
-  const handleVerifyCenter = async (centerId: string) => {
-    try {
-      await api.post(`/centers/${centerId}/verify`);
-      setCenters(prev =>
-        prev.map(center =>
-          center.id === centerId
-            ? {
-                ...center,
-                isVerified: true,
-                verifiedAt: new Date().toISOString()
-              }
-            : center
-        )
-      );
-    } catch (error) {
-      console.error('Failed to verify center:', error);
-    }
-  };
+  
 
   const filteredCenters = centers.filter(center => {
     const matchesSearch =
       center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       center.licenseNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      center.admin.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (center.admin?.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       center.address.toLowerCase().includes(searchTerm.toLowerCase());
 
     if (filterStatus === 'verified') return matchesSearch && center.isVerified;
@@ -160,7 +132,7 @@ const CenterManagement: React.FC = () => {
   const sortedCenters = [...filteredCenters].sort((a, b) => {
     if (sortBy === 'name') return a.name.localeCompare(b.name);
     if (sortBy === 'date') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    if (sortBy === 'studies') return b.stats.totalStudies - a.stats.totalStudies;
+    if (sortBy === 'studies') return (b.stats?.totalStudies || 0) - (a.stats?.totalStudies || 0);
     return 0;
   });
 
@@ -275,7 +247,7 @@ const CenterManagement: React.FC = () => {
                 onClick={() => handleViewDetails(center.id)}
               >
                 {/* Header with image */}
-                <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-600 relative">
+                <div className="h-32 bg-linear-to-r from-blue-600 to-indigo-600 relative">
                   {center.logo && (
                     <img
                       src={center.logo}
@@ -304,15 +276,15 @@ const CenterManagement: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2 mb-4">
                     <div className="text-center p-2 bg-secondary-50 rounded-lg">
                       <p className="text-xs text-secondary-500">Studies</p>
-                      <p className="font-semibold text-secondary-900">{center.stats.totalStudies}</p>
+                      <p className="font-semibold text-secondary-900">{center.stats?.totalStudies || 0}</p>
                     </div>
                     <div className="text-center p-2 bg-secondary-50 rounded-lg">
                       <p className="text-xs text-secondary-500">Active</p>
-                      <p className="font-semibold text-secondary-900">{center.stats.activeStudies}</p>
+                      <p className="font-semibold text-secondary-900">{center.stats?.activeStudies || 0}</p>
                     </div>
                     <div className="text-center p-2 bg-secondary-50 rounded-lg">
                       <p className="text-xs text-secondary-500">Rating</p>
-                      <p className="font-semibold text-secondary-900">{center.stats.averageRating}</p>
+                      <p className="font-semibold text-secondary-900">{center.stats?.averageRating || 0}</p>
                     </div>
                   </div>
 
@@ -328,7 +300,7 @@ const CenterManagement: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 text-secondary-600">
                       <Mail size={14} />
-                      <span className="truncate">{center.admin.email}</span>
+                      <span className="truncate">{center.admin?.email || 'N/A'}</span>
                     </div>
                   </div>
 
@@ -384,7 +356,7 @@ const CenterManagement: React.FC = () => {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold overflow-hidden">
+                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold overflow-hidden">
                             {center.logo ? (
                               <img src={center.logo} alt={center.name} className="w-full h-full object-cover" />
                             ) : (
@@ -397,8 +369,8 @@ const CenterManagement: React.FC = () => {
                       <td className="px-6 py-4 text-secondary-600">{center.licenseNumber}</td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="text-sm text-secondary-900">{center.admin.name}</span>
-                          <span className="text-xs text-secondary-500">{center.admin.email}</span>
+                          <span className="text-sm text-secondary-900">{center.admin?.name || 'N/A'}</span>
+                          <span className="text-xs text-secondary-500">{center.admin?.email || 'N/A'}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -414,13 +386,13 @@ const CenterManagement: React.FC = () => {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1">
                           <FileText size={14} className="text-secondary-400" />
-                          <span>{center.stats.totalStudies}</span>
+                          <span>{center.stats?.totalStudies || 0}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1">
                           <Star size={14} className="text-amber-400" />
-                          <span>{center.stats.averageRating}</span>
+                          <span>{center.stats?.averageRating || 0}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-secondary-600">

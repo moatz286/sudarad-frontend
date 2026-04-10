@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
-import { Save, Building2, Mail, Phone, MapPin, Globe, LoaderCircle, BadgeCheck, ShieldCheck } from 'lucide-react';
+import { Save, Building2, Mail, Phone, MapPin, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2 } from 'lucide-react';
 
 interface CenterProfile {
   id: string;
@@ -23,19 +23,6 @@ interface CenterProfile {
   };
 }
 
-interface FormData {
-  firstName: string;
-  lastName: string;
-  adminPhone: string;
-  position: string;
-  centerName: string;
-  centerAddress: string;
-  centerPhone: string;
-  centerEmail: string;
-  centerWebsite: string;
-  centerLicenseNumber: string;
-}
-
 const CenterAdminProfile: React.FC = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<CenterProfile | null>(null);
@@ -43,7 +30,7 @@ const CenterAdminProfile: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
     adminPhone: '',
@@ -65,7 +52,6 @@ const CenterAdminProfile: React.FC = () => {
       setLoading(true);
       setError('');
       
-      // Get my center data
       const response = await api.get('/centers/my-center');
       const centerData = response.data?.data || response.data;
       
@@ -97,7 +83,6 @@ const CenterAdminProfile: React.FC = () => {
     setSuccess('');
     
     try {
-      // Update center information
       await api.patch(`/centers/${profile?.id}`, {
         name: formData.centerName,
         address: formData.centerAddress,
@@ -105,9 +90,6 @@ const CenterAdminProfile: React.FC = () => {
         email: formData.centerEmail,
         website: formData.centerWebsite,
       });
-      
-      // Note: User profile update might need a separate endpoint
-      // For now, we'll just show success for center update
       setSuccess('Profile updated successfully');
       await fetchProfile();
     } catch (err) {
@@ -129,6 +111,8 @@ const CenterAdminProfile: React.FC = () => {
       </div>
     );
   }
+
+  const initials = `${formData.firstName?.[0] ?? ''}${formData.lastName?.[0] ?? ''}` || 'CA';
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -163,141 +147,200 @@ const CenterAdminProfile: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-1 space-y-6">
-          <div className="card p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-blue-100 rounded-xl">
-                <Building2 className="text-blue-600" size={20} />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Sidebar */}
+        <div className="xl:col-span-1">
+          <div className="card overflow-hidden">
+            <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-8 text-white">
+              <div className="flex items-center gap-4">
+                <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 text-2xl font-bold">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="truncate text-2xl font-semibold">
+                    {formData.firstName} {formData.lastName}
+                  </h2>
+                  <p className="mt-1 truncate text-sm text-blue-100">{profile?.email || user?.email}</p>
+                  <p className="mt-2 text-sm text-blue-100">{formData.position}</p>
+                </div>
               </div>
-              <h2 className="text-lg font-semibold">Center Information</h2>
             </div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Center Name</label>
-                <input 
-                  name="centerName" 
-                  value={formData.centerName} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter center name"
-                />
+
+            <div className="p-6 space-y-4">
+              <div className="space-y-3 rounded-2xl border border-slate-100 p-4">
+                <div className="flex items-center gap-3 text-sm text-slate-600">
+                  <Mail size={16} />
+                  <span className="truncate">{profile?.email || user?.email}</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm text-slate-600">
+                  <Phone size={16} />
+                  <span>{formData.adminPhone || 'No phone number added'}</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm text-slate-600">
+                  <Building2 size={16} />
+                  <span>{formData.position}</span>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">License Number</label>
-                <input 
-                  name="centerLicenseNumber" 
-                  value={formData.centerLicenseNumber} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter license number"
-                  disabled
-                />
-                <p className="text-xs text-secondary-400 mt-1">License number cannot be changed</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
-                <input 
-                  name="centerAddress" 
-                  value={formData.centerAddress} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter address"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
-                <input 
-                  name="centerPhone" 
-                  value={formData.centerPhone} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter phone number"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Email</label>
-                <input 
-                  name="centerEmail" 
-                  value={formData.centerEmail} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter email"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Website</label>
-                <input 
-                  name="centerWebsite" 
-                  value={formData.centerWebsite} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter website URL"
-                />
+
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <ShieldCheck size={16} className="text-blue-600" />
+                  <p className="text-sm font-semibold text-slate-900">Center Status</p>
+                </div>
+                <p className="text-sm text-slate-600">
+                  {profile?.isVerified 
+                    ? 'Your center is verified and fully operational.' 
+                    : 'Your center is pending verification. Some features are limited.'}
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="xl:col-span-2 space-y-6">
-          <div className="card p-6">
-            <h2 className="text-lg font-semibold mb-4">Personal Information</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">First Name</label>
-                <input 
-                  name="firstName" 
-                  value={formData.firstName} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter first name"
-                />
+        {/* Form */}
+        <div className="xl:col-span-2">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-blue-100 rounded-xl">
+                  <Building2 className="text-blue-600" size={20} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-secondary-900">Center Information</h2>
+                  <p className="text-sm text-secondary-500">Update your medical center details</p>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Last Name</label>
-                <input 
-                  name="lastName" 
-                  value={formData.lastName} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter last name"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
-                <input 
-                  name="adminPhone" 
-                  value={formData.adminPhone} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter phone number"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Position</label>
-                <input 
-                  name="position" 
-                  value={formData.position} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  placeholder="Enter position"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Center Name</label>
+                  <input 
+                    name="centerName" 
+                    value={formData.centerName} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter center name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">License Number</label>
+                  <input 
+                    name="centerLicenseNumber" 
+                    value={formData.centerLicenseNumber} 
+                    disabled
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl bg-slate-50 text-slate-500"
+                  />
+                  <p className="text-xs text-secondary-400 mt-1">License number cannot be changed</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
+                  <input 
+                    name="centerPhone" 
+                    value={formData.centerPhone} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter phone number"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
+                  <input 
+                    name="centerAddress" 
+                    value={formData.centerAddress} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter address"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Email</label>
+                  <input 
+                    name="centerEmail" 
+                    value={formData.centerEmail} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter email"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Website</label>
+                  <input 
+                    name="centerWebsite" 
+                    value={formData.centerWebsite} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter website URL"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex justify-end">
-            <button 
-              type="submit" 
-              disabled={saving} 
-              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
-            >
-              {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
+            <div className="card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-purple-100 rounded-xl">
+                  <UserCircle2 className="text-purple-600" size={20} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-secondary-900">Personal Information</h2>
+                  <p className="text-sm text-secondary-500">Update your personal details</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">First Name</label>
+                  <input 
+                    name="firstName" 
+                    value={formData.firstName} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter first name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Last Name</label>
+                  <input 
+                    name="lastName" 
+                    value={formData.lastName} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter last name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
+                  <input 
+                    name="adminPhone" 
+                    value={formData.adminPhone} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter phone number"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-1">Position</label>
+                  <input 
+                    name="position" 
+                    value={formData.position} 
+                    onChange={handleChange} 
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Enter position"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button 
+                type="submit" 
+                disabled={saving} 
+                className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+              >
+                {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </motion.div>
   );
 };

@@ -190,7 +190,7 @@ const UserManagement: React.FC = () => {
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold">
+                        <div className="w-10 h-10 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold">
                           {user.firstName[0]}{user.lastName[0]}
                         </div>
                         <div>
@@ -313,7 +313,7 @@ const UserManagement: React.FC = () => {
                 <div className="space-y-6">
                   {/* User Header */}
                   <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
                       {selectedUser.firstName[0]}{selectedUser.lastName[0]}
                     </div>
                     <div>

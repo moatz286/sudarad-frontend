@@ -11,13 +11,11 @@ import {
   DollarSign,
   Activity,
   History,
-  FileText,
   Menu,
   X,
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Settings,
   Bell,
   Search,
   UserCircle2,
@@ -27,13 +25,10 @@ const navigationItems = [
   { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/users', label: 'User Management', icon: Users },
   { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
-  { to: '/admin/reports', label: 'Reports', icon: FileText },
-  { to: '/admin/collaboration', label: 'Collaboration', icon: FileText },
   { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
   { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
   { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
   { to: '/admin/audit', label: 'Audit Logs', icon: History },
-  { to: '/profile', label: 'Profile', icon: UserCircle2 },
 ];
 
 const AdminLayout: React.FC = () => {
@@ -44,17 +39,21 @@ const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
 
   const currentPage = useMemo(
-    () => navigationItems.find((item) => item.to === '/profile' ? location.pathname === item.to : location.pathname.startsWith(item.to))?.to ?? '/admin/dashboard',
+    () => navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ?? '/admin/dashboard',
     [location.pathname]
   );
 
   const handleLogout = async () => {
-    await logout();
+    logout();
     navigate('/login');
   };
 
   const handleProfileNavigation = () => {
     navigate('/profile');
+  };
+
+  const handleNotificationsNavigation = () => {
+    navigate('/notifications');
   };
 
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}` || 'SA';
@@ -70,20 +69,16 @@ const AdminLayout: React.FC = () => {
           to={item.to}
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
-            'w-full flex items-center gap-3 px-3 py-3 rounded-xl mb-1 transition-all',
-            'hover:bg-secondary-100',
-            isActive ? 'bg-blue-50 text-blue-600' : 'text-secondary-600',
+            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-all duration-200',
+            isActive
+              ? 'bg-blue-50 text-blue-600 shadow-sm ring-1 ring-blue-100'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
             sidebarCollapsed ? 'justify-center' : 'justify-start'
           )}
         >
-          <Icon size={20} />
+          <Icon size={20} className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')} />
           {!sidebarCollapsed && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-sm font-medium"
-            >
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               {item.label}
             </motion.span>
           )}
@@ -194,6 +189,22 @@ const AdminLayout: React.FC = () => {
                 </button>
               </div>
               <nav className="flex-1 py-6 px-3">{renderNavItems()}</nav>
+              <div className="border-t border-secondary-100 p-4">
+                <button
+                  onClick={handleProfileNavigation}
+                  className="flex w-full items-center gap-3 rounded-xl p-3 hover:bg-secondary-50"
+                >
+                  <UserCircle2 size={20} />
+                  <span>Profile</span>
+                </button>
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-3 rounded-xl p-3 text-red-600 hover:bg-red-50"
+                >
+                  <LogOut size={20} />
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
           </motion.aside>
         )}
@@ -228,12 +239,9 @@ const AdminLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="relative p-2 hover:bg-secondary-100 rounded-xl">
+            <button className="relative p-2 hover:bg-secondary-100 rounded-xl" onClick={handleNotificationsNavigation}>
               <Bell size={20} />
               <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-            </button>
-            <button className="p-2 hover:bg-secondary-100 rounded-xl">
-              <Settings size={20} />
             </button>
             <button
               className="p-2 hover:bg-secondary-100 rounded-xl text-red-600"

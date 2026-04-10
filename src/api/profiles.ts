@@ -26,7 +26,7 @@ export const getMyProfile = async (): Promise<ProfileData> => {
 };
 
 export const getSystemAdminProfile = async (): Promise<SystemAdminProfile> => {
-  const response = await api.get('/system-admin/profile');
+  const response = await api.get('/users');
   return extractData<SystemAdminProfile>(response);
 };
 

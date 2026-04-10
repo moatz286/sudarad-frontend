@@ -95,7 +95,7 @@ const TeachingLibrary: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredCases.map((case_) => (
           <div key={case_.id} className="card overflow-hidden hover:shadow-xl transition-all">
-            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
+            <div className="bg-linear-to-r from-indigo-500 to-purple-600 p-4 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <GraduationCap size={18} />

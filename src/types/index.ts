@@ -334,3 +334,30 @@ export interface Notification {
   readAt?: string;
   createdAt: string;
 }
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  performedBy: {
+    id: string;
+    email: string;
+    role: UserRole;
+  };
+  timestamp: string;
+  details?: any;
+}
+
+export interface SystemMetrics {
+  totalUsers: number;
+  activeUsers: number;
+  totalStudies: number;
+  studiesByStatus: {
+    pending: number;
+    claimed: number;
+    inProgress: number;
+    completed: number;
+    rebound: number;
+    urgent: number;
+  };
+  averageReportTurnaroundTime: string; // e.g., "2h 30m"
+}

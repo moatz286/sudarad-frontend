@@ -27,6 +27,7 @@ import {
   Save,
   Trash2,
   WandSparkles,
+  Edit2,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -37,6 +38,8 @@ import * as reportsApi from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import { deleteStudy, getDicomUrls } from '../../api/studies';
+import { OHIFViewer } from '../common/OHIFViewer';
 
 // Mock report templates since the endpoint doesn't exist
 const getMockTemplates = (modality: string) => {
@@ -113,11 +116,13 @@ const fieldSx = {
   },
 };
 
+
+
 const StudyDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
-    const { status: verificationStatus } = useVerificationStatus();
+  const { status: verificationStatus } = useVerificationStatus();
   const [study, setStudy] = useState<Study | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,6 +219,34 @@ const StudyDetails: React.FC = () => {
       fetchStudyDetails();
     }
   }, [id]);
+
+  const [dicomUrls, setDicomUrls] = useState<string[]>([]);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  useEffect(() => {
+    if (id && study) {
+      fetchDicomUrls();
+    }
+  }, [id, study]);
+
+  const fetchDicomUrls = async () => {
+    try {
+      const urls = await getDicomUrls(id!);
+      setDicomUrls(urls);
+    } catch (error) {
+      console.error('Failed to fetch DICOM URLs:', error);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteStudy(id!);
+      navigate('/center/studies');
+    } catch (error) {
+      console.error('Failed to delete study:', error);
+      setError('Failed to delete study');
+    }
+  };
 
   const fetchStudyDetails = async () => {
     setLoading(true);
@@ -399,6 +432,8 @@ const StudyDetails: React.FC = () => {
             Back
           </button>
 
+         
+
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
             <span className={cn(getStatusTone(study.status))}>{study.status}</span>
@@ -410,42 +445,63 @@ const StudyDetails: React.FC = () => {
           </p>
         </div>
 
+     <div className="flex flex-wrap gap-3">
+    {!isRadiologist && (
+      <>
+        <button
+          onClick={() => navigate(`/center/studies/${study.id}/edit`)}
+          className="btn-secondary inline-flex items-center gap-2"
+        >
+          <Edit2 size={16} />
+          Edit Study
+        </button>
+        <button
+          onClick={() => setShowDeleteDialog(true)}
+          className="btn-error inline-flex items-center gap-2"
+        >
+          <Trash2 size={16} />
+          Delete Study
+        </button>
+      </>
+    )}
+    </div>
+
         <div className="flex flex-wrap gap-3">
-         {isRadiologist && study.status === 'PENDING' && (
-          <button 
-            onClick={handleClaim} 
-            className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
-            disabled={!verificationStatus.isVerified}
-            title={!verificationStatus.isVerified ? 'Verification required to claim studies' : ''}
-          >
-            <Stethoscope size={16} />
-            Claim Study
-          </button>
-        )}
+          {isRadiologist && study.status === 'PENDING' && (
+            <button
+              onClick={handleClaim}
+              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={!verificationStatus.isVerified}
+              title={!verificationStatus.isVerified ? 'Verification required to claim studies' : ''}
+            >
+              <Stethoscope size={16} />
+              Claim Study
+            </button>
+          )}
 
-        {isRadiologist && study.status === 'CLAIMED' && (
-          <button 
-            onClick={handleStart} 
-            className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
-            disabled={!verificationStatus.isVerified}
-            title={!verificationStatus.isVerified ? 'Verification required to start studies' : ''}
-          >
-            <PlayCircle size={16} />
-            Start Study
-          </button>
-        )}
+          {isRadiologist && study.status === 'CLAIMED' && (
+            <button
+              onClick={handleStart}
+              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={!verificationStatus.isVerified}
+              title={!verificationStatus.isVerified ? 'Verification required to start studies' : ''}
+            >
+              <PlayCircle size={16} />
+              Start Study
+            </button>
+          )}
 
-        {isRadiologist && study.status === 'IN_PROGRESS' && (
-          <button 
-            onClick={() => setReportDialog(true)} 
-            className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
-            disabled={!verificationStatus.isVerified}
-            title={!verificationStatus.isVerified ? 'Verification required to submit reports' : ''}
-          >
-            <Send size={16} />
-            Submit Report
-          </button>
-        )}
+          {isRadiologist && study.status === 'IN_PROGRESS' && (
+            <button
+              onClick={() => setReportDialog(true)}
+              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={!verificationStatus.isVerified}
+              title={!verificationStatus.isVerified ? 'Verification required to submit reports' : ''}
+            >
+              <Send size={16} />
+              Submit Report
+            </button>
+          )}
         </div>
       </div>
 
@@ -526,37 +582,16 @@ const StudyDetails: React.FC = () => {
 
           {/* DICOM Viewer Section */}
           <div className="card p-6">
-            <div className="flex flex-col gap-6">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-lg font-semibold text-secondary-900">DICOM viewer</h2>
-                <p className="mt-1 text-sm text-secondary-500">
-                  Launch external viewer to view the DICOM images.
-                </p>
+                <h2 className="text-lg font-semibold text-secondary-900">DICOM Viewer</h2>
+                <p className="mt-1 text-sm text-secondary-500">View DICOM images directly in your browser</p>
               </div>
-
-              {viewerDisplayUrl && (
-                <a
-                  href={viewerDisplayUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-primary inline-flex items-center gap-2 w-fit"
-                >
-                  <ExternalLink size={16} />
-                  Open DICOM Viewer
-                </a>
+              {dicomUrls.length > 0 && (
+                <span className="badge-info">{dicomUrls.length} images</span>
               )}
-
-              <div className="grid grid-cols-1 gap-4">
-                <TextField
-                  label="Viewer URL"
-                  fullWidth
-                  value={viewerUrlInput}
-                  onChange={(event) => setViewerUrlInput(event.target.value)}
-                  helperText="Enter the URL for the DICOM viewer (OHIF, etc.)"
-                  sx={fieldSx}
-                />
-              </div>
             </div>
+            <OHIFViewer dicomUrls={dicomUrls} studyInstanceUID={study.studyInstanceUID} />
           </div>
 
           {/* Reports Tab */}
@@ -695,6 +730,20 @@ const StudyDetails: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Dialog open={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
+        <DialogTitle>Delete Study</DialogTitle>
+        <DialogContent>
+          <p>Are you sure you want to delete this study? This action cannot be undone.</p>
+          <p className="mt-2 text-sm text-red-600">This will permanently delete all DICOM files and reports.</p>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDeleteDialog(false)}>Cancel</Button>
+          <Button onClick={handleDelete} variant="contained" color="error">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Report Submission Dialog */}
       <Dialog open={reportDialog} onClose={() => setReportDialog(false)} maxWidth="md" fullWidth>
@@ -838,6 +887,8 @@ const StudyDetails: React.FC = () => {
       </Dialog>
     </motion.div>
   );
+
+
 };
 
 export default StudyDetails;

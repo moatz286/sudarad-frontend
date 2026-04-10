@@ -22,6 +22,8 @@ import {
   X,
   GraduationCap,
   FileText,
+  MessageSquare,
+  Building2,
 } from 'lucide-react';
 
 type NavigationItem = {
@@ -34,16 +36,28 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/center/upload', label: 'Upload Study', icon: Upload },
   { to: '/center/studies', label: 'My Studies', icon: FileText },
-  { to: '/center/reports', label: 'Reports', icon: FileText },
-  { to: '/center/collaboration', label: 'Collaboration', icon: FileText },
+  { to: '/center/radiologists', label: 'Radiologists', icon: Users },
+  { to: '/center/pricing', label: 'Pricing', icon: CircleDollarSign },
+  { to: '/center/settings', label: 'Settings', icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/radiologist/available', label: 'Available Studies', icon: Search },
   { to: '/radiologist/my-studies', label: 'My Studies', icon: Stethoscope },
-  { to: '/radiologist/reports', label: 'Reports', icon: FileText },
-  { to: '/radiologist/collaboration', label: 'Collaboration', icon: FileText },
+  { to: '/radiologist/teaching', label: 'Teaching Library', icon: GraduationCap },
+  { to: '/radiologist/bookmarks', label: 'Bookmarks', icon: Bookmark },
+  { to: '/radiologist/profile', label: 'Profile', icon: UserCircle2 },
+];
+
+const systemAdminNavigationItems: NavigationItem[] = [
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/admin/users', label: 'User Management', icon: Users },
+  { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
+  { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
+  { to: '/admin/pricing', label: 'Pricing Approval', icon: CircleDollarSign },
+  { to: '/admin/monitor', label: 'System Monitor', icon: MessageSquare },
+  { to: '/admin/audit', label: 'Audit Logs', icon: FileText },
 ];
 
 const Layout: React.FC = () => {
@@ -53,41 +67,39 @@ const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isRadiologist = user?.role === 'RADIOLOGIST' || location.pathname.startsWith('/radiologist');
-  const navigationItems = isRadiologist ? radiologistNavigationItems : centerNavigationItems;
+  const isRadiologist = user?.role === 'RADIOLOGIST';
+  const isSystemAdmin = user?.role === 'SYSTEM_ADMIN';
+  const navigationItems = isSystemAdmin ? systemAdminNavigationItems : isRadiologist ? radiologistNavigationItems : centerNavigationItems;
 
   const currentPage = useMemo(
     () =>
-      navigationItems.find((item) =>
-        item.to === navigationItems[0]?.to
-          ? location.pathname === item.to
-          : location.pathname.startsWith(item.to)
-      )?.to ?? navigationItems[0]?.to,
+      navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ?? navigationItems[0]?.to,
     [location.pathname, navigationItems]
   );
 
   const currentPageLabel =
-    (!isRadiologist && location.pathname === '/profile'
-      ? 'Profile'
-      : navigationItems.find((item) => item.to === currentPage)?.label) ?? 'Dashboard';
+    navigationItems.find((item) => item.to === currentPage)?.label ?? 'Dashboard';
 
   const handleLogout = async () => {
-    await logout();
+    logout();
     navigate('/login');
   };
 
   const handleProfileNavigation = () => {
-    navigate(isRadiologist ? '/radiologist/profile' : '/profile');
+    navigate('/profile');
   };
+
+  // Fixed: Navigate to the universal notifications page
   const handleNotificationsNavigation = () => {
     navigate('/notifications');
   };
+
   const initials =
     `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.trim() ||
     user?.email?.[0]?.toUpperCase() ||
     'SU';
 
-  const roleLabel = isRadiologist ? 'Radiologist Portal' : 'Medical Center Portal';
+  const roleLabel = isSystemAdmin ? 'System Admin Portal' : isRadiologist ? 'Radiologist Portal' : 'Medical Center Portal';
   const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
 
   const renderNavItems = () =>
