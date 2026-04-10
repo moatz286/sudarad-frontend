@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import {
   CheckCircle2,
+  Edit,
   FilePlus2,
   Funnel,
   MoreHorizontal,
@@ -28,6 +29,9 @@ import * as studiesApi from '../../api/studies';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import { deleteStudy } from '../../api/studies';
+import { EditStudyModal } from './EditStudyModal';
+import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -52,7 +56,13 @@ const StudyList: React.FC = () => {
   const [selectedStudy, setSelectedStudy] = useState<Study | null>(null);
   const [centerId, setCenterId] = useState<string | null>(null);
   const [isLoadingId, setIsLoadingId] = useState(true);
-    const { status: verificationStatus } = useVerificationStatus();
+  const { status: verificationStatus } = useVerificationStatus();
+   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedStudyForAction, setSelectedStudyForAction] = useState<Study | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
 
   // Fetch center ID or radiologist profile on mount
   useEffect(() => {
@@ -71,7 +81,7 @@ const StudyList: React.FC = () => {
       }
       setIsLoadingId(false);
     };
-    
+
     fetchIds();
   }, [user]);
 
@@ -184,6 +194,53 @@ const StudyList: React.FC = () => {
 
   const paginatedStudies = filteredStudies.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+  
+
+  const handleEditClick = (study: Study) => {
+    setSelectedStudyForAction(study);
+    setEditModalOpen(true);
+    handleMenuClose();
+  };
+
+  const handleDeleteClick = (study: Study) => {
+    setSelectedStudyForAction(study);
+    setDeleteModalOpen(true);
+    handleMenuClose();
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedStudyForAction) return;
+    
+    setIsDeleting(true);
+    try {
+      await deleteStudy(selectedStudyForAction.id);
+      await fetchStudies();
+      setDeleteModalOpen(false);
+      setSelectedStudyForAction(null);
+    } catch (error) {
+      console.error('Failed to delete study:', error);
+      alert('Failed to delete study. Please try again.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleConfirmEdit = async (data: any) => {
+    if (!selectedStudyForAction) return;
+    
+    setIsSaving(true);
+    try {
+      await studiesApi.updateStudy(selectedStudyForAction.id, data);
+      await fetchStudies();
+      setEditModalOpen(false);
+      setSelectedStudyForAction(null);
+    } catch (error) {
+      console.error('Failed to update study:', error);
+      alert('Failed to update study. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (isLoadingId || (isCenterAdmin && !centerId && !loading)) {
     return (
@@ -308,7 +365,7 @@ const StudyList: React.FC = () => {
                     <th className="table-header px-4 py-3 text-left">Deadline</th>
                     <th className="table-header px-4 py-3 text-left">Price</th>
                     <th className="table-header px-4 py-3 text-right">Actions</th>
-                   </tr>
+                  </tr>
                 </thead>
                 <tbody>
                   {paginatedStudies.length > 0 ? (
@@ -330,9 +387,8 @@ const StudyList: React.FC = () => {
                         </td>
                         <td className="px-4 py-4">
                           <p
-                            className={`text-sm ${
-                              new Date(study.deadline) < new Date() ? 'text-red-600' : 'text-secondary-700'
-                            }`}
+                            className={`text-sm ${new Date(study.deadline) < new Date() ? 'text-red-600' : 'text-secondary-700'
+                              }`}
                           >
                             {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
                           </p>
@@ -375,45 +431,93 @@ const StudyList: React.FC = () => {
         )}
       </div>
 
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-          <MenuItem onClick={handleViewStudy}>
+       <Menu 
+        anchorEl={anchorEl} 
+        open={Boolean(anchorEl)} 
+        onClose={handleMenuClose}
+        PaperProps={{
+          className: 'rounded-xl shadow-lg mt-1',
+          sx: { minWidth: 180 }
+        }}
+      >
+        <MenuItem onClick={handleViewStudy} className="rounded-lg m-1">
+          <ListItemIcon>
+            <View size={16} />
+          </ListItemIcon>
+          <ListItemText>View Details</ListItemText>
+        </MenuItem>
+
+        {isCenterAdmin && (
+          <MenuItem onClick={() => selectedStudy && handleEditClick(selectedStudy)} className="rounded-lg m-1">
             <ListItemIcon>
-              <View size={16} />
+              <Edit size={16} className="text-blue-600" />
             </ListItemIcon>
-            <ListItemText>View Details</ListItemText>
+            <ListItemText>Edit Study</ListItemText>
           </MenuItem>
+        )}
 
-          {user?.role === 'RADIOLOGIST' && selectedStudy?.status === 'PENDING' && (
-            <MenuItem 
-              onClick={handleClaimStudy}
-              disabled={!verificationStatus.isVerified}
-            >
-              <ListItemIcon>
-                <Stethoscope size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
-              </ListItemIcon>
-              <ListItemText 
-                primary="Claim Study"
-                secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
-              />
-            </MenuItem>
-          )}
+        {isCenterAdmin && (
+          <MenuItem 
+            onClick={() => selectedStudy && handleDeleteClick(selectedStudy)} 
+            className="rounded-lg m-1 text-red-600 hover:bg-red-50"
+          >
+            <ListItemIcon>
+              <span className="text-red-500">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </span>
+            </ListItemIcon>
+            <ListItemText className="text-red-600">Delete Study</ListItemText>
+          </MenuItem>
+        )}
 
-          {user?.role === 'RADIOLOGIST' && selectedStudy?.status === 'CLAIMED' && (
-            <MenuItem 
-              onClick={handleStartStudy}
-              disabled={!verificationStatus.isVerified}
-            >
-              <ListItemIcon>
-                <CheckCircle2 size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
-              </ListItemIcon>
-              <ListItemText 
-                primary="Start Study"
-                secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
-              />
-            </MenuItem>
-          )}
-        </Menu>
+        {user?.role === 'RADIOLOGIST' && selectedStudy?.status === 'PENDING' && (
+          <MenuItem
+            onClick={handleClaimStudy}
+            disabled={!verificationStatus.isVerified}
+          >
+            <ListItemIcon>
+              <Stethoscope size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
+            </ListItemIcon>
+            <ListItemText
+              primary="Claim Study"
+              secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
+            />
+          </MenuItem>
+        )}
 
+        {user?.role === 'RADIOLOGIST' && selectedStudy?.status === 'CLAIMED' && (
+          <MenuItem
+            onClick={handleStartStudy}
+            disabled={!verificationStatus.isVerified}
+          >
+            <ListItemIcon>
+              <CheckCircle2 size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
+            </ListItemIcon>
+            <ListItemText
+              primary="Start Study"
+              secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
+            />
+          </MenuItem>
+        )}
+      </Menu>
+         {/* Custom Modals */}
+      <DeleteConfirmationModal
+        open={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={handleConfirmDelete}
+        patientName={selectedStudyForAction?.patientName || ''}
+        isDeleting={isDeleting}
+      />
+
+      <EditStudyModal
+        open={editModalOpen}
+        study={selectedStudyForAction}
+        onClose={() => setEditModalOpen(false)}
+        onSave={handleConfirmEdit}
+        isSaving={isSaving}
+      />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card p-4">
           <p className="text-sm text-secondary-500">Visible studies</p>

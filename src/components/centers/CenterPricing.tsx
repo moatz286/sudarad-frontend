@@ -5,6 +5,7 @@ import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import VerificationGuard from '../common/VerificationGuard';
+import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } from '../../api/centers';
 
 interface Pricing {
     id: string;
@@ -23,6 +24,7 @@ const CenterPricing: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editPrice, setEditPrice] = useState<number>(0);
+    const [editModality, setEditModality] = useState<string>('');
     const [newModality, setNewModality] = useState('');
     const [newPrice, setNewPrice] = useState(0);
     const [showAddForm, setShowAddForm] = useState(false);
@@ -38,12 +40,10 @@ const CenterPricing: React.FC = () => {
     const fetchCenterId = async () => {
         setLoading(true);
         try {
-            // Fetch center ID from API
-            const response = await api.get('/centers/my-center');
-            const center = response.data?.data || response.data;
-            if (center && center.id) {
-                setCenterId(center.id);
-                await fetchPricing(center.id);
+            const response = await getMyCenter();
+            if (response && response.id) {
+                setCenterId(response.id);
+                await fetchPricing(response.id);
             } else {
                 throw new Error('No center found');
             }
@@ -57,9 +57,9 @@ const CenterPricing: React.FC = () => {
     const fetchPricing = async (id: string) => {
         try {
             setError('');
-            const response = await api.get(`/centers/${id}/pricing`);
-            const data = response.data?.data || response.data;
-            setPricing(Array.isArray(data) ? data : []);
+            const response = await getCenterPricing(id);
+            // const data = response.data?.data || response.data;
+            setPricing(Array.isArray(response) ? response : []);
         } catch (err) {
             console.error('Failed to fetch pricing:', err);
             setError('Failed to load pricing data');
@@ -69,27 +69,29 @@ const CenterPricing: React.FC = () => {
         }
     };
 
-    const handleUpdate = async (id: string) => {
-        if (!centerId) {
-            setError('Center ID not available');
-            return;
-        }
+    const handleUpdate = async (id: string, modality: string) => {
+    if (!centerId) {
+        setError('Center ID not available');
+        return;
+    }
 
-        setSaving(true);
-        setError('');
-        try {
-            await api.patch(`/centers/pricing/${id}`, { price: editPrice });
-            setPricing(pricing.map(p => p.id === id ? { ...p, price: editPrice, isApproved: false } : p));
-            setEditingId(null);
-            setSuccess('Pricing updated successfully');
-            setTimeout(() => setSuccess(''), 3000);
-        } catch (err) {
-            console.error('Failed to update pricing:', err);
-            setError('Failed to update pricing');
-        } finally {
-            setSaving(false);
-        }
-    };
+    setSaving(true);
+    setError('');
+    try {
+        // Use the updated API function that sends both modality and price
+        await updateCenterPricing(id, modality, editPrice);
+        
+        setPricing(pricing.map(p => p.id === id ? { ...p, price: editPrice, isApproved: false } : p));
+        setEditingId(null);
+        setSuccess('Pricing updated successfully. Waiting for admin approval.');
+        setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+        console.error('Failed to update pricing:', err);
+        setError(err.response?.data?.message || 'Failed to update pricing');
+    } finally {
+        setSaving(false);
+    }
+};
 
     const handleAdd = async () => {
         if (!centerId) {
@@ -111,20 +113,16 @@ const CenterPricing: React.FC = () => {
         setError('');
 
         try {
-            const response = await api.post(`/centers/${centerId}/pricing`, {
-                modality: newModality,
-                price: newPrice,
-            });
-            const newPricing = response.data?.data || response.data;
-            setPricing([...pricing, newPricing]);
+            const response = await addCenterPricing(centerId, newModality, newPrice);
+            setPricing([...pricing, response]);
             setNewModality('');
             setNewPrice(0);
             setShowAddForm(false);
-            setSuccess('Pricing added successfully');
+            setSuccess('Pricing added successfully. Waiting for admin approval.');
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err) {
+        } catch (err: any) {
             console.error('Failed to add pricing:', err);
-            setError('Failed to add pricing');
+            setError(err.response?.data?.message || 'Failed to add pricing');
         } finally {
             setSaving(false);
         }
@@ -231,7 +229,7 @@ const CenterPricing: React.FC = () => {
                                             <td className="px-6 py-4 text-right">
                                                 {editingId === item.id ? (
                                                     <button
-                                                        onClick={() => handleUpdate(item.id)}
+                                                        onClick={() => handleUpdate(item.id, item.modality)}
                                                         disabled={saving}
                                                         className="text-green-600 hover:text-green-700 p-1 disabled:opacity-50"
                                                     >
@@ -239,7 +237,11 @@ const CenterPricing: React.FC = () => {
                                                     </button>
                                                 ) : (
                                                     <button
-                                                        onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
+                                                        onClick={() => { 
+                                                            setEditingId(item.id); 
+                                                            setEditPrice(item.price);
+                                                            setEditModality(item.modality);
+                                                        }}
                                                         className="text-blue-600 hover:text-blue-700 p-1 mr-2"
                                                     >
                                                         <Edit2 size={18} />

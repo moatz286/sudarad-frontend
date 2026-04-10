@@ -31,6 +31,7 @@ import PricingApproval from './components/admin/PricingApproval';
 import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
 import CenterDetails from './components/admin/CenterDetails';
+import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
 import TeachingLibrary from './components/radiologists/TeachingLibrary';
@@ -39,6 +40,7 @@ import CenterSettings from './components/centers/CenterSettings';
 import CenterRadiologists from './components/centers/CenterRadiologists';
 import CenterPricing from './components/centers/CenterPricing';
 import NotificationsPage from './components/common/NotificationsPage';
+import EditStudy from './components/centers/EditStudy';
 
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
@@ -88,9 +90,11 @@ function App() {
       <AuthProvider>
         <ToastContainer position="top-right" autoClose={3000} />
         <Routes>
+          {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
+          {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
             <Route element={<Layout />}>
               <Route path="/center/dashboard" element={<CenterDashboard />} />
@@ -102,9 +106,11 @@ function App() {
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
+              <Route path="/center/studies/:id/edit" element={<EditStudy />} />
             </Route>
           </Route>
 
+          {/* Radiologist Routes */}
           <Route element={<ProtectedRoute allowedRoles={['RADIOLOGIST']} />}>
             <Route element={<Layout />}>
               <Route path="/radiologist/dashboard" element={<RadiologistDashboard />} />
@@ -113,40 +119,58 @@ function App() {
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
-              <Route path="/radiologist/teaching" element={<TeachingLibrary  />} />
+              <Route path="/radiologist/teaching" element={<TeachingLibrary />} />
               <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
               <Route path="/radiologist/profile" element={<RadiologistProfile />} />
             </Route>
           </Route>
 
+          {/* System Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/admin/users" element={<UserManagement />} />
               <Route path="/admin/centers" element={<CenterManagement />} />
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
-              <Route path="/admin/reports" element={<ReportsPage />} />
-              <Route path="/admin/reports/:reportId" element={<ReportDetails />} />
-              <Route path="/admin/collaboration" element={<Collaboration />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
             </Route>
           </Route>
-          <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN', 'RADIOLOGIST']} />}>
+
+          {/* System Admin Profile Route (outside AdminLayout for different sidebar) */}
+          <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/system-admin/profile" element={<SystemAdminProfile />} />
+            </Route>
+          </Route>
+
+          {/* Notifications Route */}
+          <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/notifications" element={<NotificationsPage />} />
+            </Route>
+          </Route>
+
+          {/* Shared Routes for Center Admin and Radiologist */}
+          <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN', 'RADIOLOGIST',]} />}>
+            <Route element={<Layout />}>
               <Route path="/collaboration" element={<Collaboration />} />
             </Route>
           </Route>
-    
+
+          {/* Profile Route (handles all roles) */}
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/profile" element={<ProfileRoute />} />
             </Route>
           </Route>
-        
+
+    {/* <Route path="/center/studies/:id/edit" element={<EditStudy />} /> */}
+
+
+          {/* Error Routes */}
           <Route path="/unauthorized" element={<PlaceholderPage title="Unauthorized Access" />} />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />

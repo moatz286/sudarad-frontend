@@ -27,8 +27,9 @@ export const addCenterPricing = async (centerId: string, modality: string, price
   return extractData<CenterPricing>(response);
 };
 
-export const updateCenterPricing = async (pricingId: string, price: number): Promise<CenterPricing> => {
-  const response = await api.patch(`/centers/pricing/${pricingId}`, { price });
+// Fix: Update to send both modality and price (required by backend)
+export const updateCenterPricing = async (pricingId: string, modality: string, price: number): Promise<CenterPricing> => {
+  const response = await api.patch(`/centers/pricing/${pricingId}`, { modality, price });
   return extractData<CenterPricing>(response);
 };
 
