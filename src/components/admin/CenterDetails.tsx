@@ -9,13 +9,9 @@ import {
   Mail,
   Globe,
   Calendar,
-  CheckCircle,
-  XCircle,
   Star,
   FileText,
   DollarSign,
-  Clock,
-  Edit,
   ArrowLeft,
   Printer,
   Share2,
@@ -24,13 +20,10 @@ import {
   TrendingUp,
   Award,
   Briefcase,
-  CreditCard,
   User,
   Verified,
   AlertCircle,
   Info,
-  BarChart3,
-  PieChart,
   Target,
   Eye,
   Shield,
@@ -94,10 +87,11 @@ interface MedicalCenter {
 interface CenterDetailsProps {
   centerId?: string;
   onClose?: () => void;
+  onVerified?: (id: string) => void;
   isModal?: boolean;
 }
 
-const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, isModal = false }) => {
+const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVerified, isModal = false }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [center, setCenter] = useState<MedicalCenter | null>(null);
@@ -150,6 +144,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, isModa
     try {
       await api.post(`/centers/${center.id}/verify`);
       setCenter({ ...center, isVerified: true, verifiedAt: new Date().toISOString() });
+      onVerified?.(center.id);
       setError('');
     } catch (err) {
       console.error('Failed to verify center:', err);
@@ -253,7 +248,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, isModa
       <div className="card p-6">
         <div className="flex flex-col md:flex-row md:items-center gap-6">
           {/* Logo */}
-          <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white overflow-hidden flex-shrink-0">
+          <div className="w-24 h-24 rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white overflow-hidden shrink-0">
             {center.logo ? (
               <img src={center.logo} alt={center.name} className="w-full h-full object-cover" />
             ) : (
@@ -374,7 +369,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, isModa
       </div>
 
       {/* Tab Content */}
-      <div className="min-h-[400px]">
+      <div className="min-h-100">
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <motion.div
@@ -436,24 +431,24 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, isModa
                 </h3>
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
-                    <MapPin size={18} className="text-secondary-400 mt-1 flex-shrink-0" />
+                    <MapPin size={18} className="text-secondary-400 mt-1 shrink-0" />
                     <span className="text-secondary-600">{center.address}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Phone size={18} className="text-secondary-400 flex-shrink-0" />
+                    <Phone size={18} className="text-secondary-400 shrink-0" />
                     <a href={`tel:${center.phone}`} className="text-blue-600 hover:underline">
                       {center.phone}
                     </a>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Mail size={18} className="text-secondary-400 flex-shrink-0" />
+                    <Mail size={18} className="text-secondary-400 shrink-0" />
                     <a href={`mailto:${center.email}`} className="text-blue-600 hover:underline">
                       {center.email}
                     </a>
                   </div>
                   {center.website && (
                     <div className="flex items-center gap-3">
-                      <Globe size={18} className="text-secondary-400 flex-shrink-0" />
+                      <Globe size={18} className="text-secondary-400 shrink-0" />
                       <a href={center.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                         {center.website}
                       </a>

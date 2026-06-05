@@ -88,7 +88,15 @@ const AuditLogs: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/audit-logs', { params: filters });
+      // Strip 'all' sentinel values — sending entityType='all' to the backend
+      // causes WHERE entityType = 'all' which always returns zero rows.
+      const params: Record<string, string> = {};
+      if (filters.entityType && filters.entityType !== 'all') params.entityType = filters.entityType;
+      if (filters.action && filters.action !== 'all') params.action = filters.action;
+      if (filters.startDate) params.startDate = (filters.startDate as Date).toISOString();
+      if (filters.endDate) params.endDate = (filters.endDate as Date).toISOString();
+
+      const response = await api.get('/audit-logs', { params });
       const data = response.data?.data || response.data || [];
       setLogs(Array.isArray(data) ? data : []);
     } catch (error) {

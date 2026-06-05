@@ -5,6 +5,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
@@ -13,6 +14,9 @@ import AdminLayout from './components/admin/AdminLayout';
 
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
+import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
+import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import DoctorConsultPage from './pages/DoctorConsultPage';
 
 import CenterDashboard from './components/centers/CenterDashboard';
 import StudyUpload from './components/studies/StudyUpload';
@@ -70,6 +74,7 @@ const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
   <Typography variant="h5">{title} (Coming Soon)</Typography>
 );
 
+// App.tsx - Update the RootRedirect component
 const RootRedirect: React.FC = () => {
   const { isAuthenticated, user, isLoading } = useAuth();
 
@@ -81,18 +86,29 @@ const RootRedirect: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Navigate to={roleRedirects[user?.role ?? ''] ?? '/login'} replace />;
+  // Safely get the role redirect path
+  const redirectPath = user?.role ? roleRedirects[user.role] : null;
+  
+  if (!redirectPath) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Navigate to={redirectPath} replace />;
 };
 
 function App() {
   return (
     <Router>
       <AuthProvider>
+        <UploadProvider>
         <ToastContainer position="top-right" autoClose={3000} />
         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/doctor-consult" element={<DoctorConsultPage />} />
 
           {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
@@ -175,6 +191,7 @@ function App() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </UploadProvider>
       </AuthProvider>
     </Router>
   );

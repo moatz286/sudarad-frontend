@@ -5,20 +5,23 @@ export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
 export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
 
+// types/index.ts or wherever your User type is defined
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
-  role: UserRole;
+  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST';
   isActive: boolean;
-  phone?: string;
-  avatarUrl?: string;
-  signatureUrl?: string;
-  title?: string;
-  department?: string;
-  medicalCenter?: MedicalCenter;
-  radiologist?: Radiologist;
+  createdAt: string;
+  lastLogin?: string;
+  medicalCenter?: {
+    id: string;
+    name: string;
+  };
+  radiologist?: {
+    specialization?: string[];
+  };
 }
 
 export interface MedicalCenter {
@@ -254,10 +257,15 @@ export interface RadiologistProfileData extends BaseProfile {
   bio?: string;
   certificate?: string;
   profileImage?: string;
+  avatarUrl?: string;
   rating?: number;
   totalReviews?: number;
   tier?: string;
   isVerified?: boolean;
+  phone?: string;
+  title?: string;
+  signatureUrl?: string;
+  accountNumber?: string;
 }
 
 export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;
@@ -298,6 +306,7 @@ export interface UpdateRadiologistProfilePayload {
   bio?: string;
   avatarUrl?: string;
   signatureUrl?: string;
+  accountNumber?: string;
 }
 
 export interface AuthResponse {

@@ -11,7 +11,6 @@ import {
   Upload,
   Users,
   Shield,
-  AlertTriangle,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
@@ -28,52 +27,48 @@ interface CenterStats {
   totalSpent: number;
 }
 
+const DEFAULT_STATS: CenterStats = {
+  totalStudies: 0,
+  pendingStudies: 0,
+  completedStudies: 0,
+  totalSpent: 0,
+};
+
 const CenterDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [studies, setStudies] = useState<Study[]>([]);
-  const [stats, setStats] = useState<CenterStats>({
-    totalStudies: 0,
-    pendingStudies: 0,
-    completedStudies: 0,
-    totalSpent: 0,
-  });
+  const [stats, setStats] = useState<CenterStats>(DEFAULT_STATS);
   const [loading, setLoading] = useState(true);
-  const { status, loading: statusLoading } = useVerificationStatus();
   const [error, setError] = useState('');
   const [centerId, setCenterId] = useState<string | null>(null);
+  const { status, loading: statusLoading } = useVerificationStatus();
 
-  // Fetch center ID first
+  // Step 1: resolve center ID
   useEffect(() => {
     const fetchCenterId = async () => {
       try {
         const response = await api.get('/centers/my-center');
         const center = response.data?.data || response.data;
-        if (center?.id) {
-          setCenterId(center.id);
-        }
+        if (center?.id) setCenterId(center.id);
       } catch (err) {
         console.error('Failed to fetch center ID:', err);
+        // If we can't get a center ID just show the empty dashboard
+        setLoading(false);
       }
     };
     fetchCenterId();
   }, []);
 
+  // Step 2: fetch dashboard data once centerId is available
   useEffect(() => {
     if (centerId) {
       fetchData();
-    } else if (!statusLoading && !status.isVerified) {
-      // If not verified, we can still show the dashboard with limited data
-      setLoading(false);
     }
-  }, [centerId, status.isVerified, statusLoading]);
+  }, [centerId]);
 
   const fetchData = async () => {
-    if (!centerId) {
-      setLoading(false);
-      return;
-    }
-
+    if (!centerId) return;
     try {
       setLoading(true);
       setError('');
@@ -84,18 +79,18 @@ const CenterDashboard: React.FC = () => {
       ]);
 
       const studiesData = studiesRes.data?.data || studiesRes.data || [];
-      const statsData = statsRes.data?.data || statsRes.data || {};
+      const statsData   = statsRes.data?.data  || statsRes.data  || {};
 
       setStudies(Array.isArray(studiesData) ? studiesData.slice(0, 5) : []);
       setStats({
-        totalStudies: statsData.totalStudies ?? 0,
-        pendingStudies: statsData.pendingStudies ?? 0,
+        totalStudies:     statsData.totalStudies     ?? 0,
+        pendingStudies:   statsData.pendingStudies   ?? 0,
         completedStudies: statsData.completedStudies ?? 0,
-        totalSpent: statsData.totalSpent ?? 0,
+        totalSpent:       statsData.totalSpent       ?? 0,
       });
     } catch (fetchError) {
       console.error('Failed to fetch dashboard data:', fetchError);
-      setError('Failed to load center dashboard data');
+      setError('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
@@ -103,18 +98,12 @@ const CenterDashboard: React.FC = () => {
 
   const getStatusTone = (status: string) => {
     switch (status) {
-      case 'PENDING':
-        return 'badge-warning';
-      case 'CLAIMED':
-        return 'badge-info';
-      case 'IN_PROGRESS':
-        return 'badge-info';
-      case 'COMPLETED':
-        return 'badge-success';
-      case 'REBOUND':
-        return 'badge-error';
-      default:
-        return 'badge-info';
+      case 'PENDING':     return 'badge-warning';
+      case 'CLAIMED':     return 'badge-info';
+      case 'IN_PROGRESS': return 'badge-info';
+      case 'COMPLETED':   return 'badge-success';
+      case 'REBOUND':     return 'badge-error';
+      default:            return 'badge-info';
     }
   };
 
@@ -176,10 +165,12 @@ const CenterDashboard: React.FC = () => {
     },
   ];
 
-  if (loading && !status.isVerified) {
+  // ✅ FIX: Single loading guard — was checking !status.isVerified as well, which caused
+  // the spinner to never show for verified centers while centerId was being fetched.
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
       </div>
     );
   }
@@ -188,12 +179,12 @@ const CenterDashboard: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <p className="text-red-600">{error}</p>
+        <button onClick={fetchData} className="btn-secondary mt-3 text-sm">
+          Retry
+        </button>
       </div>
     );
   }
-
-  // Debug log
-  console.log('Verification Status:', { status, statusLoading, isVerified: status?.isVerified });
 
   return (
     <div className="space-y-6">
@@ -216,7 +207,7 @@ const CenterDashboard: React.FC = () => {
                 <li>You can view existing studies</li>
               </ul>
               <p className="text-xs text-amber-500 mt-3">
-                Please contact support if you have any questions about the verification process.
+                Please contact support if you have questions about the verification process.
               </p>
             </div>
           </div>
@@ -258,7 +249,8 @@ const CenterDashboard: React.FC = () => {
             <div>
               <p className="text-sm font-semibold text-blue-700">Performance Snapshot</p>
               <p className="text-secondary-700 mt-1">
-                {stats.pendingStudies} pending studies and {stats.completedStudies} completed reports across your center.
+                {stats.pendingStudies} pending studies and {stats.completedStudies} completed
+                reports across your center.
               </p>
             </div>
             <button
@@ -271,6 +263,7 @@ const CenterDashboard: React.FC = () => {
           </div>
         </div>
 
+        {/* Stat cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {statCards.map((stat, index) => {
             const Icon = stat.icon;
@@ -296,6 +289,7 @@ const CenterDashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Recent Studies table */}
           <div className="xl:col-span-2 card p-6">
             <div className="flex items-center justify-between mb-5">
               <div>
@@ -353,7 +347,7 @@ const CenterDashboard: React.FC = () => {
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-secondary-500">
                         No recent studies found.
-                       </td>
+                      </td>
                     </tr>
                   )}
                 </tbody>
@@ -361,6 +355,7 @@ const CenterDashboard: React.FC = () => {
             </div>
           </div>
 
+          {/* Quick Actions */}
           <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
             <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
             <div className="space-y-3">
@@ -373,25 +368,37 @@ const CenterDashboard: React.FC = () => {
                     onClick={isDisabled ? undefined : action.onClick}
                     disabled={isDisabled}
                     className={cn(
-                      "w-full p-4 rounded-xl transition-all text-left",
-                      isDisabled 
-                        ? "bg-white/5 border border-white/10 opacity-50 cursor-not-allowed" 
-                        : "bg-white/5 hover:bg-white/10 border border-white/10"
+                      'w-full p-4 rounded-xl transition-all text-left',
+                      isDisabled
+                        ? 'bg-white/5 border border-white/10 opacity-50 cursor-not-allowed'
+                        : 'bg-white/5 hover:bg-white/10 border border-white/10'
                     )}
-                    title={isDisabled ? "Verification required to access this feature" : ""}
+                    title={isDisabled ? 'Verification required to access this feature' : ''}
                   >
                     <div className="flex items-start gap-3">
-                      <div className={cn(
-                        "p-2 rounded-lg",
-                        isDisabled ? "bg-white/5 text-slate-500" : "bg-white/10 text-blue-300"
-                      )}>
+                      <div
+                        className={cn(
+                          'p-2 rounded-lg',
+                          isDisabled ? 'bg-white/5 text-slate-500' : 'bg-white/10 text-blue-300'
+                        )}
+                      >
                         <Icon size={18} />
                       </div>
                       <div>
-                        <p className={cn("font-medium", isDisabled ? "text-slate-400" : "text-white")}>
+                        <p
+                          className={cn(
+                            'font-medium',
+                            isDisabled ? 'text-slate-400' : 'text-white'
+                          )}
+                        >
                           {action.title}
                         </p>
-                        <p className={cn("text-sm mt-1", isDisabled ? "text-slate-500" : "text-slate-300")}>
+                        <p
+                          className={cn(
+                            'text-sm mt-1',
+                            isDisabled ? 'text-slate-500' : 'text-slate-300'
+                          )}
+                        >
                           {action.description}
                         </p>
                       </div>
@@ -404,8 +411,8 @@ const CenterDashboard: React.FC = () => {
             <div className="pt-4 mt-4 border-t border-slate-700 space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Center Status</span>
-                <span className={status?.isVerified ? "text-green-400" : "text-amber-400"}>
-                  {status?.isVerified ? "Verified" : "Pending Verification"}
+                <span className={status?.isVerified ? 'text-green-400' : 'text-amber-400'}>
+                  {status?.isVerified ? 'Verified' : 'Pending Verification'}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">

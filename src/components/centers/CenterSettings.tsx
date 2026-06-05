@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings } from 'lucide-react';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash } from 'lucide-react';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 
 interface CenterData {
@@ -14,6 +13,9 @@ interface CenterData {
   website?: string;
   licenseNumber: string;
   isVerified: boolean;
+  accountNumber?: string;
+  bankName?: string;
+  iban?: string;
 }
 
 interface NotificationSettings {
@@ -24,7 +26,6 @@ interface NotificationSettings {
 }
 
 const CenterSettings: React.FC = () => {
-  const { user } = useAuth();
   const [center, setCenter] = useState<CenterData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -87,12 +88,14 @@ const CenterSettings: React.FC = () => {
         address: center.address,
         phone: center.phone,
       };
-      
-      // Only include website if it exists and is valid
+
       if (center.website && center.website.trim() !== '') {
         updateData.website = center.website;
       }
-      
+      if (center.accountNumber !== undefined) updateData.accountNumber = center.accountNumber;
+      if (center.bankName !== undefined) updateData.bankName = center.bankName;
+      if (center.iban !== undefined) updateData.iban = center.iban;
+
       await api.patch(`/centers/${center.id}`, updateData);
       setSuccess('Settings saved successfully');
       setTimeout(() => setSuccess(''), 3000);
@@ -242,13 +245,50 @@ const CenterSettings: React.FC = () => {
                 <label className="block text-sm font-medium text-secondary-700 mb-1">Website</label>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input 
-                    value={center.website || ''} 
-                    onChange={(e) => setCenter({ ...center, website: e.target.value })} 
+                  <input
+                    value={center.website || ''}
+                    onChange={(e) => setCenter({ ...center, website: e.target.value })}
                     className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     placeholder="Enter website URL"
                   />
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">Account Number</label>
+                <div className="relative">
+                  <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
+                  <input
+                    value={center.accountNumber || ''}
+                    onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
+                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="Bank account number for payments"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">Bank Name</label>
+                <div className="relative">
+                  <Landmark className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
+                  <input
+                    value={center.bankName || ''}
+                    onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
+                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    placeholder="e.g. Sudan Commerce Bank"
+                  />
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-secondary-700 mb-1">IBAN</label>
+                <div className="relative">
+                  <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
+                  <input
+                    value={center.iban || ''}
+                    onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
+                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none font-mono tracking-wider"
+                    placeholder="SD00 0000 0000 0000 0000 0000"
+                  />
+                </div>
+                <p className="text-xs text-secondary-400 mt-1">International Bank Account Number</p>
               </div>
             </div>
 

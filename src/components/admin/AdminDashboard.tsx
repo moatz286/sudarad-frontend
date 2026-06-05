@@ -44,52 +44,65 @@ const AdminDashboard: React.FC = () => {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
 
   useEffect(() => {
-    fetchDashboardData();
-    fetchAlarms();
+    const controller = new AbortController();
+
+    const loadData = async () => {
+      try {
+        await fetchDashboardData(controller.signal);
+        await fetchAlarms(controller.signal);
+      } catch (err: any) {
+        if (err?.code !== 'ERR_CANCELED') setError('Failed to load dashboard data');
+      }
+    };
+
+    loadData();
+    return () => controller.abort();
   }, []);
 
-  const fetchAlarms = async () => {
+  const fetchAlarms = async (signal?: AbortSignal) => {
     try {
-      const response = await api.get('/watchdog/status');
+      const response = await api.get('/watchdog/status', { signal });
       const data = response.data?.data || response.data;
-      // Transform watchdog data into alarms
-      const watchdogAlarms: Alarm[] = [];
-      
-      if (data?.approachingDeadline?.count > 0) {
-        watchdogAlarms.push({
-          id: 'deadline',
-          type: 'warning',
-          message: `${data.approachingDeadline.count} studies approaching deadline (${data.approachingDeadline.threshold})`,
-          time: 'Now',
-          action: 'View studies',
-        });
+
+      if (data) {
+        const watchdogAlarms: Alarm[] = [];
+
+        if (data?.approachingDeadline?.count > 0) {
+          watchdogAlarms.push({
+            id: 'deadline',
+            type: 'warning',
+            message: `${data.approachingDeadline.count} studies approaching deadline (${data.approachingDeadline.threshold || '2 hours'})`,
+            time: 'Now',
+            action: 'View studies',
+          });
+        }
+
+        if (data?.overdue?.count > 0) {
+          watchdogAlarms.push({
+            id: 'overdue',
+            type: 'urgent',
+            message: `${data.overdue.count} studies are overdue and will be reassigned`,
+            time: 'Now',
+            action: 'Review',
+          });
+        }
+
+        setAlarms(watchdogAlarms);
       }
-      
-      if (data?.overdue?.count > 0) {
-        watchdogAlarms.push({
-          id: 'overdue',
-          type: 'urgent',
-          message: `${data.overdue.count} studies are overdue and will be reassigned`,
-          time: 'Now',
-          action: 'Review',
-        });
-      }
-      
-      setAlarms(watchdogAlarms);
-    } catch (error) {
-      console.error('Failed to fetch alarms:', error);
+    } catch (err: any) {
+      if (err?.code !== 'ERR_CANCELED') console.error('Failed to fetch alarms:', err);
     }
   };
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (signal?: AbortSignal) => {
     try {
       setLoading(true);
-      
+
       const [usersRes, centersRes, radiologistsRes, studiesRes] = await Promise.all([
-        api.get('/users'),
-        api.get('/centers'),
-        api.get('/radiologists'),
-        api.get('/studies?status=IN_PROGRESS'),
+        api.get('/users', { signal }),
+        api.get('/centers', { signal }),
+        api.get('/radiologists', { signal }),
+        api.get('/studies?status=IN_PROGRESS', { signal }),
       ]);
 
       const usersData = usersRes.data?.data || usersRes.data || [];
@@ -97,21 +110,21 @@ const AdminDashboard: React.FC = () => {
       const radiologistsData = radiologistsRes.data?.data || radiologistsRes.data || [];
       const studiesData = studiesRes.data?.data || studiesRes.data || [];
 
-      const pendingCenters = Array.isArray(centersData) 
-        ? centersData.filter((c: any) => !c.isVerified).length 
+      const pendingCenters = Array.isArray(centersData)
+        ? centersData.filter((c: any) => !c.isVerified).length
         : 0;
-      
-      const pendingRadiologists = Array.isArray(radiologistsData) 
-        ? radiologistsData.filter((r: any) => !r.isVerified).length 
+
+      const pendingRadiologists = Array.isArray(radiologistsData)
+        ? radiologistsData.filter((r: any) => !r.isVerified).length
         : 0;
 
       let pendingPricing = 0;
       try {
-        const pricingRes = await api.get('/centers/pending-pricing');
+        const pricingRes = await api.get('/centers/pending-pricing', { signal });
         const pricingData = pricingRes.data?.data || pricingRes.data || [];
         pendingPricing = Array.isArray(pricingData) ? pricingData.length : 0;
-      } catch (error) {
-        console.error('Failed to fetch pricing:', error);
+      } catch (err: any) {
+        if (err?.code !== 'ERR_CANCELED') console.error('Failed to fetch pricing:', err);
       }
 
       setStats({
@@ -125,9 +138,11 @@ const AdminDashboard: React.FC = () => {
         systemHealth: 'healthy',
       });
 
-    } catch (error) {
-      console.error('Failed to fetch dashboard data:', error);
-      setError('Failed to load dashboard data');
+    } catch (err: any) {
+      if (err?.code !== 'ERR_CANCELED') {
+        console.error('Failed to fetch dashboard data:', err);
+        setError('Failed to load dashboard data');
+      }
     } finally {
       setLoading(false);
     }
@@ -176,7 +191,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <p className="text-red-600">{error}</p>
-        <button onClick={fetchDashboardData} className="btn-primary mt-4">Retry</button>
+        <button onClick={() => fetchDashboardData()} className="btn-primary mt-4">Retry</button>
       </div>
     );
   }
@@ -223,7 +238,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm font-medium text-secondary-900 truncate">{alarm.message}</p>
                   <p className="text-xs text-secondary-500">{alarm.time}</p>
                 </div>
-                <button 
+                <button
                   onClick={() => {
                     if (alarm.action === 'View studies') {
                       navigate('/admin/studies');
@@ -285,7 +300,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingCenters} centers waiting</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => navigate('/admin/centers?filter=pending')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
@@ -303,7 +318,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingRadiologists} radiologists waiting</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => navigate('/admin/radiologists?filter=pending')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
@@ -321,7 +336,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingPricing} requests pending</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => navigate('/admin/pricing')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
@@ -381,28 +396,28 @@ const AdminDashboard: React.FC = () => {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button 
+        <button
           onClick={() => navigate('/admin/users')}
           className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
         >
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">User Management</p>
         </button>
-        <button 
+        <button
           onClick={() => navigate('/admin/centers')}
           className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
         >
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Center Management</p>
         </button>
-        <button 
+        <button
           onClick={() => navigate('/admin/radiologists')}
           className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
         >
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Radiologist Management</p>
         </button>
-        <button 
+        <button
           onClick={() => navigate('/admin/audit-logs')}
           className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
         >

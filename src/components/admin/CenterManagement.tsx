@@ -453,6 +453,11 @@ const CenterManagement: React.FC = () => {
               setShowDetailsModal(false);
               setSelectedCenterId(null);
             }}
+            onVerified={(id) => {
+              setCenters(prev =>
+                prev.map(c => c.id === id ? { ...c, isVerified: true, verifiedAt: new Date().toISOString() } : c)
+              );
+            }}
             isModal={true}
           />
         )}

@@ -46,6 +46,7 @@ const PricingApproval: React.FC = () => {
   const [selectedRequest, setSelectedRequest] = useState<PricingRequest | null>(null);
   const [approvalComment, setApprovalComment] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
     fetchRequests();
@@ -66,6 +67,11 @@ const PricingApproval: React.FC = () => {
     }
   };
 
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => setSuccessMessage(''), 3500);
+  };
+
   const handleApprove = async (pricingId: string) => {
     setActionLoading(true);
     try {
@@ -76,6 +82,7 @@ const PricingApproval: React.FC = () => {
       setRequests(prev => prev.filter(r => r.id !== pricingId));
       setSelectedRequest(null);
       setApprovalComment('');
+      showSuccess('Pricing approved successfully.');
     } catch (error) {
       console.error('Failed to approve pricing:', error);
       setError('Failed to approve pricing');
@@ -94,6 +101,7 @@ const PricingApproval: React.FC = () => {
       setRequests(prev => prev.filter(r => r.id !== pricingId));
       setSelectedRequest(null);
       setApprovalComment('');
+      showSuccess('Pricing request rejected and returned to center.');
     } catch (error) {
       console.error('Failed to reject pricing:', error);
       setError('Failed to reject pricing');
@@ -147,6 +155,20 @@ const PricingApproval: React.FC = () => {
           <RefreshCw size={20} className="text-secondary-600" />
         </button>
       </div>
+
+      <AnimatePresence>
+        {successMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-2xl p-4"
+          >
+            <CheckCircle size={18} className="text-green-600 shrink-0" />
+            <p className="text-green-700 font-medium">{successMessage}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-2xl p-4">

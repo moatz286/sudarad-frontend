@@ -36,13 +36,12 @@ export const updateProfile = async (data: UpdateRadiologistProfilePayload): Prom
 
 export const uploadCertificate = async (file: File): Promise<{ url: string }> => {
   const formData = new FormData();
+  // Do NOT set Content-Type manually — axios auto-sets multipart/form-data with
+  // the correct boundary when passed a FormData object; a manual header omits the
+  // boundary and causes multer to crash with 500.
   formData.append('file', file);
 
-  const response = await api.post('/radiologists/upload-certificate', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  const response = await api.post('/radiologists/upload-certificate', formData);
 
   return extractData<{ url: string }>(response);
 };

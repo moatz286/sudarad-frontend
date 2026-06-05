@@ -1,14 +1,42 @@
-import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
-import type { User, AuthResponse, LoginCredentials, RegisterData } from '../types';
+// contexts/AuthContext.tsx
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as authApi from '../api/auth';
+import api from '../api/axios';
+
+interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST';
+  isActive: boolean;
+  createdAt: string;
+  lastLogin?: string;
+  medicalCenter?: {
+    id: string;
+    name: string;
+  };
+}
+
+interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  centerName?: string;
+  licenseNumber?: string;
+}
 
 interface AuthContextType {
   user: User | null;
+  loading: boolean;
+  isInitializing: boolean;
+  isAuthenticated: boolean;
   isLoading: boolean;
-  login: (credentials: LoginCredentials) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
-  isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,107 +51,129 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const initialLoadDone = useRef(false);
+  const [loading, setLoading] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(true);
 
+  // Check for existing session on mount
   useEffect(() => {
-    if (initialLoadDone.current) return;
-    
-    const loadUser = async () => {
+    const initAuth = async () => {
+      const token = localStorage.getItem('accessToken');
+      
+      if (!token) {
+        setLoading(false);
+        setIsInitializing(false);
+        return;
+      }
+
       try {
-        const token = localStorage.getItem('accessToken');
-        const storedUser = localStorage.getItem('user');
+        // Set default auth header
+        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         
-        if (token && storedUser) {
+        // Try to get user info from token payload instead of calling /auth/me
+        // Since /auth/me returns 404, we'll decode the JWT token to get user info
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          
+          // Extract user info from token payload
+          const userFromToken: User = {
+            id: payload.sub || payload.userId,
+            email: payload.email,
+            firstName: payload.firstName || '',
+            lastName: payload.lastName || '',
+            role: payload.role || 'MEDICAL_CENTER_ADMIN',
+            isActive: true,
+            createdAt: new Date().toISOString(),
+          };
+          
+          setUser(userFromToken);
+        } catch (decodeError) {
+          console.error('Failed to decode token:', decodeError);
+          // If we can't decode token, try the API endpoint as fallback
           try {
-            const userData = JSON.parse(storedUser) as User;
-            
-            if (userData && userData.id && userData.email && userData.role) {
-              setUser(userData);
-            } else {
-              localStorage.removeItem('accessToken');
-              localStorage.removeItem('refreshToken');
-              localStorage.removeItem('user');
-            }
-          } catch (parseError) {
-            console.error('Failed to parse stored user');
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('user');
+            const userData = await authApi.getCurrentUser();
+            setUser(userData);
+          } catch (apiError) {
+            console.error('Failed to get user from API:', apiError);
+            throw new Error('Session validation failed');
           }
         }
       } catch (error) {
-        console.error('Error in loadUser:', error);
+        console.error('Session validation failed:', error);
+        // Clear invalid tokens
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        delete api.defaults.headers.common['Authorization'];
       } finally {
-        setIsLoading(false);
-        initialLoadDone.current = true;
+        setLoading(false);
+        setIsInitializing(false);
       }
     };
 
-    loadUser();
+    initAuth();
   }, []);
 
-  const login = useCallback(async (credentials: LoginCredentials) => {
-    setIsLoading(true);
+  const login = async (email: string, password: string) => {
     try {
-      const response = await authApi.login(credentials);
-      
-      if (!response) {
-        throw new Error('No response data received');
-      }
+      const response = await authApi.login({ email, password });
       
       // Store tokens
       localStorage.setItem('accessToken', response.accessToken);
       localStorage.setItem('refreshToken', response.refreshToken);
       
-      // Store user data
-      localStorage.setItem('user', JSON.stringify(response.user));
+      // Set default auth header for all future requests
+      api.defaults.headers.common['Authorization'] = `Bearer ${response.accessToken}`;
       
       setUser(response.user);
-      
     } catch (error) {
       console.error('Login failed:', error);
       throw error;
-    } finally {
-      setIsLoading(false);
     }
-  }, []);
+  };
 
-  const register = useCallback(async (data: RegisterData) => {
-    setIsLoading(true);
+  const register = async (data: RegisterData) => {
     try {
       const response = await authApi.register(data);
       
-      localStorage.setItem('accessToken', response.accessToken);
-      localStorage.setItem('refreshToken', response.refreshToken);
-      localStorage.setItem('user', JSON.stringify(response.user));
-      
-      setUser(response.user);
-      
+      // Store tokens after registration
+      if (response.accessToken) {
+        localStorage.setItem('accessToken', response.accessToken);
+        localStorage.setItem('refreshToken', response.refreshToken);
+        api.defaults.headers.common['Authorization'] = `Bearer ${response.accessToken}`;
+        setUser(response.user);
+      }
     } catch (error) {
       console.error('Registration failed:', error);
       throw error;
-    } finally {
-      setIsLoading(false);
     }
-  }, []);
+  };
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-    setUser(null);
-  }, []);
+  const logout = async () => {
+    try {
+      if (user?.id) {
+        await authApi.logout(user.id);
+      }
+    } catch (error) {
+      console.error('Logout API error:', error);
+    } finally {
+      // Clear storage and state regardless of API success
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      delete api.defaults.headers.common['Authorization'];
+      setUser(null);
+    }
+  };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isLoading,
+        loading,
+        isInitializing,
+        isAuthenticated: !!user,
+        isLoading: loading,
         login,
         register,
         logout,
-        isAuthenticated: !!user,
       }}
     >
       {children}

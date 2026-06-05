@@ -87,14 +87,14 @@ const AdminLayout: React.FC = () => {
     });
 
   return (
-    <div className="min-h-screen bg-secondary-50">
+    <div className="min-h-screen bg-slate-50">
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
           />
         )}
@@ -102,51 +102,45 @@ const AdminLayout: React.FC = () => {
 
       <motion.aside
         initial={false}
-        animate={{
-          width: sidebarCollapsed ? 80 : 280,
-        }}
-        className={cn(
-          'fixed left-0 top-0 h-full bg-white border-r border-secondary-100 z-50',
-          'hidden lg:block'
-        )}
+        animate={{ width: sidebarCollapsed ? 88 : 280 }}
+        className="fixed left-0 top-0 z-50 hidden h-full border-r border-slate-200 bg-white lg:block"
       >
-        <div className="flex flex-col h-full">
+        <div className="flex h-full flex-col">
+          {/* Header */}
           <div
             className={cn(
-              'flex items-center h-16 px-4 border-b border-secondary-100',
+              'flex h-20 items-center border-b border-slate-200 px-4',
               sidebarCollapsed ? 'justify-center' : 'justify-between'
             )}
           >
             {!sidebarCollapsed && (
-              <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="text-xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"
-              >
-                Sudarad Admin
-              </motion.span>
+              <div>
+                <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  Sudarad
+                </p>
+                <p className="text-xs text-slate-500">System Admin Portal</p>
+              </div>
             )}
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              {sidebarCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </button>
           </div>
 
-          <nav className="flex-1 py-6 px-3">{renderNavItems()}</nav>
-
-          <div className="border-t border-secondary-100 p-4">
+          {/* Profile button */}
+          <div className="border-b border-slate-200 px-4 py-5">
             <button
               type="button"
               onClick={handleProfileNavigation}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl border border-secondary-100 bg-secondary-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-indigo-600 font-semibold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
                 {initials}
               </div>
               {!sidebarCollapsed && (
@@ -154,14 +148,32 @@ const AdminLayout: React.FC = () => {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="min-w-0 flex-1"
+                  className="min-w-0"
                 >
-                  <p className="truncate text-sm font-medium text-secondary-900">
+                  <p className="truncate text-sm font-semibold text-slate-900">
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'System Admin'}
                   </p>
-                  <p className="truncate text-xs text-secondary-500">{user?.email ?? 'admin@sudarad.com'}</p>
+                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'admin@sudarad.com'}</p>
                 </motion.div>
               )}
+            </button>
+          </div>
+
+          {/* Nav */}
+          <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+
+          {/* Logout */}
+          <div className="border-t border-slate-200 p-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50',
+                sidebarCollapsed ? 'justify-center' : 'justify-start'
+              )}
+            >
+              <LogOut size={20} />
+              {!sidebarCollapsed && <span>Logout</span>}
             </button>
           </div>
         </div>
@@ -170,36 +182,40 @@ const AdminLayout: React.FC = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.aside
-            initial={{ x: -300 }}
+            initial={{ x: -320 }}
             animate={{ x: 0 }}
-            exit={{ x: -300 }}
-            transition={{ type: 'spring', damping: 25 }}
-            className="fixed left-0 top-0 h-full w-64 bg-white border-r border-secondary-100 z-50 lg:hidden"
+            exit={{ x: -320 }}
+            transition={{ type: 'spring', damping: 24, stiffness: 260 }}
+            className="fixed left-0 top-0 z-50 h-full w-72 border-r border-slate-200 bg-white lg:hidden"
           >
-            <div className="flex flex-col h-full">
-              <div className="flex items-center justify-between h-16 px-4 border-b border-secondary-100">
-                <span className="text-xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                  Sudarad
-                </span>
+            <div className="flex h-full flex-col">
+              <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
+                <div>
+                  <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                    Sudarad
+                  </p>
+                  <p className="text-xs text-slate-500">System Admin Portal</p>
+                </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 hover:bg-secondary-100 rounded-xl"
+                  className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  aria-label="Close menu"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
-              <nav className="flex-1 py-6 px-3">{renderNavItems()}</nav>
-              <div className="border-t border-secondary-100 p-4">
+              <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+              <div className="border-t border-slate-200 p-3">
                 <button
                   onClick={handleProfileNavigation}
-                  className="flex w-full items-center gap-3 rounded-xl p-3 hover:bg-secondary-50"
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900"
                 >
                   <UserCircle2 size={20} />
                   <span>Profile</span>
                 </button>
                 <button
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-xl p-3 text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
                   <span>Logout</span>
@@ -213,13 +229,14 @@ const AdminLayout: React.FC = () => {
       <main
         className={cn(
           'transition-all duration-300',
-          sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'
+          sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
         )}
       >
-        <header className="h-16 bg-white border-b border-secondary-100 flex items-center justify-between px-6">
+        <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-6">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="lg:hidden p-2 hover:bg-secondary-100 rounded-xl"
+            className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+            aria-label="Open menu"
           >
             <Menu size={20} />
           </button>
@@ -227,28 +244,25 @@ const AdminLayout: React.FC = () => {
           <div className="flex-1 max-w-md mx-4">
             <div className="relative">
               <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 size={18}
               />
               <input
                 type="text"
                 placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                className="w-full rounded-xl border border-slate-200 py-2 pl-10 pr-4 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="relative p-2 hover:bg-secondary-100 rounded-xl" onClick={handleNotificationsNavigation}>
-              <Bell size={20} />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-            </button>
             <button
-              className="p-2 hover:bg-secondary-100 rounded-xl text-red-600"
-              onClick={handleLogout}
-              aria-label="Logout"
+              className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              onClick={handleNotificationsNavigation}
+              aria-label="Notifications"
             >
-              <LogOut size={20} />
+              <Bell size={18} />
+              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500" />
             </button>
           </div>
         </header>

@@ -3,20 +3,17 @@ import { motion } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import {
   Bell,
-  CheckCircle2,
   Clock,
   AlertTriangle,
   DollarSign,
-  MessageSquare,
   FileText,
   UserPlus,
   Trash2,
   CheckCheck,
-  X,
 } from 'lucide-react';
+// ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import api from '../../api/axios';
 import { format } from 'date-fns';
-import { useAuth } from '../../contexts/AuthContext';
 
 interface Notification {
   id: string;
@@ -29,7 +26,6 @@ interface Notification {
 }
 
 const NotificationsPage: React.FC = () => {
-  const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -54,7 +50,9 @@ const NotificationsPage: React.FC = () => {
   const markAsRead = async (id: string) => {
     try {
       await api.patch(`/notifications/${id}/read`);
-      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
     } catch (error) {
       console.error('Failed to mark as read:', error);
     }
@@ -63,7 +61,7 @@ const NotificationsPage: React.FC = () => {
   const markAllAsRead = async () => {
     try {
       await api.patch('/notifications/read-all');
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch (error) {
       console.error('Failed to mark all as read:', error);
     }
@@ -72,7 +70,7 @@ const NotificationsPage: React.FC = () => {
   const deleteNotification = async (id: string) => {
     try {
       await api.delete(`/notifications/${id}`);
-      setNotifications(notifications.filter(n => n.id !== id));
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
     } catch (error) {
       console.error('Failed to delete notification:', error);
     }
@@ -94,13 +92,14 @@ const NotificationsPage: React.FC = () => {
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-  const filteredNotifications = filter === 'all' ? notifications : notifications.filter(n => !n.isRead);
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const filteredNotifications =
+    filter === 'all' ? notifications : notifications.filter((n) => !n.isRead);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
       </div>
     );
   }
@@ -114,7 +113,10 @@ const NotificationsPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
-            <button onClick={markAllAsRead} className="btn-secondary inline-flex items-center gap-2">
+            <button
+              onClick={markAllAsRead}
+              className="btn-secondary inline-flex items-center gap-2"
+            >
               <CheckCheck size={16} />
               Mark all as read
             </button>
@@ -127,8 +129,10 @@ const NotificationsPage: React.FC = () => {
         <button
           onClick={() => setFilter('all')}
           className={cn(
-            "px-4 py-2 rounded-xl text-sm font-medium transition-colors",
-            filter === 'all' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+            filter === 'all'
+              ? 'bg-blue-600 text-white'
+              : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
           All ({notifications.length})
@@ -136,8 +140,10 @@ const NotificationsPage: React.FC = () => {
         <button
           onClick={() => setFilter('unread')}
           className={cn(
-            "px-4 py-2 rounded-xl text-sm font-medium transition-colors",
-            filter === 'unread' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
+            filter === 'unread'
+              ? 'bg-blue-600 text-white'
+              : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
           Unread ({unreadCount})
@@ -156,8 +162,8 @@ const NotificationsPage: React.FC = () => {
             <div
               key={notification.id}
               className={cn(
-                "card p-5 transition-all hover:shadow-md",
-                !notification.isRead ? "border-l-4 border-l-blue-500" : ""
+                'card p-5 transition-all hover:shadow-md',
+                !notification.isRead ? 'border-l-4 border-l-blue-500' : ''
               )}
             >
               <div className="flex items-start gap-4">
@@ -178,6 +184,7 @@ const NotificationsPage: React.FC = () => {
                       <button
                         onClick={() => deleteNotification(notification.id)}
                         className="p-1 hover:bg-red-50 rounded-lg text-red-500"
+                        title="Delete notification"
                       >
                         <Trash2 size={16} />
                       </button>

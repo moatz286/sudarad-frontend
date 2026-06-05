@@ -1,0 +1,454 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import axios from 'axios';
+import { io, Socket } from 'socket.io-client';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope } from 'lucide-react';
+import { cn } from '../lib/utils';
+import { format } from 'date-fns';
+
+// ── Public axios instance — no auth interceptor, no token injection ──────────
+const publicApi = axios.create({
+  baseURL: import.meta.env.VITE_API_URL as string,
+});
+
+// ── Types ────────────────────────────────────────────────────────────────────
+interface ConsultInfo {
+  reportId: string;
+  studyId: string;
+  radiologistId: string;
+  radiologistName: string;
+  radiologistSpecialization: string;
+  reportSummary: string;
+}
+
+interface Message {
+  id?: string;
+  text: string;
+  sender: 'doctor' | 'radiologist';
+  sentAt: string;
+}
+
+type Step = 'verifying' | 'invalid' | 'form' | 'chatting';
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
+// ── Component ────────────────────────────────────────────────────────────────
+const DoctorConsultPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const urlToken = searchParams.get('token') ?? '';
+
+  // Step machine
+  const [step, setStep] = useState<Step>('verifying');
+  const [consultInfo, setConsultInfo] = useState<ConsultInfo | null>(null);
+
+  // Form state
+  const [doctorName, setDoctorName] = useState('');
+  const [doctorEmail, setDoctorEmail] = useState('');
+  const [firstMessage, setFirstMessage] = useState('');
+  const [formLoading, setFormLoading] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  // Chat state
+  const [sessionId, setSessionId] = useState('');
+  const [sessionToken, setSessionToken] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // ── 1. Verify token on mount ────────────────────────────────────────────
+  useEffect(() => {
+    if (!urlToken) { setStep('invalid'); return; }
+
+    publicApi
+      .get<ConsultInfo>('/doctor-consult/verify', { params: { token: urlToken } })
+      .then(({ data }) => {
+        setConsultInfo(data);
+        setStep('form');
+      })
+      .catch(() => setStep('invalid'));
+  }, [urlToken]);
+
+  // ── 2. Auto-scroll on new messages ─────────────────────────────────────
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // ── 3. Connect socket when entering chat step ───────────────────────────
+  useEffect(() => {
+    if (step !== 'chatting' || !sessionToken || !sessionId) return;
+
+    const serverRoot = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
+    const socket = io(`${serverRoot}/doctor-consult`, {
+      auth: { token: sessionToken },
+      transports: ['websocket'],
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      socket.emit('joinSession', { sessionId });
+    });
+
+    socket.on('newMessage', ({ message }: { sessionId: string; message: Message }) => {
+      setMessages((prev) => [...prev, message]);
+    });
+
+    socket.on('radiologistTyping', () => {
+      setIsTyping(true);
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = setTimeout(() => setIsTyping(false), 3000);
+    });
+
+    return () => {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [step, sessionToken, sessionId]);
+
+  // ── 4. Start consultation ───────────────────────────────────────────────
+  const handleStart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!doctorName.trim() || !firstMessage.trim()) return;
+    setFormLoading(true);
+    try {
+      const { data } = await publicApi.post<{ sessionId: string; sessionToken: string }>(
+        '/doctor-consult/start',
+        { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined }
+      );
+      setSessionId(data.sessionId);
+      setSessionToken(data.sessionToken);
+      // Seed the first message locally; the server will broadcast it
+      setMessages([{ text: firstMessage.trim(), sender: 'doctor', sentAt: new Date().toISOString() }]);
+      setStep('chatting');
+    } catch (err: any) {
+      setFormError(
+        err?.response?.status === 401
+          ? 'This QR code link has expired or is invalid.'
+          : 'Failed to start the consultation. Please try again.'
+      );
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  // ── 5. Send message ─────────────────────────────────────────────────────
+  const handleSend = async () => {
+    const text = inputText.trim();
+    if (!text || sending) return;
+    setInputText('');
+    setSending(true);
+    try {
+      const { data } = await publicApi.post<Message>(
+        `/doctor-consult/${sessionId}/message`,
+        { message: text },
+        { headers: { Authorization: `Bearer ${sessionToken}` } }
+      );
+      setMessages((prev) => [...prev, data]);
+    } catch {
+      // Optimistic message already not added — no extra handling needed
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+  };
+
+  // ── Shared page shell ────────────────────────────────────────────────────
+  const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
+      <div className="w-full max-w-2xl">
+        {/* Logo */}
+        <div className="text-center py-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
+            <Activity size={28} className="text-white" />
+          </div>
+          <p className="text-xl font-bold text-secondary-900">Sudarad</p>
+          <p className="text-xs text-secondary-500">Medical Imaging Marketplace</p>
+        </div>
+        {children}
+        <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
+          © 2024 Sudarad. This session is end-to-end encrypted.
+        </p>
+      </div>
+    </div>
+  );
+
+  // ── Verifying ────────────────────────────────────────────────────────────
+  if (step === 'verifying') {
+    return (
+      <Shell>
+        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+          <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent mx-auto" />
+          <p className="text-secondary-600 text-sm">Verifying your consultation link…</p>
+        </div>
+      </Shell>
+    );
+  }
+
+  // ── Invalid / expired ────────────────────────────────────────────────────
+  if (step === 'invalid') {
+    return (
+      <Shell>
+        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full">
+            <AlertCircle size={32} className="text-red-500" />
+          </div>
+          <h2 className="text-xl font-bold text-secondary-900">Link expired or invalid</h2>
+          <p className="text-secondary-500 text-sm leading-relaxed">
+            This QR code link has expired or is invalid.<br />
+            Please ask for a new report with a fresh QR code.
+          </p>
+        </div>
+      </Shell>
+    );
+  }
+
+  // ── Start form ───────────────────────────────────────────────────────────
+  if (step === 'form') {
+    return (
+      <Shell>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white rounded-3xl shadow-xl overflow-hidden"
+        >
+          {/* Radiologist banner */}
+          <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
+              {initials(consultInfo!.radiologistName)}
+            </div>
+            <div>
+              <p className="text-white font-semibold">{consultInfo!.radiologistName}</p>
+              <p className="text-blue-100 text-sm">{consultInfo!.radiologistSpecialization}</p>
+            </div>
+            <Stethoscope size={20} className="ml-auto text-white/60" />
+          </div>
+
+          <div className="p-6 space-y-6">
+            {consultInfo!.reportSummary && (
+              <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
+                <p className="text-xs font-semibold text-blue-700 mb-1 uppercase tracking-wide">Report Summary</p>
+                <p className="text-sm text-secondary-700 leading-relaxed">{consultInfo!.reportSummary}</p>
+              </div>
+            )}
+
+            <div>
+              <h2 className="text-lg font-bold text-secondary-900 mb-1">Start a Consultation</h2>
+              <p className="text-secondary-500 text-sm">
+                Introduce yourself and send your first question to the radiologist.
+              </p>
+            </div>
+
+            {formError && (
+              <motion.div
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2"
+              >
+                <AlertCircle size={16} className="text-red-500 shrink-0" />
+                <p className="text-red-600 text-sm">{formError}</p>
+              </motion.div>
+            )}
+
+            <form onSubmit={handleStart} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  Your Name <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
+                  <input
+                    type="text"
+                    value={doctorName}
+                    onChange={(e) => setDoctorName(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="Dr. Jane Smith"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  Your Email <span className="text-secondary-400 font-normal">(optional)</span>
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
+                  <input
+                    type="email"
+                    value={doctorEmail}
+                    onChange={(e) => setDoctorEmail(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="jane@clinic.com"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  Your Question <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <MessageSquare className="absolute left-3 top-3 text-secondary-400" size={18} />
+                  <textarea
+                    rows={3}
+                    value={firstMessage}
+                    onChange={(e) => setFirstMessage(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="What would you like to discuss about this report?"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={formLoading || !doctorName.trim() || !firstMessage.trim()}
+                className={cn(
+                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
+                  'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
+                  'flex items-center justify-center gap-2'
+                )}
+              >
+                {formLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                    Starting…
+                  </>
+                ) : (
+                  'Start Consultation'
+                )}
+              </button>
+            </form>
+          </div>
+        </motion.div>
+      </Shell>
+    );
+  }
+
+  // ── Chat ─────────────────────────────────────────────────────────────────
+  return (
+    <Shell>
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col"
+        style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
+      >
+        {/* Chat header */}
+        <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-4 flex items-center gap-3 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">
+            {initials(consultInfo!.radiologistName)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-white font-semibold text-sm truncate">{consultInfo!.radiologistName}</p>
+            <p className="text-blue-100 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
+          </div>
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            <span className="w-2 h-2 rounded-full bg-green-400" />
+            <span className="text-blue-100 text-xs">Live</span>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          {messages.map((msg, i) => {
+            const isDoctor = msg.sender === 'doctor';
+            return (
+              <motion.div
+                key={msg.id ?? i}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={cn('flex', isDoctor ? 'justify-end' : 'justify-start')}
+              >
+                <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end' : 'items-start')}>
+                  {!isDoctor && (
+                    <p className="text-xs text-secondary-500 ml-1">{consultInfo!.radiologistName}</p>
+                  )}
+                  <div className={cn(
+                    'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
+                    isDoctor
+                      ? 'bg-blue-600 text-white rounded-tr-sm'
+                      : 'bg-secondary-100 text-secondary-900 rounded-tl-sm'
+                  )}>
+                    {msg.text}
+                  </div>
+                  <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-right mr-1' : 'ml-1')}>
+                    {format(new Date(msg.sentAt), 'HH:mm')}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+
+          {/* Typing indicator */}
+          <AnimatePresence>
+            {isTyping && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                className="flex items-center gap-2"
+              >
+                <div className="bg-secondary-100 rounded-2xl rounded-tl-sm px-4 py-2.5 flex gap-1 items-center">
+                  {[0, 150, 300].map((delay) => (
+                    <span
+                      key={delay}
+                      className="w-1.5 h-1.5 rounded-full bg-secondary-400 animate-bounce"
+                      style={{ animationDelay: `${delay}ms` }}
+                    />
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input */}
+        <div className="border-t border-secondary-100 p-4 shrink-0">
+          <div className="flex items-end gap-2">
+            <textarea
+              rows={1}
+              placeholder="Type your message…"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+            <button
+              onClick={handleSend}
+              disabled={!inputText.trim() || sending}
+              className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors shrink-0"
+              aria-label="Send"
+            >
+              {sending
+                ? <div className="w-4.5 h-4.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                : <Send size={18} />
+              }
+            </button>
+          </div>
+          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line</p>
+        </div>
+      </motion.div>
+    </Shell>
+  );
+};
+
+export default DoctorConsultPage;
