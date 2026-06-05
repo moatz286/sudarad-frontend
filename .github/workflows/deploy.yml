@@ -1,0 +1,90 @@
+name: Deploy Frontend
+
+on:
+  push:
+    branches: [main, staging]
+
+env:
+  GAR_LOCATION: me-central1
+  REPOSITORY: cloud-run-source-deploy
+  IMAGE_NAME: sudarad-web
+  PROJECT_ID: sudarad
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/157257014255/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'github-actions-sa@sudarad.iam.gserviceaccount.com'
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GAR_LOCATION }}-docker.pkg.dev --quiet
+
+      - name: Set environment-specific variables
+        id: env
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "service=sudarad-web-prod" >> $GITHUB_OUTPUT
+            echo "vite_api_url=${{ vars.VITE_API_URL_PROD }}" >> $GITHUB_OUTPUT
+            echo "vite_ohif_url=${{ vars.VITE_OHIF_URL }}" >> $GITHUB_OUTPUT
+          else
+            echo "service=sudarad-web-staging" >> $GITHUB_OUTPUT
+            echo "vite_api_url=${{ vars.VITE_API_URL_STAGING }}" >> $GITHUB_OUTPUT
+            echo "vite_ohif_url=${{ vars.VITE_OHIF_URL }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image
+        id: build
+        run: |
+          FULL_TAG="${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          docker build \
+            --build-arg VITE_API_URL="${{ steps.env.outputs.vite_api_url }}" \
+            --build-arg VITE_OHIF_URL="${{ steps.env.outputs.vite_ohif_url }}" \
+            -t "$FULL_TAG" .
+          docker push "$FULL_TAG"
+          echo "full_tag=$FULL_TAG" >> $GITHUB_OUTPUT
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ steps.env.outputs.service }}
+          image: ${{ steps.build.outputs.full_tag }}
+          region: ${{ env.GAR_LOCATION }}
+          flags: |
+            --service-account=cloud-run-sa@sudarad.iam.gserviceaccount.com
+            --memory=256Mi
+            --cpu=1
+            --timeout=60
+            --concurrency=1000
+            --min-instances=0
+            --max-instances=5
+            --port=8080
+          env_vars: |
+            NODE_ENV=${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+
+      - name: Grant public access
+        run: |
+          gcloud run services add-iam-policy-binding ${{ steps.env.outputs.service }} \
+            --region=${{ env.GAR_LOCATION }} \
+            --member="allUsers" \
+            --role="roles/run.invoker"
+
+      - name: Print deployed URL
+        run: |
+          URL=$(gcloud run services describe ${{ steps.env.outputs.service }} \
+            --region=${{ env.GAR_LOCATION }} --format='value(status.url)')
+          echo "Deployed to: $URL"
