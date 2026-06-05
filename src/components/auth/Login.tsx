@@ -1,3 +1,4 @@
+// components/auth/Login.tsx
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, Activity } from 'lucide-react';
@@ -34,10 +35,17 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      await login({ email, password });
+      // The login function expects an object with email and password
+      await login(email, password);
       // Redirect will happen in the useEffect above
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid email or password');
+      // Extract error message from response
+      const errorMessage = err.response?.data?.message || 
+                          err.response?.data?.data?.message || 
+                          err.message || 
+                          'Invalid email or password';
+      setError(errorMessage);
+      console.error('Login error details:', err.response?.data);
     } finally {
       setLoading(false);
     }
@@ -124,9 +132,9 @@ const Login: React.FC = () => {
                 <input type="checkbox" className="rounded border-secondary-300 text-blue-600 focus:ring-blue-500" />
                 <span className="text-sm text-secondary-600">Remember me</span>
               </label>
-              <a href="#" className="text-sm text-blue-600 hover:text-blue-700">
+              <Link to="/forgot-password" className="text-sm text-blue-600 hover:text-blue-700">
                 Forgot password?
-              </a>
+              </Link>
             </div>
 
             <button
@@ -163,7 +171,7 @@ const Login: React.FC = () => {
 
         {/* Footer */}
         <p className="text-center text-secondary-400 text-sm mt-8">
-          © 2024 Sudarad. All rights reserved.
+          � 2024 Sudarad. All rights reserved.
         </p>
       </motion.div>
     </div>

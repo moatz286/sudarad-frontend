@@ -1,5 +1,4 @@
-// src/api/studies.ts
-import api from './axios';
+import api, { ensureFreshToken } from './axios';
 import type { Study } from '../types';
 
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
@@ -10,7 +9,6 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   return payload as T;
 };
 
-// src/api/studies.ts - Add this function
 
 export const uploadStudyStream = async (
   files: File[],
@@ -29,11 +27,7 @@ export const uploadStudyStream = async (
 ): Promise<Study> => {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
-    
-    // Add metadata as JSON string
     formData.append('metadata', JSON.stringify(metadata));
-    
-    // Add individual fields (alternative approach)
     formData.append('studyInstanceUID', metadata.studyInstanceUID);
     formData.append('patientId', metadata.patientId);
     formData.append('patientName', metadata.patientName);
@@ -43,39 +37,37 @@ export const uploadStudyStream = async (
     if (metadata.description) formData.append('description', metadata.description);
     formData.append('isTumorCase', metadata.isTumorCase.toString());
     formData.append('centerId', metadata.centerId);
-    
-    // Add all files
+
     files.forEach(file => {
       formData.append('dicomFiles', file);
     });
-    
-    // Use the full URL with the API base
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+
+    const apiBase = import.meta.env.VITE_API_URL || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
     const url = `${apiBase}/studies/stream`;
-    
+
     console.log('Uploading to URL:', url);
-    
+
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
-    
-    // Set auth token
+
     const token = localStorage.getItem('accessToken');
     if (token) {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     }
-    
-    // Track progress
+
+    xhr.timeout = 30 * 60 * 1000;
+
     xhr.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable && onProgress) {
         const percentComplete = Math.round((event.loaded / event.total) * 100);
         onProgress(percentComplete);
       }
     });
-    
+
     xhr.onload = () => {
       console.log('Upload response status:', xhr.status);
       console.log('Upload response:', xhr.responseText);
-      
+
       if (xhr.status === 201 || xhr.status === 200) {
         try {
           const response = JSON.parse(xhr.responseText);
@@ -88,20 +80,19 @@ export const uploadStudyStream = async (
         try {
           const errorResponse = JSON.parse(xhr.responseText);
           errorMessage = errorResponse.message || errorMessage;
-        } catch (e) {}
+        } catch (e) { }
         reject(new Error(errorMessage));
       }
     };
-    
+
     xhr.onerror = () => {
       reject(new Error('Network error during upload'));
     };
-    
+
     xhr.send(formData);
   });
 };
 
-// Chunked upload functions (RECOMMENDED for large studies)
 export const initChunkedUpload = async (data: {
   studyInstanceUID: string;
   totalChunks: number;
@@ -110,9 +101,36 @@ export const initChunkedUpload = async (data: {
   metadata: any;
 }): Promise<{ uploadId: string; chunkSize: number }> => {
   const response = await api.post('/studies/chunk/init', data, {
-    timeout: 30000, // 30 seconds for initialization
+    timeout: 30000,
   });
   return extractData(response);
+};
+
+export const completeChunkedUpload = async (uploadId: string, maxRetries = 3): Promise<Study> => {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await api.post('/studies/chunk/complete', { uploadId }, {
+        timeout: 120000,
+      });
+      return extractData(response);
+    } catch (err: any) {
+      lastError = err;
+      // Backend returns 400 "Incomplete upload" when GCS listing hasn't caught up yet.
+      // Retry a few times with increasing delay before giving up.
+      const isIncomplete =
+        err?.response?.status === 400 &&
+        typeof err?.response?.data?.message === 'string' &&
+        err.response.data.message.includes('Incomplete upload');
+
+      if (isIncomplete && attempt < maxRetries) {
+        await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
 };
 
 export const uploadChunk = async (
@@ -120,28 +138,66 @@ export const uploadChunk = async (
   chunkIndex: number,
   fileName: string,
   totalChunks: number,
-  chunk: Blob
+  chunk: Blob,
+  maxRetries = 3
 ): Promise<{ progress: number }> => {
-  const formData = new FormData();
-  formData.append('chunk', chunk);
-  formData.append('uploadId', uploadId);
-  formData.append('chunkIndex', chunkIndex.toString());
-  formData.append('fileName', fileName);
-  formData.append('totalChunks', totalChunks.toString());
-  
-  const response = await api.post('/studies/chunk/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 60000, // 60 seconds per chunk
-  });
-  return extractData(response);
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      await ensureFreshToken();
+
+      const compressed = await new Promise<Blob>((resolve, reject) => {
+        const stream = new CompressionStream('gzip');
+        const writer = stream.writable.getWriter();
+        const reader = stream.readable.getReader();
+        const chunks: BlobPart[] = [];
+        reader.read().then(function pump({ done, value }): Promise<void> {
+          if (done) { resolve(new Blob(chunks)); return Promise.resolve(); }
+          chunks.push(value as Uint8Array<ArrayBuffer>);
+          return reader.read().then(pump);
+        }).catch(reject);
+        chunk.arrayBuffer()
+          .then((buf) => writer.write(new Uint8Array(buf)))
+          .then(() => writer.close())
+          .catch(reject);
+      });
+
+      const formData = new FormData();
+      formData.append('chunk', compressed, fileName);
+      formData.append('uploadId', uploadId);
+      formData.append('chunkIndex', chunkIndex.toString());
+      formData.append('fileName', fileName);
+      formData.append('totalChunks', totalChunks.toString());
+
+      const response = await api.post('/studies/chunk/upload', formData, { timeout: 90000 });
+
+      return extractData(response);
+    } catch (err: any) {
+      lastError = err;
+
+      if (err?.response?.status === 401 && attempt < maxRetries) {
+        await ensureFreshToken();
+        continue;
+      }
+
+      const isRetryable =
+        err?.message === 'Request aborted' ||
+        err?.code === 'ECONNABORTED' ||
+        err?.code === 'ERR_NETWORK' ||
+        (!err?.response && attempt < maxRetries);
+
+      if (isRetryable && attempt < maxRetries) {
+        await new Promise((res) => setTimeout(res, 1000 * Math.pow(2, attempt)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
 };
 
-export const completeChunkedUpload = async (uploadId: string): Promise<Study> => {
-  const response = await api.post('/studies/chunk/complete', { uploadId }, {
-    timeout: 120000, // 2 minutes for completion
-  });
-  return extractData(response);
-};
+
 
 export const getUploadStatus = async (uploadId: string) => {
   const response = await api.get(`/studies/chunk/status/${uploadId}`, {
@@ -150,26 +206,6 @@ export const getUploadStatus = async (uploadId: string) => {
   return extractData(response);
 };
 
-// Batch upload (for smaller studies)
-export const uploadStudyBatch = async (formData: FormData, onProgress?: (progress: number) => void): Promise<Study> => {
-  const response = await api.post('/studies/batch', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-    timeout: 300000, // 5 minutes timeout
-    onUploadProgress: (progressEvent) => {
-      if (onProgress && progressEvent.total) {
-        const percentCompleted = Math.round(
-          (progressEvent.loaded * 100) / progressEvent.total
-        );
-        onProgress(percentCompleted);
-      }
-    },
-  });
-  return extractData<Study>(response);
-};
-
-// Legacy functions
 export const getStudies = async (filters?: any): Promise<Study[]> => {
   const response = await api.get('/studies', { params: filters });
   return extractData<Study[]>(response);
@@ -205,28 +241,54 @@ export const completeStudy = async (studyId: string): Promise<any> => {
   return extractData(response);
 };
 
-export const uploadStudy = async (formData: FormData): Promise<Study> => {
-  const response = await api.post('/studies', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
-  return extractData<Study>(response);
-};
-
-// Add to src/api/studies.ts
-
 export const deleteStudy = async (studyId: string): Promise<void> => {
   await api.delete(`/studies/${studyId}`);
 };
 
 export const updateStudy = async (studyId: string, data: Partial<Study>): Promise<Study> => {
-  const response = await api.patch(`/studies/${studyId}`, data);
+  const response = await api.patch(`/studies/${studyId}`, data, { timeout: 30000 });
+
   return extractData(response);
 };
 
-export const getDicomUrls = async (studyId: string): Promise<string[]> => {
-  const response = await api.get(`/studies/${studyId}/dicom-urls`);
-  const data = extractData<{ urls: string[] }>(response);
-  return data.urls;
+export const getGoogleDicomToken = async (): Promise<{
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+}> => {
+  const response = await api.get('/dicom/token');
+  return extractData(response);
 };
+
+export const getStudyDicomToken = async (studyId: string): Promise<{
+  accessToken: string;
+  studyInstanceUID: string;
+  viewerUrl: string;
+  configUrl: string;
+  dicomWebRoot?: string;
+  wadoUriRoot?: string;
+  qidoRoot?: string;
+  wadoRoot?: string;
+}> => {
+  const response = await api.get(`/dicom/token/study/${studyId}`);
+  return extractData(response);
+};
+
+export const getOhifViewerUrl = async (studyId: string): Promise<{
+  viewerUrl: string;
+  studyInstanceUID: string;
+  tokenExpiry: number;
+}> => {
+  const response = await api.get(`/dicom/viewer-url/${studyId}`);
+  return extractData(response);
+};
+
+export const getDirectDicomToken = async (): Promise<{
+  accessToken: string;
+  ohifViewerUrl: string;
+}> => {
+  const response = await api.get('/dicom/token');
+  return extractData(response);
+};
+
+

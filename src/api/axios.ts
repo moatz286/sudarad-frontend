@@ -1,95 +1,141 @@
 // src/api/axios.ts
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
 
 const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
+  baseURL: ENV_API_URL,
+  // Do NOT set a default Content-Type here.
+  // For JSON requests axios sets it automatically.
+  // For FormData (uploadChunk), axios must be free to set
+  // multipart/form-data with the correct boundary — a hardcoded
+  // 'application/json' default overrides that and breaks multer.
+  timeout: 120000,
 });
 
-// List of endpoints that should NOT trigger token refresh
-const publicEndpoints = [
-  '/auth/login',
-  '/auth/register',
-  '/auth/refresh',
-  '/health',
-  '/health/liveness',
-  '/health/readiness',
-];
 
-// Check if URL is a public endpoint
-const isPublicEndpoint = (url: string) => {
-  return publicEndpoints.some(endpoint => url?.includes(endpoint));
+// Clean, predictive matching for un-authenticated paths
+const isPublicEndpoint = (url: string = '') => {
+  const publicEndpoints = ['/auth/login', '/auth/register', '/auth/refresh', '/health'];
+  return publicEndpoints.some(endpoint => url.includes(endpoint));
 };
 
-// Request interceptor
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
-    if (token) {
+    if (token && !isPublicEndpoint(config.url || '')) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    console.log(`🚀 ${config.method?.toUpperCase()} ${config.url}`, config.data);
     return config;
   },
-  (error) => {
-    console.error('Request error:', error);
+  (error) => Promise.reject(error)
+);
+// src/api/axios.ts
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Guard to ensure we only retry 401s and avoid looping public paths
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      
+      // If a refresh operation is already running, push this request to wait
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({
+            resolve: (token: string) => {
+              originalRequest.headers['Authorization'] = `Bearer ${token}`;
+              resolve(api(originalRequest));
+            },
+            reject: (err: any) => {
+              reject(err);
+            }
+          });
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        localStorage.clear();
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+
+      try {
+        // Use standard axios to avoid trigger cycles on interceptors
+        const response = await axios.post(`${ENV_API_URL}/auth/refresh`, { refreshToken });
+        const authData = response.data?.data || response.data;
+        const { accessToken, refreshToken: newRefreshToken } = authData;
+
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('refreshToken', newRefreshToken);
+
+        api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
+        originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;
+
+        // Release all pending chunks with the brand new token!
+        processQueue(null, accessToken);
+
+        return api(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        localStorage.clear();
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
     return Promise.reject(error);
   }
 );
 
-// Response interceptor
-api.interceptors.response.use(
-  (response) => {
-    console.log(`✅ ${response.config.method?.toUpperCase()} ${response.config.url}`, response.status);
-    return response;
-  },
-  async (error) => {
-    const originalRequest = error.config;
-    const url = originalRequest?.url || '';
-    
-    console.error('❌ Response error:', error.response?.status, url);
-    
-    // Don't attempt refresh for public endpoints
-    if (isPublicEndpoint(url)) {
-      return Promise.reject(error);
-    }
-    
-    // Handle 401 errors for authenticated endpoints
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
-      try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        if (!refreshToken) {
-          throw new Error('No refresh token');
-        }
-        
-        const response = await axios.post(`${API_URL}/auth/refresh`, {
-          refreshToken,
-        });
-        
-        const { accessToken, refreshToken: newRefreshToken } = response.data.data;
-        
-        localStorage.setItem('accessToken', accessToken);
-        localStorage.setItem('refreshToken', newRefreshToken);
-        
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        console.error('Token refresh failed:', refreshError);
-        localStorage.clear();
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
+// Proactively refresh the access token if it expires within the next 60 seconds.
+// Call this once before starting a long operation (e.g. chunked upload) so the
+// token stays valid for the entire operation without mid-flight 401s.
+export const ensureFreshToken = async (): Promise<void> => {
+  const token = localStorage.getItem('accessToken');
+  if (!token) return;
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const expiresInMs = payload.exp * 1000 - Date.now();
+
+    // If token is already expired or expires within 60 seconds, refresh now
+    if (expiresInMs < 60_000) {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) return;
+
+      const response = await axios.post(`${ENV_API_URL}/auth/refresh`, { refreshToken });
+      const authData = response.data?.data || response.data;
+
+      if (authData?.accessToken) {
+        localStorage.setItem('accessToken', authData.accessToken);
+        localStorage.setItem('refreshToken', authData.refreshToken);
+        api.defaults.headers.common['Authorization'] = `Bearer ${authData.accessToken}`;
       }
     }
-    
-    return Promise.reject(error);
+  } catch {
+    // If proactive refresh fails, let the interceptor handle it per-request
   }
-);
+};
 
 export default api;

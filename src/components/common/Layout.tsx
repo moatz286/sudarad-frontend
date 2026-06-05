@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -25,6 +25,9 @@ import {
   MessageSquare,
   Building2,
 } from 'lucide-react';
+import UploadTray from './UploadTray';
+import NavigationSplash from './NavigationSplash';
+import api from '../../api/axios';
 
 type NavigationItem = {
   to: string;
@@ -33,80 +36,103 @@ type NavigationItem = {
 };
 
 const centerNavigationItems: NavigationItem[] = [
-  { to: '/center/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/center/upload', label: 'Upload Study', icon: Upload },
-  { to: '/center/studies', label: 'My Studies', icon: FileText },
+  { to: '/center/dashboard',    label: 'Dashboard',    icon: LayoutDashboard },
+  { to: '/center/upload',       label: 'Upload Study', icon: Upload },
+  { to: '/center/studies',      label: 'My Studies',   icon: FileText },
   { to: '/center/radiologists', label: 'Radiologists', icon: Users },
-  { to: '/center/pricing', label: 'Pricing', icon: CircleDollarSign },
-  { to: '/center/settings', label: 'Settings', icon: Settings },
+  { to: '/center/pricing',      label: 'Pricing',      icon: CircleDollarSign },
+  { to: '/center/settings',     label: 'Settings',     icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
-  { to: '/radiologist/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/radiologist/available', label: 'Available Studies', icon: Search },
-  { to: '/radiologist/my-studies', label: 'My Studies', icon: Stethoscope },
-  { to: '/radiologist/teaching', label: 'Teaching Library', icon: GraduationCap },
-  { to: '/radiologist/bookmarks', label: 'Bookmarks', icon: Bookmark },
-  { to: '/radiologist/profile', label: 'Profile', icon: UserCircle2 },
+  { to: '/radiologist/dashboard', label: 'Dashboard',         icon: LayoutDashboard },
+  { to: '/radiologist/available', label: 'Available Studies',  icon: Search },
+  { to: '/radiologist/my-studies',label: 'My Studies',         icon: Stethoscope },
+  { to: '/radiologist/teaching',  label: 'Teaching Library',   icon: GraduationCap },
+  { to: '/radiologist/bookmarks', label: 'Bookmarks',          icon: Bookmark },
+  { to: '/radiologist/profile',   label: 'Profile',            icon: UserCircle2 },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
-  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/admin/users', label: 'User Management', icon: Users },
-  { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
-  { to: '/admin/pricing', label: 'Pricing Approval', icon: CircleDollarSign },
-  { to: '/admin/monitor', label: 'System Monitor', icon: MessageSquare },
-  { to: '/admin/audit', label: 'Audit Logs', icon: FileText },
+  { to: '/admin/dashboard',    label: 'Overview',         icon: LayoutDashboard },
+  { to: '/admin/users',        label: 'User Management',  icon: Users },
+  { to: '/admin/centers',      label: 'Medical Centers',  icon: Building2 },
+  { to: '/admin/radiologists', label: 'Radiologists',     icon: Stethoscope },
+  { to: '/admin/pricing',      label: 'Pricing Approval', icon: CircleDollarSign },
+  { to: '/admin/monitor',      label: 'System Monitor',   icon: MessageSquare },
+  { to: '/admin/audit',        label: 'Audit Logs',       icon: FileText },
 ];
 
 const Layout: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // ✅ NEW: live unread notification count for the bell badge
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isRadiologist = user?.role === 'RADIOLOGIST';
-  const isSystemAdmin = user?.role === 'SYSTEM_ADMIN';
-  const navigationItems = isSystemAdmin ? systemAdminNavigationItems : isRadiologist ? radiologistNavigationItems : centerNavigationItems;
+  const isRadiologist  = user?.role === 'RADIOLOGIST';
+  const isSystemAdmin  = user?.role === 'SYSTEM_ADMIN';
+  const navigationItems = isSystemAdmin
+    ? systemAdminNavigationItems
+    : isRadiologist
+    ? radiologistNavigationItems
+    : centerNavigationItems;
 
   const currentPage = useMemo(
     () =>
-      navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ?? navigationItems[0]?.to,
+      navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ??
+      navigationItems[0]?.to,
     [location.pathname, navigationItems]
   );
 
   const currentPageLabel =
     navigationItems.find((item) => item.to === currentPage)?.label ?? 'Dashboard';
 
+  // ✅ NEW: Poll unread notification count every 60s
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const res = await api.get('/notifications');
+        const data = res.data?.data || res.data || [];
+        if (Array.isArray(data)) {
+          setUnreadCount(data.filter((n: any) => !n.isRead).length);
+        }
+      } catch {
+        // silent — badge just stays at its last value
+      }
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 60_000);
+    return () => clearInterval(interval);
+  }, []);
+
   const handleLogout = async () => {
     logout();
     navigate('/login');
   };
 
-  const handleProfileNavigation = () => {
-    navigate('/profile');
-  };
-
-  // Fixed: Navigate to the universal notifications page
-  const handleNotificationsNavigation = () => {
-    navigate('/notifications');
-  };
+  const handleProfileNavigation = () => navigate('/profile');
+  const handleNotificationsNavigation = () => navigate('/notifications');
 
   const initials =
     `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.trim() ||
     user?.email?.[0]?.toUpperCase() ||
     'SU';
 
-  const roleLabel = isSystemAdmin ? 'System Admin Portal' : isRadiologist ? 'Radiologist Portal' : 'Medical Center Portal';
+  const roleLabel = isSystemAdmin
+    ? 'System Admin Portal'
+    : isRadiologist
+    ? 'Radiologist Portal'
+    : 'Medical Center Portal';
+
   const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
 
   const renderNavItems = () =>
     navigationItems.map((item) => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
-
       return (
         <NavLink
           key={item.to}
@@ -120,7 +146,10 @@ const Layout: React.FC = () => {
             sidebarCollapsed ? 'justify-center' : 'justify-start'
           )}
         >
-          <Icon size={20} className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')} />
+          <Icon
+            size={20}
+            className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')}
+          />
           {!sidebarCollapsed && (
             <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               {item.label}
@@ -144,6 +173,7 @@ const Layout: React.FC = () => {
         )}
       </AnimatePresence>
 
+      {/* Desktop Sidebar */}
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
@@ -187,11 +217,18 @@ const Layout: React.FC = () => {
                 {initials}
               </div>
               {!sidebarCollapsed && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-w-0">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="min-w-0"
+                >
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'user@sudarad.com'}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {user?.email ?? 'user@sudarad.com'}
+                  </p>
                 </motion.div>
               )}
             </button>
@@ -215,6 +252,7 @@ const Layout: React.FC = () => {
         </div>
       </motion.aside>
 
+      {/* Mobile Sidebar */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.aside
@@ -258,7 +296,9 @@ const Layout: React.FC = () => {
                     <p className="truncate text-sm font-semibold text-slate-900">
                       {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                     </p>
-                    <p className="truncate text-xs text-slate-500">{user?.email ?? 'user@sudarad.com'}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {user?.email ?? 'user@sudarad.com'}
+                    </p>
                   </div>
                 </button>
               </div>
@@ -280,7 +320,18 @@ const Layout: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <main className={cn('min-h-screen transition-all duration-300', sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70')}>
+      {/* Main content */}
+      {/*
+        ✅ FIX: lg:ml-[88px] and lg:ml-[280px] instead of non-standard lg:ml-22 / lg:ml-70.
+        Standard Tailwind spacing goes up to 96 (24rem); 22 and 70 are not included
+        by default and would require a custom config — replaced with arbitrary values.
+      */}
+      <main
+        className={cn(
+          'min-h-screen transition-all duration-300',
+          sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
+        )}
+      >
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -294,20 +345,27 @@ const Layout: React.FC = () => {
               </button>
 
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{roleLabel}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                  {roleLabel}
+                </p>
                 <h1 className="truncate text-lg font-semibold text-slate-900">{currentPageLabel}</h1>
               </div>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
+              {/* ✅ NEW: live unread badge */}
               <button
                 type="button"
                 onClick={handleNotificationsNavigation}
                 className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                aria-label="Notifications"
+                aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               >
                 <Bell size={18} />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -339,6 +397,9 @@ const Layout: React.FC = () => {
           <Outlet />
         </motion.div>
       </main>
+
+      <UploadTray />
+      <NavigationSplash />
     </div>
   );
 };

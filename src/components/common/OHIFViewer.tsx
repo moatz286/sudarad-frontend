@@ -1,51 +1,131 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
+import { getStudyDicomToken } from '../../api/studies';
 
 interface OHIFViewerProps {
-  dicomUrls: string[];
-  studyInstanceUID?: string;
+  studyId: string;
+  onError?: (error: string) => void;
 }
 
-export const OHIFViewer: React.FC<OHIFViewerProps> = ({ dicomUrls, studyInstanceUID }) => {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
+  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const containerRef    = useRef<HTMLDivElement>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Build OHIF viewer URL with DICOMweb parameters
-  const buildViewerUrl = () => {
-    // Use public OHIF viewer or your deployed instance
-    const baseUrl = 'https://viewer.ohif.org/viewer';
-    
-    // For production, you should deploy your own OHIF instance
-    // For now, we'll use a local proxy or the public viewer
-    
-    if (dicomUrls.length === 0) {
-      return null;
+  const toggleFullscreen = useCallback(() => {
+    if (!containerRef.current) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      containerRef.current.requestFullscreen().catch(console.error);
     }
-    
-    // Create a DICOMweb URL parameter
-    const dicomwebUrls = dicomUrls.map(url => encodeURIComponent(url)).join(',');
-    
-    return `${baseUrl}?urls=${dicomwebUrls}`;
-  };
+  }, []);
 
-  const viewerUrl = buildViewerUrl();
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
-  if (!viewerUrl || dicomUrls.length === 0) {
+  const scheduleRefresh = useCallback(() => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+
+    refreshTimerRef.current = setTimeout(async () => {
+      try {
+        // Get a fresh viewerUrl — backend embeds a new user JWT + configUrl each call
+        const { viewerUrl: freshUrl } = await getStudyDicomToken(studyId);
+        setViewerUrl(freshUrl);
+        scheduleRefresh();
+      } catch (err: any) {
+        if (err?.response?.status === 404) {
+          setError('This study is no longer available.');
+        } else {
+          console.error('Failed to refresh viewer token:', err);
+        }
+      }
+    }, 55 * 60 * 1000); // refresh 5 min before the 1-hour JWT expires
+  }, [studyId]);
+
+  useEffect(() => {
+    async function fetchViewerUrl() {
+      try {
+        setLoading(true);
+        // viewerUrl contains: ?StudyInstanceUIDs=...&configUrl=...&token=userJwt
+        // OHIF reads ?token= to authenticate against our /api/v1/dicom/wado proxy
+        const { viewerUrl: url } = await getStudyDicomToken(studyId);
+        setViewerUrl(url);
+        scheduleRefresh();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to load DICOM viewer';
+        setError(msg);
+        onError?.(msg);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (studyId) fetchViewerUrl();
+
+    return () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    };
+  }, [studyId]);
+
+  if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-96 bg-gray-100 rounded-xl">
-        <p className="text-gray-500">No DICOM images available for viewing</p>
-        <p className="text-sm text-gray-400 mt-2">Upload DICOM files to enable viewer</p>
+      <div className="flex items-center justify-center h-150 bg-slate-900 rounded-xl">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent" />
+          <p className="text-slate-300">Loading DICOM Viewer from Cloud Run...</p>
+          <p className="text-slate-500 text-sm">This may take a few seconds</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-150 bg-red-950/20 border border-red-900/50 rounded-xl">
+        <div className="text-center p-6 max-w-md">
+          <div className="text-red-500 text-5xl mb-4">⚠️</div>
+          <h3 className="text-red-400 font-semibold mb-2">Viewer Unavailable</h3>
+          <p className="text-red-400/70 text-sm">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-red-400 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-150 rounded-xl overflow-hidden border border-gray-200">
+    <div
+      ref={containerRef}
+      className="relative w-full h-150 rounded-xl overflow-hidden border border-gray-800 bg-black shadow-2xl"
+    >
       <iframe
-        ref={iframeRef}
-        src={viewerUrl}
+        src={viewerUrl ?? undefined}
         className="w-full h-full"
-        title="DICOM Viewer"
-        allow="fullscreen"
+        allow="cross-origin-isolated; fullscreen; autoplay; clipboard-read; clipboard-write"
+        title="Sudarad Diagnostic Viewer"
+        sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals"
       />
+      <button
+        onClick={toggleFullscreen}
+        className="absolute top-3 right-3 z-10 flex items-center justify-center w-9 h-9 rounded-lg bg-black/60 hover:bg-black/80 text-white transition-colors"
+        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+      >
+        {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+      </button>
     </div>
   );
 };

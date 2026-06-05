@@ -45,20 +45,21 @@ const UserManagement: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const fetchUsers = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await api.get('/users');
-      const usersData = response.data?.data || response.data || [];
-      setUsers(Array.isArray(usersData) ? usersData : []);
-    } catch (error) {
-      console.error('Failed to fetch users:', error);
-      setError('Failed to load users');
-    } finally {
-      setLoading(false);
-    }
-  };
+  // UserManagement.tsx - Already correct, using /users
+const fetchUsers = async () => {
+  setLoading(true);
+  setError('');
+  try {
+    const response = await api.get('/users'); // This is correct
+    const usersData = response.data?.data || response.data || [];
+    setUsers(Array.isArray(usersData) ? usersData : []);
+  } catch (error) {
+    console.error('Failed to fetch users:', error);
+    setError('Failed to load users');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
     try {

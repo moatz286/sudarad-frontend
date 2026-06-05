@@ -1,50 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, Button, Card, CardContent, Chip, Typography } from '@mui/material';
+import { motion } from 'framer-motion';
+import { AlertCircle, FileText, LoaderCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import api from '../../api/axios';
 import type { Report } from '../../types';
-
-const mockReports: Report[] = [
-  {
-    id: 'rep-001',
-    studyId: 'STD-2024-001',
-    radiologistId: 'rad-001',
-    content: 'Findings: No significant abnormality. Impression: Normal study.',
-    impression: 'Normal study.',
-    status: 'FINAL',
-    version: 1,
-    createdAt: '2024-03-15T10:45:00Z',
-    updatedAt: '2024-03-15T10:45:00Z',
-  },
-  {
-    id: 'rep-002',
-    studyId: 'STD-2024-002',
-    radiologistId: 'rad-002',
-    content: 'Findings: Mild degenerative changes. Impression: Degenerative spine disease.',
-    impression: 'Degenerative spine disease.',
-    status: 'DRAFT',
-    version: 1,
-    createdAt: '2024-03-18T14:12:00Z',
-    updatedAt: '2024-03-18T14:12:00Z',
-  },
-  {
-    id: 'rep-003',
-    studyId: 'STD-2024-003',
-    radiologistId: 'rad-003',
-    content: 'Findings: Consolidation in left lower lobe. Impression: Pneumonia.',
-    impression: 'Pneumonia.',
-    status: 'AMENDED',
-    version: 2,
-    createdAt: '2024-03-20T09:05:00Z',
-    updatedAt: '2024-03-21T08:30:00Z',
-  },
-];
 
 const ReportsPage: React.FC = () => {
   const { user } = useAuth();
+  const [reports, setReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   const role = user?.role ?? 'MEDICAL_CENTER_ADMIN';
   const isRadiologist = role === 'RADIOLOGIST';
   const isAdmin = role === 'SYSTEM_ADMIN';
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get('/reports');
+        const data = response.data?.data || response.data || [];
+        setReports(Array.isArray(data) ? data : []);
+      } catch (err: any) {
+        setError(err?.response?.data?.message || 'Failed to load reports.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchReports();
+  }, []);
 
   const title = isAdmin ? 'All Reports' : isRadiologist ? 'My Reports' : 'Center Reports';
   const description = isAdmin
@@ -54,72 +40,97 @@ const ReportsPage: React.FC = () => {
     : 'Review the latest reports for your center and track report progress.';
 
   const buildReportLink = (reportId: string) => {
-    if (isRadiologist) {
-      return `/radiologist/reports/${reportId}`;
-    }
-    if (isAdmin) {
-      return `/admin/reports/${reportId}`;
-    }
+    if (isRadiologist) return `/radiologist/reports/${reportId}`;
+    if (isAdmin) return `/admin/reports/${reportId}`;
     return `/center/reports/${reportId}`;
   };
 
+  const statusClass = (status: Report['status']) => {
+    if (status === 'FINAL') return 'bg-green-100 text-green-700';
+    if (status === 'DRAFT') return 'bg-amber-100 text-amber-700';
+    return 'bg-slate-100 text-slate-600';
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="flex items-center gap-3 text-slate-600">
+          <LoaderCircle className="animate-spin" size={22} />
+          <span className="text-sm font-medium">Loading reports...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Box className="space-y-6 p-6">
-      <Box>
-        <Typography variant="h4" component="h1" className="font-semibold text-slate-900">
-          {title}
-        </Typography>
-        <Typography variant="body1" className="text-secondary-500 mt-2">
-          {description}
-        </Typography>
-      </Box>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-secondary-900">{title}</h1>
+        <p className="mt-1 text-secondary-500">{description}</p>
+      </div>
 
-      <Box className="grid gap-4 lg:grid-cols-2">
-        {mockReports.map((report) => (
-          <Card key={report.id} className="overflow-hidden shadow-sm">
-            <CardContent>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <Typography variant="subtitle2" className="text-slate-500">
-                    Report ID
-                  </Typography>
-                  <Typography className="font-medium text-secondary-900">{report.id}</Typography>
-                </div>
-                <Chip
-                  label={report.status}
-                  size="small"
-                  color={report.status === 'FINAL' ? 'success' : report.status === 'DRAFT' ? 'warning' : 'default'}
-                />
+      {error && (
+        <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <AlertCircle size={16} className="shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {!error && reports.length === 0 && (
+        <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
+          <FileText size={40} className="text-slate-300" />
+          <p className="text-lg font-semibold text-slate-700">No reports yet</p>
+          <p className="max-w-sm text-sm text-slate-500">
+            {isRadiologist
+              ? 'Reports you author will appear here once studies are completed.'
+              : 'Reports for your center studies will appear here.'}
+          </p>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {reports.map((report) => (
+          <div key={report.id} className="card p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Report ID</p>
+                <p className="truncate font-medium text-secondary-900">{report.id}</p>
               </div>
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(report.status)}`}>
+                {report.status}
+              </span>
+            </div>
 
-              <div className="mt-4 space-y-2">
-                <Typography variant="body2" className="text-secondary-500">
-                  Study ID: {report.studyId}
-                </Typography>
-                <Typography variant="body2" className="text-secondary-500">
-                  Version: {report.version}
-                </Typography>
-                <Typography variant="body2" className="text-secondary-500">
-                  Submitted: {new Date(report.createdAt).toLocaleDateString()}
-                </Typography>
-                <Typography variant="body1" className="mt-3 text-slate-700 whitespace-pre-wrap">
-                  {report.content.length > 120 ? `${report.content.slice(0, 120)}...` : report.content}
-                </Typography>
+            <dl className="mt-4 space-y-1.5 text-sm">
+              <div className="flex gap-2">
+                <dt className="text-slate-400">Study:</dt>
+                <dd className="font-medium text-slate-700">{report.studyId}</dd>
               </div>
+              <div className="flex gap-2">
+                <dt className="text-slate-400">Version:</dt>
+                <dd className="font-medium text-slate-700">{report.version}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-slate-400">Date:</dt>
+                <dd className="font-medium text-slate-700">
+                  {new Date(report.createdAt).toLocaleDateString()}
+                </dd>
+              </div>
+            </dl>
 
-              <Box className="mt-5 flex flex-wrap items-center gap-3">
-                <Button component={Link} to={buildReportLink(report.id)} variant="contained" size="small">
-                  View Report
-                </Button>
-                <Button component={Link} to={isAdmin ? '/admin/reports' : isRadiologist ? '/radiologist/reports' : '/center/reports'} size="small">
-                  Return to reports
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
+            {report.content && (
+              <p className="mt-3 line-clamp-2 text-sm text-slate-500">{report.content}</p>
+            )}
+
+            <div className="mt-4">
+              <Link to={buildReportLink(report.id)} className="btn-primary inline-block text-sm">
+                View Report
+              </Link>
+            </div>
+          </div>
         ))}
-      </Box>
-    </Box>
+      </div>
+    </motion.div>
   );
 };
 

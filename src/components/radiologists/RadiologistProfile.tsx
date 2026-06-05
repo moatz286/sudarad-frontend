@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   BriefcaseBusiness,
   Building2,
+  CreditCard,
   FileBadge2,
   LoaderCircle,
   Mail,
@@ -51,6 +52,20 @@ const parseCommaSeparated = (value: string) =>
 const getInitials = (firstName?: string, lastName?: string, email?: string) =>
   `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.trim() || email?.[0]?.toUpperCase() || 'R';
 
+const isValidUrl = (val: unknown): val is string =>
+  typeof val === 'string' && val.startsWith('http');
+
+const normalizeProfile = (raw: any): RadiologistProfileData => ({
+  ...raw,
+  firstName: raw.firstName || raw.user?.firstName || '',
+  lastName: raw.lastName || raw.user?.lastName || '',
+  email: raw.email || raw.user?.email || '',
+  phone: raw.phone || raw.user?.phone || '',
+  title: raw.title || raw.user?.title || '',
+  certificate: isValidUrl(raw.certificate) ? raw.certificate : undefined,
+  avatarUrl: isValidUrl(raw.avatarUrl) ? raw.avatarUrl : (isValidUrl(raw.profileImage) ? raw.profileImage : undefined),
+});
+
 const RadiologistProfile: React.FC = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<RadiologistProfileData | null>(null);
@@ -81,31 +96,38 @@ const RadiologistProfile: React.FC = () => {
       bio: '',
       avatarUrl: '',
       signatureUrl: '',
+      accountNumber: '',
     },
   });
 
   const selectedSpecializations = watch('specialization') || [];
 
+  const applyProfile = (raw: any) => {
+    const data = normalizeProfile(raw);
+    setProfile(data);
+    reset({
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone || '',
+      title: data.title || '',
+      licenseNumber: data.licenseNumber || '',
+      specialization: data.specialization || [],
+      workPreference: data.workPreference || 'PER_CASE',
+      specialInterests: data.specialInterests || [],
+      specialInterestsInput: formatList(data.specialInterests),
+      bio: data.bio || '',
+      avatarUrl: data.avatarUrl || '',
+      signatureUrl: data.signatureUrl || '',
+      accountNumber: data.accountNumber || '',
+    });
+  };
+
   const fetchProfile = async () => {
     try {
       setLoading(true);
       setError('');
-      const data = await radiologistsApi.getMyProfile();
-      setProfile(data);
-      reset({
-        firstName: data.firstName || '',
-        lastName: data.lastName || '',
-        phone: data.phone || '',
-        title: data.title || '',
-        licenseNumber: data.licenseNumber || '',
-        specialization: data.specialization || [],
-        workPreference: data.workPreference || 'PER_CASE',
-        specialInterests: data.specialInterests || [],
-        specialInterestsInput: formatList(data.specialInterests),
-        bio: data.bio || '',
-        avatarUrl: data.avatarUrl || data.profileImage || '',
-        signatureUrl: data.signatureUrl || '',
-      });
+      const raw = await radiologistsApi.getMyProfile();
+      applyProfile(raw);
     } catch (fetchError: any) {
       console.error('Failed to fetch radiologist profile:', fetchError);
       setError(fetchError?.response?.data?.message || 'Failed to load profile data.');
@@ -124,6 +146,9 @@ const RadiologistProfile: React.FC = () => {
       setError('');
       setSuccess('');
 
+      const avatarUrl = data.avatarUrl?.trim();
+      const signatureUrl = data.signatureUrl?.trim();
+
       const payload: UpdateRadiologistProfilePayload = {
         firstName: data.firstName?.trim(),
         lastName: data.lastName?.trim(),
@@ -134,17 +159,14 @@ const RadiologistProfile: React.FC = () => {
         workPreference: data.workPreference,
         specialInterests: parseCommaSeparated(data.specialInterestsInput || ''),
         bio: data.bio?.trim(),
-        avatarUrl: data.avatarUrl?.trim(),
-        signatureUrl: data.signatureUrl?.trim(),
+        accountNumber: data.accountNumber?.trim(),
+        // Only include URL fields when they have a value — backend validates them as URLs
+        ...(avatarUrl ? { avatarUrl } : {}),
+        ...(signatureUrl ? { signatureUrl } : {}),
       };
 
       const updated = await radiologistsApi.updateProfile(payload);
-      setProfile(updated);
-      reset({
-        ...payload,
-        specialInterests: updated.specialInterests || payload.specialInterests || [],
-        specialInterestsInput: formatList(updated.specialInterests || payload.specialInterests || []),
-      });
+      applyProfile(updated);
       setSuccess('Profile updated successfully.');
     } catch (submitError: any) {
       console.error('Failed to update radiologist profile:', submitError);
@@ -298,11 +320,24 @@ const RadiologistProfile: React.FC = () => {
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4">
                 <p className="text-sm font-semibold text-slate-900">Credential files</p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {profile?.certificate ? 'Certificate is on file.' : 'Upload your credential certificate for verification.'}
+                  {profile?.certificate
+                    ? 'Certificate is on file. Upload a new file to replace it.'
+                    : 'Upload your credential certificate for verification.'}
                 </p>
-                <label className="btn-secondary mt-4 inline-flex cursor-pointer items-center gap-2">
+                {profile?.certificate && (
+                  <a
+                    href={profile.certificate}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
+                  >
+                    <FileBadge2 size={12} />
+                    View current certificate
+                  </a>
+                )}
+                <label className="btn-secondary mt-3 inline-flex cursor-pointer items-center gap-2">
                   {uploading ? <LoaderCircle className="animate-spin" size={16} /> : <FileBadge2 size={16} />}
-                  {uploading ? 'Uploading...' : 'Upload Certificate'}
+                  {uploading ? 'Uploading...' : profile?.certificate ? 'Replace Certificate' : 'Upload Certificate'}
                   <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" onChange={handleCertificateUpload} />
                 </label>
               </div>
@@ -469,6 +504,18 @@ const RadiologistProfile: React.FC = () => {
                   placeholder="https://..."
                 />
               </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <CreditCard size={14} />
+                  Account Number
+                </label>
+                <input
+                  {...register('accountNumber')}
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
+                  placeholder="Bank account number for receiving payments"
+                />
+              </div>
             </div>
           </form>
 
@@ -531,14 +578,16 @@ const RadiologistProfile: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">Profile completeness</span>
                   <span className="text-blue-300">
-                    {[
-                      profile?.firstName,
-                      profile?.lastName,
-                      profile?.phone,
-                      profile?.licenseNumber,
-                      profile?.bio,
-                    ].filter(Boolean).length * 20}
-                    %
+                    {Math.round(
+                      [
+                        profile?.firstName,
+                        profile?.lastName,
+                        profile?.phone,
+                        profile?.licenseNumber,
+                        profile?.bio,
+                        profile?.certificate,
+                      ].filter(Boolean).length / 6 * 100
+                    )}%
                   </span>
                 </div>
               </div>

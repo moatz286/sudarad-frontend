@@ -1,3 +1,4 @@
+// hooks/useVerificationStatus.ts
 import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
@@ -35,17 +36,17 @@ export const useVerificationStatus = () => {
       }
 
       try {
-        console.log('Checking verification status for role:', user.role);
-        
         if (user.role === 'MEDICAL_CENTER_ADMIN') {
-          // Fetch center verification status
-          const response = await api.get('/centers/my-center');
-          const center = response.data?.data || response.data;
-          console.log('Center data:', center);
-          
-          const isVerified = center?.isVerified === true;
-          console.log('Center is verified:', isVerified);
-          
+          let isVerified = false;
+
+          try {
+            const response = await api.get('/centers/my-center');
+            const center = response.data?.data || response.data;
+            isVerified = center?.isVerified === true;
+          } catch (apiError: any) {
+            console.error('Failed to fetch center verification status:', apiError);
+          }
+
           setStatus({
             isVerified,
             isPending: !isVerified,
@@ -54,18 +55,20 @@ export const useVerificationStatus = () => {
             canInviteRadiologists: isVerified,
             canViewStudies: true,
             canClaimStudies: false,
-            message: isVerified 
+            message: isVerified
               ? 'Your center is verified. You can upload studies and manage pricing.'
               : 'Your center is pending verification. You cannot upload studies or manage pricing until verified.',
           });
         } else if (user.role === 'RADIOLOGIST') {
-          // Fetch radiologist verification status
-          const response = await api.get('/radiologists/my-profile');
-          const radiologist = response.data?.data || response.data;
-          console.log('Radiologist data:', radiologist);
-          
-          const isVerified = radiologist?.isVerified === true;
-          console.log('Radiologist is verified:', isVerified);
+          let isVerified = false;
+
+          try {
+            const response = await api.get('/radiologists/my-profile');
+            const radiologist = response.data?.data || response.data;
+            isVerified = radiologist?.isVerified === true;
+          } catch (apiError: any) {
+            console.error('Failed to fetch radiologist verification status:', apiError);
+          }
           
           setStatus({
             isVerified,
@@ -80,6 +83,7 @@ export const useVerificationStatus = () => {
               : 'Your profile is pending verification. You cannot claim studies until verified.',
           });
         } else {
+          // SYSTEM_ADMIN - always verified
           setStatus({
             isVerified: true,
             isPending: false,

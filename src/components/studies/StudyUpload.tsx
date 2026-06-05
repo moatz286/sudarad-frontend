@@ -5,7 +5,6 @@ import {
   FormControl,
   FormControlLabel,
   InputLabel,
-  LinearProgress,
   MenuItem,
   Select,
   TextField,
@@ -15,14 +14,15 @@ import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { motion } from 'framer-motion';
-import api from '../../api/axios';
+import api, { ensureFreshToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUpload } from '../../contexts/UploadContext';
 import { useNavigate } from 'react-router-dom';
 import dicomParser from 'dicom-parser';
 import { cn } from '../../lib/utils';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
-import { completeChunkedUpload, initChunkedUpload, uploadChunk, uploadStudyBatch, uploadStudyStream } from '../../api/studies';
+import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -100,10 +100,9 @@ const DICOM_TAGS = {
 const StudyUpload: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { enqueueUpload } = useUpload();
   const [files, setFiles] = useState<UploadFile[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string>('');
-  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [showFileList, setShowFileList] = useState(false);
   const [extractingMetadata, setExtractingMetadata] = useState(false);
   const [pricingInfo, setPricingInfo] = useState<PricingInfo[]>([]);
@@ -111,6 +110,7 @@ const StudyUpload: React.FC = () => {
   const [selectedModalityPrice, setSelectedModalityPrice] = useState<number | null>(null);
   const [isModalityApproved, setIsModalityApproved] = useState(false);
   const [centerId, setCenterId] = useState<string | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as any,
@@ -142,7 +142,7 @@ const StudyUpload: React.FC = () => {
         console.error('Failed to fetch center ID:', err);
       }
     };
-    
+
     getCenterId();
   }, []);
 
@@ -157,17 +157,17 @@ const StudyUpload: React.FC = () => {
   // Check price when modality changes
   useEffect(() => {
     console.log('Checking pricing for modality:', watchedModality, 'Pricing info:', pricingInfo);
-    
+
     if (watchedModality && pricingInfo.length > 0) {
       const pricing = pricingInfo.find(p => p.modality === watchedModality);
       console.log('Found pricing:', pricing);
-      
+
       if (pricing) {
         setSelectedModalityPrice(pricing.price);
         const approved = pricing.isApproved === true;
         setIsModalityApproved(approved);
         console.log('Price:', pricing.price, 'Approved:', approved);
-        
+
         if (!approved) {
           setError(`Pricing for ${watchedModality} modality is pending approval. Please wait for admin approval.`);
         } else {
@@ -195,7 +195,7 @@ const StudyUpload: React.FC = () => {
     try {
       const data = await getCenterPricing(centerId);
       console.log('Raw pricing data from API:', data);
-      
+
       // Ensure we're mapping the data correctly
       const mappedPricing = (data || []).map((item: any) => ({
         id: item.id,
@@ -203,10 +203,10 @@ const StudyUpload: React.FC = () => {
         price: item.price,
         isApproved: item.isApproved === true,
       }));
-      
+
       console.log('Mapped pricing:', mappedPricing);
       setPricingInfo(mappedPricing);
-      
+
       // If modality is already selected, trigger the effect
       if (watchedModality) {
         const pricing = mappedPricing.find(p => p.modality === watchedModality);
@@ -318,70 +318,75 @@ const StudyUpload: React.FC = () => {
     });
   };
 
-  // Extract metadata from all files and merge
+  // Extract metadata by reading files one at a time until all form fields are found.
+  // All DICOM files in the same study share the same patient/study headers, so
+  // typically the first file fills everything. We stop as soon as all fields are
+  // populated rather than reading every file in the folder.
+  const REQUIRED_FIELDS: (keyof DicomMetadata)[] = [
+    'patientName', 'patientId', 'patientAge', 'modality', 'studyInstanceUID', 'studyDescription',
+  ];
+
   const extractAllMetadata = async (selectedFiles: UploadFile[]) => {
     setExtractingMetadata(true);
     const mergedMetadata: DicomMetadata = {};
 
     for (const uploadFile of selectedFiles) {
+      // Stop once every required field has been found
+      const allFound = REQUIRED_FIELDS.every(k => !!mergedMetadata[k]);
+      if (allFound) break;
+
       const metadata = await extractDicomMetadata(uploadFile.file);
       if (metadata) {
-        // Merge metadata (take first non-empty value)
         Object.keys(metadata).forEach((key) => {
           const value = metadata[key as keyof DicomMetadata];
           if (value && !mergedMetadata[key as keyof DicomMetadata]) {
-            mergedMetadata[key as keyof DicomMetadata] = value;
+            mergedMetadata[key as keyof DicomMetadata] = value as any;
           }
         });
       }
     }
 
-    // Auto-fill form with extracted metadata
-    if (mergedMetadata.patientName) {
-      setValue('patientName', mergedMetadata.patientName);
-    }
-    if (mergedMetadata.patientId) {
-      setValue('patientId', mergedMetadata.patientId);
-    }
-    if (mergedMetadata.patientAge) {
-      setValue('patientAge', parseInt(mergedMetadata.patientAge));
-    }
-    if (mergedMetadata.modality) {
-      setValue('modality', mergedMetadata.modality);
-    }
-    if (mergedMetadata.studyInstanceUID) {
-      setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
-    }
-    if (mergedMetadata.studyDescription) {
-      setValue('description', mergedMetadata.studyDescription);
-    }
-
-    // Update files with metadata
-    setFiles(prev => prev.map(f => {
-      const metadata = selectedFiles.find(sf => sf.file.name === f.name)?.metadata;
-      return { ...f, metadata: metadata || f.metadata };
-    }));
+    // Auto-fill form fields
+    if (mergedMetadata.patientName) setValue('patientName', mergedMetadata.patientName);
+    if (mergedMetadata.patientId)   setValue('patientId',   mergedMetadata.patientId);
+    if (mergedMetadata.patientAge)  setValue('patientAge',  parseInt(mergedMetadata.patientAge));
+    if (mergedMetadata.modality)    setValue('modality',    mergedMetadata.modality);
+    if (mergedMetadata.studyInstanceUID) setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
+    if (mergedMetadata.studyDescription) setValue('description', mergedMetadata.studyDescription);
 
     setExtractingMetadata(false);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
+    if (event.target.files && event.target.files.length > 0) {
       const selectedFiles = Array.from(event.target.files);
-      const uploadFiles: UploadFile[] = selectedFiles.map(file => ({
-        file,
-        name: file.name,
-        size: file.size,
-        status: 'pending',
-        progress: 0,
-      }));
-
-      setFiles(uploadFiles);
-      setShowFileList(true);
-
-      // Extract metadata from DICOM files
-      await extractAllMetadata(uploadFiles);
+      // Show confirmation modal — don't process yet
+      setPendingFiles(selectedFiles);
+      // Reset input so the same folder can be re-selected if user cancels
+      event.target.value = '';
     }
+  };
+
+  const handleConfirmFolder = async () => {
+    if (!pendingFiles) return;
+    const selectedFiles = pendingFiles;
+
+    // Close modal and show file list immediately — don't block on metadata
+    setPendingFiles(null);
+
+    const uploadFiles: UploadFile[] = selectedFiles.map((file) => ({
+      file,
+      name: file.name,
+      size: file.size,
+      status: 'pending' as const,
+      progress: 0,
+    }));
+
+    setFiles(uploadFiles);
+    setShowFileList(true);
+
+    // Extract metadata in the background after UI has updated
+    await extractAllMetadata(uploadFiles);
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -392,97 +397,84 @@ const StudyUpload: React.FC = () => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-// StudyUpload.tsx - Simplified onSubmit with streaming
-// StudyUpload.tsx - Updated onSubmit function
-const onSubmit = async (data: StudyFormData) => {
-  if (files.length === 0) {
-    setError('Please select files to upload');
-    return;
-  }
+  const onSubmit = async (data: StudyFormData) => {
+    setError('');
 
-  if (!isModalityApproved) {
-    setError(`Cannot upload: Pricing for ${data.modality} modality is not approved.`);
-    return;
-  }
-
-  if (!selectedModalityPrice) {
-    setError(`Cannot upload: No pricing configured for ${data.modality} modality.`);
-    return;
-  }
-
-  setUploading(true);
-  setUploadProgress(0);
-  setError('');
-
-  try {
-    console.log(`Starting streaming upload of ${files.length} files...`);
-    
-    // Update UI to show uploading status
-    setFiles(prev => prev.map(f => ({ ...f, status: 'uploading', progress: 0 })));
-    
-    // Ensure centerId is provided - use the state centerId or from user or from form data
     const finalCenterId = centerId || data.centerId || user?.medicalCenter?.id;
-    
     if (!finalCenterId) {
-      throw new Error('Center ID not found. Please refresh and try again.');
+      setError('Medical Center identification missing. Please refresh and try again.');
+      return;
     }
-    
-    console.log('Using centerId:', finalCenterId);
-    
-    // Prepare metadata with all required fields
+    if (files.length === 0) {
+      setError('Please select DICOM files before uploading.');
+      return;
+    }
+
     const metadata = {
       studyInstanceUID: data.studyInstanceUID,
       patientId: data.patientId,
       patientName: data.patientName,
-      patientAge: data.patientAge,
-      patientGender: data.patientGender,
+      patientAge: data.patientAge ? Number(data.patientAge) : undefined,
+      patientGender: data.patientGender || undefined,
       modality: data.modality,
-      description: data.description,
-      isTumorCase: data.isTumorCase,
-      centerId: finalCenterId, // Use the verified centerId
+      description: data.description || '',
+      isTumorCase: !!data.isTumorCase,
+      centerId: finalCenterId,
     };
-    
-    console.log('Metadata being sent:', metadata);
-    
-    // Upload using streaming
-    const study = await uploadStudyStream(
-      files.map(f => f.file),
-      metadata,
-      (progress) => {
-        setUploadProgress(progress);
-        // Update individual file progress (approximate)
-        setFiles(prev => prev.map(f => ({ 
-          ...f, 
-          progress: Math.min(progress, 100)
-        })));
+
+    // Snapshot the file list so the closure stays valid after navigation
+    const capturedFiles = [...files];
+    const displayName = `${data.patientName} — ${data.modality} (${capturedFiles.length} files)`;
+
+    // Hand off to the global UploadContext — the tray in the Layout shows live
+    // progress from any page. The component can navigate away immediately.
+    enqueueUpload(displayName, async (onProgress) => {
+      await ensureFreshToken();
+
+      // Use 1 MB for the init pre-calculation — matches the server's default.
+      // After init, the server's returned chunkSize drives the actual slicing.
+      const INIT_CHUNK_SIZE = 1 * 1024 * 1024;
+      let totalChunksCount = 0;
+      let totalSize = 0;
+      const fileNames: string[] = [];
+
+      capturedFiles.forEach((f) => {
+        totalChunksCount += Math.ceil(f.file.size / INIT_CHUNK_SIZE) || 1;
+        totalSize += f.file.size;
+        fileNames.push(f.file.name);
+      });
+
+      const initResponse = await initChunkedUpload({
+        studyInstanceUID: metadata.studyInstanceUID,
+        totalChunks: totalChunksCount,
+        totalSize,
+        fileNames,
+        metadata,
+      });
+      if (!initResponse?.uploadId) {
+        throw new Error('Backend did not return a valid upload session ID.');
       }
-    );
-    
-    console.log('Study created successfully:', study);
-    
-    // Mark all files as successful
-    setFiles(prev => prev.map(f => ({ ...f, status: 'success', progress: 100 })));
-    
-    // Navigate to studies list
-    setTimeout(() => {
-      navigate('/center/studies');
-    }, 1500);
-    
-  } catch (err: any) {
-    console.error('Upload error:', err);
-    const errorMessage = err.message || 'Upload failed. Please try again.';
-    setError(errorMessage);
-    
-    // Mark all files as failed
-    setFiles(prev => prev.map(f => ({ 
-      ...f, 
-      status: 'error', 
-      error: errorMessage 
-    })));
-  } finally {
-    setUploading(false);
-  }
-}; 
+      const { uploadId, chunkSize } = initResponse;
+
+      let processedChunks = 0;
+      for (const f of capturedFiles) {
+        const fileChunksCount = Math.ceil(f.file.size / chunkSize) || 1;
+        for (let ci = 0; ci < fileChunksCount; ci++) {
+          const blob = f.file.slice(ci * chunkSize, Math.min((ci + 1) * chunkSize, f.file.size));
+          await uploadChunk(uploadId, ci, f.file.name, fileChunksCount, blob);
+          processedChunks++;
+          onProgress(Math.min(Math.round((processedChunks / totalChunksCount) * 98), 98));
+        }
+      }
+
+      const study = await completeChunkedUpload(uploadId);
+      onProgress(100);
+      return { studyId: study.id };
+    });
+
+    // Navigate immediately — upload continues in the background tray
+    navigate('/center/studies');
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -790,26 +782,11 @@ const onSubmit = async (data: StudyFormData) => {
                     <span className="text-secondary-500">Status</span>
                     <span className={cn(
                       "badge",
-                      uploading ? "badge-info" : files.length > 0 ? "badge-warning" : "badge-secondary"
+                      files.length > 0 ? "badge-warning" : "badge-secondary"
                     )}>
-                      {uploading ? 'Uploading...' : files.length > 0 ? 'Ready' : 'No files'}
+                      {files.length > 0 ? 'Ready' : 'No files'}
                     </span>
                   </div>
-
-                  {uploading && (
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between text-sm mb-2">
-                        <span className="text-secondary-500">Overall Progress</span>
-                        <span className="font-semibold text-secondary-900">{uploadProgress}%</span>
-                      </div>
-                      <div className="h-2 bg-secondary-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full transition-all duration-300"
-                          style={{ width: `${uploadProgress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -878,31 +855,76 @@ const onSubmit = async (data: StudyFormData) => {
               type="button"
               onClick={() => navigate('/center/studies')}
               className="btn-secondary"
-              disabled={uploading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={uploading || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
+              disabled={files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
               className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
               title={!isModalityApproved && watchedModality ? "Pricing not approved" : ""}
             >
-              {uploading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Uploading... {uploadProgress}%
-                </>
-              ) : (
-                <>
-                  <UploadCloud size={18} />
-                  Upload Study
-                </>
-              )}
+              <UploadCloud size={18} />
+              Start Upload
             </button>
           </div>
         </form>
       </motion.div>
+
+      {/* Folder confirmation modal */}
+      {pendingFiles && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+                <FolderOpen size={20} className="text-blue-600" />
+              </div>
+              <h2 className="text-lg font-semibold text-secondary-900">Confirm Folder Upload</h2>
+            </div>
+
+            <div className="space-y-3 mb-6">
+              <div className="flex items-center justify-between rounded-xl bg-secondary-50 px-4 py-3">
+                <span className="text-sm text-secondary-600">Files found</span>
+                <span className="font-semibold text-secondary-900">{pendingFiles.length}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-secondary-50 px-4 py-3">
+                <span className="text-sm text-secondary-600">Total size</span>
+                <span className="font-semibold text-secondary-900">
+                  {formatFileSize(pendingFiles.reduce((sum, f) => sum + f.size, 0))}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-secondary-50 px-4 py-3">
+                <span className="text-sm text-secondary-600">Folder</span>
+                <span className="font-semibold text-secondary-900 truncate max-w-45 text-right">
+                  {pendingFiles[0]?.webkitRelativePath?.split('/')[0] || 'Selected folder'}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-sm text-secondary-500 mb-6">
+              Patient information will be automatically extracted from DICOM headers. You can review and edit all fields before uploading.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingFiles(null)}
+                className="btn-secondary flex-1"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmFolder}
+                className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
+              >
+                <FolderOpen size={16} />
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </VerificationGuard>
   );
 };

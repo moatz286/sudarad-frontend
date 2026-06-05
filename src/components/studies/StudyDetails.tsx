@@ -1,63 +1,46 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Tab,
-  Tabs,
-  TextField,
-} from '@mui/material';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  BadgeCheck,
   CheckCircle2,
   Clock3,
-  ExternalLink,
+  Edit2,
   FileText,
+  MessageSquare,
   Mic,
   MicOff,
   PlayCircle,
+  Search,
   Send,
+  Star,
   Stethoscope,
-  Save,
   Trash2,
-  WandSparkles,
-  Edit2,
+  Users,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
-import type { Report, SpeechToTextState, Study } from '../../types';
+import { format, isToday, isYesterday } from 'date-fns';
+import type { Radiologist, Report, SpeechToTextState, Study } from '../../types';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
+import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
-import { deleteStudy, getDicomUrls } from '../../api/studies';
+import { deleteStudy } from '../../api/studies';
 import { OHIFViewer } from '../common/OHIFViewer';
-
-// Mock report templates since the endpoint doesn't exist
-const getMockTemplates = (modality: string) => {
-  return [
-    {
-      id: 'default',
-      modality: modality,
-      title: `${modality} Report Template`,
-      description: 'Standard report template for this modality',
-      sections: [
-        { key: 'clinical', label: 'Clinical History', type: 'clinical', placeholder: 'Enter clinical history...' },
-        { key: 'findings', label: 'Findings', type: 'findings', placeholder: 'Describe the findings...' },
-        { key: 'impression', label: 'Impression', type: 'impression', placeholder: 'Enter impression...' },
-      ],
-      isDefault: true,
-    },
-  ];
-};
+import { useCollaboration } from '../../hooks/useCollaboration';
+import {
+  getStudyConsultations,
+  getAvailableConsultants,
+  requestConsultation,
+  respondToConsultation,
+  resolveConsultation,
+  rateConsultation,
+} from '../../api/collaboration';
 
 declare global {
   interface Window {
@@ -69,9 +52,7 @@ declare global {
 interface BrowserSpeechRecognitionEvent {
   results: {
     [key: number]: {
-      [key: number]: {
-        transcript: string;
-      };
+      [key: number]: { transcript: string };
       isFinal?: boolean;
       length: number;
     };
@@ -91,50 +72,35 @@ interface BrowserSpeechRecognition {
   stop: () => void;
 }
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-  return (
-    <div role="tabpanel" hidden={value !== index} {...other}>
-      {value === index && <div className="pt-5">{children}</div>}
-    </div>
-  );
-}
-
-const fieldSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '0.9rem',
-    backgroundColor: '#fff',
-  },
-  '& .MuiFormHelperText-root': {
-    marginLeft: 0,
-  },
-};
-
-
-
 const StudyDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { status: verificationStatus } = useVerificationStatus();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
   const [study, setStudy] = useState<Study | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tabValue, setTabValue] = useState(0);
-  const [reportDialog, setReportDialog] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
   const [reportContent, setReportContent] = useState('');
-  const [reportFindings, setReportFindings] = useState('');
   const [reportImpression, setReportImpression] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
-  const [viewerUrlInput, setViewerUrlInput] = useState('');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [chatMessage, setChatMessage] = useState('');
+  const [collabTab, setCollabTab] = useState<0 | 1>(0);
+  const [consultations, setConsultations] = useState<any[]>([]);
+  const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
+  const [availableConsultants, setAvailableConsultants] = useState<Radiologist[]>([]);
+  const [selectedConsultantId, setSelectedConsultantId] = useState('');
+  const [consultationMsg, setConsultationMsg] = useState('');
+  const [requestingConsultation, setRequestingConsultation] = useState(false);
+  const [isAccepting, setIsAccepting] = useState(false);
+  const [isResolving, setIsResolving] = useState(false);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [isRating, setIsRating] = useState(false);
   const [speechState, setSpeechState] = useState<SpeechToTextState>({
     supported: false,
     listening: false,
@@ -144,6 +110,15 @@ const StudyDetails: React.FC = () => {
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
 
+  // Join the selected consultation's socket room (or nothing if none selected)
+  const { connected, messages: realtimeMessages, error: chatError, sendMessage } =
+    useCollaboration({ consultationId: activeConsultation?.id });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [realtimeMessages]);
+
+  // Speech recognition setup
   useEffect(() => {
     const SpeechRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -152,7 +127,7 @@ const StudyDetails: React.FC = () => {
         supported: false,
         listening: false,
         transcript: '',
-        error: 'Speech-to-text is not supported in this browser.',
+        error: 'Speech recognition is not available. Use Chrome or Edge for best support.',
       });
       return;
     }
@@ -162,51 +137,27 @@ const StudyDetails: React.FC = () => {
     recognition.interimResults = true;
     recognition.lang = 'en-US';
 
-    recognition.onstart = () => {
-      setSpeechState((previous) => ({
-        ...previous,
-        supported: true,
-        listening: true,
-        error: undefined,
-      }));
-    };
-
-    recognition.onend = () => {
-      setSpeechState((previous) => ({
-        ...previous,
-        supported: true,
-        listening: false,
-      }));
-    };
-
-    recognition.onerror = (event) => {
-      setSpeechState((previous) => ({
-        ...previous,
+    recognition.onstart = () =>
+      setSpeechState((prev) => ({ ...prev, supported: true, listening: true, error: undefined }));
+    recognition.onend = () =>
+      setSpeechState((prev) => ({ ...prev, supported: true, listening: false }));
+    recognition.onerror = (event) =>
+      setSpeechState((prev) => ({
+        ...prev,
         supported: true,
         listening: false,
         error: event.error || 'Speech recognition failed.',
       }));
-    };
-
     recognition.onresult = (event) => {
-      const transcript = Array.from({ length: event.results.length })
-        .map((_, index) => event.results[index]?.[0]?.transcript || '')
-        .join(' ')
-        .trim();
-
-      setSpeechState((previous) => ({
-        ...previous,
-        supported: true,
-        transcript,
-      }));
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      setSpeechState((prev) => ({ ...prev, supported: true, transcript: transcript.trim() }));
     };
 
     speechRecognitionRef.current = recognition;
-    setSpeechState((previous) => ({
-      ...previous,
-      supported: true,
-      error: undefined,
-    }));
+    setSpeechState((prev) => ({ ...prev, supported: true, error: undefined }));
 
     return () => {
       recognition.stop();
@@ -215,38 +166,13 @@ const StudyDetails: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (id) {
-      fetchStudyDetails();
-    }
+    if (id) fetchStudyDetails();
   }, [id]);
 
-  const [dicomUrls, setDicomUrls] = useState<string[]>([]);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-
+  // Load consultations for this study whenever the study changes
   useEffect(() => {
-    if (id && study) {
-      fetchDicomUrls();
-    }
-  }, [id, study]);
-
-  const fetchDicomUrls = async () => {
-    try {
-      const urls = await getDicomUrls(id!);
-      setDicomUrls(urls);
-    } catch (error) {
-      console.error('Failed to fetch DICOM URLs:', error);
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      await deleteStudy(id!);
-      navigate('/center/studies');
-    } catch (error) {
-      console.error('Failed to delete study:', error);
-      setError('Failed to delete study');
-    }
-  };
+    if (study?.id && isRadiologist) loadConsultations(study.id);
+  }, [study?.id, isRadiologist]);
 
   const fetchStudyDetails = async () => {
     setLoading(true);
@@ -257,17 +183,12 @@ const StudyDetails: React.FC = () => {
       const reportsData = await reportsApi.getStudyReports(id!);
       setReports(reportsData);
 
-      // Use mock templates since the endpoint doesn't exist
-      const mockTemplates = getMockTemplates(studyData.modality);
+      const mockTemplates = getTemplatesForModality(studyData.modality);
       setSelectedTemplateId(mockTemplates[0].id);
 
-      // Set viewer URL from study DICOM path
-      setViewerUrlInput(studyData.dicomPath || '');
-
-      // Pre-fill report content if no reports exist
       if (reportsData.length === 0) {
         const prefilledContent = mockTemplates[0].sections
-          .map(section => `${section.label}: ${section.placeholder || ''}`)
+          .map((s) => `${s.label}: ${s.placeholder || ''}`)
           .join('\n\n');
         setReportContent(prefilledContent);
       }
@@ -280,19 +201,26 @@ const StudyDetails: React.FC = () => {
   };
 
   const selectedTemplate = useMemo(() => {
-    const templates = getMockTemplates(study?.modality || 'CT');
-    return templates.find((template) => template.id === selectedTemplateId) || templates[0];
+    const templates = getTemplatesForModality(study?.modality || 'CT');
+    return templates.find((t) => t.id === selectedTemplateId) || templates[0];
   }, [study?.modality, selectedTemplateId]);
 
-  const viewerDisplayUrl = viewerUrlInput || study?.dicomPath || '';
-  const hasEmbeddableViewer = viewerDisplayUrl.startsWith('http://') || viewerDisplayUrl.startsWith('https://');
+  const handleDelete = async () => {
+    try {
+      await deleteStudy(id!);
+      navigate('/center/studies');
+    } catch (err) {
+      console.error('Failed to delete study:', err);
+      setError('Failed to delete study');
+    }
+  };
 
   const handleClaim = async () => {
     try {
       await studiesApi.claimStudy(id!);
       fetchStudyDetails();
-    } catch (claimError) {
-      console.error('Failed to claim study:', claimError);
+    } catch (err) {
+      console.error('Failed to claim study:', err);
     }
   };
 
@@ -300,127 +228,197 @@ const StudyDetails: React.FC = () => {
     try {
       await studiesApi.startStudy(id!);
       fetchStudyDetails();
-    } catch (startError) {
-      console.error('Failed to start study:', startError);
+    } catch (err) {
+      console.error('Failed to start study:', err);
     }
   };
 
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
-    const templates = getMockTemplates(study?.modality || 'CT');
-    const template = templates.find((item) => item.id === templateId);
-
+    const templates = getTemplatesForModality(study?.modality || 'CT');
+    const template = templates.find((t) => t.id === templateId);
     if (!template) return;
-
     const prefilledContent = template.sections
-      .map(section => `${section.label}: ${section.placeholder || ''}`)
+      .map((s) => `${s.label}: ${s.placeholder || ''}`)
       .join('\n\n');
     setReportContent(prefilledContent);
   };
 
   const handleToggleSpeech = () => {
-    if (!speechRecognitionRef.current || !speechState.supported) {
-      return;
-    }
-
+    if (!speechRecognitionRef.current || !speechState.supported) return;
     if (speechState.listening) {
       speechRecognitionRef.current.stop();
-      return;
+    } else {
+      speechRecognitionRef.current.start();
     }
-
-    speechRecognitionRef.current.start();
   };
 
-  const appendTranscript = (target: 'content' | 'findings' | 'impression') => {
-    if (!speechState.transcript) {
-      return;
-    }
-
-    const transcriptToInsert = speechState.transcript.trim();
-
-    if (!transcriptToInsert) {
-      return;
-    }
-
+  const appendTranscript = (target: 'content' | 'impression') => {
+    const text = speechState.transcript.trim();
+    if (!text) return;
     if (target === 'content') {
-      setReportContent((previous) => `${previous}${previous ? '\n\n' : ''}${transcriptToInsert}`.trim());
-      return;
+      setReportContent((prev) => `${prev}${prev ? '\n\n' : ''}${text}`.trim());
+    } else {
+      setReportImpression((prev) => `${prev}${prev ? '\n' : ''}${text}`.trim());
     }
-
-    if (target === 'findings') {
-      setReportFindings((previous) => `${previous}${previous ? '\n' : ''}${transcriptToInsert}`.trim());
-      return;
-    }
-
-    setReportImpression((previous) => `${previous}${previous ? '\n' : ''}${transcriptToInsert}`.trim());
   };
 
   const handleClearTranscript = () => {
-    setSpeechState((previous) => ({
-      ...previous,
+    setSpeechState((prev) => ({
+      ...prev,
       transcript: '',
-      error: previous.supported ? undefined : previous.error,
+      error: prev.supported ? undefined : prev.error,
     }));
+  };
+
+  const loadConsultations = async (sid: string) => {
+    try {
+      const data = await getStudyConsultations(sid);
+      setConsultations(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load consultations:', err);
+    }
+  };
+
+  const loadAvailableConsultants = async () => {
+    try {
+      const data = await getAvailableConsultants();
+      setAvailableConsultants(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load consultants:', err);
+    }
+  };
+
+  const handleRequestConsultation = async () => {
+    if (!selectedConsultantId || !consultationMsg.trim() || !study) return;
+    setRequestingConsultation(true);
+    try {
+      const newConsultation = await requestConsultation({
+        studyId: study.id,
+        consultingRadiologistId: selectedConsultantId,
+        message: consultationMsg.trim(),
+      });
+      await loadConsultations(study.id);
+      setActiveConsultation(newConsultation);
+      setCollabTab(0);
+      setSelectedConsultantId('');
+      setConsultationMsg('');
+    } catch (err) {
+      console.error('Failed to request consultation:', err);
+    } finally {
+      setRequestingConsultation(false);
+    }
+  };
+
+  const handleResolveConsultation = async (consultationId: string) => {
+    setIsResolving(true);
+    try {
+      await resolveConsultation(consultationId);
+      const fresh = await getStudyConsultations(study!.id);
+      const list = Array.isArray(fresh) ? fresh : [];
+      setConsultations(list);
+      const updated = list.find((c) => c.id === consultationId);
+      if (updated) setActiveConsultation(updated);
+    } catch (err) {
+      console.error('Failed to resolve consultation:', err);
+    } finally {
+      setIsResolving(false);
+    }
+  };
+
+  const handleRateConsultation = async (consultationId: string, rating: number) => {
+    setIsRating(true);
+    try {
+      await rateConsultation(consultationId, rating);
+      const fresh = await getStudyConsultations(study!.id);
+      const list = Array.isArray(fresh) ? fresh : [];
+      setConsultations(list);
+      const updated = list.find((c) => c.id === consultationId);
+      if (updated) setActiveConsultation(updated);
+    } catch (err) {
+      console.error('Failed to rate consultation:', err);
+    } finally {
+      setIsRating(false);
+    }
+  };
+
+  const handleAcceptConsultation = async (consultationId: string) => {
+    setIsAccepting(true);
+    try {
+      await respondToConsultation(consultationId, { response: 'Accepted', isResolved: false });
+      const fresh = await getStudyConsultations(study!.id);
+      const list = Array.isArray(fresh) ? fresh : [];
+      setConsultations(list);
+      const updated = list.find((c) => c.id === consultationId);
+      if (updated) setActiveConsultation(updated);
+    } catch (err) {
+      console.error('Failed to accept consultation:', err);
+    } finally {
+      setIsAccepting(false);
+    }
   };
 
   const handleSubmitReport = async () => {
     if (!reportContent) return;
-
     setSubmitting(true);
     try {
-      const findings = reportFindings ? JSON.parse(reportFindings) : {};
-
       await reportsApi.createReport({
         studyId: id!,
         content: reportContent,
-        findings,
         impression: reportImpression,
         speechToTextTranscript: speechState.transcript || undefined,
       });
-
-      setReportDialog(false);
       fetchStudyDetails();
-    } catch (submitError) {
-      console.error('Failed to submit report:', submitError);
+    } catch (err) {
+      console.error('Failed to submit report:', err);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleSendChat = useCallback(() => {
+    const text = chatMessage.trim();
+    if (!text) return;
+    sendMessage(text);
+    setChatMessage('');
+  }, [chatMessage, sendMessage]);
+
   const getStatusTone = (status: string) => {
     switch (status) {
-      case 'PENDING':
-        return 'badge-warning';
+      case 'PENDING': return 'badge-warning';
       case 'CLAIMED':
-      case 'IN_PROGRESS':
-        return 'badge-info';
-      case 'COMPLETED':
-        return 'badge-success';
-      case 'REBOUND':
-        return 'badge-error';
-      default:
-        return 'badge-info';
+      case 'IN_PROGRESS': return 'badge-info';
+      case 'COMPLETED': return 'badge-success';
+      case 'REBOUND': return 'badge-error';
+      default: return 'badge-info';
     }
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600" />
       </div>
     );
   }
 
   if (error || !study) {
     return (
-      <Alert severity="error" sx={{ borderRadius: '1rem' }}>
+      <div className="rounded-2xl bg-red-50 border border-red-200 px-5 py-4 text-red-700">
         {error || 'Study not found'}
-      </Alert>
+      </div>
     );
   }
 
+  // True only for the radiologist who actually claimed this study (not a consulting guest)
+  const isClaimingRadiologist = isRadiologist && (
+    (study.claim as any)?.radiologist?.user?.email === user?.email
+  );
+  const showReportForm = isClaimingRadiologist && study.status === 'IN_PROGRESS';
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <button
@@ -431,8 +429,6 @@ const StudyDetails: React.FC = () => {
             <ArrowLeft size={16} />
             Back
           </button>
-
-         
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
@@ -445,33 +441,34 @@ const StudyDetails: React.FC = () => {
           </p>
         </div>
 
-     <div className="flex flex-wrap gap-3">
-    {!isRadiologist && (
-      <>
-        <button
-          onClick={() => navigate(`/center/studies/${study.id}/edit`)}
-          className="btn-secondary inline-flex items-center gap-2"
-        >
-          <Edit2 size={16} />
-          Edit Study
-        </button>
-        <button
-          onClick={() => setShowDeleteDialog(true)}
-          className="btn-error inline-flex items-center gap-2"
-        >
-          <Trash2 size={16} />
-          Delete Study
-        </button>
-      </>
-    )}
-    </div>
-
         <div className="flex flex-wrap gap-3">
+          {!isRadiologist && (
+            <>
+              <button
+                onClick={() => navigate(`/center/studies/${study.id}/edit`)}
+                className="btn-secondary inline-flex items-center gap-2"
+              >
+                <Edit2 size={16} />
+                Edit Study
+              </button>
+              <button
+                onClick={() => setShowDeleteDialog(true)}
+                className="btn-error inline-flex items-center gap-2"
+              >
+                <Trash2 size={16} />
+                Delete Study
+              </button>
+            </>
+          )}
+
           {isRadiologist && study.status === 'PENDING' && (
             <button
               onClick={handleClaim}
-              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
               disabled={!verificationStatus.isVerified}
+              className={cn(
+                'btn-primary inline-flex items-center gap-2',
+                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
+              )}
               title={!verificationStatus.isVerified ? 'Verification required to claim studies' : ''}
             >
               <Stethoscope size={16} />
@@ -482,29 +479,20 @@ const StudyDetails: React.FC = () => {
           {isRadiologist && study.status === 'CLAIMED' && (
             <button
               onClick={handleStart}
-              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
               disabled={!verificationStatus.isVerified}
-              title={!verificationStatus.isVerified ? 'Verification required to start studies' : ''}
+              className={cn(
+                'btn-primary inline-flex items-center gap-2',
+                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
+              )}
             >
               <PlayCircle size={16} />
               Start Study
             </button>
           )}
-
-          {isRadiologist && study.status === 'IN_PROGRESS' && (
-            <button
-              onClick={() => setReportDialog(true)}
-              className={`btn-primary inline-flex items-center gap-2 ${!verificationStatus.isVerified ? 'opacity-50 cursor-not-allowed' : ''}`}
-              disabled={!verificationStatus.isVerified}
-              title={!verificationStatus.isVerified ? 'Verification required to submit reports' : ''}
-            >
-              <Send size={16} />
-              Submit Report
-            </button>
-          )}
         </div>
       </div>
 
+      {/* Case summary */}
       <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -533,8 +521,9 @@ const StudyDetails: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Main column */}
         <div className="space-y-6 xl:col-span-2">
-          {/* Study Information */}
+          {/* Study information */}
           <div className="card p-6">
             <h2 className="text-lg font-semibold text-secondary-900">Study information</h2>
             <p className="mt-1 text-sm text-secondary-500">Core patient and study metadata.</p>
@@ -567,7 +556,9 @@ const StudyDetails: React.FC = () => {
                 <p
                   className={cn(
                     'mt-2 text-sm',
-                    new Date(study.deadline) < new Date() ? 'text-red-600 font-medium' : 'text-secondary-900'
+                    new Date(study.deadline) < new Date()
+                      ? 'text-red-600 font-medium'
+                      : 'text-secondary-900'
                   )}
                 >
                   {format(new Date(study.deadline), 'PPpp')}
@@ -575,34 +566,187 @@ const StudyDetails: React.FC = () => {
               </div>
               <div className="md:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Description</p>
-                <p className="mt-2 text-sm text-secondary-900">{study.description || 'No description provided.'}</p>
+                <p className="mt-2 text-sm text-secondary-900">
+                  {study.description || 'No description provided.'}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* DICOM Viewer Section */}
+          {/* DICOM Viewer */}
           <div className="card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-semibold text-secondary-900">DICOM Viewer</h2>
-                <p className="mt-1 text-sm text-secondary-500">View DICOM images directly in your browser</p>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-secondary-900">DICOM Viewer</h2>
+              <p className="mt-1 text-sm text-secondary-500">
+                View DICOM images directly in your browser. Use the fullscreen button to expand.
+              </p>
+            </div>
+            <OHIFViewer studyId={study.id} />
+          </div>
+
+          {/* Inline report form for radiologists with IN_PROGRESS status */}
+          {showReportForm && (
+            <div className="card p-6 space-y-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-secondary-900">Write Report</h2>
+                  <p className="mt-1 text-sm text-secondary-500">
+                    Fill in your findings and impression for this study.
+                  </p>
+                </div>
+                {/* Template selector */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="text-sm font-medium text-secondary-700 whitespace-nowrap">
+                    Template
+                  </label>
+                  <select
+                    value={selectedTemplateId}
+                    onChange={(e) => handleTemplateChange(e.target.value)}
+                    className="rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {getTemplatesForModality(study.modality).map((t) => (
+                      <option key={t.id} value={t.id}>{t.title}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              {dicomUrls.length > 0 && (
-                <span className="badge-info">{dicomUrls.length} images</span>
+
+              {/* Template section badges */}
+              {selectedTemplate && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedTemplate.sections.map((section) => (
+                    <span key={section.key} className="badge-info">{section.label}</span>
+                  ))}
+                </div>
               )}
+
+              {/* Speech-to-text */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-medium text-secondary-900">Speech-to-text</p>
+                    <p className="text-xs text-secondary-600">
+                      Dictate findings using your microphone; then insert into a field.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleToggleSpeech}
+                      disabled={!speechState.supported}
+                      className={cn(
+                        'inline-flex items-center gap-2',
+                        speechState.listening ? 'btn-primary' : 'btn-secondary',
+                        !speechState.supported && 'opacity-40 cursor-not-allowed'
+                      )}
+                    >
+                      {speechState.listening ? <MicOff size={16} /> : <Mic size={16} />}
+                      {speechState.listening ? 'Stop Dictation' : 'Start Dictation'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearTranscript}
+                      disabled={!speechState.transcript}
+                      className="btn-secondary inline-flex items-center gap-2 disabled:opacity-40"
+                    >
+                      <Trash2 size={16} />
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                {speechState.error && (
+                  <p className="mt-3 text-xs text-red-600">{speechState.error}</p>
+                )}
+
+                {speechState.transcript && (
+                  <div className="mt-3 space-y-3">
+                    <div className="rounded-xl bg-white border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
+                      {speechState.transcript}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => appendTranscript('content')}
+                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                      >
+                        <FileText size={13} /> Insert into Content
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => appendTranscript('impression')}
+                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                      >
+                        <CheckCircle2 size={13} /> Insert into Impression
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Report Content */}
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-secondary-700">
+                  Report Content
+                </label>
+                <textarea
+                  rows={10}
+                  value={reportContent}
+                  onChange={(e) => setReportContent(e.target.value)}
+                  placeholder="Enter report content…"
+                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                />
+                <p className="text-xs text-secondary-400">
+                  The selected template pre-fills a structured report that you can edit before submission.
+                </p>
+              </div>
+
+              {/* Impression */}
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-secondary-700">Impression</label>
+                <textarea
+                  rows={3}
+                  value={reportImpression}
+                  onChange={(e) => setReportImpression(e.target.value)}
+                  placeholder="Clinical impression…"
+                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                />
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  onClick={handleSubmitReport}
+                  disabled={!reportContent || submitting}
+                  className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send size={16} />
+                  {submitting ? 'Submitting…' : 'Submit Report'}
+                </button>
+              </div>
             </div>
-            <OHIFViewer dicomUrls={dicomUrls} studyInstanceUID={study.studyInstanceUID} />
-          </div>
+          )}
 
-          {/* Reports Tab */}
+          {/* Reports + History tabs */}
           <div className="card p-6">
-            <Tabs value={tabValue} onChange={(_event, value) => setTabValue(value)}>
-              <Tab label="Reports" />
-              <Tab label="History" />
-            </Tabs>
+            <div className="flex border-b border-secondary-100 mb-5 gap-1">
+              {['Reports', 'History'].map((label, i) => (
+                <button
+                  key={label}
+                  onClick={() => setActiveTab(i)}
+                  className={cn(
+                    'px-4 py-2 text-sm font-medium transition-colors',
+                    activeTab === i
+                      ? 'border-b-2 border-blue-600 text-blue-600'
+                      : 'text-secondary-500 hover:text-secondary-700'
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-            <TabPanel value={tabValue} index={0}>
-              {reports.length === 0 ? (
+            {activeTab === 0 && (
+              reports.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-secondary-500">
                   No reports have been submitted yet.
                 </div>
@@ -614,19 +758,21 @@ const StudyDetails: React.FC = () => {
                         <div>
                           <p className="font-semibold text-secondary-900">Report v{report.version}</p>
                           <p className="text-sm text-secondary-500">
-                            {report.createdAt ? format(new Date(report.createdAt), 'PPpp') : 'Recently submitted'}
+                            {report.createdAt
+                              ? format(new Date(report.createdAt), 'PPpp')
+                              : 'Recently submitted'}
                           </p>
                         </div>
-                        <Chip
-                          label={report.status}
-                          size="small"
-                          color={report.status === 'FINAL' ? 'success' : 'default'}
-                        />
+                        <span className={report.status === 'FINAL' ? 'badge-success' : 'badge-info'}>
+                          {report.status}
+                        </span>
                       </div>
                       <div className="mt-4 space-y-4 text-sm text-secondary-700">
                         <div>
                           <p className="font-medium text-secondary-900">Content</p>
-                          <p className="mt-1 whitespace-pre-wrap">{report.content.substring(0, 200)}...</p>
+                          <p className="mt-1 whitespace-pre-wrap">
+                            {report.content.substring(0, 200)}…
+                          </p>
                         </div>
                         {report.impression && (
                           <div>
@@ -638,19 +784,20 @@ const StudyDetails: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              )}
-            </TabPanel>
+              )
+            )}
 
-            <TabPanel value={tabValue} index={1}>
+            {activeTab === 1 && (
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-secondary-500">
                 Timeline and detailed study activity will appear here soon.
               </div>
-            </TabPanel>
+            )}
           </div>
         </div>
 
+        {/* Sidebar */}
         <div className="space-y-6">
-          {/* Quick Info */}
+          {/* Quick info */}
           <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
             <h2 className="text-lg font-semibold">Quick info</h2>
             <div className="mt-5 space-y-4">
@@ -668,49 +815,554 @@ const StudyDetails: React.FC = () => {
               </div>
               <div>
                 <p className="text-sm text-slate-300">Assigned workflow</p>
-                <p className="mt-1 font-medium text-white">{isRadiologist ? 'Radiologist view' : 'Center tracking'}</p>
+                <p className="mt-1 font-medium text-white">
+                  {isRadiologist ? 'Radiologist view' : 'Center tracking'}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Report Tools */}
-          <div className="card p-6">
-            <h2 className="text-lg font-semibold text-secondary-900">Report tools</h2>
-            <div className="mt-4 space-y-4">
-              <TextField
-                select
-                label="Report Template"
-                fullWidth
-                value={selectedTemplateId}
-                onChange={(event) => handleTemplateChange(event.target.value)}
-                sx={fieldSx}
-              >
-                {getMockTemplates(study.modality).map((template) => (
-                  <MenuItem key={template.id} value={template.id}>
-                    {template.title}
-                  </MenuItem>
-                ))}
-              </TextField>
+          {/* Collaboration panel (radiologists only) */}
+          {isRadiologist && (
+            <div className="card flex flex-col overflow-hidden" style={{ height: '580px' }}>
 
-              {selectedTemplate && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="font-medium text-secondary-900">{selectedTemplate.title}</p>
-                  {selectedTemplate.description && (
-                    <p className="mt-1 text-xs text-secondary-600">{selectedTemplate.description}</p>
-                  )}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {selectedTemplate.sections.map((section) => (
-                      <span key={section.key} className="badge-info">
-                        {section.label}
-                      </span>
-                    ))}
+              {/* ── Header ── */}
+              <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-secondary-100 shrink-0">
+                <h2 className="text-sm font-semibold text-secondary-900 flex items-center gap-2">
+                  <div className="p-1.5 bg-blue-100 rounded-lg">
+                    <Users size={13} className="text-blue-600" />
                   </div>
+                  Case Collaboration
+                </h2>
+                {activeConsultation && (
+                  <div className={cn(
+                    'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium border',
+                    connected
+                      ? 'bg-green-50 text-green-700 border-green-200'
+                      : 'bg-slate-50 text-slate-500 border-slate-200'
+                  )}>
+                    <span className={cn(
+                      'w-1.5 h-1.5 rounded-full',
+                      connected ? 'bg-green-500 animate-pulse' : 'bg-slate-400'
+                    )} />
+                    {connected ? 'Live' : 'Offline'}
+                  </div>
+                )}
+              </div>
+
+              {/* ── Tabs ── */}
+              <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-white">
+                {(['Consultations', 'Invite'] as const).map((label, i) => (
+                  <button
+                    key={label}
+                    onClick={() => {
+                      setCollabTab(i as 0 | 1);
+                      if (i === 1 && availableConsultants.length === 0) loadAvailableConsultants();
+                    }}
+                    className={cn(
+                      'relative py-2.5 px-3 text-xs font-medium transition-colors',
+                      collabTab === i ? 'text-blue-600' : 'text-secondary-500 hover:text-secondary-700'
+                    )}
+                  >
+                    {label}
+                    {collabTab === i && (
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
+                    )}
+                    {i === 0 && consultations.filter((c) => !c.response && !c.isResolved).length > 0 && (
+                      <span className="ml-1.5 rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
+                        {consultations.filter((c) => !c.response && !c.isResolved).length}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* ── Consultations tab ── */}
+              {collabTab === 0 && (
+                <div className="flex-1 flex flex-col min-h-0">
+                  {!activeConsultation ? (
+                    /* Consultation list */
+                    <div className="flex-1 overflow-y-auto min-h-0">
+                      {consultations.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full text-secondary-400 py-10">
+                          <div className="p-4 bg-secondary-50 rounded-2xl mb-3">
+                            <MessageSquare size={28} className="opacity-30" />
+                          </div>
+                          <p className="text-xs font-medium text-secondary-600">No consultations yet</p>
+                          <p className="text-xs text-secondary-400 mt-1">Use the Invite tab to request one</p>
+                        </div>
+                      ) : (
+                        <div className="px-3 py-3 space-y-2">
+                          {consultations.map((c) => {
+                            const isConsultantRole =
+                              c.consultingRadiologist?.user?.email === user?.email ||
+                              c.consultingRadiologist?.user?.id === user?.id;
+                            const other = isConsultantRole ? c.requestingRadiologist : c.consultingRadiologist;
+                            const pendingAcceptance = isConsultantRole && !c.response;
+                            const initials = `${other?.user?.firstName?.[0] || ''}${other?.user?.lastName?.[0] || ''}`.toUpperCase();
+                            const avatarPalette = ['from-blue-400 to-blue-600', 'from-violet-400 to-violet-600', 'from-emerald-400 to-emerald-600', 'from-rose-400 to-rose-600'];
+                            const avatarColor = avatarPalette[(other?.user?.firstName?.charCodeAt(0) || 0) % 4];
+                            return (
+                              <div
+                                key={c.id}
+                                className={cn(
+                                  'rounded-2xl border overflow-hidden transition-all',
+                                  c.isResolved
+                                    ? 'border-secondary-100 bg-secondary-50 opacity-60'
+                                    : pendingAcceptance
+                                    ? 'border-orange-200 bg-white shadow-sm'
+                                    : 'border-secondary-100 bg-white shadow-sm hover:border-blue-200 hover:shadow-md'
+                                )}
+                              >
+                                <button
+                                  onClick={() => !pendingAcceptance && setActiveConsultation(c)}
+                                  disabled={pendingAcceptance}
+                                  className="w-full text-left p-3 flex items-start gap-3 disabled:cursor-default"
+                                >
+                                  <div className={cn(
+                                    'w-9 h-9 rounded-full bg-linear-to-br flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm',
+                                    avatarColor
+                                  )}>
+                                    {initials}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <p className="text-xs font-semibold text-secondary-900 leading-tight">
+                                        Dr. {other?.user?.firstName} {other?.user?.lastName}
+                                      </p>
+                                      <span className={cn(
+                                        'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold',
+                                        c.isResolved
+                                          ? 'bg-secondary-100 text-secondary-500'
+                                          : pendingAcceptance
+                                          ? 'bg-orange-100 text-orange-700'
+                                          : 'bg-blue-100 text-blue-700'
+                                      )}>
+                                        {c.isResolved ? 'Resolved' : pendingAcceptance ? 'Pending' : 'Active'}
+                                      </span>
+                                    </div>
+                                    <p className="text-[10px] text-secondary-400 mt-0.5">
+                                      {other?.specialization?.join(', ') || 'Radiologist'}
+                                    </p>
+                                    <p className="text-xs text-secondary-500 truncate mt-1 leading-relaxed">
+                                      {c.message}
+                                    </p>
+                                  </div>
+                                </button>
+                                {pendingAcceptance && (
+                                  <div className="px-3 pb-3 border-t border-orange-100 bg-orange-50/60">
+                                    <p className="text-xs text-orange-700 mt-2 mb-2.5 leading-relaxed line-clamp-2">{c.message}</p>
+                                    <button
+                                      onClick={() => handleAcceptConsultation(c.id)}
+                                      disabled={isAccepting}
+                                      className="w-full py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
+                                    >
+                                      <CheckCircle2 size={13} />
+                                      {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    /* ── Full chat view ── */
+                    <div className="flex-1 flex flex-col min-h-0">
+                      {/* Chat mini-header */}
+                      {(() => {
+                        const isConsultantRole =
+                          activeConsultation.consultingRadiologist?.user?.email === user?.email ||
+                          activeConsultation.consultingRadiologist?.user?.id === user?.id;
+                        const other = isConsultantRole
+                          ? activeConsultation.requestingRadiologist
+                          : activeConsultation.consultingRadiologist;
+                        const initials = `${other?.user?.firstName?.[0] || ''}${other?.user?.lastName?.[0] || ''}`.toUpperCase();
+                        return (
+                          <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-white">
+                            <button
+                              onClick={() => setActiveConsultation(null)}
+                              className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-500 transition-colors shrink-0"
+                              aria-label="Back to consultations"
+                            >
+                              <ArrowLeft size={14} />
+                            </button>
+                            <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                              {initials}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold text-secondary-900 leading-tight">
+                                Dr. {other?.user?.firstName} {other?.user?.lastName}
+                              </p>
+                              <p className="text-[10px] text-secondary-400">
+                                {other?.specialization?.join(', ') || 'Radiologist'}
+                              </p>
+                            </div>
+                            <span className={cn(
+                              'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold',
+                              activeConsultation.isResolved
+                                ? 'bg-secondary-100 text-secondary-500'
+                                : 'bg-blue-100 text-blue-700'
+                            )}>
+                              {activeConsultation.isResolved ? 'Resolved' : 'Active'}
+                            </span>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Chat body */}
+                      {(() => {
+                        const isConsultantRole =
+                          activeConsultation.consultingRadiologist?.user?.email === user?.email ||
+                          activeConsultation.consultingRadiologist?.user?.id === user?.id;
+                        const accepted = !!activeConsultation.response;
+
+                        const fmt = (dateStr: string) => {
+                          const d = new Date(dateStr);
+                          if (isToday(d)) return format(d, 'HH:mm');
+                          if (isYesterday(d)) return `Yesterday · ${format(d, 'HH:mm')}`;
+                          return format(d, 'MMM d · HH:mm');
+                        };
+
+                        const otherRad = isConsultantRole
+                          ? activeConsultation.requestingRadiologist
+                          : activeConsultation.consultingRadiologist;
+                        const otherInitials = `${otherRad?.user?.firstName?.[0] || ''}${otherRad?.user?.lastName?.[0] || ''}`.toUpperCase();
+
+                        // Inline helper — avoids defining a component inside render
+                        const bubble = (text: string, sentAt: string, isSelf: boolean, key?: number) => (
+                          <div
+                            key={key}
+                            className={cn('flex items-end gap-2 w-full', isSelf ? 'justify-end' : 'justify-start')}
+                          >
+                            {!isSelf && (
+                              <div className="w-7 h-7 rounded-full bg-linear-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 shadow-sm">
+                                {otherInitials}
+                              </div>
+                            )}
+                            <div className={cn(
+                              'max-w-[72%] rounded-2xl px-3 py-2.5 shadow-sm flex flex-col',
+                              isSelf
+                                ? 'bg-blue-600 text-white rounded-br-sm'
+                                : 'bg-white border border-secondary-100 text-secondary-900 rounded-bl-sm'
+                            )}>
+                              <p className="text-xs leading-relaxed break-words">{text}</p>
+                              <p className={cn(
+                                'text-[10px] mt-1.5 self-end whitespace-nowrap',
+                                isSelf ? 'text-blue-200' : 'text-secondary-400'
+                              )}>
+                                {fmt(sentAt)}
+                              </p>
+                            </div>
+                          </div>
+                        );
+
+                        /* Consultant must accept first */
+                        if (!accepted && isConsultantRole) {
+                          const req = activeConsultation.requestingRadiologist;
+                          const reqInit = `${req?.user?.firstName?.[0] || ''}${req?.user?.lastName?.[0] || ''}`.toUpperCase();
+                          return (
+                            <div className="flex-1 flex flex-col items-center justify-center p-5 gap-4 bg-slate-50">
+                              <div className="w-full rounded-2xl border border-orange-200 bg-white shadow-sm p-4">
+                                <div className="flex items-center gap-2.5 mb-3">
+                                  <div className="w-8 h-8 rounded-full bg-linear-to-br from-orange-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                    {reqInit}
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-semibold text-secondary-900">
+                                      Dr. {req?.user?.firstName} {req?.user?.lastName}
+                                    </p>
+                                    <p className="text-[10px] text-orange-600 font-medium">Consultation request</p>
+                                  </div>
+                                </div>
+                                <p className="text-xs text-secondary-700 leading-relaxed bg-orange-50 rounded-xl p-3 border border-orange-100">
+                                  {activeConsultation.message}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => handleAcceptConsultation(activeConsultation.id)}
+                                disabled={isAccepting}
+                                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                              >
+                                <CheckCircle2 size={14} />
+                                {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        /* Requester waits for consultant */
+                        if (!accepted && !isConsultantRole) {
+                          const con = activeConsultation.consultingRadiologist;
+                          return (
+                            <div className="flex-1 flex flex-col items-center justify-center p-5 gap-4 bg-slate-50">
+                              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+                                <Clock3 size={28} className="text-amber-500" />
+                              </div>
+                              <div className="text-center">
+                                <p className="text-sm font-semibold text-secondary-800">Awaiting response</p>
+                                <p className="text-xs text-secondary-500 mt-1">
+                                  Dr. {con?.user?.firstName} {con?.user?.lastName} has been notified
+                                </p>
+                              </div>
+                              <div className="w-full rounded-2xl bg-white border border-secondary-100 shadow-sm p-4">
+                                <p className="text-[10px] font-semibold text-secondary-400 uppercase tracking-wide mb-2">Your request</p>
+                                <p className="text-xs text-secondary-700 leading-relaxed">{activeConsultation.message}</p>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        /* Accepted — full chat */
+                        const isRequesterRole = !isConsultantRole;
+                        const alreadyRated = activeConsultation.consultationRating != null;
+                        const consultingRad = activeConsultation.consultingRadiologist;
+
+                        return (
+                          <div className="flex-1 flex flex-col min-h-0">
+                            {/* Messages area */}
+                            <div className="flex-1 overflow-y-auto bg-slate-50 px-4 py-4 space-y-3 min-h-0">
+                              {/* Initial request bubble — strip any old appended text */}
+                              {activeConsultation.message && bubble(
+                                activeConsultation.message.split('\n\n[')[0].trim(),
+                                activeConsultation.createdAt,
+                                !isConsultantRole,
+                              )}
+                              {/* Persisted chat history from DB */}
+                              {((activeConsultation as any).chatMessages as any[] ?? []).map(
+                                (m: any, idx: number) =>
+                                  bubble(m.text, m.sentAt, m.userId === user?.id, 1000 + idx)
+                              )}
+                              {/* Live socket messages (new since page load) */}
+                              {realtimeMessages.map((msg, idx) =>
+                                bubble(msg.message.text, msg.message.sentAt, msg.senderUserId === user?.id, 2000 + idx)
+                              )}
+                              <div ref={messagesEndRef} />
+                            </div>
+
+                            {/* Footer */}
+                            {activeConsultation.isResolved ? (
+                              /* Resolved: show rating prompt */
+                              <div className="border-t border-secondary-100 px-4 py-4 shrink-0 bg-white">
+                                <div className="flex items-center gap-2 mb-3">
+                                  <div className="p-1 bg-green-100 rounded-full">
+                                    <CheckCircle2 size={12} className="text-green-600" />
+                                  </div>
+                                  <p className="text-xs font-semibold text-secondary-700">Consultation resolved</p>
+                                  {activeConsultation.resolvedAt && (
+                                    <p className="text-[10px] text-secondary-400 ml-auto">
+                                      {fmt(activeConsultation.resolvedAt)}
+                                    </p>
+                                  )}
+                                </div>
+                                {isRequesterRole && (
+                                  alreadyRated ? (
+                                    <div className="flex items-center gap-3 px-3 py-2.5 bg-amber-50 rounded-2xl border border-amber-100">
+                                      <div className="flex gap-0.5">
+                                        {[1,2,3,4,5].map((s) => (
+                                          <Star key={s} size={16} className={
+                                            s <= activeConsultation.consultationRating
+                                              ? 'fill-amber-400 stroke-amber-400'
+                                              : 'stroke-secondary-200'
+                                          } />
+                                        ))}
+                                      </div>
+                                      <p className="text-xs text-secondary-600">Your rating</p>
+                                    </div>
+                                  ) : (
+                                    <div className="px-3 py-3 bg-amber-50 rounded-2xl border border-amber-100">
+                                      <p className="text-xs font-medium text-secondary-700 mb-3">
+                                        How was Dr. {consultingRad?.user?.firstName}'s consultation?
+                                      </p>
+                                      <div className="flex gap-2 items-center">
+                                        {[1,2,3,4,5].map((s) => (
+                                          <button
+                                            key={s}
+                                            disabled={isRating}
+                                            onClick={() => handleRateConsultation(activeConsultation.id, s)}
+                                            onMouseEnter={() => setHoverRating(s)}
+                                            onMouseLeave={() => setHoverRating(0)}
+                                            className="disabled:opacity-50 transition-transform hover:scale-110 active:scale-95"
+                                            aria-label={`${s} star${s > 1 ? 's' : ''}`}
+                                          >
+                                            <Star size={26} className={cn(
+                                              'transition-colors',
+                                              s <= (hoverRating || 0)
+                                                ? 'fill-amber-400 stroke-amber-400'
+                                                : 'stroke-secondary-300'
+                                            )} />
+                                          </button>
+                                        ))}
+                                        {isRating && <p className="text-[10px] text-secondary-400 ml-1">Saving…</p>}
+                                      </div>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            ) : (
+                              /* Active chat input */
+                              <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white">
+                                {chatError && <p className="text-xs text-red-500 mb-2">{chatError}</p>}
+                                <div className="flex items-end gap-2">
+                                  <textarea
+                                    rows={1}
+                                    placeholder={connected ? 'Type a message…' : 'Connecting…'}
+                                    value={chatMessage}
+                                    onChange={(e) => setChatMessage(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSendChat();
+                                      }
+                                    }}
+                                    disabled={!connected}
+                                    className="flex-1 resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-40 disabled:cursor-not-allowed bg-slate-50"
+                                  />
+                                  <button
+                                    onClick={handleSendChat}
+                                    disabled={!chatMessage.trim() || !connected}
+                                    className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl transition-colors shrink-0"
+                                    aria-label="Send"
+                                  >
+                                    <Send size={14} />
+                                  </button>
+                                </div>
+                                {isRequesterRole && (
+                                  <button
+                                    onClick={() => handleResolveConsultation(activeConsultation.id)}
+                                    disabled={isResolving}
+                                    className="mt-2 w-full py-1.5 text-[10px] font-medium text-secondary-400 hover:text-secondary-600 disabled:opacity-50 transition-colors"
+                                  >
+                                    {isResolving ? 'Resolving…' : 'Mark as resolved'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ── Invite Radiologist tab ── */}
+              {collabTab === 1 && (
+                <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+                  <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2 min-h-0">
+                    {availableConsultants.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center h-full text-secondary-400 py-10">
+                        <div className="p-4 bg-secondary-50 rounded-2xl mb-3">
+                          <Search size={28} className="opacity-30" />
+                        </div>
+                        <p className="text-xs font-medium text-secondary-600">Loading consultants…</p>
+                      </div>
+                    ) : (
+                      availableConsultants.map((rad) => {
+                        const radInit = `${rad.user?.firstName?.[0] || ''}${rad.user?.lastName?.[0] || ''}`.toUpperCase();
+                        const isSelected = selectedConsultantId === rad.id;
+                        return (
+                          <div
+                            key={rad.id}
+                            onClick={() => setSelectedConsultantId(isSelected ? '' : rad.id)}
+                            className={cn(
+                              'rounded-2xl border p-3 cursor-pointer transition-all flex items-start gap-3',
+                              isSelected
+                                ? 'border-blue-300 bg-blue-50 shadow-sm'
+                                : 'border-secondary-100 bg-white hover:border-blue-200 hover:shadow-sm'
+                            )}
+                          >
+                            <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                              {radInit}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-xs font-semibold text-secondary-900">
+                                  Dr. {rad.user?.firstName} {rad.user?.lastName}
+                                </p>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {rad.isVerified && <BadgeCheck size={13} className="text-green-500" />}
+                                  {rad.rating > 0 && (
+                                    <span className="flex items-center gap-0.5 text-[10px] text-amber-600 font-semibold">
+                                      <Star size={10} className="fill-amber-400 stroke-amber-400" />
+                                      {rad.rating.toFixed(1)}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="text-[10px] text-secondary-400 mt-0.5">
+                                {rad.specialization?.join(', ') || 'General'}
+                              </p>
+                            </div>
+                            {isSelected && (
+                              <CheckCircle2 size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {selectedConsultantId && (
+                    <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white space-y-2.5">
+                      <p className="text-xs font-semibold text-secondary-700">Write your consultation request</p>
+                      <textarea
+                        rows={2}
+                        placeholder="Describe the clinical question or what you need a second opinion on…"
+                        value={consultationMsg}
+                        onChange={(e) => setConsultationMsg(e.target.value)}
+                        className="w-full resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50"
+                      />
+                      <button
+                        onClick={handleRequestConsultation}
+                        disabled={!consultationMsg.trim() || requestingConsultation}
+                        className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Send size={13} />
+                        {requestingConsultation ? 'Sending…' : 'Send Consultation Request'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          </div>
+          )}
 
-          {/* Case Indicators */}
+          {/* Report tools (shown to radiologists when the inline form is not visible) */}
+          {isClaimingRadiologist && !showReportForm && (
+            <div className="card p-6">
+              <h2 className="text-lg font-semibold text-secondary-900">Report tools</h2>
+              <div className="mt-4 space-y-4">
+                <select
+                  value={selectedTemplateId}
+                  onChange={(e) => handleTemplateChange(e.target.value)}
+                  className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {getTemplatesForModality(study.modality).map((t) => (
+                    <option key={t.id} value={t.id}>{t.title}</option>
+                  ))}
+                </select>
+
+                {selectedTemplate && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="font-medium text-secondary-900">{selectedTemplate.title}</p>
+                    {selectedTemplate.description && (
+                      <p className="mt-1 text-xs text-secondary-600">{selectedTemplate.description}</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedTemplate.sections.map((section) => (
+                        <span key={section.key} className="badge-info">{section.label}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Case indicators */}
           <div className="card p-6">
             <h2 className="text-lg font-semibold text-secondary-900">Case indicators</h2>
             <div className="mt-4 space-y-3 text-sm text-secondary-600">
@@ -731,164 +1383,44 @@ const StudyDetails: React.FC = () => {
         </div>
       </div>
 
-      <Dialog open={showDeleteDialog} onClose={() => setShowDeleteDialog(false)}>
-        <DialogTitle>Delete Study</DialogTitle>
-        <DialogContent>
-          <p>Are you sure you want to delete this study? This action cannot be undone.</p>
-          <p className="mt-2 text-sm text-red-600">This will permanently delete all DICOM files and reports.</p>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowDeleteDialog(false)}>Cancel</Button>
-          <Button onClick={handleDelete} variant="contained" color="error">
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Report Submission Dialog */}
-      <Dialog open={reportDialog} onClose={() => setReportDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Submit Report</DialogTitle>
-        <DialogContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
-            <TextField
-              select
-              label="Report Template"
-              fullWidth
-              value={selectedTemplateId}
-              onChange={(event) => handleTemplateChange(event.target.value)}
-              sx={fieldSx}
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {showDeleteDialog && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => setShowDeleteDialog(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
             >
-              {getMockTemplates(study.modality).map((template) => (
-                <MenuItem key={template.id} value={template.id}>
-                  {template.title}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="Template Modality"
-              fullWidth
-              value={selectedTemplate?.modality || study.modality}
-              InputProps={{ readOnly: true }}
-              sx={fieldSx}
-            />
-          </div>
-
-          {/* Speech-to-text section */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-medium text-secondary-900">Speech-to-text</p>
-                <p className="text-xs text-secondary-600">
-                  Dictate findings using your browser if speech recognition is available.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleSpeech}
-                  disabled={!speechState.supported}
-                  className={cn(
-                    speechState.listening ? 'btn-primary' : 'btn-secondary',
-                    'inline-flex items-center gap-2'
-                  )}
-                >
-                  {speechState.listening ? <MicOff size={16} /> : <Mic size={16} />}
-                  {speechState.listening ? 'Stop Dictation' : 'Start Dictation'}
+              <h3 className="text-lg font-semibold text-secondary-900">Delete Study</h3>
+              <p className="mt-3 text-secondary-600">
+                Are you sure you want to delete this study? This action cannot be undone.
+              </p>
+              <p className="mt-2 text-sm text-red-600">
+                This will permanently delete all DICOM files and reports.
+              </p>
+              <div className="mt-6 flex justify-end gap-3">
+                <button onClick={() => setShowDeleteDialog(false)} className="btn-secondary">
+                  Cancel
                 </button>
-                <button
-                  type="button"
-                  onClick={handleClearTranscript}
-                  disabled={!speechState.transcript}
-                  className="btn-secondary inline-flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  Clear Transcript
+                <button onClick={handleDelete} className="btn-error">
+                  Delete
                 </button>
               </div>
-            </div>
-            {speechState.error && <p className="mt-3 text-xs text-red-600">{speechState.error}</p>}
-            {speechState.transcript && (
-              <div className="mt-3 space-y-3">
-                <div className="rounded-xl bg-white px-3 py-3 text-xs text-secondary-700">
-                  {speechState.transcript}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => appendTranscript('content')}
-                    className="btn-secondary inline-flex items-center gap-2"
-                  >
-                    <FileText size={16} />
-                    Insert into Content
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => appendTranscript('findings')}
-                    className="btn-secondary inline-flex items-center gap-2"
-                  >
-                    <WandSparkles size={16} />
-                    Insert into Findings JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => appendTranscript('impression')}
-                    className="btn-secondary inline-flex items-center gap-2"
-                  >
-                    <CheckCircle2 size={16} />
-                    Insert into Impression
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <TextField
-              autoFocus
-              margin="dense"
-              label="Report Content"
-              fullWidth
-              multiline
-              rows={8}
-              value={reportContent}
-              onChange={(e) => setReportContent(e.target.value)}
-              helperText="The selected template pre-fills a structured report that you can edit before submission."
-              sx={fieldSx}
-            />
-          </div>
-          <TextField
-            margin="dense"
-            label="Findings (JSON)"
-            fullWidth
-            multiline
-            rows={5}
-            value={reportFindings}
-            onChange={(e) => setReportFindings(e.target.value)}
-            helperText="Optional structured findings payload"
-            sx={fieldSx}
-          />
-          <TextField
-            margin="dense"
-            label="Impression"
-            fullWidth
-            multiline
-            rows={3}
-            value={reportImpression}
-            onChange={(e) => setReportImpression(e.target.value)}
-            sx={fieldSx}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReportDialog(false)}>Cancel</Button>
-          <Button onClick={handleSubmitReport} variant="contained" disabled={!reportContent || submitting}>
-            {submitting ? 'Submitting...' : 'Submit Report'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
-
-
 };
 
 export default StudyDetails;
