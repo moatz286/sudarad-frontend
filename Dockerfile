@@ -13,7 +13,7 @@ ARG VITE_OHIF_URL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_OHIF_URL=$VITE_OHIF_URL
 
-RUN npm run build
+RUN npx vite build
 
 # Stage 2: Serve with Nginx on port 8080 (Cloud Run default)
 FROM nginx:1.27-alpine
