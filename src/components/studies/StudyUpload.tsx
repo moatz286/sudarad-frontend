@@ -136,7 +136,6 @@ const StudyUpload: React.FC = () => {
         const center = response.data?.data || response.data;
         if (center?.id) {
           setCenterId(center.id);
-          console.log('Center ID fetched:', center.id);
         }
       } catch (err) {
         console.error('Failed to fetch center ID:', err);
@@ -149,24 +148,19 @@ const StudyUpload: React.FC = () => {
   // Fetch pricing info when centerId is available
   useEffect(() => {
     if (centerId) {
-      console.log('Fetching pricing for center:', centerId);
       fetchPricingInfo();
     }
   }, [centerId]);
 
   // Check price when modality changes
   useEffect(() => {
-    console.log('Checking pricing for modality:', watchedModality, 'Pricing info:', pricingInfo);
-
     if (watchedModality && pricingInfo.length > 0) {
       const pricing = pricingInfo.find(p => p.modality === watchedModality);
-      console.log('Found pricing:', pricing);
 
       if (pricing) {
         setSelectedModalityPrice(pricing.price);
         const approved = pricing.isApproved === true;
         setIsModalityApproved(approved);
-        console.log('Price:', pricing.price, 'Approved:', approved);
 
         if (!approved) {
           setError(`Pricing for ${watchedModality} modality is pending approval. Please wait for admin approval.`);
@@ -180,23 +174,17 @@ const StudyUpload: React.FC = () => {
         setIsModalityApproved(false);
         setError(`No pricing configured for ${watchedModality} modality. Please contact your center administrator.`);
       }
-    } else if (watchedModality && pricingInfo.length === 0) {
-      console.log('Pricing info not loaded yet, waiting...');
     }
   }, [watchedModality, pricingInfo]);
 
   const fetchPricingInfo = async () => {
     if (!centerId) {
-      console.log('No center ID available');
       return;
     }
 
     setLoadingPricing(true);
     try {
       const data = await getCenterPricing(centerId);
-      console.log('Raw pricing data from API:', data);
-
-      // Ensure we're mapping the data correctly
       const mappedPricing = (data || []).map((item: any) => ({
         id: item.id,
         modality: item.modality,
@@ -204,7 +192,6 @@ const StudyUpload: React.FC = () => {
         isApproved: item.isApproved === true,
       }));
 
-      console.log('Mapped pricing:', mappedPricing);
       setPricingInfo(mappedPricing);
 
       // If modality is already selected, trigger the effect

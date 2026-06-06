@@ -181,7 +181,7 @@ const DoctorConsultPage: React.FC = () => {
         </div>
         {children}
         <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
-          © 2024 Sudarad. This session is end-to-end encrypted.
+          © {new Date().getFullYear()} Sudarad. This session is end-to-end encrypted.
         </p>
       </div>
     </div>
