@@ -40,10 +40,10 @@ const Login: React.FC = () => {
       // Redirect will happen in the useEffect above
     } catch (err: any) {
       // Extract error message from response
-      const errorMessage = err.response?.data?.message || 
-                          err.response?.data?.data?.message || 
-                          err.message || 
-                          'Invalid email or password';
+      const errorMessage = err.response?.data?.message ||
+        err.response?.data?.data?.message ||
+        err.message ||
+        'Invalid email or password';
       setError(errorMessage);
       console.error('Login error details:', err.response?.data);
     } finally {
@@ -171,7 +171,7 @@ const Login: React.FC = () => {
 
         {/* Footer */}
         <p className="text-center text-secondary-400 text-sm mt-8">
-          � 2024 Sudarad. All rights reserved.
+          © {new Date().getFullYear()} Sudarad. All rights reserved.
         </p>
       </motion.div>
     </div>
