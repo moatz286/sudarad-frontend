@@ -216,41 +216,41 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(viewerUrl || radiologist.email || radiologist.phone) && (
+        {(report?.metadata?.viewerQrCode || viewerUrl || report?.qrCode) && (
           <div style={{ display: 'flex', gap: '40px', marginBottom: '20px', alignItems: 'flex-start' }}>
-            {viewerUrl && (
+            {/* Viewer QR — backend-generated preferred, client-side fallback */}
+            {(report?.metadata?.viewerQrCode || viewerUrl) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <QRCodeSVG
-                  value={viewerUrl}
-                  size={90}
-                  fgColor="#1e40af"
-                  bgColor="transparent"
-                  level="M"
-                />
+                {report?.metadata?.viewerQrCode ? (
+                  <img
+                    src={report.metadata.viewerQrCode as string}
+                    alt="DICOM viewer QR"
+                    style={{ width: 90, height: 90 }}
+                  />
+                ) : (
+                  <QRCodeSVG
+                    value={viewerUrl!}
+                    size={90}
+                    fgColor="#1e40af"
+                    bgColor="transparent"
+                    level="M"
+                  />
+                )}
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
                   Scan to open DICOM viewer
                 </span>
               </div>
             )}
-            {(radiologist.email || radiologist.phone) && (
+            {/* Consult QR — scan to start a chat with the radiologist */}
+            {report?.qrCode && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <QRCodeSVG
-                  value={[
-                    'BEGIN:VCARD',
-                    'VERSION:3.0',
-                    `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
-                    radiologist.email ? `EMAIL:${radiologist.email}` : '',
-                    radiologist.phone ? `TEL:${radiologist.phone}` : '',
-                    radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
-                    'END:VCARD',
-                  ].filter(Boolean).join('\n')}
-                  size={90}
-                  fgColor="#0f172a"
-                  bgColor="transparent"
-                  level="M"
+                <img
+                  src={report.qrCode}
+                  alt="Consult radiologist QR"
+                  style={{ width: 90, height: 90 }}
                 />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
-                  Scan to contact radiologist
+                  Scan to consult with radiologist
                 </span>
               </div>
             )}

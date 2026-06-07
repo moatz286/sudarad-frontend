@@ -370,6 +370,13 @@ const StudyUpload: React.FC = () => {
         const promises: Promise<void>[] = [];
         let hasNestedZip = false;
 
+        // Non-DICOM extensions to skip when scanning a ZIP archive
+        const SKIP_EXTS = new Set([
+          '.txt', '.pdf', '.xml', '.html', '.json', '.csv',
+          '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg',
+          '.zip', '.tar', '.gz', '.rar', '.7z', '.md', '.ds_store',
+        ]);
+
         zip.forEach((relativePath, entry) => {
           if (entry.dir) return;
           const name = relativePath.split('/').pop() || relativePath;
@@ -381,14 +388,19 @@ const StudyUpload: React.FC = () => {
             return;
           }
 
-          // Skip macOS metadata and hidden files
-          if (name.startsWith('__MACOSX') || name.startsWith('.')) return;
+          // Skip macOS metadata folders and hidden/dot files
+          if (relativePath.startsWith('__MACOSX') || name.startsWith('.') || name.startsWith('__MACOSX')) return;
 
+          // Accept files with known DICOM extensions, or with no extension at all,
+          // or where the extension is not a known non-DICOM format.
+          // This handles UID-style filenames like "1.2.840.10008.5.1.4.1.1.2"
+          // which contain dots but have no real file extension.
+          const lastDot = lower.lastIndexOf('.');
+          const ext = lastDot === -1 ? '' : lower.slice(lastDot);
           const isDicom =
-            lower.endsWith('.dcm') ||
-            lower.endsWith('.dic') ||
-            lower.endsWith('.dicom') ||
-            !lower.includes('.');
+            ext === '.dcm' || ext === '.dic' || ext === '.dicom' || ext === '.ima' ||
+            ext === '' ||
+            !SKIP_EXTS.has(ext);
 
           if (isDicom) {
             promises.push(

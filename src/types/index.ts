@@ -202,6 +202,7 @@ export interface Report {
   impression?: string;
   qrCode?: string;
   qrData?: ReportQrData;
+  metadata?: { viewerQrCode?: string; [key: string]: unknown };
   templateId?: string;
   templateModality?: string;
   dicomViewerSnapshotUrl?: string;
