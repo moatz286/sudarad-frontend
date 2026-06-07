@@ -20,7 +20,8 @@ const ReportsPage: React.FC = () => {
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const response = await api.get('/reports');
+        const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports' : '/reports/center';
+        const response = await api.get(endpoint);
         const data = response.data?.data || response.data || [];
         setReports(Array.isArray(data) ? data : []);
       } catch (err: any) {
@@ -30,7 +31,7 @@ const ReportsPage: React.FC = () => {
       }
     };
     fetchReports();
-  }, []);
+  }, [isAdmin, isRadiologist]);
 
   const title = isAdmin ? 'All Reports' : isRadiologist ? 'My Reports' : 'Center Reports';
   const description = isAdmin
