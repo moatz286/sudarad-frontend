@@ -208,7 +208,6 @@ export interface Report {
   templateId?: string;
   templateModality?: string;
   dicomViewerSnapshotUrl?: string;
-  speechToTextTranscript?: string;
   status: ReportStatus;
   version: number;
   previousVersion?: string;

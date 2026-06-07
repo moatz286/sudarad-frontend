@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   BadgeCheck,
+  Bookmark,
+  BookmarkCheck,
   CheckCircle2,
   Clock3,
   Edit2,
@@ -17,11 +19,13 @@ import {
   Stethoscope,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format, isToday, isYesterday } from 'date-fns';
 import type { Radiologist, Report, SpeechToTextState, Study } from '../../types';
+import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
@@ -107,6 +111,11 @@ const StudyDetails: React.FC = () => {
     listening: false,
     transcript: '',
   });
+
+  const [bookmarkId, setBookmarkId] = useState<string | null>(null);
+  const [showBookmarkModal, setShowBookmarkModal] = useState(false);
+  const [bookmarkNotes, setBookmarkNotes] = useState('');
+  const [bookmarking, setBookmarking] = useState(false);
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
@@ -199,6 +208,53 @@ const StudyDetails: React.FC = () => {
   useEffect(() => {
     if (study?.id && isRadiologist) loadConsultations(study.id);
   }, [study?.id, isRadiologist]);
+
+  // Check if this study is already bookmarked
+  useEffect(() => {
+    if (!study?.id || !isRadiologist) return;
+    api.get('/teaching-library/favorites')
+      .then(res => {
+        const favs: any[] = res.data?.data ?? res.data ?? [];
+        const match = favs.find((f: any) => f.study?.id === study.id || f.studyId === study.id);
+        if (match) {
+          setBookmarkId(match.id);
+          setBookmarkNotes(match.notes ?? '');
+        }
+      })
+      .catch(() => {});
+  }, [study?.id, isRadiologist]);
+
+  const handleBookmarkSave = async () => {
+    if (!study) return;
+    setBookmarking(true);
+    try {
+      const res = await api.post('/teaching-library/favorites', {
+        studyId: study.id,
+        notes: bookmarkNotes || undefined,
+      });
+      const created = res.data?.data ?? res.data;
+      setBookmarkId(created.id);
+      setShowBookmarkModal(false);
+    } catch {
+      // backend returns 400 if study is not COMPLETED
+    } finally {
+      setBookmarking(false);
+    }
+  };
+
+  const handleBookmarkRemove = async () => {
+    if (!bookmarkId) return;
+    setBookmarking(true);
+    try {
+      await api.delete(`/teaching-library/favorites/${bookmarkId}`);
+      setBookmarkId(null);
+      setBookmarkNotes('');
+    } catch {
+      // silently fail
+    } finally {
+      setBookmarking(false);
+    }
+  };
 
   const fetchStudyDetails = async () => {
     setLoading(true);
@@ -392,7 +448,6 @@ const StudyDetails: React.FC = () => {
         studyId: id!,
         content: reportContent,
         impression: reportImpression,
-        speechToTextTranscript: speechState.transcript || undefined,
       });
       localStorage.removeItem(`report_draft_${id}`);
       setReportContent('');
@@ -538,8 +593,84 @@ const StudyDetails: React.FC = () => {
               Start Study
             </button>
           )}
+
+          {isRadiologist && (
+            <button
+              onClick={() => bookmarkId ? handleBookmarkRemove() : setShowBookmarkModal(true)}
+              disabled={bookmarking || (!bookmarkId && study.status !== 'COMPLETED')}
+              title={!bookmarkId && study.status !== 'COMPLETED' ? 'Only completed studies can be bookmarked' : bookmarkId ? 'Remove bookmark' : 'Add to teaching library'}
+              className={cn(
+                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors',
+                bookmarkId
+                  ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
+                  : 'border-secondary-200 text-secondary-600 hover:border-secondary-300 hover:bg-secondary-50',
+                (bookmarking || (!bookmarkId && study.status !== 'COMPLETED')) && 'opacity-50 cursor-not-allowed',
+              )}
+            >
+              {bookmarkId ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+              {bookmarkId ? 'Bookmarked' : 'Bookmark'}
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Bookmark / Teaching Library modal */}
+      <AnimatePresence>
+        {showBookmarkModal && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+              onClick={() => setShowBookmarkModal(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white shadow-2xl p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100">
+                    <Bookmark size={18} className="text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-secondary-900">Add to Teaching Library</p>
+                    <p className="text-xs text-secondary-400">{study.patientName} · {study.modality}</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowBookmarkModal(false)} className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-400">
+                  <X size={16} />
+                </button>
+              </div>
+              <label className="block text-xs font-medium text-secondary-600 mb-1.5">
+                Teaching notes <span className="text-secondary-400">(optional)</span>
+              </label>
+              <textarea
+                value={bookmarkNotes}
+                onChange={e => setBookmarkNotes(e.target.value)}
+                placeholder="Key findings, learning points, rare diagnosis…"
+                rows={3}
+                className="w-full rounded-xl border border-secondary-200 px-3 py-2.5 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
+              />
+              <div className="flex gap-2 mt-4 justify-end">
+                <button onClick={() => setShowBookmarkModal(false)} className="btn-secondary text-sm px-4 py-2">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleBookmarkSave}
+                  disabled={bookmarking}
+                  className="btn-primary text-sm px-4 py-2 inline-flex items-center gap-2"
+                >
+                  <BookmarkCheck size={15} />
+                  {bookmarking ? 'Saving…' : 'Save Bookmark'}
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Case summary */}
       <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">

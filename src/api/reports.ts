@@ -18,7 +18,6 @@ export interface CreateReportData {
   templateModality?: string;
   qrData?: ReportQrData;
   dicomViewerSnapshotUrl?: string;
-  speechToTextTranscript?: string;
 }
 
 export interface UpdateReportData extends Partial<CreateReportData> {

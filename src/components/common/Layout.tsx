@@ -41,6 +41,7 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
   { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
   { to: '/center/studies',         label: 'My Studies',      icon: FileText },
+  { to: '/center/reports',         label: 'Reports',         icon: Bookmark },
   { to: '/center/radiologists',    label: 'Radiologists',    icon: Users },
   { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
   { to: '/center/settings',        label: 'Settings',        icon: Settings },
