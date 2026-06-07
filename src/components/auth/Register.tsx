@@ -77,7 +77,6 @@ const Register: React.FC = () => {
     return '';
   };
 
-  const validateStep = () => getStepValidationError() === '';
 
   const handleNext = () => {
     const err = getStepValidationError();

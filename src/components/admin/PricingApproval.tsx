@@ -40,7 +40,7 @@ const PricingApproval: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterModality, setFilterModality] = useState<string>('all');
   const [selectedRequest, setSelectedRequest] = useState<PricingRequest | null>(null);

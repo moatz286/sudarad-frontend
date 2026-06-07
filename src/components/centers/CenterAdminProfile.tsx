@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
-import { Save, Building2, Mail, Phone, MapPin, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';
+import { Save, Building2, Mail, Phone, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';
 
 interface CenterProfile {
   id: string;

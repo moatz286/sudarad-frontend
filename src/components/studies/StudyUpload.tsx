@@ -10,6 +10,7 @@ import {
   TextField,
 } from '@mui/material';
 import { ArrowLeft, FolderOpen, UploadCloud, CheckCircle, AlertCircle, DollarSign } from 'lucide-react';
+import JSZip from 'jszip';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -345,12 +346,77 @@ const StudyUpload: React.FC = () => {
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      const selectedFiles = Array.from(event.target.files);
-      // Show confirmation modal — don't process yet
-      setPendingFiles(selectedFiles);
-      // Reset input so the same folder can be re-selected if user cancels
-      event.target.value = '';
+    if (!event.target.files || event.target.files.length === 0) return;
+    const selected = Array.from(event.target.files);
+    event.target.value = '';
+
+    const zipFiles = selected.filter(f => f.name.toLowerCase().endsWith('.zip'));
+
+    if (zipFiles.length > 1) {
+      setError('Please select only one ZIP file at a time.');
+      return;
+    }
+
+    if (zipFiles.length === 1) {
+      if (selected.length > 1) {
+        setError('When uploading a ZIP file, select only the ZIP — no other files alongside it.');
+        return;
+      }
+
+      setError('');
+      try {
+        const zip = await JSZip.loadAsync(zipFiles[0]);
+        const extracted: File[] = [];
+        const promises: Promise<void>[] = [];
+        let hasNestedZip = false;
+
+        zip.forEach((relativePath, entry) => {
+          if (entry.dir) return;
+          const name = relativePath.split('/').pop() || relativePath;
+          const lower = name.toLowerCase();
+
+          // Reject nested zip files
+          if (lower.endsWith('.zip')) {
+            hasNestedZip = true;
+            return;
+          }
+
+          // Skip macOS metadata and hidden files
+          if (name.startsWith('__MACOSX') || name.startsWith('.')) return;
+
+          const isDicom =
+            lower.endsWith('.dcm') ||
+            lower.endsWith('.dic') ||
+            lower.endsWith('.dicom') ||
+            !lower.includes('.');
+
+          if (isDicom) {
+            promises.push(
+              entry.async('arraybuffer').then(buf => {
+                extracted.push(new File([buf], name, { type: 'application/dicom' }));
+              }),
+            );
+          }
+        });
+
+        if (hasNestedZip) {
+          setError('The ZIP contains nested ZIP files. Please re-zip the DICOM files directly without sub-archives.');
+          return;
+        }
+
+        await Promise.all(promises);
+
+        if (extracted.length === 0) {
+          setError('No DICOM files found inside the ZIP archive.');
+          return;
+        }
+
+        setPendingFiles(extracted);
+      } catch {
+        setError('Failed to read ZIP file. Make sure it is a valid ZIP archive.');
+      }
+    } else {
+      setPendingFiles(selected);
     }
   };
 
@@ -499,13 +565,13 @@ const StudyUpload: React.FC = () => {
               <ArrowLeft size={16} />
               Back to studies
             </button>
-            <h1 className="text-3xl font-bold text-secondary-900">Upload Study Folder</h1>
+            <h1 className="text-3xl font-bold text-secondary-900">Upload Study</h1>
             <p className="mt-1 text-secondary-500">
-              Select a folder containing DICOM files. Patient information will be auto-filled from DICOM metadata.
+              Select DICOM files or a ZIP archive. Patient information will be auto-filled from DICOM metadata.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-700">
-            <FolderOpen size={18} />
+            <UploadCloud size={18} />
             <span className="text-sm font-medium">Batch Upload</span>
           </div>
         </div>
@@ -541,22 +607,23 @@ const StudyUpload: React.FC = () => {
               <div className="card p-6">
                 <label className="block cursor-pointer">
                   <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-8 text-center transition-all hover:border-blue-300 hover:bg-blue-50">
-                    <FolderOpen size={48} className="mx-auto mb-4 text-blue-600" />
+                    <UploadCloud size={48} className="mx-auto mb-4 text-blue-600" />
                     <p className="text-lg font-semibold text-secondary-900">
-                      {files.length > 0 ? `${files.length} files selected` : 'Select Study Folder'}
+                      {files.length > 0 ? `${files.length} files selected` : 'Select DICOM Files or ZIP Archive'}
                     </p>
                     <p className="mt-2 text-sm text-secondary-500">
-                      Click to choose a folder containing DICOM files
+                      Choose individual .dcm files or a .zip archive containing DICOM files
                     </p>
                     <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
                       <FolderOpen size={16} />
-                      Browse Folder
+                      Browse Files
                     </div>
                   </div>
                   <input
                     type="file"
                     hidden
-                    {...({ webkitdirectory: "", directory: "" } as any)}
+                    multiple
+                    accept=".dcm,.dic,.dicom,.zip,application/dicom,application/zip"
                     onChange={handleFileChange}
                   />
                 </label>

@@ -17,8 +17,6 @@ import {
   Stethoscope,
   Trash2,
   Users,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -33,6 +31,7 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { OHIFViewer } from '../common/OHIFViewer';
 import { useCollaboration } from '../../hooks/useCollaboration';
+import ReportPreviewModal from './ReportPreviewModal';
 import {
   getStudyConsultations,
   getAvailableConsultants,
@@ -87,6 +86,8 @@ const StudyDetails: React.FC = () => {
   const [reportContent, setReportContent] = useState('');
   const [reportImpression, setReportImpression] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [draftSaved, setDraftSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [showPreview, setShowPreview] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
@@ -117,6 +118,31 @@ const StudyDetails: React.FC = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [realtimeMessages]);
+
+  // Restore draft from localStorage when study loads
+  useEffect(() => {
+    if (!id) return;
+    const saved = localStorage.getItem(`report_draft_${id}`);
+    if (saved) {
+      try {
+        const { content, impression } = JSON.parse(saved);
+        if (content) setReportContent(content);
+        if (impression) setReportImpression(impression);
+        setDraftSaved('saved');
+      } catch { /* ignore corrupt draft */ }
+    }
+  }, [id]);
+
+  // Debounced autosave — 1.5 s after the user stops typing
+  useEffect(() => {
+    if (!id || (!reportContent && !reportImpression)) return;
+    setDraftSaved('saving');
+    const timer = setTimeout(() => {
+      localStorage.setItem(`report_draft_${id}`, JSON.stringify({ content: reportContent, impression: reportImpression }));
+      setDraftSaved('saved');
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [id, reportContent, reportImpression]);
 
   // Speech recognition setup
   useEffect(() => {
@@ -368,6 +394,10 @@ const StudyDetails: React.FC = () => {
         impression: reportImpression,
         speechToTextTranscript: speechState.transcript || undefined,
       });
+      localStorage.removeItem(`report_draft_${id}`);
+      setReportContent('');
+      setReportImpression('');
+      setDraftSaved('idle');
       fetchStudyDetails();
     } catch (err) {
       console.error('Failed to submit report:', err);
@@ -412,9 +442,28 @@ const StudyDetails: React.FC = () => {
 
   // True only for the radiologist who actually claimed this study (not a consulting guest)
   const isClaimingRadiologist = isRadiologist && (
-    (study.claim as any)?.radiologist?.user?.email === user?.email
+    (study.claims as any)?.[0]?.radiologist?.user?.email === user?.email
   );
   const showReportForm = isClaimingRadiologist && study.status === 'IN_PROGRESS';
+
+  const claimRadiologist = (study.claims as any)?.[0]?.radiologist;
+  const reportRadiologist = {
+    firstName: user?.firstName ?? '',
+    lastName: user?.lastName ?? '',
+    licenseNumber: claimRadiologist?.licenseNumber,
+    specialization: claimRadiologist?.specialization,
+    title: claimRadiologist?.title,
+    signatureUrl: claimRadiologist?.signatureUrl,
+    email: claimRadiologist?.user?.email,
+    phone: claimRadiologist?.phone,
+  };
+
+  const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
+  const studyViewerUrl =
+    study.viewerMetadata?.viewerUrl ??
+    (ohifBase && study.studyInstanceUID
+      ? `${ohifBase}/viewer?StudyInstanceUIDs=${study.studyInstanceUID}`
+      : undefined);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -686,9 +735,19 @@ const StudyDetails: React.FC = () => {
 
               {/* Report Content */}
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-secondary-700">
-                  Report Content
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium text-secondary-700">
+                    Report Content
+                  </label>
+                  {draftSaved === 'saving' && (
+                    <span className="text-xs text-secondary-400 animate-pulse">Saving draft…</span>
+                  )}
+                  {draftSaved === 'saved' && (
+                    <span className="text-xs text-green-600 flex items-center gap-1">
+                      <CheckCircle2 size={11} /> Draft saved
+                    </span>
+                  )}
+                </div>
                 <textarea
                   rows={10}
                   value={reportContent}
@@ -715,12 +774,12 @@ const StudyDetails: React.FC = () => {
 
               <div className="flex justify-end pt-2">
                 <button
-                  onClick={handleSubmitReport}
-                  disabled={!reportContent || submitting}
+                  onClick={() => setShowPreview(true)}
+                  disabled={!reportContent}
                   className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Send size={16} />
-                  {submitting ? 'Submitting…' : 'Submit Report'}
+                  <FileText size={16} />
+                  Preview &amp; Submit
                 </button>
               </div>
             </div>
@@ -1048,7 +1107,7 @@ const StudyDetails: React.FC = () => {
                                 ? 'bg-blue-600 text-white rounded-br-sm'
                                 : 'bg-white border border-secondary-100 text-secondary-900 rounded-bl-sm'
                             )}>
-                              <p className="text-xs leading-relaxed break-words">{text}</p>
+                              <p className="text-xs leading-relaxed wrap-break-word">{text}</p>
                               <p className={cn(
                                 'text-[10px] mt-1.5 self-end whitespace-nowrap',
                                 isSelf ? 'text-blue-200' : 'text-secondary-400'
@@ -1419,6 +1478,23 @@ const StudyDetails: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Report preview modal */}
+      {study && (
+        <ReportPreviewModal
+          open={showPreview}
+          study={study}
+          draft={{ content: reportContent, impression: reportImpression }}
+          radiologist={reportRadiologist}
+          viewerUrl={studyViewerUrl}
+          submitting={submitting}
+          onClose={() => setShowPreview(false)}
+          onSubmit={async () => {
+            await handleSubmitReport();
+            setShowPreview(false);
+          }}
+        />
+      )}
     </motion.div>
   );
 };

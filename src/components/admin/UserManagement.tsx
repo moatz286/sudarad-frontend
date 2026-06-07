@@ -5,8 +5,6 @@ import {
   Search,
   RefreshCw,
   Eye,
-  Edit2,
-  Trash2,
   UserCheck,
   UserX,
   ChevronLeft,
@@ -14,7 +12,6 @@ import {
   MoreVertical,
   Mail,
   Calendar,
-  Shield,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
@@ -35,10 +32,10 @@ const UserManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+
   const [filterRole, setFilterRole] = useState<string>('all');
 
   useEffect(() => {

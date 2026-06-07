@@ -144,7 +144,7 @@ export interface Study {
     id: string;
     name: string;
   };
-  claim?: StudyClaim;
+  claims?: StudyClaim[];
   reports?: Report[];
   viewerMetadata?: DicomViewerMetadata;
 }

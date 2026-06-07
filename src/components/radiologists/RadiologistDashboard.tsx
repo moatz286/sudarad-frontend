@@ -353,12 +353,12 @@ const RadiologistDashboard: React.FC = () => {
                         </div>
 
                         {/* Message preview */}
-                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 pl-[52px]">
+                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 pl-13">
                           {c.message}
                         </p>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 pl-[52px]">
+                        <div className="flex items-center gap-2 pl-13">
                           {!accepted ? (
                             <button
                               onClick={() => handleAcceptConsultation(c.id)}

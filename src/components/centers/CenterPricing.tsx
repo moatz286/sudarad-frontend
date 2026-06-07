@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from 'lucide-react';
-import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import VerificationGuard from '../common/VerificationGuard';
 import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } from '../../api/centers';
@@ -19,12 +18,12 @@ interface Pricing {
 const modalities = ['CT', 'MRI', 'XRAY', 'FLUOROSCOPY'];
 
 const CenterPricing: React.FC = () => {
-    const { user } = useAuth();
+    useAuth();
     const [pricing, setPricing] = useState<Pricing[]>([]);
     const [loading, setLoading] = useState(true);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editPrice, setEditPrice] = useState<number>(0);
-    const [editModality, setEditModality] = useState<string>('');
+    const [_editModality, setEditModality] = useState<string>('');
     const [newModality, setNewModality] = useState('');
     const [newPrice, setNewPrice] = useState(0);
     const [showAddForm, setShowAddForm] = useState(false);
