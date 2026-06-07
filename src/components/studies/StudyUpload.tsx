@@ -26,6 +26,7 @@ import { getCenterPricing } from '../../api/centers';
 import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
 import { getStudyRequestById, linkStudyToRequest } from '../../api/study-requests';
 import type { StudyRequest } from '../../types';
+import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -34,6 +35,7 @@ interface StudyFormData {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   description?: string;
   isTumorCase: boolean;
   centerId: string;
@@ -76,6 +78,7 @@ const schema = yup.object({
   patientName: yup.string().required('Patient Name is required'),
   patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
   modality: yup.string().required('Modality is required'),
+  modalitySubtype: yup.string().optional(),
   isTumorCase: yup.boolean().default(false),
 });
 
@@ -124,6 +127,7 @@ const StudyUpload: React.FC = () => {
       centerId: user?.medicalCenter?.id,
       isTumorCase: false,
       modality: '',
+      modalitySubtype: '',
       studyInstanceUID: '',
       patientId: '',
       patientName: '',
@@ -133,6 +137,7 @@ const StudyUpload: React.FC = () => {
   });
 
   const watchedModality = watch('modality');
+  const watchedSubtype = watch('modalitySubtype');
 
   // First, get the center ID
   useEffect(() => {
@@ -171,30 +176,37 @@ const StudyUpload: React.FC = () => {
     }).catch(() => {});
   }, [requestId]);
 
-  // Check price when modality changes
+  // Reset subtype when modality changes
   useEffect(() => {
-    if (watchedModality && pricingInfo.length > 0) {
-      const pricing = pricingInfo.find(p => p.modality === watchedModality);
+    setValue('modalitySubtype', '');
+    setSelectedModalityPrice(null);
+    setIsModalityApproved(false);
+  }, [watchedModality]);
 
-      if (pricing) {
-        setSelectedModalityPrice(pricing.price);
-        const approved = pricing.isApproved === true;
-        setIsModalityApproved(approved);
-
-        if (!approved) {
-          setError(`Pricing for ${watchedModality} modality is pending approval. Please wait for admin approval.`);
-        } else {
-          if (error && error.includes('pending approval')) {
-            setError('');
-          }
-        }
-      } else {
-        setSelectedModalityPrice(null);
-        setIsModalityApproved(false);
-        setError(`No pricing configured for ${watchedModality} modality. Please contact your center administrator.`);
-      }
+  // Check price when modality + subtype change
+  useEffect(() => {
+    if (!watchedModality || !watchedSubtype || pricingInfo.length === 0) {
+      if (!watchedSubtype) { setSelectedModalityPrice(null); setIsModalityApproved(false); }
+      return;
     }
-  }, [watchedModality, pricingInfo]);
+    const pricing = pricingInfo.find(
+      p => p.modality === watchedModality && (p as any).modalitySubtype === watchedSubtype
+    );
+    if (pricing) {
+      setSelectedModalityPrice(pricing.price);
+      const approved = pricing.isApproved === true;
+      setIsModalityApproved(approved);
+      if (!approved) {
+        setError(`Pricing for ${watchedSubtype} is pending approval. Please wait for admin approval.`);
+      } else {
+        if (error && error.includes('pending approval')) setError('');
+      }
+    } else {
+      setSelectedModalityPrice(null);
+      setIsModalityApproved(false);
+      setError(`No pricing configured for ${watchedSubtype}. Please contact your center administrator.`);
+    }
+  }, [watchedModality, watchedSubtype, pricingInfo]);
 
   const fetchPricingInfo = async () => {
     if (!centerId) {
@@ -500,6 +512,7 @@ const StudyUpload: React.FC = () => {
       patientAge: data.patientAge ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
       modality: data.modality,
+      modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
       isTumorCase: !!data.isTumorCase,
       centerId: finalCenterId,
@@ -810,7 +823,7 @@ const StudyUpload: React.FC = () => {
                     sx={fieldSx}
                   />
 
-                  {/* Modality - with shrink prop */}
+                  {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>
                     <InputLabel shrink={hasValue('modality')}>Modality</InputLabel>
                     <Controller
@@ -827,20 +840,39 @@ const StudyUpload: React.FC = () => {
                     />
                   </FormControl>
 
-                  {/* Price Display */}
+                  {/* Modality subtype — shown once modality is selected */}
                   {watchedModality && (
+                    <FormControl fullWidth sx={fieldSx}>
+                      <InputLabel shrink={hasValue('modalitySubtype')}>Study Type</InputLabel>
+                      <Controller
+                        name="modalitySubtype"
+                        control={control}
+                        render={({ field }) => (
+                          <Select {...field} label="Study Type" labelId="subtype-label">
+                            <MenuItem value=""><em>Select study type</em></MenuItem>
+                            {(MODALITY_SUBTYPES[watchedModality] ?? []).map(s => (
+                              <MenuItem key={s} value={s}>{s}</MenuItem>
+                            ))}
+                          </Select>
+                        )}
+                      />
+                    </FormControl>
+                  )}
+
+                  {/* Price Display — shown once subtype is picked */}
+                  {watchedModality && watchedSubtype && (
                     <div className="p-3 bg-secondary-50 rounded-xl">
                       <div className="flex items-center gap-2">
                         <DollarSign size={16} className="text-green-600" />
-                        <span className="text-sm text-secondary-600">Price for {watchedModality}:</span>
-                        {selectedModalityPrice ? (
+                        <span className="text-sm text-secondary-600">Price for {watchedSubtype}:</span>
+                        {selectedModalityPrice !== null ? (
                           <span className="font-semibold text-secondary-900">${selectedModalityPrice}</span>
                         ) : (
                           <span className="text-amber-600">Not configured</span>
                         )}
                         {isModalityApproved ? (
                           <span className="ml-2 text-xs text-green-600">✓ Approved</span>
-                        ) : selectedModalityPrice ? (
+                        ) : selectedModalityPrice !== null ? (
                           <span className="ml-2 text-xs text-amber-600">⚠ Pending Approval</span>
                         ) : null}
                       </div>

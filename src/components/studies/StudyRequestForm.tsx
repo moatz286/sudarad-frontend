@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { createStudyRequest } from '../../api/study-requests';
+import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 
-const MODALITIES = ['CT', 'MRI', 'XRAY', 'FLUOROSCOPY'];
+const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 const GENDERS = ['Male', 'Female', 'Other'];
 
 const StudyRequestForm: React.FC = () => {
@@ -24,6 +25,7 @@ const StudyRequestForm: React.FC = () => {
     patientAge: '',
     patientGender: '',
     modality: '',
+    modalitySubtype: '',
     clinicalData: '',
     clinicalQuestion: '',
     notes: '',
@@ -57,6 +59,7 @@ const StudyRequestForm: React.FC = () => {
           patientAge: form.patientAge ? parseInt(form.patientAge) : undefined,
           patientGender: form.patientGender || undefined,
           modality: form.modality,
+          modalitySubtype: form.modalitySubtype || undefined,
           clinicalData: form.clinicalData,
           clinicalQuestion: form.clinicalQuestion,
           notes: form.notes || undefined,
@@ -130,11 +133,20 @@ const StudyRequestForm: React.FC = () => {
             </div>
             <div>
               <label className={labelCls}>Modality <span className="text-red-500">*</span></label>
-              <select className={inputCls} value={form.modality} onChange={set('modality')}>
+              <select className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>
                 <option value="">Select modality</option>
                 {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
+            {form.modality && (
+              <div>
+                <label className={labelCls}>Study Type</label>
+                <select className={inputCls} value={form.modalitySubtype} onChange={set('modalitySubtype')}>
+                  <option value="">Select study type</option>
+                  {(MODALITY_SUBTYPES[form.modality] ?? []).map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+            )}
           </div>
         </div>
 

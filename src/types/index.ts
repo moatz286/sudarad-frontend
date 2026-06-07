@@ -51,6 +51,7 @@ export interface CenterPricing {
   id: string;
   centerId: string;
   modality: string;
+  modalitySubtype: string;
   price: number;
   isApproved: boolean;
   approvedBy?: string;
@@ -131,6 +132,7 @@ export interface Study {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   description?: string;
   isTumorCase: boolean;
   isUrgent: boolean;

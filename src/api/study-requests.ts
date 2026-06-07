@@ -13,6 +13,7 @@ export const createStudyRequest = async (
     patientAge?: number;
     patientGender?: string;
     modality: string;
+    modalitySubtype?: string;
     clinicalData: string;
     clinicalQuestion: string;
     notes?: string;
