@@ -18,12 +18,14 @@ import { motion } from 'framer-motion';
 import api, { ensureFreshToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUpload } from '../../contexts/UploadContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import dicomParser from 'dicom-parser';
 import { cn } from '../../lib/utils';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
 import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
+import { getStudyRequestById, linkStudyToRequest } from '../../api/study-requests';
+import type { StudyRequest } from '../../types';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -101,6 +103,8 @@ const DICOM_TAGS = {
 const StudyUpload: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestId = searchParams.get('requestId');
   const { enqueueUpload } = useUpload();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [error, setError] = useState<string>('');
@@ -112,6 +116,7 @@ const StudyUpload: React.FC = () => {
   const [isModalityApproved, setIsModalityApproved] = useState(false);
   const [centerId, setCenterId] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const [linkedRequest, setLinkedRequest] = useState<StudyRequest | null>(null);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as any,
@@ -152,6 +157,19 @@ const StudyUpload: React.FC = () => {
       fetchPricingInfo();
     }
   }, [centerId]);
+
+  // Pre-fill from linked study request
+  useEffect(() => {
+    if (!requestId) return;
+    getStudyRequestById(requestId).then(req => {
+      setLinkedRequest(req);
+      setValue('patientName', req.patientName);
+      if (req.patientId) setValue('patientId', req.patientId);
+      if (req.patientAge) setValue('patientAge', req.patientAge);
+      if (req.patientGender) setValue('patientGender', req.patientGender as any);
+      setValue('modality', req.modality);
+    }).catch(() => {});
+  }, [requestId]);
 
   // Check price when modality changes
   useEffect(() => {
@@ -533,6 +551,9 @@ const StudyUpload: React.FC = () => {
       }
 
       const study = await completeChunkedUpload(uploadId);
+      if (requestId) {
+        try { await linkStudyToRequest(requestId, study.id); } catch (_) {}
+      }
       onProgress(100);
       return { studyId: study.id };
     });
@@ -609,6 +630,33 @@ const StudyUpload: React.FC = () => {
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-amber-600"></div>
               <p className="text-amber-700">Loading pricing information...</p>
             </div>
+          </div>
+        )}
+
+        {linkedRequest && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
+            <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+              <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+              Linked Study Request — {linkedRequest.patientName}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
+              <div>
+                <p className="text-xs text-secondary-400 mb-0.5">Clinical Data</p>
+                <p className="whitespace-pre-line">{linkedRequest.clinicalData}</p>
+              </div>
+              <div>
+                <p className="text-xs text-secondary-400 mb-0.5">Clinical Question</p>
+                <p className="whitespace-pre-line">{linkedRequest.clinicalQuestion}</p>
+              </div>
+            </div>
+            {linkedRequest.notes && (
+              <p className="text-xs text-secondary-500 italic">Notes: {linkedRequest.notes}</p>
+            )}
+            {linkedRequest.requestImageUrl && (
+              <a href={linkedRequest.requestImageUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-600 underline underline-offset-2">
+                View attached request document
+              </a>
+            )}
           </div>
         )}
 

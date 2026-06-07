@@ -45,6 +45,8 @@ import CenterRadiologists from './components/centers/CenterRadiologists';
 import CenterPricing from './components/centers/CenterPricing';
 import NotificationsPage from './components/common/NotificationsPage';
 import EditStudy from './components/centers/EditStudy';
+import StudyRequestList from './components/studies/StudyRequestList';
+import StudyRequestForm from './components/studies/StudyRequestForm';
 
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
@@ -123,6 +125,8 @@ function App() {
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
+              <Route path="/center/study-requests" element={<StudyRequestList />} />
+              <Route path="/center/study-requests/new" element={<StudyRequestForm />} />
             </Route>
           </Route>
 

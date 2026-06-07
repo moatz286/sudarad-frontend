@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,12 +37,13 @@ type NavigationItem = {
 };
 
 const centerNavigationItems: NavigationItem[] = [
-  { to: '/center/dashboard',    label: 'Dashboard',    icon: LayoutDashboard },
-  { to: '/center/upload',       label: 'Upload Study', icon: Upload },
-  { to: '/center/studies',      label: 'My Studies',   icon: FileText },
-  { to: '/center/radiologists', label: 'Radiologists', icon: Users },
-  { to: '/center/pricing',      label: 'Pricing',      icon: CircleDollarSign },
-  { to: '/center/settings',     label: 'Settings',     icon: Settings },
+  { to: '/center/dashboard',       label: 'Dashboard',       icon: LayoutDashboard },
+  { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
+  { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
+  { to: '/center/studies',         label: 'My Studies',      icon: FileText },
+  { to: '/center/radiologists',    label: 'Radiologists',    icon: Users },
+  { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
+  { to: '/center/settings',        label: 'Settings',        icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [

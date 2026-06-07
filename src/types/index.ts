@@ -221,6 +221,30 @@ export interface Report {
   };
 }
 
+export type StudyRequestStatus = 'PENDING' | 'UPLOADED' | 'CANCELLED';
+
+export interface StudyRequest {
+  id: string;
+  centerId: string;
+  center: { id: string; name: string };
+  createdById: string;
+  createdBy: { id: string; firstName: string; lastName: string };
+  patientName: string;
+  patientId?: string;
+  patientAge?: number;
+  patientGender?: string;
+  modality: string;
+  clinicalData: string;
+  clinicalQuestion: string;
+  requestImageUrl?: string;
+  status: StudyRequestStatus;
+  studyId?: string;
+  study?: { id: string; status: string; createdAt: string } | null;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BaseProfile {
   firstName: string;
   lastName: string;
