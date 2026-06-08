@@ -155,7 +155,7 @@ const CenterPricing: React.FC = () => {
                                     <thead>
                                         <tr className="border-b border-secondary-100">
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Study Type</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Price (USD)</th>
+                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Price (SDG)</th>
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Approved At</th>
                                             <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-500 uppercase tracking-wide">Actions</th>
@@ -174,7 +174,7 @@ const CenterPricing: React.FC = () => {
                                                             className="w-32 px-3 py-1 border border-secondary-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                                                         />
                                                     ) : (
-                                                        <span className="text-secondary-900">${item.price}</span>
+                                                        <span className="text-secondary-900">SDG {item.price}</span>
                                                     )}
                                                 </td>
                                                 <td className="px-6 py-4">
@@ -256,7 +256,7 @@ const CenterPricing: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Price (USD)</label>
+                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Price (SDG)</label>
                                         <input
                                             type="number"
                                             min={0}

@@ -123,7 +123,7 @@ const StudyRequestList: React.FC = () => {
                 <img
                   src={req.requestImageUrl}
                   alt="Request doc"
-                  className="w-16 h-16 rounded-xl object-cover border border-secondary-100 flex-shrink-0"
+                  className="w-16 h-16 rounded-xl object-cover border border-secondary-100 shrink-0"
                 />
               )}
 
@@ -141,7 +141,7 @@ const StudyRequestList: React.FC = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 {/* Upload DICOM from this request */}
                 {req.status === 'PENDING' && (
                   <button

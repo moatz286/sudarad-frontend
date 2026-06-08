@@ -9,7 +9,7 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  DollarSign,
+  Banknote,
   Shield,
   Zap,
   ChevronRight,
@@ -329,7 +329,7 @@ const AdminDashboard: React.FC = () => {
             <div className="flex items-center justify-between p-4 bg-secondary-50 rounded-xl">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-amber-100 rounded-lg">
-                  <DollarSign className="text-amber-600" size={20} />
+                  <Banknote className="text-amber-600" size={20} />
                 </div>
                 <div>
                   <p className="font-medium">Pricing Approval</p>

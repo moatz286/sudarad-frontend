@@ -9,7 +9,7 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { ArrowLeft, FolderOpen, UploadCloud, CheckCircle, AlertCircle, DollarSign } from 'lucide-react';
+import { ArrowLeft, Banknote, FolderOpen, UploadCloud, CheckCircle, AlertCircle } from 'lucide-react';
 import JSZip from 'jszip';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -817,7 +817,7 @@ const StudyUpload: React.FC = () => {
                     {...register('studyInstanceUID')}
                     error={!!errors.studyInstanceUID}
                     helperText={errors.studyInstanceUID?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('studyInstanceUID') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('studyInstanceUID') } }}
                     sx={fieldSx}
                   />
 
@@ -828,7 +828,7 @@ const StudyUpload: React.FC = () => {
                     {...register('patientId')}
                     error={!!errors.patientId}
                     helperText={errors.patientId?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('patientId') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientId') } }}
                     sx={fieldSx}
                   />
 
@@ -839,7 +839,7 @@ const StudyUpload: React.FC = () => {
                     {...register('patientName')}
                     error={!!errors.patientName}
                     helperText={errors.patientName?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('patientName') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientName') } }}
                     sx={fieldSx}
                   />
 
@@ -851,7 +851,7 @@ const StudyUpload: React.FC = () => {
                     {...register('patientAge')}
                     error={!!errors.patientAge}
                     helperText={errors.patientAge?.message}
-                    InputLabelProps={{ shrink: hasValue('patientAge') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientAge') } }}
                     sx={fieldSx}
                   />
 
@@ -895,10 +895,10 @@ const StudyUpload: React.FC = () => {
                   {watchedModality && watchedSubtype && (
                     <div className="p-3 bg-secondary-50 rounded-xl">
                       <div className="flex items-center gap-2">
-                        <DollarSign size={16} className="text-green-600" />
+                        <Banknote size={16} className="text-green-600" />
                         <span className="text-sm text-secondary-600">Price for {watchedSubtype}:</span>
                         {selectedModalityPrice !== null ? (
-                          <span className="font-semibold text-secondary-900">${selectedModalityPrice}</span>
+                          <span className="font-semibold text-secondary-900">SDG {selectedModalityPrice}</span>
                         ) : (
                           <span className="text-amber-600">Not configured</span>
                         )}
@@ -917,7 +917,7 @@ const StudyUpload: React.FC = () => {
                     label="Description"
                     {...register('description')}
                     helperText="Auto-filled from DICOM Study Description"
-                    InputLabelProps={{ shrink: hasValue('description') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('description') } }}
                     sx={fieldSx}
                   />
 
@@ -949,7 +949,7 @@ const StudyUpload: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-500">Modality Price</span>
                     <span className="font-semibold text-secondary-900">
-                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'N/A'}
+                      {selectedModalityPrice ? `SDG ${selectedModalityPrice}` : 'N/A'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -978,7 +978,7 @@ const StudyUpload: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-600">Price:</span>
                     <span className="font-medium text-secondary-900">
-                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'Not configured'}
+                      {selectedModalityPrice ? `SDG ${selectedModalityPrice}` : 'Not configured'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">

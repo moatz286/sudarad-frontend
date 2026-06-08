@@ -6,7 +6,7 @@ import {
   School,
   Stethoscope,
   Clock,
-  DollarSign,
+  Banknote,
   Award,
   FileText,
   Users,
@@ -219,12 +219,12 @@ const RadiologistDashboard: React.FC = () => {
         <div className="stat-card">
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2 bg-green-100 rounded-xl">
-              <DollarSign className="text-green-600" size={20} />
+              <Banknote className="text-green-600" size={20} />
             </div>
             <span className="text-sm text-secondary-500">Earnings</span>
           </div>
           <p className="text-3xl font-bold text-secondary-900">
-            ${metrics?.totalEarnings?.toLocaleString() || 0}
+            SDG {metrics?.totalEarnings?.toLocaleString() || 0}
           </p>
           <p className="text-xs text-secondary-500">Total earned</p>
         </div>

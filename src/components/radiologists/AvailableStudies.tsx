@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Clock, DollarSign, Shield, Stethoscope, ZapOff } from 'lucide-react';
+import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import * as slotsApi from '../../api/slots';
@@ -87,8 +87,8 @@ const AvailableStudies: React.FC = () => {
             <span>Deadline: {format(new Date(study.deadline), 'MMM d, HH:mm')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <DollarSign size={14} className="shrink-0" />
-            <span>${study.price}</span>
+            <Banknote size={14} className="shrink-0" />
+            <span>SDG {study.price}</span>
           </div>
         </div>
 

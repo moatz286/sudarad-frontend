@@ -997,7 +997,7 @@ const StudyDetails: React.FC = () => {
               </div>
               <div>
                 <p className="text-sm text-slate-300">Price</p>
-                <p className="mt-1 text-2xl font-bold text-white">${study.price}</p>
+                <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
               </div>
               <div>
                 <p className="text-sm text-slate-300">Reports</p>

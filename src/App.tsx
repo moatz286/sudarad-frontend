@@ -1,4 +1,10 @@
 import React from 'react';
+import { usePageTitle } from './hooks/usePageTitle';
+
+function PageTitleSync() {
+  usePageTitle();
+  return null;
+}
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { ToastContainer } from 'react-toastify';
@@ -101,6 +107,7 @@ const RootRedirect: React.FC = () => {
 function App() {
   return (
     <Router>
+      <PageTitleSync />
       <AuthProvider>
         <UploadProvider>
         <ToastContainer position="top-right" autoClose={3000} />

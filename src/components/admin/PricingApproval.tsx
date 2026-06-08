@@ -241,7 +241,7 @@ const PricingApproval: React.FC = () => {
                             {request.modalitySubtype}
                           </span>
                           <span className="text-secondary-600">
-                            Requested: ${request.price}
+                            Requested: SDG {request.price}
                           </span>
                           <span className="flex items-center gap-1 text-secondary-500">
                             <Calendar size={14} />
@@ -334,7 +334,7 @@ const PricingApproval: React.FC = () => {
                       </div>
                       <div className="col-span-2">
                         <p className="text-sm text-secondary-500">Requested Price</p>
-                        <p className="text-xl font-bold text-blue-600">${selectedRequest.price}</p>
+                        <p className="text-xl font-bold text-blue-600">SDG {selectedRequest.price}</p>
                       </div>
                     </div>
                   </div>

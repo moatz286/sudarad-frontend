@@ -132,7 +132,7 @@ const CenterDashboard: React.FC = () => {
       },
       {
         title: 'Total Spend',
-        value: `$${stats.totalSpent.toLocaleString()}`,
+        value: `SDG ${stats.totalSpent.toLocaleString()}`,
         icon: CircleDollarSign,
         accent: 'bg-purple-50 text-purple-600',
         meta: 'Lifetime spend',

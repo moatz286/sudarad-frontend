@@ -317,7 +317,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Total Spent</p>
-                <p className="text-xl font-semibold text-secondary-900">${stats.totalSpent.toLocaleString()}</p>
+                <p className="text-xl font-semibold text-secondary-900">SDG {stats.totalSpent.toLocaleString()}</p>
               </div>
             </div>
           </div>
@@ -514,7 +514,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     {center.pricing.map((price) => (
                       <tr key={price.id} className="hover:bg-secondary-50 transition-colors">
                         <td className="px-4 py-3 font-medium text-secondary-900">{price.modality}</td>
-                        <td className="px-4 py-3 text-secondary-900">${price.price}</td>
+                        <td className="px-4 py-3 text-secondary-900">SDG {price.price}</td>
                         <td className="px-4 py-3">
                           <span className={cn(
                             "px-2 py-1 rounded-full text-xs font-medium",
@@ -620,7 +620,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                             {study.status.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-medium text-secondary-900">${study.price}</td>
+                        <td className="px-4 py-3 text-right font-medium text-secondary-900">SDG {study.price}</td>
                       </tr>
                     ))}
                   </tbody>
