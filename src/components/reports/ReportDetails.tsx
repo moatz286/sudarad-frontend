@@ -112,12 +112,13 @@ const ReportDetails: React.FC = () => {
     phone: claimRad?.phone ?? rad?.phone,
   };
 
-  const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
-  const viewerUrl =
-    study.viewerMetadata?.viewerUrl ??
-    (ohifBase && study.studyInstanceUID
-      ? `${ohifBase}/viewer?StudyInstanceUIDs=${study.studyInstanceUID}`
-      : undefined);
+  // QR code must link to the in-app study page (always valid, login-gated).
+  // A raw OHIF URL without configUrl + token cannot authenticate, so it never loads.
+  const studyPath =
+    role === 'RADIOLOGIST' ? `/radiologist/studies/${study.id}` :
+    role === 'MEDICAL_CENTER_ADMIN' ? `/center/studies/${study.id}` :
+    `/admin/studies/${study.id}`;
+  const viewerUrl = `${window.location.origin}${studyPath}`;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">

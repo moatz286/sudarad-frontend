@@ -216,8 +216,8 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(report?.metadata?.viewerQrCode || viewerUrl || report?.qrCode) && (
-          <div style={{ display: 'flex', gap: '40px', marginBottom: '20px', alignItems: 'flex-start' }}>
+        {(report?.metadata?.viewerQrCode || viewerUrl || report?.qrCode || radiologist.email || radiologist.phone) && (
+          <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '20px', alignItems: 'flex-start' }}>
             {/* Viewer QR — backend-generated preferred, client-side fallback */}
             {(report?.metadata?.viewerQrCode || viewerUrl) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
@@ -241,16 +241,34 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                 </span>
               </div>
             )}
-            {/* Consult QR — scan to start a chat with the radiologist */}
-            {report?.qrCode && (
+            {/* Radiologist contact QR — backend image preferred, vCard fallback */}
+            {(report?.qrCode || radiologist.email || radiologist.phone) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <img
-                  src={report.qrCode}
-                  alt="Consult radiologist QR"
-                  style={{ width: 90, height: 90 }}
-                />
+                {report?.qrCode ? (
+                  <img
+                    src={report.qrCode}
+                    alt="Consult radiologist QR"
+                    style={{ width: 90, height: 90 }}
+                  />
+                ) : (
+                  <QRCodeSVG
+                    value={[
+                      'BEGIN:VCARD',
+                      'VERSION:3.0',
+                      `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
+                      radiologist.email ? `EMAIL:${radiologist.email}` : '',
+                      radiologist.phone ? `TEL:${radiologist.phone}` : '',
+                      radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
+                      'END:VCARD',
+                    ].filter(Boolean).join('\n')}
+                    size={90}
+                    fgColor="#0f172a"
+                    bgColor="transparent"
+                    level="M"
+                  />
+                )}
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
-                  Scan to consult with radiologist
+                  Scan to contact radiologist
                 </span>
               </div>
             )}

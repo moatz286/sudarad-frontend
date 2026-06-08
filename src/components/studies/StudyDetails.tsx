@@ -513,12 +513,8 @@ const StudyDetails: React.FC = () => {
     phone: claimRadiologist?.phone,
   };
 
-  const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
-  const studyViewerUrl =
-    study.viewerMetadata?.viewerUrl ??
-    (ohifBase && study.studyInstanceUID
-      ? `${ohifBase}/viewer?StudyInstanceUIDs=${study.studyInstanceUID}`
-      : undefined);
+  const studyBasePath = isRadiologist ? `/radiologist/studies/${study.id}` : `/center/studies/${study.id}`;
+  const studyViewerUrl = `${window.location.origin}${studyBasePath}`;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
