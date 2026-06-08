@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Alert,
   Checkbox,
@@ -68,6 +68,7 @@ interface DicomMetadata {
 interface PricingInfo {
   id: string;
   modality: string;
+  modalitySubtype: string;
   price: number;
   isApproved: boolean;
 }
@@ -113,6 +114,7 @@ const StudyUpload: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [showFileList, setShowFileList] = useState(false);
   const [extractingMetadata, setExtractingMetadata] = useState(false);
+  const pendingSubtypeRef = useRef<string | null>(null);
   const [pricingInfo, setPricingInfo] = useState<PricingInfo[]>([]);
   const [loadingPricing, setLoadingPricing] = useState(false);
   const [selectedModalityPrice, setSelectedModalityPrice] = useState<number | null>(null);
@@ -176,9 +178,11 @@ const StudyUpload: React.FC = () => {
     }).catch(() => {});
   }, [requestId]);
 
-  // Reset subtype when modality changes
+  // Reset subtype when modality changes; apply auto-detected subtype if one is pending
   useEffect(() => {
-    setValue('modalitySubtype', '');
+    const pending = pendingSubtypeRef.current;
+    pendingSubtypeRef.current = null;
+    setValue('modalitySubtype', pending ?? '');
     setSelectedModalityPrice(null);
     setIsModalityApproved(false);
   }, [watchedModality]);
@@ -190,7 +194,7 @@ const StudyUpload: React.FC = () => {
       return;
     }
     const pricing = pricingInfo.find(
-      p => p.modality === watchedModality && (p as any).modalitySubtype === watchedSubtype
+      p => p.modality === watchedModality && p.modalitySubtype === watchedSubtype
     );
     if (pricing) {
       setSelectedModalityPrice(pricing.price);
@@ -219,20 +223,12 @@ const StudyUpload: React.FC = () => {
       const mappedPricing = (data || []).map((item: any) => ({
         id: item.id,
         modality: item.modality,
+        modalitySubtype: item.modalitySubtype ?? '',
         price: item.price,
         isApproved: item.isApproved === true,
       }));
 
       setPricingInfo(mappedPricing);
-
-      // If modality is already selected, trigger the effect
-      if (watchedModality) {
-        const pricing = mappedPricing.find(p => p.modality === watchedModality);
-        if (pricing) {
-          setSelectedModalityPrice(pricing.price);
-          setIsModalityApproved(pricing.isApproved);
-        }
-      }
     } catch (err) {
       console.error('Failed to fetch pricing info:', err);
       setError('Unable to load pricing information. Please refresh and try again.');
@@ -398,12 +394,14 @@ const StudyUpload: React.FC = () => {
 
     if (mergedMetadata.modality) {
       const normalizedModality = normalizeDicomModality(mergedMetadata.modality);
-      setValue('modality', normalizedModality);
 
-      // Try to auto-select subtype from study/series description
+      // Try to auto-select subtype from study/series description.
+      // Store it in the ref BEFORE setting modality so the modality-reset effect picks it up.
       const descHint = mergedMetadata.studyDescription || mergedMetadata.seriesDescription || '';
       const guessed = guessSubtype(normalizedModality, descHint);
-      if (guessed) setValue('modalitySubtype', guessed);
+      if (guessed) pendingSubtypeRef.current = guessed;
+
+      setValue('modality', normalizedModality);
     }
 
     setExtractingMetadata(false);
