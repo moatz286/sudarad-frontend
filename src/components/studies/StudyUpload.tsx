@@ -364,13 +364,47 @@ const StudyUpload: React.FC = () => {
       }
     }
 
+    // Normalize DICOM modality codes → form dropdown values
+    const normalizeDicomModality = (raw: string): string => {
+      const m = raw.toUpperCase().trim();
+      if (m === 'MR' || m === 'MRI') return 'MRI';
+      if (m === 'CT') return 'CT';
+      if (['CR', 'DX', 'RG', 'PX', 'IO', 'OP'].includes(m)) return 'XRAY';
+      if (['RF', 'XA', 'FLUORO', 'FLUOROSCOPY'].includes(m)) return 'FLUOROSCOPY';
+      if (['US', 'ULTRASOUND'].includes(m)) return 'US';
+      if (['PT', 'NM'].includes(m)) return 'PET';
+      return m;
+    };
+
+    // Try to match study description against known subtypes
+    const guessSubtype = (modality: string, desc: string): string | null => {
+      const subtypes = MODALITY_SUBTYPES[modality] ?? [];
+      if (!subtypes.length || !desc) return null;
+      // Normalize: replace hyphens/underscores with spaces, collapse whitespace
+      const normalized = desc.replace(/[-_]/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+      return subtypes.find(s => {
+        // Check if every word in the subtype name appears in the description
+        const words = s.toLowerCase().split(' ').filter(w => w.length > 1);
+        return words.every(w => normalized.includes(w));
+      }) ?? null;
+    };
+
     // Auto-fill form fields
     if (mergedMetadata.patientName) setValue('patientName', mergedMetadata.patientName);
     if (mergedMetadata.patientId)   setValue('patientId',   mergedMetadata.patientId);
     if (mergedMetadata.patientAge)  setValue('patientAge',  parseInt(mergedMetadata.patientAge));
-    if (mergedMetadata.modality)    setValue('modality',    mergedMetadata.modality);
     if (mergedMetadata.studyInstanceUID) setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
     if (mergedMetadata.studyDescription) setValue('description', mergedMetadata.studyDescription);
+
+    if (mergedMetadata.modality) {
+      const normalizedModality = normalizeDicomModality(mergedMetadata.modality);
+      setValue('modality', normalizedModality);
+
+      // Try to auto-select subtype from study/series description
+      const descHint = mergedMetadata.studyDescription || mergedMetadata.seriesDescription || '';
+      const guessed = guessSubtype(normalizedModality, descHint);
+      if (guessed) setValue('modalitySubtype', guessed);
+    }
 
     setExtractingMetadata(false);
   };
