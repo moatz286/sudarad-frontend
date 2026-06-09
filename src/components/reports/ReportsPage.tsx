@@ -20,7 +20,7 @@ const ReportsPage: React.FC = () => {
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports' : '/reports/center';
+        const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports/my' : '/reports/center';
         const response = await api.get(endpoint);
         const data = response.data?.data || response.data || [];
         setReports(Array.isArray(data) ? data : []);

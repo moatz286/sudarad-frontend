@@ -50,8 +50,10 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Guard to ensure we only retry 401s and avoid looping public paths
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Guard to ensure we only retry 401s and avoid looping public paths.
+    // Skip auth endpoints — a 401 on /auth/login means wrong credentials, not an expired session.
+    const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       
       // If a refresh operation is already running, push this request to wait
       if (isRefreshing) {

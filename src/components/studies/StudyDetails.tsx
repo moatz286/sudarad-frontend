@@ -116,6 +116,7 @@ const StudyDetails: React.FC = () => {
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
   const [bookmarkNotes, setBookmarkNotes] = useState('');
   const [bookmarking, setBookmarking] = useState(false);
+  const [studyViewerUrl, setStudyViewerUrl] = useState<string | undefined>();
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
@@ -262,6 +263,20 @@ const StudyDetails: React.FC = () => {
       const studyData = await studiesApi.getStudyById(id!);
       setStudy(studyData);
 
+      studiesApi.getViewerQrUrl(studyData.id)
+        .then((url) => {
+          console.debug('[StudyDetails] getViewerQrUrl resolved:', url);
+          if (url) setStudyViewerUrl(url);
+        })
+        .catch((err) => {
+          console.warn('[StudyDetails] getViewerQrUrl failed:', err?.response?.status, err?.message);
+          const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
+          if (ohifBase && studyData.studyInstanceUID) {
+            const fallback = `${ohifBase}/viewer?StudyInstanceUIDs=${studyData.studyInstanceUID}`;
+            console.debug('[StudyDetails] using fallback viewerUrl:', fallback);
+            setStudyViewerUrl(fallback);
+          }
+        });
 
       const reportsData = await reportsApi.getStudyReports(id!);
       setReports(reportsData);
@@ -445,18 +460,34 @@ const StudyDetails: React.FC = () => {
     if (!reportContent) return;
     setSubmitting(true);
     try {
-      await reportsApi.createReport({
-        studyId: id!,
-        content: reportContent,
-        impression: reportImpression,
-      });
+      const draftReport = reports.find(r => r.status === 'DRAFT');
+
+      let reportId: string;
+      if (draftReport) {
+        await reportsApi.updateReport(draftReport.id, {
+          content: reportContent,
+          impression: reportImpression,
+        });
+        reportId = draftReport.id;
+      } else {
+        const created = await reportsApi.createReport({
+          studyId: id!,
+          content: reportContent,
+          impression: reportImpression,
+        });
+        reportId = created.id;
+      }
+
+      await reportsApi.submitReport(reportId);
+
       localStorage.removeItem(`report_draft_${id}`);
       setReportContent('');
       setReportImpression('');
       setDraftSaved('idle');
       fetchStudyDetails();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to submit report:', err);
+      alert(err?.response?.data?.message || 'Failed to submit report. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -1612,6 +1643,7 @@ const StudyDetails: React.FC = () => {
           study={study}
           draft={{ content: reportContent, impression: reportImpression }}
           radiologist={reportRadiologist}
+          viewerUrl={studyViewerUrl}
           submitting={submitting}
           onClose={() => setShowPreview(false)}
           onSubmit={async () => {

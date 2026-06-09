@@ -4,7 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import * as reportsApi from '../../api/reports';
-import { getStudyById } from '../../api/studies';
+import { getStudyById, getViewerQrUrl } from '../../api/studies';
 import type { Report, Study } from '../../types';
 import ReportDocument from './ReportDocument';
 
@@ -15,6 +15,7 @@ const ReportDetails: React.FC = () => {
 
   const [report, setReport] = useState<Report | null>(null);
   const [study, setStudy] = useState<Study | null>(null);
+  const [publicViewerUrl, setPublicViewerUrl] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const printRef = useRef<HTMLDivElement>(null);
@@ -33,6 +34,10 @@ const ReportDetails: React.FC = () => {
         setReport(r);
         const s = await getStudyById(r.studyId);
         setStudy(s);
+
+        getViewerQrUrl(s.id)
+          .then((url) => { if (url) setPublicViewerUrl(url); })
+          .catch(() => {});
 
       })
       .catch(() => setError('Unable to load report.'))
@@ -141,7 +146,7 @@ const ReportDetails: React.FC = () => {
             report={report}
             radiologist={radiologist}
             printRef={printRef}
-
+            publicViewerUrl={publicViewerUrl}
           />
         </div>
       </div>

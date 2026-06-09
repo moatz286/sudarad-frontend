@@ -1,4 +1,5 @@
 import React from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import type { Report, Study } from '../../types';
 
 export interface ReportRadiologist {
@@ -18,6 +19,8 @@ export interface ReportDocumentProps {
   draft?: { content: string; impression: string };
   radiologist: ReportRadiologist;
   printRef?: React.RefObject<HTMLDivElement | null>;
+  viewerUrl?: string;
+  publicViewerUrl?: string;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -56,12 +59,25 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
   draft,
   radiologist,
   printRef,
+  viewerUrl,
+  publicViewerUrl,
 }) => {
   const content = report?.content ?? draft?.content ?? '';
   const impression = report?.impression ?? draft?.impression ?? '';
   const reportDate = report?.createdAt ?? report?.submittedAt ?? new Date().toISOString();
   const statusLabel = report ? (report.status === 'FINAL' ? 'FINAL REPORT' : report.status === 'AMENDED' ? 'AMENDED REPORT' : 'DRAFT') : 'DRAFT PREVIEW';
   const isFinal = report?.status === 'FINAL';
+
+  console.debug('[ReportDocument] viewerUrl:', viewerUrl, '| publicViewerUrl:', publicViewerUrl);
+
+  const vCard = [
+    'BEGIN:VCARD', 'VERSION:3.0',
+    `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
+    radiologist.email ? `EMAIL:${radiologist.email}` : '',
+    radiologist.phone ? `TEL:${radiologist.phone}` : '',
+    radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
+    'END:VCARD',
+  ].filter(Boolean).join('\n');
 
   return (
     <div
@@ -213,28 +229,33 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(report?.metadata?.viewerQrCode || report?.qrCode) && (
+        {(publicViewerUrl || viewerUrl || radiologist.email || radiologist.phone) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'flex-start' }}>
-            {report?.metadata?.viewerQrCode && (
+            {/* Viewer QR */}
+            {(publicViewerUrl || viewerUrl) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <img
-                  src={report.metadata.viewerQrCode as string}
-                  alt="DICOM viewer QR"
-                  style={{ width: 90, height: 90 }}
+                <QRCodeSVG
+                  value={publicViewerUrl || viewerUrl!}
+                  size={110}
+                  level="M"
+                  includeMargin={false}
+                  fgColor="#1e40af"
+                  bgColor="transparent"
                 />
-                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
-                  Scan to open DICOM viewer
+                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '110px' }}>
+                  Scan to View Images
                 </span>
               </div>
             )}
-            {report?.qrCode && (
+            {/* Radiologist contact QR */}
+            {(radiologist.email || radiologist.phone) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <img
-                  src={report.qrCode}
-                  alt="Consult radiologist QR"
-                  style={{ width: 90, height: 90 }}
-                />
-1                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
+                {report?.qrCode ? (
+                  <img src={report.qrCode} alt="Consult radiologist QR" style={{ width: 90, height: 90 }} />
+                ) : (
+                  <QRCodeSVG value={vCard} size={90} fgColor="#0f172a" bgColor="transparent" level="M" />
+                )}
+                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
                   Scan to contact radiologist
                 </span>
               </div>

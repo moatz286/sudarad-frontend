@@ -278,6 +278,12 @@ export const getOhifViewerUrl = async (studyId: string): Promise<{
   return extractData(response);
 };
 
+export const getViewerQrUrl = async (studyId: string): Promise<string> => {
+  const response = await api.get(`/studies/${studyId}/viewer-qr`);
+  const data = extractData<{ url: string }>(response);
+  return data.url;
+};
+
 export const getDirectDicomToken = async (): Promise<{
   accessToken: string;
   ohifViewerUrl: string;
