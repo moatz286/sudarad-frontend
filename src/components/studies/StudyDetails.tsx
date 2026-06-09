@@ -262,6 +262,7 @@ const StudyDetails: React.FC = () => {
       const studyData = await studiesApi.getStudyById(id!);
       setStudy(studyData);
 
+
       const reportsData = await reportsApi.getStudyReports(id!);
       setReports(reportsData);
 
@@ -513,8 +514,6 @@ const StudyDetails: React.FC = () => {
     phone: claimRadiologist?.phone,
   };
 
-  const studyBasePath = isRadiologist ? `/radiologist/studies/${study.id}` : `/center/studies/${study.id}`;
-  const studyViewerUrl = `${window.location.origin}${studyBasePath}`;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -1613,7 +1612,6 @@ const StudyDetails: React.FC = () => {
           study={study}
           draft={{ content: reportContent, impression: reportImpression }}
           radiologist={reportRadiologist}
-          viewerUrl={studyViewerUrl}
           submitting={submitting}
           onClose={() => setShowPreview(false)}
           onSubmit={async () => {

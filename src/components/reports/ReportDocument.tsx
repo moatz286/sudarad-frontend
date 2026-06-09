@@ -1,5 +1,4 @@
 import React from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import type { Report, Study } from '../../types';
 
 export interface ReportRadiologist {
@@ -19,7 +18,6 @@ export interface ReportDocumentProps {
   draft?: { content: string; impression: string };
   radiologist: ReportRadiologist;
   printRef?: React.RefObject<HTMLDivElement | null>;
-  viewerUrl?: string;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -58,7 +56,6 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
   draft,
   radiologist,
   printRef,
-  viewerUrl,
 }) => {
   const content = report?.content ?? draft?.content ?? '';
   const impression = report?.impression ?? draft?.impression ?? '';
@@ -216,58 +213,28 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(report?.metadata?.viewerQrCode || viewerUrl || report?.qrCode || radiologist.email || radiologist.phone) && (
-          <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '20px', alignItems: 'flex-start' }}>
-            {/* Viewer QR — backend-generated preferred, client-side fallback */}
-            {(report?.metadata?.viewerQrCode || viewerUrl) && (
+        {(report?.metadata?.viewerQrCode || report?.qrCode) && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'flex-start' }}>
+            {report?.metadata?.viewerQrCode && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                {report?.metadata?.viewerQrCode ? (
-                  <img
-                    src={report.metadata.viewerQrCode as string}
-                    alt="DICOM viewer QR"
-                    style={{ width: 90, height: 90 }}
-                  />
-                ) : (
-                  <QRCodeSVG
-                    value={viewerUrl!}
-                    size={90}
-                    fgColor="#1e40af"
-                    bgColor="transparent"
-                    level="M"
-                  />
-                )}
+                <img
+                  src={report.metadata.viewerQrCode as string}
+                  alt="DICOM viewer QR"
+                  style={{ width: 90, height: 90 }}
+                />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
                   Scan to open DICOM viewer
                 </span>
               </div>
             )}
-            {/* Radiologist contact QR — backend image preferred, vCard fallback */}
-            {(report?.qrCode || radiologist.email || radiologist.phone) && (
+            {report?.qrCode && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                {report?.qrCode ? (
-                  <img
-                    src={report.qrCode}
-                    alt="Consult radiologist QR"
-                    style={{ width: 90, height: 90 }}
-                  />
-                ) : (
-                  <QRCodeSVG
-                    value={[
-                      'BEGIN:VCARD',
-                      'VERSION:3.0',
-                      `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
-                      radiologist.email ? `EMAIL:${radiologist.email}` : '',
-                      radiologist.phone ? `TEL:${radiologist.phone}` : '',
-                      radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
-                      'END:VCARD',
-                    ].filter(Boolean).join('\n')}
-                    size={90}
-                    fgColor="#0f172a"
-                    bgColor="transparent"
-                    level="M"
-                  />
-                )}
-                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
+                <img
+                  src={report.qrCode}
+                  alt="Consult radiologist QR"
+                  style={{ width: 90, height: 90 }}
+                />
+1                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
                   Scan to contact radiologist
                 </span>
               </div>

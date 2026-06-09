@@ -33,6 +33,7 @@ const ReportDetails: React.FC = () => {
         setReport(r);
         const s = await getStudyById(r.studyId);
         setStudy(s);
+
       })
       .catch(() => setError('Unable to load report.'))
       .finally(() => setLoading(false));
@@ -112,14 +113,6 @@ const ReportDetails: React.FC = () => {
     phone: claimRad?.phone ?? rad?.phone,
   };
 
-  // QR code must link to the in-app study page (always valid, login-gated).
-  // A raw OHIF URL without configUrl + token cannot authenticate, so it never loads.
-  const studyPath =
-    role === 'RADIOLOGIST' ? `/radiologist/studies/${study.id}` :
-    role === 'MEDICAL_CENTER_ADMIN' ? `/center/studies/${study.id}` :
-    `/admin/studies/${study.id}`;
-  const viewerUrl = `${window.location.origin}${studyPath}`;
-
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
       {/* Toolbar */}
@@ -148,7 +141,7 @@ const ReportDetails: React.FC = () => {
             report={report}
             radiologist={radiologist}
             printRef={printRef}
-            viewerUrl={viewerUrl}
+
           />
         </div>
       </div>

@@ -51,6 +51,7 @@ const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard', label: 'Dashboard',         icon: LayoutDashboard },
   { to: '/radiologist/available', label: 'Available Studies',  icon: Search },
   { to: '/radiologist/my-studies',label: 'My Studies',         icon: Stethoscope },
+  { to: '/radiologist/reports',   label: 'Reports',            icon: FileText },
   { to: '/radiologist/teaching',  label: 'Teaching Library',   icon: GraduationCap },
   { to: '/radiologist/bookmarks', label: 'Bookmarks',          icon: Bookmark },
   { to: '/radiologist/profile',   label: 'Profile',            icon: UserCircle2 },
