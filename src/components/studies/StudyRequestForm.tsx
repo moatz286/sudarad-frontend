@@ -185,10 +185,14 @@ const StudyRequestForm: React.FC = () => {
           </div>
         </div>
 
-        {/* Request Image */}
+        {/* Request Document (referral / prescription) */}
         <div className="card p-6 space-y-4">
-          <h2 className="font-semibold text-secondary-800">Request Document</h2>
-          <p className="text-sm text-secondary-500">Upload a photo of the referral form, printed request, or handwritten clinical note (optional).</p>
+          <div>
+            <h2 className="font-semibold text-secondary-800">Referral / Prescription Document</h2>
+            <p className="text-sm text-secondary-500 mt-1">
+              Attach the referral letter, prescription, or printed clinical request (optional). Images and PDFs accepted.
+            </p>
+          </div>
 
           <input
             ref={fileInputRef}
@@ -198,17 +202,27 @@ const StudyRequestForm: React.FC = () => {
             onChange={handleImageChange}
           />
 
-          {imagePreview ? (
-            <div className="relative w-full max-w-sm">
-              <img src={imagePreview} alt="Request document preview" className="rounded-xl border border-secondary-200 w-full object-contain max-h-64" />
-              <button
-                type="button"
-                onClick={() => { setImageFile(null); setImagePreview(null); }}
-                className="absolute top-2 right-2 p-1.5 bg-white rounded-full shadow hover:bg-red-50 transition-colors"
-              >
-                <X size={14} className="text-red-500" />
-              </button>
-              <p className="mt-2 text-xs text-secondary-500">{imageFile?.name}</p>
+          {imageFile ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-secondary-200 p-4 max-w-sm">
+              {imageFile.type.startsWith('image/') && imagePreview ? (
+                <img src={imagePreview} alt="preview" className="w-20 h-20 rounded-xl object-cover border border-secondary-200 shrink-0" />
+              ) : (
+                <div className="w-20 h-20 rounded-xl bg-red-50 border border-red-100 flex flex-col items-center justify-center shrink-0 gap-1">
+                  <FileImage size={22} className="text-red-400" />
+                  <span className="text-xs text-red-400 font-medium">PDF</span>
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-secondary-800 truncate">{imageFile.name}</p>
+                <p className="text-xs text-secondary-400 mt-0.5">{(imageFile.size / 1024).toFixed(0)} KB</p>
+                <button
+                  type="button"
+                  onClick={() => { setImageFile(null); setImagePreview(null); }}
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                >
+                  <X size={12} /> Remove
+                </button>
+              </div>
             </div>
           ) : (
             <button
@@ -217,8 +231,8 @@ const StudyRequestForm: React.FC = () => {
               className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
             >
               <FileImage size={28} className="text-secondary-400" />
-              <span className="text-sm text-secondary-500">Click to upload referral / request image</span>
-              <span className="text-xs text-secondary-400">JPG, PNG, PDF — max 10 MB</span>
+              <span className="text-sm text-secondary-500">Click to upload document</span>
+              <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
             </button>
           )}
         </div>

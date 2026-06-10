@@ -45,6 +45,7 @@ import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
+import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
 import TeachingLibrary from './components/radiologists/TeachingLibrary';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
@@ -130,6 +131,7 @@ function App() {
               <Route path="/center/studies/:id" element={<StudyDetails />} />
               <Route path="/center/reports" element={<ReportsPage />} />
               <Route path="/center/reports/:reportId" element={<ReportDetails />} />
+              <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
@@ -148,6 +150,7 @@ function App() {
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
+              <Route path="/radiologist/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/radiologist/teaching" element={<TeachingLibrary />} />
               <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
               <Route path="/radiologist/profile" element={<RadiologistProfile />} />

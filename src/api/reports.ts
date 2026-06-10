@@ -122,3 +122,118 @@ export const requestSecondOpinion = async (data: RequestSecondOpinionData): Prom
   const response = await api.post('/second-opinion/request', data);
   return unwrapData<unknown>(response);
 };
+
+export const getAvailableSecondOpinions = async (): Promise<unknown[]> => {
+  const response = await api.get('/second-opinion/available');
+  return unwrapData<unknown[]>(response) ?? [];
+};
+
+export const getMySecondOpinions = async (): Promise<unknown[]> => {
+  const response = await api.get('/second-opinion/my-opinions');
+  return unwrapData<unknown[]>(response) ?? [];
+};
+
+export const getCenterSecondOpinions = async (): Promise<unknown[]> => {
+  const response = await api.get('/second-opinion/center');
+  return unwrapData<unknown[]>(response) ?? [];
+};
+
+export const respondToSecondOpinion = async (
+  id: string,
+  data: { accept: boolean; message?: string; counterOffer?: number },
+): Promise<unknown> => {
+  const response = await api.post(`/second-opinion/${id}/respond`, data);
+  return unwrapData<unknown>(response);
+};
+
+export const startSecondOpinion = async (id: string): Promise<unknown> => {
+  const response = await api.patch(`/second-opinion/${id}/start`);
+  return unwrapData<unknown>(response);
+};
+
+export const submitSecondOpinion = async (
+  id: string,
+  data: {
+    content: string;
+    impression?: string;
+    agreement?: string;
+    confidenceLevel?: number;
+    recommendations?: string;
+  },
+): Promise<unknown> => {
+  const response = await api.post(`/second-opinion/${id}/submit`, data);
+  return unwrapData<unknown>(response);
+};
+
+export const provideSecondOpinionFeedback = async (
+  id: string,
+  data: { rating: number; feedback?: string },
+): Promise<unknown> => {
+  const response = await api.post(`/second-opinion/${id}/feedback`, data);
+  return unwrapData<unknown>(response);
+};
+
+export const cancelSecondOpinion = async (id: string): Promise<unknown> => {
+  const response = await api.patch(`/second-opinion/${id}/cancel`);
+  return unwrapData<unknown>(response);
+};
+
+/* ── Saved Report Templates (backend-persisted) ─────────────────── */
+
+export interface SavedTemplate {
+  id: string;
+  title: string;
+  modality: string;
+  modalitySubtype?: string;
+  content: string;
+  impression?: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedTemplatePayload {
+  title: string;
+  modality: string;
+  modalitySubtype?: string;
+  content?: string;
+  impression?: string;
+  isDefault?: boolean;
+}
+
+export const listMyTemplates = async (): Promise<SavedTemplate[]> => {
+  const response = await api.get('/report-templates');
+  return unwrapData<SavedTemplate[]>(response) ?? [];
+};
+
+export const createMyTemplate = async (data: SavedTemplatePayload): Promise<SavedTemplate> => {
+  const response = await api.post('/report-templates', data);
+  return unwrapData<SavedTemplate>(response);
+};
+
+export const updateMyTemplate = async (id: string, data: Partial<SavedTemplatePayload>): Promise<SavedTemplate> => {
+  const response = await api.patch(`/report-templates/${id}`, data);
+  return unwrapData<SavedTemplate>(response);
+};
+
+export const deleteMyTemplate = async (id: string): Promise<void> => {
+  await api.delete(`/report-templates/${id}`);
+};
+
+/* ── Doctor Consult File Upload ─────────────────────────────────── */
+
+export const uploadConsultFile = async (
+  sessionId: string,
+  file: File,
+  role: 'doctor' | 'radiologist' = 'doctor',
+): Promise<{ fileUrl: string; fileName: string; fileMimeType: string }> => {
+  const form = new FormData();
+  form.append('file', file);
+  const endpoint = role === 'radiologist'
+    ? `/doctor-consult/session/${sessionId}/upload-reply`
+    : `/doctor-consult/session/${sessionId}/upload`;
+  const response = await api.post(endpoint, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return unwrapData<any>(response);
+};

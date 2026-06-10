@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope } from 'lucide-react';
+import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
@@ -26,6 +26,9 @@ interface Message {
   text: string;
   senderType: 'doctor' | 'radiologist';
   sentAt: string;
+  fileUrl?: string;
+  fileName?: string;
+  fileMimeType?: string;
 }
 
 type Step = 'verifying' | 'invalid' | 'form' | 'chatting';
@@ -37,6 +40,41 @@ const initials = (name: string | undefined | null) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || '?';
+
+const isImage = (mime?: string) => mime?.startsWith('image/') ?? false;
+
+const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, isDoctor }) => {
+  if (!msg.fileUrl) return null;
+
+  if (isImage(msg.fileMimeType)) {
+    return (
+      <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer">
+        <img
+          src={msg.fileUrl}
+          alt={msg.fileName ?? 'attachment'}
+          className="max-w-[220px] rounded-xl mt-1 border border-white/20 object-cover"
+        />
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href={msg.fileUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        'flex items-center gap-2 mt-1 rounded-xl px-3 py-2 text-sm transition-colors',
+        isDoctor
+          ? 'bg-blue-500 hover:bg-blue-400 text-white'
+          : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200',
+      )}
+    >
+      <FileText size={15} className="shrink-0" />
+      <span className="truncate max-w-[160px]">{msg.fileName ?? 'File'}</span>
+    </a>
+  );
+};
 
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -55,10 +93,13 @@ const DoctorConsultPage: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 1. Verify token on mount
   useEffect(() => {
@@ -90,10 +131,8 @@ const DoctorConsultPage: React.FC = () => {
       socket.emit('joinSession', { sessionId });
     });
 
-    // Backend emits the message object directly
     socket.on('newMessage', (message: Message) => {
       setMessages((prev) => {
-        // Deduplicate by id in case the REST call already added it
         if (message.id && prev.some((m) => m.id === message.id)) return prev;
         return [...prev, message];
       });
@@ -127,7 +166,6 @@ const DoctorConsultPage: React.FC = () => {
       const sid = sessionData.sessionId;
       setSessionId(sid);
 
-      // Send the first message right after session creation
       const { data: firstMsg } = await publicApi.post<Message>(
         `/doctor-consult/session/${sid}/message`,
         { text: firstMessage.trim() },
@@ -145,7 +183,7 @@ const DoctorConsultPage: React.FC = () => {
     }
   };
 
-  // 5. Send subsequent messages
+  // 5. Send text message
   const handleSend = async () => {
     const text = inputText.trim();
     if (!text || sending) return;
@@ -156,12 +194,36 @@ const DoctorConsultPage: React.FC = () => {
         `/doctor-consult/session/${sessionId}/message`,
         { text },
       );
-      // Socket will also broadcast it; dedup in the socket handler
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     } catch {
       // silently ignore — user can retry
     } finally {
       setSending(false);
+    }
+  };
+
+  // 6. Upload file
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !sessionId) return;
+    e.target.value = '';
+
+    setUploadError('');
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/upload`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    } catch (err: any) {
+      setUploadError(err?.response?.data?.message || 'Failed to upload file.');
+      setTimeout(() => setUploadError(''), 5000);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -224,7 +286,6 @@ const DoctorConsultPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-3xl shadow-xl overflow-hidden"
         >
-          {/* Radiologist banner */}
           <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
               {initials(consultInfo!.radiologistName)}
@@ -374,18 +435,21 @@ const DoctorConsultPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className={cn('flex', isDoctor ? 'justify-end' : 'justify-start')}
               >
-                <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end' : 'items-start')}>
+                <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end flex flex-col' : 'items-start flex flex-col')}>
                   {!isDoctor && (
                     <p className="text-xs text-secondary-500 ml-1">{consultInfo!.radiologistName}</p>
                   )}
-                  <div className={cn(
-                    'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-                    isDoctor
-                      ? 'bg-blue-600 text-white rounded-tr-sm'
-                      : 'bg-secondary-100 text-secondary-900 rounded-tl-sm',
-                  )}>
-                    {msg.text}
-                  </div>
+                  {msg.text && (
+                    <div className={cn(
+                      'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
+                      isDoctor
+                        ? 'bg-blue-600 text-white rounded-tr-sm'
+                        : 'bg-secondary-100 text-secondary-900 rounded-tl-sm',
+                    )}>
+                      {msg.text}
+                    </div>
+                  )}
+                  {msg.fileUrl && <FileAttachment msg={msg} isDoctor={isDoctor} />}
                   <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-right mr-1' : 'ml-1')}>
                     {format(new Date(msg.sentAt), 'HH:mm')}
                   </p>
@@ -418,9 +482,50 @@ const DoctorConsultPage: React.FC = () => {
           <div ref={messagesEndRef} />
         </div>
 
+        {/* Upload error banner */}
+        <AnimatePresence>
+          {uploadError && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="px-4 overflow-hidden"
+            >
+              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-2">
+                <AlertCircle size={14} className="shrink-0" />
+                {uploadError}
+                <button onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
+                  <X size={14} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Input */}
         <div className="border-t border-secondary-100 p-4 shrink-0">
           <div className="flex items-end gap-2">
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              accept="image/*,.pdf,.doc,.docx,.txt"
+              onChange={handleFileChange}
+            />
+            {/* Attach button */}
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              title="Attach file"
+              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+            >
+              {uploading
+                ? <LoaderCircle size={18} className="animate-spin" />
+                : <Paperclip size={18} />
+              }
+            </button>
+
             <textarea
               rows={1}
               placeholder="Type your message…"
@@ -441,7 +546,7 @@ const DoctorConsultPage: React.FC = () => {
               }
             </button>
           </div>
-          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line</p>
+          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line · Attach images, PDFs, documents</p>
         </div>
       </motion.div>
     </Shell>

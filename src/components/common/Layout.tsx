@@ -41,8 +41,9 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
   { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
   { to: '/center/studies',         label: 'My Studies',      icon: FileText },
-  { to: '/center/reports',         label: 'Reports',         icon: Bookmark },
-  { to: '/center/radiologists',    label: 'Radiologists',    icon: Users },
+  { to: '/center/reports',          label: 'Reports',          icon: Bookmark },
+  { to: '/center/second-opinions', label: 'Second Opinions',  icon: MessageSquare },
+  { to: '/center/radiologists',    label: 'Radiologists',     icon: Users },
   { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
   { to: '/center/settings',        label: 'Settings',        icon: Settings },
 ];
@@ -51,8 +52,9 @@ const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard', label: 'Dashboard',         icon: LayoutDashboard },
   { to: '/radiologist/available', label: 'Available Studies',  icon: Search },
   { to: '/radiologist/my-studies',label: 'My Studies',         icon: Stethoscope },
-  { to: '/radiologist/reports',   label: 'Reports',            icon: FileText },
-  { to: '/radiologist/teaching',  label: 'Teaching Library',   icon: GraduationCap },
+  { to: '/radiologist/reports',          label: 'Reports',          icon: FileText },
+  { to: '/radiologist/second-opinions', label: 'Second Opinions', icon: MessageSquare },
+  { to: '/radiologist/teaching',        label: 'Teaching Library', icon: GraduationCap },
   { to: '/radiologist/bookmarks', label: 'Bookmarks',          icon: Bookmark },
   { to: '/radiologist/profile',   label: 'Profile',            icon: UserCircle2 },
 ];

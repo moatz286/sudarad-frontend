@@ -28,7 +28,7 @@ import type { Radiologist, Report, SpeechToTextState, Study } from '../../types'
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
-import { getConsultUrl } from '../../api/reports';
+import { getConsultUrl, listMyTemplates, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
@@ -94,6 +94,7 @@ const StudyDetails: React.FC = () => {
   const [draftSaved, setDraftSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showPreview, setShowPreview] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
@@ -212,6 +213,12 @@ const StudyDetails: React.FC = () => {
     if (study?.id && isRadiologist) loadConsultations(study.id);
   }, [study?.id, isRadiologist]);
 
+  // Load saved templates for radiologist
+  useEffect(() => {
+    if (!isRadiologist) return;
+    listMyTemplates().then(setSavedTemplates).catch(() => {});
+  }, [isRadiologist]);
+
   // Check if this study is already bookmarked
   useEffect(() => {
     if (!study?.id || !isRadiologist) return;
@@ -314,6 +321,7 @@ const StudyDetails: React.FC = () => {
   };
 
   const selectedTemplate = useMemo(() => {
+    if (selectedTemplateId.startsWith('saved:')) return null;
     const templates = getTemplatesForModality(study?.modality || 'CT');
     return templates.find((t) => t.id === selectedTemplateId) || templates[0];
   }, [study?.modality, selectedTemplateId]);
@@ -348,6 +356,13 @@ const StudyDetails: React.FC = () => {
 
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
+    if (templateId.startsWith('saved:')) {
+      const saved = savedTemplates.find((t) => `saved:${t.id}` === templateId);
+      if (!saved) return;
+      setReportContent(saved.content || '');
+      if (saved.impression) setReportImpression(saved.impression);
+      return;
+    }
     const templates = getTemplatesForModality(study?.modality || 'CT');
     const template = templates.find((t) => t.id === templateId);
     if (!template) return;
@@ -825,9 +840,20 @@ const StudyDetails: React.FC = () => {
                     onChange={(e) => handleTemplateChange(e.target.value)}
                     className="rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    {getTemplatesForModality(study.modality).map((t) => (
-                      <option key={t.id} value={t.id}>{t.title}</option>
-                    ))}
+                    {savedTemplates.length > 0 && (
+                      <optgroup label="My Templates">
+                        {savedTemplates.map((t) => (
+                          <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
+                            {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Standard Templates">
+                      {getTemplatesForModality(study.modality).map((t) => (
+                        <option key={t.id} value={t.id}>{t.title}</option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
               </div>
@@ -1571,9 +1597,20 @@ const StudyDetails: React.FC = () => {
                   onChange={(e) => handleTemplateChange(e.target.value)}
                   className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {getTemplatesForModality(study.modality).map((t) => (
-                    <option key={t.id} value={t.id}>{t.title}</option>
-                  ))}
+                  {savedTemplates.length > 0 && (
+                    <optgroup label="My Templates">
+                      {savedTemplates.map((t) => (
+                        <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
+                          {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="Standard Templates">
+                    {getTemplatesForModality(study.modality).map((t) => (
+                      <option key={t.id} value={t.id}>{t.title}</option>
+                    ))}
+                  </optgroup>
                 </select>
 
                 {selectedTemplate && (

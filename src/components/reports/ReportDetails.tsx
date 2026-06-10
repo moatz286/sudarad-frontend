@@ -57,47 +57,25 @@ const ReportDetails: React.FC = () => {
     const el = printRef.current;
     if (!el || !report) return;
 
-    const pageStyles = Array.from(document.styleSheets)
-      .map((sheet) => {
-        try { return Array.from(sheet.cssRules).map((r) => r.cssText).join('\n'); }
-        catch { return ''; }
-      }).join('\n');
+    // Mount a dedicated print root — @media print CSS hides everything else
+    const root = document.createElement('div');
+    root.id = '__print_root';
+    root.appendChild(el.cloneNode(true));
+    document.body.appendChild(root);
 
-    const win = window.open('', '_blank', 'width=900,height=1100');
-    if (!win) return;
+    const cleanup = () => {
+      root.remove();
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
 
-    win.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>Radiology Report — ${study?.patientName ?? ''}</title>
-          <style>
-            ${pageStyles}
-            * { box-sizing: border-box; }
-            body { margin: 0; background: white; }
-            @page { size: A4; margin: 1.2cm 1.5cm; }
-            @media print {
-              body::before {
-                content: "SUDARAD";
-                position: fixed; top: 50%; left: 50%;
-                transform: translate(-50%, -50%) rotate(-45deg);
-                font-size: 120px; font-weight: 900; letter-spacing: 18px;
-                color: rgba(59,130,246,0.05);
-                pointer-events: none; user-select: none;
-                white-space: nowrap; z-index: 0;
-              }
-              #__report_document { padding: 0 !important; }
-            }
-          </style>
-        </head>
-        <body>${el.outerHTML}</body>
-      </html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => { win.print(); win.close(); }, 600);
-  }, [report, study]);
+    // Small delay lets the DOM settle before the dialog opens
+    setTimeout(() => {
+      window.print();
+      // Fallback cleanup in case afterprint never fires (some mobile browsers)
+      setTimeout(cleanup, 2000);
+    }, 120);
+  }, [report]);
 
   if (loading) {
     return (
