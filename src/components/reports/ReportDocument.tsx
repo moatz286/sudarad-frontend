@@ -237,18 +237,18 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         {/* ── QR Codes ── */}
         {(publicViewerUrl || viewerUrl || contactQrValue) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'flex-start' }}>
-            {/* Viewer QR */}
+            {/* Viewer QR — 200px gives ~2.9px per module at version 13, reliably scannable */}
             {(publicViewerUrl || viewerUrl) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <QRCodeSVG
                   value={publicViewerUrl || viewerUrl!}
-                  size={110}
+                  size={200}
                   level="M"
                   includeMargin={false}
                   fgColor="#1e40af"
                   bgColor="transparent"
                 />
-                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '110px' }}>
+                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '200px' }}>
                   Scan to View Images
                 </span>
               </div>
@@ -256,8 +256,8 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
             {/* Radiologist contact QR — consultUrl when available, vCard fallback */}
             {contactQrValue && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <QRCodeSVG value={contactQrValue} size={90} fgColor="#0f172a" bgColor="transparent" level="M" />
-                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
+                <QRCodeSVG value={contactQrValue} size={200} fgColor="#0f172a" bgColor="transparent" level="M" />
+                <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '200px' }}>
                   Scan to contact radiologist
                 </span>
               </div>

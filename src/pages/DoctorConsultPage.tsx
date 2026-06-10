@@ -30,12 +30,13 @@ interface Message {
 
 type Step = 'verifying' | 'invalid' | 'form' | 'chatting';
 
-const initials = (name: string) =>
-  name
+const initials = (name: string | undefined | null) =>
+  (name ?? '')
     .split(' ')
+    .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
+    .join('') || '?';
 
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
