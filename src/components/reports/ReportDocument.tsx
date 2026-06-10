@@ -70,7 +70,20 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
   const statusLabel = report ? (report.status === 'FINAL' ? 'FINAL REPORT' : report.status === 'AMENDED' ? 'AMENDED REPORT' : 'DRAFT') : 'DRAFT PREVIEW';
   const isFinal = report?.status === 'FINAL';
 
-  console.debug('[ReportDocument] viewerUrl:', viewerUrl, '| publicViewerUrl:', publicViewerUrl);
+  console.debug('[ReportDocument] viewerUrl:', viewerUrl, '| publicViewerUrl:', publicViewerUrl, '| consultUrl:', consultUrl);
+
+  const contactQrValue = consultUrl || (
+    (radiologist.email || radiologist.phone)
+      ? [
+          'BEGIN:VCARD', 'VERSION:3.0',
+          `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
+          radiologist.email ? `EMAIL:${radiologist.email}` : '',
+          radiologist.phone ? `TEL:${radiologist.phone}` : '',
+          radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
+          'END:VCARD',
+        ].filter(Boolean).join('\n')
+      : undefined
+  );
 
   return (
     <div
@@ -222,7 +235,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(publicViewerUrl || viewerUrl || consultUrl) && (
+        {(publicViewerUrl || viewerUrl || contactQrValue) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'flex-start' }}>
             {/* Viewer QR */}
             {(publicViewerUrl || viewerUrl) && (
@@ -240,10 +253,10 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                 </span>
               </div>
             )}
-            {/* Radiologist contact QR — links to the live chat page */}
-            {consultUrl && (
+            {/* Radiologist contact QR — consultUrl when available, vCard fallback */}
+            {contactQrValue && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <QRCodeSVG value={consultUrl} size={90} fgColor="#0f172a" bgColor="transparent" level="M" />
+                <QRCodeSVG value={contactQrValue} size={90} fgColor="#0f172a" bgColor="transparent" level="M" />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '90px' }}>
                   Scan to contact radiologist
                 </span>

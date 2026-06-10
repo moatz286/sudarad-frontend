@@ -42,8 +42,13 @@ const ReportDetails: React.FC = () => {
           .catch(() => {});
 
         getConsultUrl(r.id)
-          .then((url) => { if (url) setConsultUrl(url); })
-          .catch(() => {});
+          .then((url) => {
+            console.debug('[ReportDetails] consultUrl resolved:', url);
+            if (url) setConsultUrl(url);
+          })
+          .catch((err) => {
+            console.warn('[ReportDetails] consultUrl failed:', err?.response?.status, err?.message);
+          });
 
       })
       .catch(() => setError('Unable to load report.'))

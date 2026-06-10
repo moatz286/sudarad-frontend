@@ -28,6 +28,7 @@ import type { Radiologist, Report, SpeechToTextState, Study } from '../../types'
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
+import { getConsultUrl } from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
@@ -117,6 +118,7 @@ const StudyDetails: React.FC = () => {
   const [bookmarkNotes, setBookmarkNotes] = useState('');
   const [bookmarking, setBookmarking] = useState(false);
   const [studyViewerUrl, setStudyViewerUrl] = useState<string | undefined>();
+  const [studyConsultUrl, setStudyConsultUrl] = useState<string | undefined>();
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
@@ -280,6 +282,19 @@ const StudyDetails: React.FC = () => {
 
       const reportsData = await reportsApi.getStudyReports(id!);
       setReports(reportsData);
+
+      // Fetch consultUrl from the most recent FINAL or DRAFT report
+      const billableReport = reportsData.find(r => r.status === 'FINAL') ?? reportsData.find(r => r.status === 'DRAFT');
+      if (billableReport) {
+        getConsultUrl(billableReport.id)
+          .then((url) => {
+            console.debug('[StudyDetails] consultUrl resolved:', url);
+            if (url) setStudyConsultUrl(url);
+          })
+          .catch((err) => {
+            console.warn('[StudyDetails] consultUrl failed:', err?.response?.status, err?.message);
+          });
+      }
 
       const mockTemplates = getTemplatesForModality(studyData.modality);
       setSelectedTemplateId(mockTemplates[0].id);
@@ -1644,6 +1659,7 @@ const StudyDetails: React.FC = () => {
           draft={{ content: reportContent, impression: reportImpression }}
           radiologist={reportRadiologist}
           viewerUrl={studyViewerUrl}
+          consultUrl={studyConsultUrl}
           submitting={submitting}
           onClose={() => setShowPreview(false)}
           onSubmit={async () => {

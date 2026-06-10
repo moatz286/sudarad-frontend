@@ -11,6 +11,7 @@ interface ReportPreviewModalProps {
   draft: { content: string; impression: string };
   radiologist: ReportRadiologist;
   viewerUrl?: string;
+  consultUrl?: string;
   submitting: boolean;
   onClose: () => void;
   onSubmit: () => void;
@@ -22,6 +23,7 @@ const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
   draft,
   radiologist,
   viewerUrl,
+  consultUrl,
   submitting,
   onClose,
   onSubmit,
@@ -159,6 +161,7 @@ const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                   radiologist={radiologist}
                   printRef={printRef}
                   viewerUrl={viewerUrl}
+                  consultUrl={consultUrl}
                 />
               </div>
             </div>
