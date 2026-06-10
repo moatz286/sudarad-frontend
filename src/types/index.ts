@@ -216,6 +216,7 @@ export interface Report {
   updatedAt: string;
   radiologist?: {
     user: {
+      id?: string;
       firstName: string;
       lastName: string;
     };

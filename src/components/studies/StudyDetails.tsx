@@ -475,7 +475,7 @@ const StudyDetails: React.FC = () => {
     if (!reportContent) return;
     setSubmitting(true);
     try {
-      const draftReport = reports.find(r => r.status === 'DRAFT');
+      const draftReport = reports.find(r => r.status === 'DRAFT' && r.radiologist?.user?.id === user?.id);
 
       let reportId: string;
       if (draftReport) {
