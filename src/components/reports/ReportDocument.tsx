@@ -22,6 +22,7 @@ export interface ReportDocumentProps {
   viewerUrl?: string;
   publicViewerUrl?: string;
   consultUrl?: string;
+  loadingUrls?: boolean;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -63,6 +64,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
   viewerUrl,
   publicViewerUrl,
   consultUrl,
+  loadingUrls = false,
 }) => {
   const content = report?.content ?? draft?.content ?? '';
   const impression = report?.impression ?? draft?.impression ?? '';
@@ -235,10 +237,10 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </Section>
 
         {/* ── QR Codes ── */}
-        {(publicViewerUrl || viewerUrl || contactQrValue) && (
+        {(loadingUrls || publicViewerUrl || viewerUrl || contactQrValue) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'flex-start' }}>
-            {/* Viewer QR — 200px gives ~2.9px per module at version 13, reliably scannable */}
-            {(publicViewerUrl || viewerUrl) && (
+            {/* Viewer QR — 200px gives ~3px per module, reliably scannable */}
+            {(publicViewerUrl || viewerUrl) ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <QRCodeSVG
                   value={publicViewerUrl || viewerUrl!}
@@ -252,18 +254,41 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                   Scan to View Images
                 </span>
               </div>
-            )}
+            ) : loadingUrls ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                <div style={{
+                  width: 200, height: 200,
+                  background: 'linear-gradient(90deg, #f0f4ff 25%, #dbeafe 50%, #f0f4ff 75%)',
+                  backgroundSize: '400% 100%',
+                  animation: 'shimmer 1.4s ease infinite',
+                  borderRadius: '4px',
+                }} />
+                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>Loading viewer QR…</span>
+              </div>
+            ) : null}
             {/* Radiologist contact QR — consultUrl when available, vCard fallback */}
-            {contactQrValue && (
+            {contactQrValue ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <QRCodeSVG value={contactQrValue} size={200} fgColor="#0f172a" bgColor="transparent" level="M" />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '200px' }}>
                   Scan to contact radiologist
                 </span>
               </div>
-            )}
+            ) : loadingUrls ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                <div style={{
+                  width: 200, height: 200,
+                  background: 'linear-gradient(90deg, #f8fafc 25%, #e2e8f0 50%, #f8fafc 75%)',
+                  backgroundSize: '400% 100%',
+                  animation: 'shimmer 1.4s ease infinite',
+                  borderRadius: '4px',
+                }} />
+                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>Loading contact QR…</span>
+              </div>
+            ) : null}
           </div>
         )}
+        <style>{`@keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }`}</style>
 
         {/* ── Radiologist Attestation ── */}
         <Section title="Radiologist Attestation">

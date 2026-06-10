@@ -18,6 +18,7 @@ const ReportDetails: React.FC = () => {
   const [study, setStudy] = useState<Study | null>(null);
   const [publicViewerUrl, setPublicViewerUrl] = useState<string | undefined>();
   const [consultUrl, setConsultUrl] = useState<string | undefined>();
+  const [loadingUrls, setLoadingUrls] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const printRef = useRef<HTMLDivElement>(null);
@@ -37,18 +38,15 @@ const ReportDetails: React.FC = () => {
         const s = await getStudyById(r.studyId);
         setStudy(s);
 
-        getViewerQrUrl(s.id)
-          .then((url) => { if (url) setPublicViewerUrl(url); })
-          .catch(() => {});
-
-        getConsultUrl(r.id)
-          .then((url) => {
+        Promise.allSettled([
+          getViewerQrUrl(s.id).then((url) => { if (url) setPublicViewerUrl(url); }),
+          getConsultUrl(r.id).then((url) => {
             console.debug('[ReportDetails] consultUrl resolved:', url);
             if (url) setConsultUrl(url);
-          })
-          .catch((err) => {
+          }).catch((err) => {
             console.warn('[ReportDetails] consultUrl failed:', err?.response?.status, err?.message);
-          });
+          }),
+        ]).finally(() => setLoadingUrls(false));
 
       })
       .catch(() => setError('Unable to load report.'))
@@ -159,6 +157,7 @@ const ReportDetails: React.FC = () => {
             printRef={printRef}
             publicViewerUrl={publicViewerUrl}
             consultUrl={consultUrl}
+            loadingUrls={loadingUrls}
           />
         </div>
       </div>
