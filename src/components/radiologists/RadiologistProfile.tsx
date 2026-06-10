@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import AccountDeletionSection from '../common/AccountDeletionSection';
 import {
   Award,
   BadgeCheck,
@@ -594,6 +595,7 @@ const RadiologistProfile: React.FC = () => {
             </div>
           </div>
         </div>
+        <AccountDeletionSection />
       </div>
     </motion.div>
   );

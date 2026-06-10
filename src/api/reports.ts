@@ -97,3 +97,9 @@ export const saveStudyQrData = async (studyId: string, data: SaveReportQrDataPay
   const response = await api.put(`/reports/study/${studyId}/qr`, data);
   return unwrapData<ReportQrData>(response);
 };
+
+export const getConsultUrl = async (reportId: string): Promise<string> => {
+  const response = await api.get(`/doctor-consult/url/${reportId}`);
+  const data = unwrapData<{ url: string }>(response);
+  return data.url;
+};

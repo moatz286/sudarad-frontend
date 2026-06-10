@@ -7,12 +7,11 @@ import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope } f
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
-// ── Public axios instance — no auth interceptor, no token injection ──────────
+// Public axios instance — no auth interceptor, no token injection
 const publicApi = axios.create({
   baseURL: import.meta.env.VITE_API_URL as string,
 });
 
-// ── Types ────────────────────────────────────────────────────────────────────
 interface ConsultInfo {
   reportId: string;
   studyId: string;
@@ -25,13 +24,12 @@ interface ConsultInfo {
 interface Message {
   id?: string;
   text: string;
-  sender: 'doctor' | 'radiologist';
+  senderType: 'doctor' | 'radiologist';
   sentAt: string;
 }
 
 type Step = 'verifying' | 'invalid' | 'form' | 'chatting';
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
 const initials = (name: string) =>
   name
     .split(' ')
@@ -39,25 +37,20 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-// ── Component ────────────────────────────────────────────────────────────────
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') ?? '';
 
-  // Step machine
   const [step, setStep] = useState<Step>('verifying');
   const [consultInfo, setConsultInfo] = useState<ConsultInfo | null>(null);
 
-  // Form state
   const [doctorName, setDoctorName] = useState('');
   const [doctorEmail, setDoctorEmail] = useState('');
   const [firstMessage, setFirstMessage] = useState('');
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Chat state
   const [sessionId, setSessionId] = useState('');
-  const [sessionToken, setSessionToken] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
@@ -66,7 +59,7 @@ const DoctorConsultPage: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // ── 1. Verify token on mount ────────────────────────────────────────────
+  // 1. Verify token on mount
   useEffect(() => {
     if (!urlToken) { setStep('invalid'); return; }
 
@@ -79,28 +72,30 @@ const DoctorConsultPage: React.FC = () => {
       .catch(() => setStep('invalid'));
   }, [urlToken]);
 
-  // ── 2. Auto-scroll on new messages ─────────────────────────────────────
+  // 2. Auto-scroll on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // ── 3. Connect socket when entering chat step ───────────────────────────
+  // 3. Connect socket when entering chat
   useEffect(() => {
-    if (step !== 'chatting' || !sessionToken || !sessionId) return;
+    if (step !== 'chatting' || !sessionId) return;
 
     const serverRoot = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
-    const socket = io(`${serverRoot}/doctor-consult`, {
-      auth: { token: sessionToken },
-      transports: ['websocket'],
-    });
+    const socket = io(`${serverRoot}/doctor-consult`, { transports: ['websocket'] });
     socketRef.current = socket;
 
     socket.on('connect', () => {
       socket.emit('joinSession', { sessionId });
     });
 
-    socket.on('newMessage', ({ message }: { sessionId: string; message: Message }) => {
-      setMessages((prev) => [...prev, message]);
+    // Backend emits the message object directly
+    socket.on('newMessage', (message: Message) => {
+      setMessages((prev) => {
+        // Deduplicate by id in case the REST call already added it
+        if (message.id && prev.some((m) => m.id === message.id)) return prev;
+        return [...prev, message];
+      });
     });
 
     socket.on('radiologistTyping', () => {
@@ -114,50 +109,56 @@ const DoctorConsultPage: React.FC = () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [step, sessionToken, sessionId]);
+  }, [step, sessionId]);
 
-  // ── 4. Start consultation ───────────────────────────────────────────────
+  // 4. Start consultation — create session then send first message
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
     if (!doctorName.trim() || !firstMessage.trim()) return;
     setFormLoading(true);
     try {
-      const { data } = await publicApi.post<{ sessionId: string; sessionToken: string }>(
-        '/doctor-consult/start',
-        { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined }
+      const { data: sessionData } = await publicApi.post<{ sessionId: string }>(
+        '/doctor-consult/session/start',
+        { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined },
       );
-      setSessionId(data.sessionId);
-      setSessionToken(data.sessionToken);
-      // Seed the first message locally; the server will broadcast it
-      setMessages([{ text: firstMessage.trim(), sender: 'doctor', sentAt: new Date().toISOString() }]);
+
+      const sid = sessionData.sessionId;
+      setSessionId(sid);
+
+      // Send the first message right after session creation
+      const { data: firstMsg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sid}/message`,
+        { text: firstMessage.trim() },
+      );
+      setMessages([firstMsg]);
       setStep('chatting');
     } catch (err: any) {
       setFormError(
         err?.response?.status === 401
           ? 'This QR code link has expired or is invalid.'
-          : 'Failed to start the consultation. Please try again.'
+          : 'Failed to start the consultation. Please try again.',
       );
     } finally {
       setFormLoading(false);
     }
   };
 
-  // ── 5. Send message ─────────────────────────────────────────────────────
+  // 5. Send subsequent messages
   const handleSend = async () => {
     const text = inputText.trim();
     if (!text || sending) return;
     setInputText('');
     setSending(true);
     try {
-      const { data } = await publicApi.post<Message>(
-        `/doctor-consult/${sessionId}/message`,
-        { message: text },
-        { headers: { Authorization: `Bearer ${sessionToken}` } }
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/message`,
+        { text },
       );
-      setMessages((prev) => [...prev, data]);
+      // Socket will also broadcast it; dedup in the socket handler
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     } catch {
-      // Optimistic message already not added — no extra handling needed
+      // silently ignore — user can retry
     } finally {
       setSending(false);
     }
@@ -167,11 +168,10 @@ const DoctorConsultPage: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  // ── Shared page shell ────────────────────────────────────────────────────
+  // Shared page shell
   const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
       <div className="w-full max-w-2xl">
-        {/* Logo */}
         <div className="text-center py-8">
           <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
             <Activity size={28} className="text-white" />
@@ -187,7 +187,6 @@ const DoctorConsultPage: React.FC = () => {
     </div>
   );
 
-  // ── Verifying ────────────────────────────────────────────────────────────
   if (step === 'verifying') {
     return (
       <Shell>
@@ -199,7 +198,6 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Invalid / expired ────────────────────────────────────────────────────
   if (step === 'invalid') {
     return (
       <Shell>
@@ -217,7 +215,6 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Start form ───────────────────────────────────────────────────────────
   if (step === 'form') {
     return (
       <Shell>
@@ -322,7 +319,7 @@ const DoctorConsultPage: React.FC = () => {
                   'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
                   'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
                   'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'flex items-center justify-center gap-2'
+                  'flex items-center justify-center gap-2',
                 )}
               >
                 {formLoading ? (
@@ -341,7 +338,7 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Chat ─────────────────────────────────────────────────────────────────
+  // Chat view
   return (
     <Shell>
       <motion.div
@@ -350,7 +347,7 @@ const DoctorConsultPage: React.FC = () => {
         className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col"
         style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
       >
-        {/* Chat header */}
+        {/* Header */}
         <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-4 flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">
             {initials(consultInfo!.radiologistName)}
@@ -368,7 +365,7 @@ const DoctorConsultPage: React.FC = () => {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
           {messages.map((msg, i) => {
-            const isDoctor = msg.sender === 'doctor';
+            const isDoctor = msg.senderType === 'doctor';
             return (
               <motion.div
                 key={msg.id ?? i}
@@ -384,7 +381,7 @@ const DoctorConsultPage: React.FC = () => {
                     'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
                     isDoctor
                       ? 'bg-blue-600 text-white rounded-tr-sm'
-                      : 'bg-secondary-100 text-secondary-900 rounded-tl-sm'
+                      : 'bg-secondary-100 text-secondary-900 rounded-tl-sm',
                   )}>
                     {msg.text}
                   </div>
@@ -396,7 +393,6 @@ const DoctorConsultPage: React.FC = () => {
             );
           })}
 
-          {/* Typing indicator */}
           <AnimatePresence>
             {isTyping && (
               <motion.div
@@ -439,7 +435,7 @@ const DoctorConsultPage: React.FC = () => {
               aria-label="Send"
             >
               {sending
-                ? <div className="w-4.5 h-4.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 : <Send size={18} />
               }
             </button>

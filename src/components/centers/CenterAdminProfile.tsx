@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
+import AccountDeletionSection from '../common/AccountDeletionSection';
 import api from '../../api/axios';
 import { Save, Building2, Mail, Phone, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';
 
@@ -434,6 +435,7 @@ const CenterAdminProfile: React.FC = () => {
               </button>
             </div>
           </form>
+          <AccountDeletionSection />
         </div>
       </div>
     </motion.div>
