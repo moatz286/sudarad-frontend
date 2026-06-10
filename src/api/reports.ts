@@ -103,3 +103,22 @@ export const getConsultUrl = async (reportId: string): Promise<string> => {
   const data = unwrapData<{ url: string }>(response);
   return data.url;
 };
+
+export const approveReport = async (reportId: string): Promise<Report> => {
+  const response = await api.post(`/reports/${reportId}/approve`);
+  return unwrapData<Report>(response);
+};
+
+export interface RequestSecondOpinionData {
+  studyId: string;
+  originalReportId?: string;
+  reason?: string;
+  specificQuestions?: string;
+  priority?: 'NORMAL' | 'URGENT';
+  offeredPrice?: number;
+}
+
+export const requestSecondOpinion = async (data: RequestSecondOpinionData): Promise<unknown> => {
+  const response = await api.post('/second-opinion/request', data);
+  return unwrapData<unknown>(response);
+};
