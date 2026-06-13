@@ -43,6 +43,7 @@ import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
+import LibraryManagement from './components/admin/LibraryManagement';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
 import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
@@ -181,6 +182,7 @@ function App() {
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
+              <Route path="/admin/library" element={<LibraryManagement />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
             </Route>

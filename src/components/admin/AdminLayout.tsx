@@ -19,6 +19,7 @@ import {
   Bell,
   Search,
   UserCircle2,
+  BookOpen,
 } from 'lucide-react';
 
 const navigationItems = [
@@ -27,6 +28,7 @@ const navigationItems = [
   { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
   { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
   { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
+  { to: '/admin/library', label: 'Teaching Library', icon: BookOpen },
   { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
   { to: '/admin/audit', label: 'Audit Logs', icon: History },
 ];

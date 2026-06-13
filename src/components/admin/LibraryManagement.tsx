@@ -1,0 +1,574 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain } from 'lucide-react';
+import { libraryApi } from '../../api/library';
+import type { LibraryPost, LibraryQuestion, LibraryMindMap } from '../../api/library';
+import { toast } from 'react-toastify';
+
+type Tab = 'posts' | 'questions' | 'mindmaps';
+
+// ── Posts ─────────────────────────────────────────────────────────
+
+const PostModal: React.FC<{
+  post: Partial<LibraryPost> | null;
+  onClose: () => void;
+  onSave: (data: any) => Promise<void>;
+}> = ({ post, onClose, onSave }) => {
+  const [form, setForm] = useState({
+    title: post?.title ?? '',
+    content: post?.content ?? '',
+    imageUrl: post?.imageUrl ?? '',
+    category: post?.category ?? '',
+    tags: post?.tags?.join(', ') ?? '',
+    isPinned: post?.isPinned ?? false,
+    isPublished: post?.isPublished ?? true,
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSave({
+        ...form,
+        tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+        imageUrl: form.imageUrl || undefined,
+        category: form.category || undefined,
+      });
+      onClose();
+    } catch {
+      toast.error('Failed to save post');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <h2 className="font-semibold text-slate-800 text-lg">{post?.id ? 'Edit Post' : 'New Post'}</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Title *</label>
+            <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Content *</label>
+            <textarea required rows={8} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-y" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+              <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                placeholder="e.g. Radiology, FRCR" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tags (comma-separated)</label>
+              <input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
+                placeholder="e.g. CT, anatomy, chest" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Image URL (optional)</label>
+            <input value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))}
+              placeholder="https://..." className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+          </div>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={form.isPinned} onChange={e => setForm(f => ({ ...f, isPinned: e.target.checked }))} className="rounded" />
+              Pin to top
+            </label>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={form.isPublished} onChange={e => setForm(f => ({ ...f, isPublished: e.target.checked }))} className="rounded" />
+              Published
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
+            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ── Questions ─────────────────────────────────────────────────────
+
+interface QuestionFormOption { text: string; isCorrect: boolean }
+
+const QuestionModal: React.FC<{
+  question: Partial<LibraryQuestion> | null;
+  onClose: () => void;
+  onSave: (data: any) => Promise<void>;
+}> = ({ question, onClose, onSave }) => {
+  const [form, setForm] = useState({
+    question: question?.question ?? '',
+    explanation: question?.explanation ?? '',
+    imageUrl: question?.imageUrl ?? '',
+    category: question?.category ?? 'FRCR',
+    difficulty: question?.difficulty ?? 'MEDIUM',
+    tags: question?.tags?.join(', ') ?? '',
+    isPremium: question?.isPremium ?? true,
+  });
+  const [options, setOptions] = useState<QuestionFormOption[]>(
+    question?.options?.map(o => ({ text: o.text, isCorrect: o.isCorrect })) ?? [
+      { text: '', isCorrect: true },
+      { text: '', isCorrect: false },
+      { text: '', isCorrect: false },
+      { text: '', isCorrect: false },
+    ]
+  );
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (options.filter(o => o.text.trim()).length < 2) { toast.error('At least 2 options required'); return; }
+    if (!options.some(o => o.isCorrect)) { toast.error('At least one correct answer required'); return; }
+    setSaving(true);
+    try {
+      await onSave({
+        ...form,
+        tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+        imageUrl: form.imageUrl || undefined,
+        options: options.filter(o => o.text.trim()).map((o, i) => ({ ...o, order: i })),
+      });
+      onClose();
+    } catch {
+      toast.error('Failed to save question');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <h2 className="font-semibold text-slate-800 text-lg">{question?.id ? 'Edit Question' : 'New Question'}</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Question *</label>
+            <textarea required rows={3} value={form.question} onChange={e => setForm(f => ({ ...f, question: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none" />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+              <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300">
+                <option>FRCR</option><option>MD</option><option>General</option><option>Anatomy</option><option>Physics</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Difficulty</label>
+              <select value={form.difficulty} onChange={e => setForm(f => ({ ...f, difficulty: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300">
+                <option>EASY</option><option>MEDIUM</option><option>HARD</option>
+              </select>
+            </div>
+            <div className="flex items-end pb-1">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.isPremium} onChange={e => setForm(f => ({ ...f, isPremium: e.target.checked }))} className="rounded" />
+                Premium
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Answer Options *</label>
+            <div className="space-y-2">
+              {options.map((opt, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="correct"
+                    checked={opt.isCorrect}
+                    onChange={() => setOptions(opts => opts.map((o, j) => ({ ...o, isCorrect: j === i })))}
+                    className="shrink-0"
+                    title="Mark as correct answer"
+                  />
+                  <input
+                    value={opt.text}
+                    onChange={e => setOptions(opts => opts.map((o, j) => j === i ? { ...o, text: e.target.value } : o))}
+                    placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                    className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-300"
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 mt-1">Click the radio button to mark the correct answer.</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Explanation (shown after answer)</label>
+            <textarea rows={3} value={form.explanation} onChange={e => setForm(f => ({ ...f, explanation: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Image URL (optional)</label>
+              <input value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tags</label>
+              <input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
+                placeholder="CT, chest, mediastinum" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
+            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ── Mind Maps ─────────────────────────────────────────────────────
+
+const MindMapModal: React.FC<{
+  mindmap: Partial<LibraryMindMap> | null;
+  onClose: () => void;
+  onSave: (data: any) => Promise<void>;
+}> = ({ mindmap, onClose, onSave }) => {
+  const [form, setForm] = useState({
+    title: mindmap?.title ?? '',
+    description: mindmap?.description ?? '',
+    category: mindmap?.category ?? '',
+    coverUrl: mindmap?.coverUrl ?? '',
+    isPremium: mindmap?.isPremium ?? true,
+    dataJson: mindmap?.data ? JSON.stringify(mindmap.data, null, 2) : '{\n  "label": "Root Topic",\n  "children": [\n    { "label": "Branch 1", "children": [] },\n    { "label": "Branch 2", "children": [] }\n  ]\n}',
+  });
+  const [jsonError, setJsonError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let data: any;
+    try { data = JSON.parse(form.dataJson); setJsonError(''); } catch { setJsonError('Invalid JSON'); return; }
+    setSaving(true);
+    try {
+      await onSave({
+        title: form.title,
+        description: form.description || undefined,
+        category: form.category || undefined,
+        coverUrl: form.coverUrl || undefined,
+        isPremium: form.isPremium,
+        data,
+      });
+      onClose();
+    } catch {
+      toast.error('Failed to save mind map');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <h2 className="font-semibold text-slate-800 text-lg">{mindmap?.id ? 'Edit Mind Map' : 'New Mind Map'}</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Title *</label>
+            <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+              <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                placeholder="e.g. Chest, Neuro" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Cover Image URL</label>
+              <input value={form.coverUrl} onChange={e => setForm(f => ({ ...f, coverUrl: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+            <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Mind Map Data (JSON) *
+              <span className="ml-2 text-xs font-normal text-slate-400">Format: {`{"label": "Root", "children": [...]}`}</span>
+            </label>
+            <textarea
+              rows={10}
+              value={form.dataJson}
+              onChange={e => { setForm(f => ({ ...f, dataJson: e.target.value })); setJsonError(''); }}
+              className={`w-full border rounded-xl px-3 py-2 text-xs font-mono outline-none focus:ring-2 resize-y ${jsonError ? 'border-red-400 focus:ring-red-300' : 'border-slate-200 focus:ring-blue-300'}`}
+            />
+            {jsonError && <p className="text-xs text-red-500 mt-1">{jsonError}</p>}
+          </div>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={form.isPremium} onChange={e => setForm(f => ({ ...f, isPremium: e.target.checked }))} className="rounded" />
+            Premium (requires subscription)
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
+            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ── Main Component ────────────────────────────────────────────────
+
+const LibraryManagement: React.FC = () => {
+  const [tab, setTab] = useState<Tab>('posts');
+  const [posts, setPosts] = useState<LibraryPost[]>([]);
+  const [questions, setQuestions] = useState<LibraryQuestion[]>([]);
+  const [mindMaps, setMindMaps] = useState<LibraryMindMap[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [postModal, setPostModal] = useState<Partial<LibraryPost> | null | false>(false);
+  const [questionModal, setQuestionModal] = useState<Partial<LibraryQuestion> | null | false>(false);
+  const [mindMapModal, setMindMapModal] = useState<Partial<LibraryMindMap> | null | false>(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [p, q, m] = await Promise.all([
+        libraryApi.getPosts(),
+        libraryApi.getQuestions(),
+        libraryApi.getMindMaps(),
+      ]);
+      setPosts(Array.isArray(p) ? p : []);
+      setQuestions(Array.isArray(q) ? q : []);
+      setMindMaps(Array.isArray(m) ? m : []);
+    } catch { toast.error('Failed to load library content'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const handleDeletePost = async (id: string) => {
+    if (!confirm('Delete this post?')) return;
+    try { await libraryApi.deletePost(id); toast.success('Deleted'); load(); } catch { toast.error('Failed'); }
+  };
+
+  const handleDeleteQuestion = async (id: string) => {
+    if (!confirm('Delete this question?')) return;
+    try { await libraryApi.deleteQuestion(id); toast.success('Deleted'); load(); } catch { toast.error('Failed'); }
+  };
+
+  const handleDeleteMindMap = async (id: string) => {
+    if (!confirm('Delete this mind map?')) return;
+    try { await libraryApi.deleteMindMap(id); toast.success('Deleted'); load(); } catch { toast.error('Failed'); }
+  };
+
+  const tabs = [
+    { id: 'posts' as Tab, label: 'Posts', icon: <BookOpen size={15} />, count: posts.length },
+    { id: 'questions' as Tab, label: 'Questions', icon: <HelpCircle size={15} />, count: questions.length },
+    { id: 'mindmaps' as Tab, label: 'Mind Maps', icon: <Brain size={15} />, count: mindMaps.length },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Library Management</h1>
+          <p className="text-slate-500 text-sm mt-1">Manage posts, MCQ questions, and mind maps for the Teaching Library.</p>
+        </div>
+        <button
+          onClick={() => {
+            if (tab === 'posts') setPostModal({});
+            else if (tab === 'questions') setQuestionModal({});
+            else setMindMapModal({});
+          }}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm hover:bg-blue-700"
+        >
+          <Plus size={16} />
+          Add {tab === 'posts' ? 'Post' : tab === 'questions' ? 'Question' : 'Mind Map'}
+        </button>
+      </div>
+
+      <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === t.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            {t.icon} {t.label}
+            {t.count > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center h-40">
+          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          {/* Posts */}
+          {tab === 'posts' && (
+            posts.length === 0 ? (
+              <div className="p-12 text-center text-slate-400"><BookOpen size={36} className="mx-auto mb-3 opacity-40" /><p>No posts yet. Add the first one.</p></div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                  <tr>
+                    <th className="px-5 py-3 text-left">Title</th>
+                    <th className="px-5 py-3 text-left">Category</th>
+                    <th className="px-5 py-3 text-left">Status</th>
+                    <th className="px-5 py-3 text-left">Pinned</th>
+                    <th className="px-5 py-3 text-left">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {posts.map(p => (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="px-5 py-3 font-medium text-slate-800 max-w-xs truncate">{p.title}</td>
+                      <td className="px-5 py-3 text-slate-500">{p.category ?? '—'}</td>
+                      <td className="px-5 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                          {p.isPublished ? 'Published' : 'Draft'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">{p.isPinned ? '📌' : '—'}</td>
+                      <td className="px-5 py-3 flex gap-2">
+                        <button onClick={() => setPostModal(p)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
+                        <button onClick={() => handleDeletePost(p.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          )}
+
+          {/* Questions */}
+          {tab === 'questions' && (
+            questions.length === 0 ? (
+              <div className="p-12 text-center text-slate-400"><HelpCircle size={36} className="mx-auto mb-3 opacity-40" /><p>No questions yet.</p></div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                  <tr>
+                    <th className="px-5 py-3 text-left">Question</th>
+                    <th className="px-5 py-3 text-left">Category</th>
+                    <th className="px-5 py-3 text-left">Difficulty</th>
+                    <th className="px-5 py-3 text-left">Premium</th>
+                    <th className="px-5 py-3 text-left">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {questions.map(q => (
+                    <tr key={q.id} className="hover:bg-slate-50">
+                      <td className="px-5 py-3 text-slate-800 max-w-sm truncate">{q.question}</td>
+                      <td className="px-5 py-3 text-slate-500">{q.category}</td>
+                      <td className="px-5 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.difficulty === 'HARD' ? 'bg-red-100 text-red-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-green-600'}`}>
+                          {q.difficulty}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">{q.isPremium ? '🔒' : '—'}</td>
+                      <td className="px-5 py-3 flex gap-2">
+                        <button onClick={() => setQuestionModal(q)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
+                        <button onClick={() => handleDeleteQuestion(q.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          )}
+
+          {/* Mind Maps */}
+          {tab === 'mindmaps' && (
+            mindMaps.length === 0 ? (
+              <div className="p-12 text-center text-slate-400"><Brain size={36} className="mx-auto mb-3 opacity-40" /><p>No mind maps yet.</p></div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                  <tr>
+                    <th className="px-5 py-3 text-left">Title</th>
+                    <th className="px-5 py-3 text-left">Category</th>
+                    <th className="px-5 py-3 text-left">Premium</th>
+                    <th className="px-5 py-3 text-left">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {mindMaps.map(m => (
+                    <tr key={m.id} className="hover:bg-slate-50">
+                      <td className="px-5 py-3 font-medium text-slate-800">{m.title}</td>
+                      <td className="px-5 py-3 text-slate-500">{m.category ?? '—'}</td>
+                      <td className="px-5 py-3">{m.isPremium ? '🔒' : '—'}</td>
+                      <td className="px-5 py-3 flex gap-2">
+                        <button onClick={() => setMindMapModal(m)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
+                        <button onClick={() => handleDeleteMindMap(m.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          )}
+        </div>
+      )}
+
+      {/* Modals */}
+      {postModal !== false && (
+        <PostModal
+          post={postModal}
+          onClose={() => setPostModal(false)}
+          onSave={async data => {
+            if ((postModal as LibraryPost)?.id) await libraryApi.updatePost((postModal as LibraryPost).id, data);
+            else await libraryApi.createPost(data);
+            toast.success('Post saved');
+            load();
+          }}
+        />
+      )}
+      {questionModal !== false && (
+        <QuestionModal
+          question={questionModal}
+          onClose={() => setQuestionModal(false)}
+          onSave={async data => {
+            if ((questionModal as LibraryQuestion)?.id) await libraryApi.updateQuestion((questionModal as LibraryQuestion).id, data);
+            else await libraryApi.createQuestion(data);
+            toast.success('Question saved');
+            load();
+          }}
+        />
+      )}
+      {mindMapModal !== false && (
+        <MindMapModal
+          mindmap={mindMapModal}
+          onClose={() => setMindMapModal(false)}
+          onSave={async data => {
+            if ((mindMapModal as LibraryMindMap)?.id) await libraryApi.updateMindMap((mindMapModal as LibraryMindMap).id, data);
+            else await libraryApi.createMindMap(data);
+            toast.success('Mind map saved');
+            load();
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default LibraryManagement;

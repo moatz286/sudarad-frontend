@@ -1,5 +1,10 @@
 import api from './axios';
 
+const unwrap = <T,>(r: { data: any }): T => {
+  const d = r.data;
+  return (d && typeof d === 'object' && 'data' in d ? d.data : d) as T;
+};
+
 export interface RegistrarProfile {
   id: string;
   userId: string;
@@ -35,27 +40,27 @@ export interface RegistrarCase {
 
 export const registrarApi = {
   // Registrar's own
-  getMyProfile: () => api.get<RegistrarProfile>('/registrars/me').then(r => r.data),
+  getMyProfile: () => api.get('/registrars/me').then(r => unwrap<RegistrarProfile>(r)),
   updateMyProfile: (dto: { phone?: string; institution?: string; graduationYear?: number; specialization?: string[] }) =>
-    api.patch<RegistrarProfile>('/registrars/me', dto).then(r => r.data),
-  getMyCases: () => api.get<RegistrarCase[]>('/registrars/me/cases').then(r => r.data),
+    api.patch('/registrars/me', dto).then(r => unwrap<RegistrarProfile>(r)),
+  getMyCases: () => api.get('/registrars/me/cases').then(r => unwrap<RegistrarCase[]>(r) ?? []),
 
   // Specialist teaching
-  getMyRegistrars: () => api.get<SpecialistRegistrar[]>('/registrars/teaching/my-registrars').then(r => r.data),
+  getMyRegistrars: () => api.get('/registrars/teaching/my-registrars').then(r => unwrap<SpecialistRegistrar[]>(r) ?? []),
   addRegistrar: (registrarUserId: string, revenueSharePercent?: number) =>
-    api.post('/registrars/teaching/add', { registrarUserId, revenueSharePercent }).then(r => r.data),
+    api.post('/registrars/teaching/add', { registrarUserId, revenueSharePercent }).then(r => unwrap(r)),
   updateRevenue: (registrarUserId: string, revenueSharePercent: number | null) =>
-    api.patch('/registrars/teaching/revenue', { registrarUserId, revenueSharePercent }).then(r => r.data),
+    api.patch('/registrars/teaching/revenue', { registrarUserId, revenueSharePercent }).then(r => unwrap(r)),
   removeRegistrar: (registrarUserId: string) =>
-    api.delete(`/registrars/teaching/${registrarUserId}`).then(r => r.data),
+    api.delete(`/registrars/teaching/${registrarUserId}`).then(r => unwrap(r)),
   assignCase: (studyId: string, registrarUserId: string) =>
-    api.post('/registrars/teaching/assign-case', { studyId, registrarUserId }).then(r => r.data),
+    api.post('/registrars/teaching/assign-case', { studyId, registrarUserId }).then(r => unwrap(r)),
   unassignCase: (caseId: string) =>
-    api.delete(`/registrars/teaching/case/${caseId}`).then(r => r.data),
+    api.delete(`/registrars/teaching/case/${caseId}`).then(r => unwrap(r)),
   getSpecialistCases: (registrarUserId?: string) =>
-    api.get<RegistrarCase[]>('/registrars/teaching/cases', { params: { registrarUserId } }).then(r => r.data),
-  getPendingApprovals: () => api.get('/registrars/teaching/pending-approvals').then(r => r.data),
+    api.get('/registrars/teaching/cases', { params: { registrarUserId } }).then(r => unwrap<RegistrarCase[]>(r) ?? []),
+  getPendingApprovals: () => api.get('/registrars/teaching/pending-approvals').then(r => unwrap<any[]>(r) ?? []),
   approveReport: (reportId: string, approve: boolean, note?: string) =>
-    api.post(`/registrars/teaching/approve/${reportId}`, { approve, note }).then(r => r.data),
-  searchRegistrars: (q: string) => api.get<RegistrarProfile[]>('/registrars/search', { params: { q } }).then(r => r.data),
+    api.post(`/registrars/teaching/approve/${reportId}`, { approve, note }).then(r => unwrap(r)),
+  searchRegistrars: (q: string) => api.get('/registrars/search', { params: { q } }).then(r => unwrap<RegistrarProfile[]>(r) ?? []),
 };

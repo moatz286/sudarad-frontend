@@ -80,4 +80,17 @@ export const libraryApi = {
 
   subscribe: (plan: 'MONTHLY' | 'YEARLY') =>
     api.post('/teaching-library/subscription', { plan }).then(r => r.data),
+
+  // Admin CRUD
+  createPost: (data: any) => api.post('/teaching-library/posts', data).then(r => r.data),
+  updatePost: (id: string, data: any) => api.patch(`/teaching-library/posts/${id}`, data).then(r => r.data),
+  deletePost: (id: string) => api.delete(`/teaching-library/posts/${id}`).then(r => r.data),
+
+  createQuestion: (data: any) => api.post('/teaching-library/questions', data).then(r => r.data),
+  updateQuestion: (id: string, data: any) => api.patch(`/teaching-library/questions/${id}`, data).then(r => r.data),
+  deleteQuestion: (id: string) => api.delete(`/teaching-library/questions/${id}`).then(r => r.data),
+
+  createMindMap: (data: any) => api.post('/teaching-library/mind-maps', data).then(r => r.data),
+  updateMindMap: (id: string, data: any) => api.patch(`/teaching-library/mind-maps/${id}`, data).then(r => r.data),
+  deleteMindMap: (id: string) => api.delete(`/teaching-library/mind-maps/${id}`).then(r => r.data),
 };
