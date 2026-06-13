@@ -15,6 +15,7 @@ import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
+import RoleBasedLayout from './components/common/RoleBasedLayout';
 import Collaboration from './components/common/Collaboration';
 import AdminLayout from './components/admin/AdminLayout';
 
@@ -197,7 +198,7 @@ function App() {
 
           {/* Notifications Route */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route element={<RoleBasedLayout />}>
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
           </Route>
@@ -211,7 +212,7 @@ function App() {
 
           {/* Profile Route (handles all roles) */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route element={<RoleBasedLayout />}>
               <Route path="/profile" element={<ProfileRoute />} />
             </Route>
           </Route>

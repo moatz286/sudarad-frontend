@@ -67,13 +67,14 @@ const registrarNavigationItems: NavigationItem[] = [
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
-  { to: '/admin/dashboard',    label: 'Overview',         icon: LayoutDashboard },
-  { to: '/admin/users',        label: 'User Management',  icon: Users },
-  { to: '/admin/centers',      label: 'Medical Centers',  icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists',     icon: Stethoscope },
-  { to: '/admin/pricing',      label: 'Pricing Approval', icon: CircleDollarSign },
-  { to: '/admin/monitor',      label: 'System Monitor',   icon: MessageSquare },
-  { to: '/admin/audit',        label: 'Audit Logs',       icon: FileText },
+  { to: '/admin/dashboard',    label: 'Overview',          icon: LayoutDashboard },
+  { to: '/admin/users',        label: 'User Management',   icon: Users },
+  { to: '/admin/centers',      label: 'Medical Centers',   icon: Building2 },
+  { to: '/admin/radiologists', label: 'Radiologists',      icon: Stethoscope },
+  { to: '/admin/pricing',      label: 'Pricing Approval',  icon: CircleDollarSign },
+  { to: '/admin/library',      label: 'Teaching Library',  icon: GraduationCap },
+  { to: '/admin/monitor',      label: 'System Monitor',    icon: MessageSquare },
+  { to: '/admin/audit',        label: 'Audit Logs',        icon: FileText },
 ];
 
 const Layout: React.FC = () => {
