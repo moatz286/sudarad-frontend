@@ -8,7 +8,7 @@ interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST';
+  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'REGISTRAR';
   isActive: boolean;
   createdAt: string;
   lastLogin?: string;
@@ -26,6 +26,8 @@ interface RegisterData {
   role: string;
   centerName?: string;
   licenseNumber?: string;
+  institution?: string;
+  graduationYear?: number;
 }
 
 interface AuthContextType {

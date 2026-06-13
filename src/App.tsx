@@ -46,7 +46,6 @@ import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
 import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
-import TeachingLibrary from './components/radiologists/TeachingLibrary';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
 import CenterRadiologists from './components/centers/CenterRadiologists';
@@ -55,11 +54,16 @@ import NotificationsPage from './components/common/NotificationsPage';
 import EditStudy from './components/centers/EditStudy';
 import StudyRequestList from './components/studies/StudyRequestList';
 import StudyRequestForm from './components/studies/StudyRequestForm';
+import RegistrarDashboard from './components/registrar/RegistrarDashboard';
+import RegistrarCases from './components/registrar/RegistrarCases';
+import TeachingPanel from './components/registrar/TeachingPanel';
+import LibraryPage from './components/radiologists/LibraryPage';
 
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
   RADIOLOGIST: '/radiologist/dashboard',
   SYSTEM_ADMIN: '/admin/dashboard',
+  REGISTRAR: '/registrar/dashboard',
 };
 
 const LoadingScreen: React.FC = () => (
@@ -151,9 +155,20 @@ function App() {
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
               <Route path="/radiologist/second-opinions" element={<SecondOpinionsPage />} />
-              <Route path="/radiologist/teaching" element={<TeachingLibrary />} />
+              <Route path="/radiologist/teaching" element={<LibraryPage />} />
+              <Route path="/radiologist/teaching-panel" element={<TeachingPanel />} />
               <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
               <Route path="/radiologist/profile" element={<RadiologistProfile />} />
+            </Route>
+          </Route>
+
+          {/* Registrar Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['REGISTRAR']} />}>
+            <Route element={<Layout />}>
+              <Route path="/registrar/dashboard" element={<RegistrarDashboard />} />
+              <Route path="/registrar/cases" element={<RegistrarCases />} />
+              <Route path="/registrar/cases/:id" element={<StudyDetails />} />
+              <Route path="/registrar/library" element={<LibraryPage />} />
             </Route>
           </Route>
 

@@ -28,7 +28,7 @@ import type { Radiologist, Report, SpeechToTextState, Study } from '../../types'
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
-import { getConsultUrl, listMyTemplates, type SavedTemplate } from '../../api/reports';
+import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
@@ -123,6 +123,7 @@ const StudyDetails: React.FC = () => {
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
+  const isRegistrar = user?.role === 'REGISTRAR';
 
   // Join the selected consultation's socket room (or nothing if none selected)
   const { connected, messages: realtimeMessages, error: chatError, sendMessage } =
@@ -490,6 +491,22 @@ const StudyDetails: React.FC = () => {
     if (!reportContent) return;
     setSubmitting(true);
     try {
+      // Registrar path: create a preliminary report for specialist approval
+      if (isRegistrar) {
+        await createRegistrarReport({
+          studyId: id!,
+          content: reportContent,
+          impression: reportImpression,
+        });
+        localStorage.removeItem(`report_draft_${id}`);
+        setReportContent('');
+        setReportImpression('');
+        setDraftSaved('idle');
+        alert('Report submitted for specialist approval.');
+        fetchStudyDetails();
+        return;
+      }
+
       const draftReport = reports.find(r => r.status === 'DRAFT' && r.radiologist?.user?.id === user?.id);
 
       let reportId: string;
@@ -561,7 +578,7 @@ const StudyDetails: React.FC = () => {
   const isClaimingRadiologist = isRadiologist && (
     (study.claims as any)?.[0]?.radiologist?.user?.email === user?.email
   );
-  const showReportForm = isClaimingRadiologist && study.status === 'IN_PROGRESS';
+  const showReportForm = (isClaimingRadiologist && study.status === 'IN_PROGRESS') || isRegistrar;
 
   const claimRadiologist = (study.claims as any)?.[0]?.radiologist;
   const reportRadiologist = {
@@ -823,11 +840,18 @@ const StudyDetails: React.FC = () => {
           {/* Inline report form for radiologists with IN_PROGRESS status */}
           {showReportForm && (
             <div className="card p-6 space-y-6">
+              {isRegistrar && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700">
+                  Your report will be submitted as a preliminary report pending specialist approval. It will not be visible to the center until the specialist approves it.
+                </div>
+              )}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-secondary-900">Write Report</h2>
                   <p className="mt-1 text-sm text-secondary-500">
-                    Fill in your findings and impression for this study.
+                    {isRegistrar
+                      ? 'Write your preliminary report. Your supervising specialist will review and approve it.'
+                      : 'Fill in your findings and impression for this study.'}
                   </p>
                 </div>
                 {/* Template selector */}
@@ -971,14 +995,25 @@ const StudyDetails: React.FC = () => {
               </div>
 
               <div className="flex justify-end pt-2">
-                <button
-                  onClick={() => setShowPreview(true)}
-                  disabled={!reportContent}
-                  className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <FileText size={16} />
-                  Preview &amp; Submit
-                </button>
+                {isRegistrar ? (
+                  <button
+                    onClick={handleSubmitReport}
+                    disabled={!reportContent || submitting}
+                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send size={16} />
+                    {submitting ? 'Submitting...' : 'Submit for Approval'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowPreview(true)}
+                    disabled={!reportContent}
+                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <FileText size={16} />
+                    Preview &amp; Submit
+                  </button>
+                )}
               </div>
             </div>
           )}

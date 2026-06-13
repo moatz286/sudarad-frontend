@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Mail, Lock, User, Building2, Stethoscope,
+  Mail, Lock, User, Building2, Stethoscope, GraduationCap,
   ArrowRight, ArrowLeft, Check, Activity, AlertCircle, Eye, EyeOff,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -18,6 +18,7 @@ const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
   RADIOLOGIST: '/radiologist/dashboard',
   SYSTEM_ADMIN: '/admin/dashboard',
+  REGISTRAR: '/registrar/dashboard',
 };
 
 interface RegisterFormData {
@@ -29,6 +30,9 @@ interface RegisterFormData {
   lastName: string;
   centerName: string;
   licenseNumber: string;
+  institution: string;
+  graduationYear: string;
+  agreesToTeach: boolean;
 }
 
 const Register: React.FC = () => {
@@ -42,6 +46,9 @@ const Register: React.FC = () => {
     lastName: '',
     centerName: '',
     licenseNumber: '',
+    institution: '',
+    graduationYear: '',
+    agreesToTeach: false,
   });
   const [error, setError] = useState('');
   const [stepError, setStepError] = useState('');
@@ -111,8 +118,10 @@ const Register: React.FC = () => {
         firstName: formData.firstName,
         lastName: formData.lastName,
         role: formData.role,
-        centerName: formData.centerName,
-        licenseNumber: formData.licenseNumber,
+        centerName: formData.centerName || undefined,
+        licenseNumber: formData.licenseNumber || undefined,
+        institution: formData.role === 'REGISTRAR' && formData.institution.trim() ? formData.institution.trim() : undefined,
+        graduationYear: formData.role === 'REGISTRAR' && formData.graduationYear.trim() ? parseInt(formData.graduationYear) : undefined,
       };
 
       await register(payload);
@@ -146,51 +155,40 @@ const Register: React.FC = () => {
             className="space-y-4"
           >
             <p className="text-sm font-medium text-secondary-700 mb-2">Select Account Type</p>
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => setFormData({ ...formData, role: 'RADIOLOGIST' })}
-                className={cn(
-                  'p-6 border-2 rounded-2xl text-center transition-all',
-                  formData.role === 'RADIOLOGIST'
-                    ? 'border-blue-600 bg-blue-50'
-                    : 'border-secondary-200 hover:border-blue-300'
-                )}
-              >
-                <Stethoscope
-                  size={32}
-                  className={cn('mx-auto mb-3', formData.role === 'RADIOLOGIST' ? 'text-blue-600' : 'text-secondary-400')}
-                />
-                <h3 className={cn('font-semibold', formData.role === 'RADIOLOGIST' ? 'text-blue-600' : 'text-secondary-700')}>
-                  Radiologist
-                </h3>
-                <p className="text-xs text-secondary-500 mt-1">I want to read and report studies</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFormData({ ...formData, role: 'MEDICAL_CENTER_ADMIN' })}
-                className={cn(
-                  'p-6 border-2 rounded-2xl text-center transition-all',
-                  formData.role === 'MEDICAL_CENTER_ADMIN'
-                    ? 'border-blue-600 bg-blue-50'
-                    : 'border-secondary-200 hover:border-blue-300'
-                )}
-              >
-                <Building2
-                  size={32}
-                  className={cn('mx-auto mb-3', formData.role === 'MEDICAL_CENTER_ADMIN' ? 'text-blue-600' : 'text-secondary-400')}
-                />
-                <h3 className={cn('font-semibold', formData.role === 'MEDICAL_CENTER_ADMIN' ? 'text-blue-600' : 'text-secondary-700')}>
-                  Medical Center
-                </h3>
-                <p className="text-xs text-secondary-500 mt-1">I want to upload and manage studies</p>
-              </button>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { role: 'RADIOLOGIST', Icon: Stethoscope, title: 'Specialist', sub: 'Read & report studies' },
+                { role: 'REGISTRAR', Icon: GraduationCap, title: 'Registrar', sub: 'Training under a specialist' },
+                { role: 'MEDICAL_CENTER_ADMIN', Icon: Building2, title: 'Medical Center', sub: 'Upload & manage studies' },
+              ].map(({ role, Icon, title, sub }) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, role })}
+                  className={cn(
+                    'p-5 border-2 rounded-2xl text-center transition-all',
+                    formData.role === role
+                      ? 'border-blue-600 bg-blue-50'
+                      : 'border-secondary-200 hover:border-blue-300'
+                  )}
+                >
+                  <Icon
+                    size={28}
+                    className={cn('mx-auto mb-2', formData.role === role ? 'text-blue-600' : 'text-secondary-400')}
+                  />
+                  <h3 className={cn('font-semibold text-sm', formData.role === role ? 'text-blue-600' : 'text-secondary-700')}>
+                    {title}
+                  </h3>
+                  <p className="text-xs text-secondary-500 mt-1">{sub}</p>
+                </button>
+              ))}
             </div>
 
             <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700">
               {formData.role === 'RADIOLOGIST'
-                ? 'Radiologist accounts must be verified by an admin before you can claim studies.'
+                ? 'Specialist accounts must be verified by an admin before you can claim studies.'
+                : formData.role === 'REGISTRAR'
+                ? 'Registrar accounts allow you to write preliminary reports under a supervising specialist.'
                 : 'Medical center accounts require admin approval before studies can be uploaded.'}
             </div>
           </motion.div>
@@ -248,20 +246,63 @@ const Register: React.FC = () => {
             )}
 
             {formData.role === 'RADIOLOGIST' && (
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">License Number</label>
-                <input
-                  type="text"
-                  name="licenseNumber"
-                  value={formData.licenseNumber}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="e.g. RAD-2024-00123"
-                />
-                <p className="mt-1 text-xs text-secondary-500">
-                  Your government-issued medical license number. Required for verification.
-                </p>
-              </div>
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">License Number</label>
+                  <input
+                    type="text"
+                    name="licenseNumber"
+                    value={formData.licenseNumber}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="e.g. RAD-2024-00123"
+                  />
+                  <p className="mt-1 text-xs text-secondary-500">
+                    Your government-issued medical license number. Required for verification.
+                  </p>
+                </div>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.agreesToTeach}
+                    onChange={e => setFormData({ ...formData, agreesToTeach: e.target.checked })}
+                    className="mt-1 h-4 w-4 rounded border-secondary-300 text-blue-600"
+                  />
+                  <span className="text-sm text-secondary-600">
+                    I agree to work on cases submitted by medical centers and to supervise registrars
+                    assigned to me through the teaching program.
+                  </span>
+                </label>
+              </>
+            )}
+
+            {formData.role === 'REGISTRAR' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Institution (optional)</label>
+                  <input
+                    type="text"
+                    name="institution"
+                    value={formData.institution}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="e.g. Khartoum Teaching Hospital"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Graduation Year (optional)</label>
+                  <input
+                    type="number"
+                    name="graduationYear"
+                    value={formData.graduationYear}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="e.g. 2022"
+                    min={1990}
+                    max={new Date().getFullYear()}
+                  />
+                </div>
+              </>
             )}
           </motion.div>
         );

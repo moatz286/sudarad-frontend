@@ -49,14 +49,21 @@ const centerNavigationItems: NavigationItem[] = [
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
-  { to: '/radiologist/dashboard', label: 'Dashboard',         icon: LayoutDashboard },
-  { to: '/radiologist/available', label: 'Available Studies',  icon: Search },
-  { to: '/radiologist/my-studies',label: 'My Studies',         icon: Stethoscope },
-  { to: '/radiologist/reports',          label: 'Reports',          icon: FileText },
-  { to: '/radiologist/second-opinions', label: 'Second Opinions', icon: MessageSquare },
-  { to: '/radiologist/teaching',        label: 'Teaching Library', icon: GraduationCap },
-  { to: '/radiologist/bookmarks', label: 'Bookmarks',          icon: Bookmark },
-  { to: '/radiologist/profile',   label: 'Profile',            icon: UserCircle2 },
+  { to: '/radiologist/dashboard',      label: 'Dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/available',      label: 'Available Studies', icon: Search },
+  { to: '/radiologist/my-studies',     label: 'My Studies',        icon: Stethoscope },
+  { to: '/radiologist/reports',        label: 'Reports',           icon: FileText },
+  { to: '/radiologist/second-opinions',label: 'Second Opinions',   icon: MessageSquare },
+  { to: '/radiologist/teaching',       label: 'Teaching Library',  icon: GraduationCap },
+  { to: '/radiologist/teaching-panel', label: 'Teaching Panel',    icon: Users },
+  { to: '/radiologist/bookmarks',      label: 'Bookmarks',         icon: Bookmark },
+  { to: '/radiologist/profile',        label: 'Profile',           icon: UserCircle2 },
+];
+
+const registrarNavigationItems: NavigationItem[] = [
+  { to: '/registrar/dashboard', label: 'Dashboard',        icon: LayoutDashboard },
+  { to: '/registrar/cases',     label: 'My Cases',         icon: Stethoscope },
+  { to: '/registrar/library',   label: 'Teaching Library', icon: GraduationCap },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
@@ -80,10 +87,13 @@ const Layout: React.FC = () => {
 
   const isRadiologist  = user?.role === 'RADIOLOGIST';
   const isSystemAdmin  = user?.role === 'SYSTEM_ADMIN';
+  const isRegistrar    = user?.role === 'REGISTRAR';
   const navigationItems = isSystemAdmin
     ? systemAdminNavigationItems
     : isRadiologist
     ? radiologistNavigationItems
+    : isRegistrar
+    ? registrarNavigationItems
     : centerNavigationItems;
 
   const currentPage = useMemo(
@@ -131,6 +141,8 @@ const Layout: React.FC = () => {
     ? 'System Admin Portal'
     : isRadiologist
     ? 'Radiologist Portal'
+    : isRegistrar
+    ? 'Registrar Portal'
     : 'Medical Center Portal';
 
   const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';

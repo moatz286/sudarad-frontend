@@ -37,6 +37,11 @@ export const createReport = async (data: CreateReportData): Promise<Report> => {
   return unwrapData<Report>(response);
 };
 
+export const createRegistrarReport = async (data: CreateReportData): Promise<Report> => {
+  const response = await api.post('/reports/registrar', data);
+  return unwrapData<Report>(response);
+};
+
 export const getStudyReports = async (studyId: string): Promise<Report[]> => {
   const response = await api.get(`/reports/study/${studyId}`);
   return unwrapData<Report[]>(response);
