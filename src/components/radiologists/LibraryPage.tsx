@@ -4,6 +4,8 @@ import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription } from '../../api/library';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import MindMapViewer from '../common/MindMapViewer';
+import type { MindMapNode } from '../common/MindMapBuilder';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
@@ -238,18 +240,12 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
         </div>
       </div>
 
-      {open && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h2 className="font-semibold text-slate-800 text-lg">{mindmap.title}</h2>
-              <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-700">✕</button>
-            </div>
-            <div className="p-6">
-              <MindMapRenderer data={mindmap.data} />
-            </div>
-          </div>
-        </div>
+      {open && mindmap.data && (
+        <MindMapViewer
+          data={mindmap.data as unknown as MindMapNode}
+          title={mindmap.title}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

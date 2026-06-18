@@ -1,10 +1,127 @@
-// components/auth/Login.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, Activity } from 'lucide-react';
+import { Mail, Lock, LogIn } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
+
+const MRIBackground: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    let frame = 0;
+    let animId: number;
+
+    const drawRings = (
+      cx: number, cy: number,
+      r: number, base: number, variance: number, layers: number, pulse: number
+    ) => {
+      for (let i = layers; i >= 0; i--) {
+        const t = i / layers;
+        const v = base + variance * (pulse * 0.6 + t * 0.4);
+        const grad = ctx.createRadialGradient(cx, cy, r * t * 0.1, cx, cy, r * t + r * 0.05);
+        grad.addColorStop(0, `rgba(${v},${v},${v},0.9)`);
+        grad.addColorStop(1, `rgba(${v * 0.3},${v * 0.3},${v * 0.3},0)`);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * (1 - t * 0.6), r * 0.85 * (1 - t * 0.6), 0, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+    };
+
+    const animate = () => {
+      frame++;
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      const pulse = 0.5 + 0.5 * Math.sin(frame * 0.012);
+      const brightness = 18 + pulse * 14;
+
+      ctx.fillStyle = `rgb(${brightness},${brightness},${brightness})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Outer skull rings
+      drawRings(cx, cy, Math.min(w, h) * 0.42, 80, 60, 8, pulse);
+
+      // Brain matter
+      const brainR = Math.min(w, h) * 0.35;
+      const brainGrad = ctx.createRadialGradient(cx, cy - brainR * 0.1, brainR * 0.05, cx, cy, brainR);
+      const g1 = 55 + pulse * 40;
+      const g2 = 30 + pulse * 20;
+      brainGrad.addColorStop(0, `rgb(${g1},${g1},${g1})`);
+      brainGrad.addColorStop(0.5, `rgb(${g2},${g2},${g2})`);
+      brainGrad.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, brainR, brainR * 0.88, 0, 0, Math.PI * 2);
+      ctx.fillStyle = brainGrad;
+      ctx.fill();
+
+      // Gyri/sulci lines
+      ctx.save();
+      ctx.globalAlpha = 0.12 + pulse * 0.08;
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2 + frame * 0.001;
+        const r1 = brainR * 0.3;
+        const r2 = brainR * (0.75 + 0.1 * Math.sin(i * 2.3));
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+        ctx.quadraticCurveTo(
+          cx + Math.cos(angle + 0.3) * (r1 + r2) * 0.55,
+          cy + Math.sin(angle + 0.3) * (r1 + r2) * 0.55,
+          cx + Math.cos(angle + 0.15) * r2,
+          cy + Math.sin(angle + 0.15) * r2
+        );
+        const lv = 140 + pulse * 80;
+        ctx.strokeStyle = `rgb(${lv},${lv},${lv})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Ventricles
+      const vGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, brainR * 0.18);
+      vGrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+      vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, brainR * 0.18, brainR * 0.1, 0, 0, Math.PI * 2);
+      ctx.fillStyle = vGrad;
+      ctx.fill();
+
+      // Scan line sweep
+      const lineY = (frame * 1.2) % h;
+      const scanGrad = ctx.createLinearGradient(0, lineY - 4, 0, lineY + 4);
+      scanGrad.addColorStop(0, 'rgba(100,180,255,0)');
+      scanGrad.addColorStop(0.5, `rgba(100,180,255,${0.06 + pulse * 0.04})`);
+      scanGrad.addColorStop(1, 'rgba(100,180,255,0)');
+      ctx.fillStyle = scanGrad;
+      ctx.fillRect(0, lineY - 4, w, 8);
+
+      animId = requestAnimationFrame(animate);
+    };
+
+    animate();
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
+};
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -14,96 +131,94 @@ const Login: React.FC = () => {
   const { login, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (user.role === 'MEDICAL_CENTER_ADMIN') {
-        navigate('/center/dashboard', { replace: true });
-      } else if (user.role === 'RADIOLOGIST') {
-        navigate('/radiologist/dashboard', { replace: true });
-      } else if (user.role === 'SYSTEM_ADMIN') {
-        navigate('/admin/dashboard', { replace: true });
-      } else {
-        navigate('/dashboard', { replace: true });
-      }
+      if (user.role === 'MEDICAL_CENTER_ADMIN') navigate('/center/dashboard', { replace: true });
+      else if (user.role === 'RADIOLOGIST') navigate('/radiologist/dashboard', { replace: true });
+      else if (user.role === 'SYSTEM_ADMIN') navigate('/admin/dashboard', { replace: true });
+      else if (user.role === 'REGISTRAR') navigate('/registrar/dashboard', { replace: true });
+      else navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
-      // The login function expects an object with email and password
       await login(email, password);
-      // Redirect will happen in the useEffect above
     } catch (err: any) {
-      // Extract error message from response
-      const errorMessage = err.response?.data?.message ||
+      const errorMessage =
+        err.response?.data?.message ||
         err.response?.data?.data?.message ||
         err.message ||
         'Invalid email or password';
       setError(errorMessage);
-      console.error('Login error details:', err.response?.data);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gray-950">
+      <MRIBackground />
+      <div className="absolute inset-0 bg-gray-950/60 backdrop-blur-[2px]" />
+
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-md w-full"
+        transition={{ duration: 0.6 }}
+        className="relative z-10 max-w-md w-full"
       >
-        {/* Logo */}
         <div className="text-center mb-8">
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-blue-600 to-indigo-600 rounded-3xl mb-4"
+            initial={{ scale: 0, rotate: -10 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4 relative"
           >
-            <Activity size={40} className="text-white" />
+            <div className="absolute inset-0 rounded-3xl bg-blue-500/20 backdrop-blur-sm border border-blue-400/30" />
+            <svg viewBox="0 0 40 40" className="relative z-10 w-10 h-10" fill="none">
+              <ellipse cx="20" cy="20" rx="18" ry="16" stroke="#60a5fa" strokeWidth="1.5" />
+              <ellipse cx="20" cy="20" rx="12" ry="10" stroke="#93c5fd" strokeWidth="1" />
+              <ellipse cx="20" cy="20" rx="5" ry="4" fill="#60a5fa" opacity="0.6" />
+              <line x1="8" y1="14" x2="32" y2="14" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
+              <line x1="6" y1="20" x2="34" y2="20" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
+              <line x1="8" y1="26" x2="32" y2="26" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
+            </svg>
           </motion.div>
-          <h1 className="text-4xl font-bold text-secondary-900">Sudarad</h1>
-          <p className="text-secondary-500 mt-2">Medical Imaging Marketplace</p>
+          <h1 className="text-4xl font-bold text-white tracking-tight">Sudarad</h1>
+          <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">Medical Imaging Platform</p>
         </div>
 
-        {/* Login Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white rounded-3xl shadow-xl p-8"
+          className="bg-gray-900/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8"
         >
-          <h2 className="text-2xl font-bold text-secondary-900 mb-6">Welcome Back</h2>
+          <h2 className="text-2xl font-bold text-white mb-6">Welcome Back</h2>
 
           {error && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
+              className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6"
             >
-              <p className="text-red-600 text-sm">{error}</p>
+              <p className="text-red-400 text-sm">{error}</p>
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
-                Email Address
-              </label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
                   placeholder="Enter your email"
                   required
                 />
@@ -111,16 +226,14 @@ const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
-                Password
-              </label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
                   placeholder="Enter your password"
                   required
                 />
@@ -129,48 +242,51 @@ const Login: React.FC = () => {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2">
-                <input type="checkbox" className="rounded border-secondary-300 text-blue-600 focus:ring-blue-500" />
-                <span className="text-sm text-secondary-600">Remember me</span>
+                <input type="checkbox" className="rounded border-gray-600 bg-gray-800 text-blue-500 focus:ring-blue-500/30" />
+                <span className="text-sm text-gray-400">Remember me</span>
               </label>
-              <Link to="/forgot-password" className="text-sm text-blue-600 hover:text-blue-700">
+              <Link to="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
                 Forgot password?
               </Link>
             </div>
 
-            <button
+            <motion.button
               type="submit"
               disabled={loading}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
               className={cn(
-                "w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl",
-                "hover:from-blue-700 hover:to-indigo-700 transition-all duration-200",
-                "disabled:opacity-50 disabled:cursor-not-allowed",
-                "flex items-center justify-center gap-2"
+                'w-full py-3 px-4 rounded-xl font-semibold text-white',
+                'bg-gradient-to-r from-blue-600 to-blue-500',
+                'hover:from-blue-500 hover:to-blue-400 transition-all duration-200',
+                'shadow-lg shadow-blue-500/20',
+                'disabled:opacity-50 disabled:cursor-not-allowed',
+                'flex items-center justify-center gap-2'
               )}
             >
               {loading ? (
                 <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                  <span>Logging in...</span>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+                  <span>Signing in...</span>
                 </>
               ) : (
                 <>
-                  <LogIn size={20} />
+                  <LogIn size={18} />
                   <span>Sign In</span>
                 </>
               )}
-            </button>
+            </motion.button>
           </form>
 
-          <p className="text-center text-secondary-500 text-sm mt-6">
+          <p className="text-center text-gray-500 text-sm mt-6">
             Don't have an account?{' '}
-            <Link to="/register" className="text-blue-600 hover:text-blue-700 font-medium">
+            <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
               Sign up
             </Link>
           </p>
         </motion.div>
 
-        {/* Footer */}
-        <p className="text-center text-secondary-400 text-sm mt-8">
+        <p className="text-center text-gray-600 text-xs mt-8">
           © {new Date().getFullYear()} Sudarad. All rights reserved.
         </p>
       </motion.div>

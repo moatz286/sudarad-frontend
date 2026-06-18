@@ -19,12 +19,14 @@ export const createStudyRequest = async (
     notes?: string;
   },
   imageFile?: File,
+  patientDocFile?: File,
 ): Promise<StudyRequest> => {
   const formData = new FormData();
   Object.entries(data).forEach(([k, v]) => {
     if (v !== undefined && v !== null) formData.append(k, String(v));
   });
   if (imageFile) formData.append('requestImage', imageFile);
+  if (patientDocFile) formData.append('patientDoc', patientDocFile);
   const res = await api.post('/study-requests', formData);
   return extract<StudyRequest>(res);
 };

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
+import { showReportMotivation, showClaimMotivation } from '../common/MotivationalToast';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -86,6 +88,7 @@ const StudyDetails: React.FC = () => {
   const [study, setStudy] = useState<Study | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [elapsed, setElapsed] = useState(0); // seconds since claim
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(0);
   const [reportContent, setReportContent] = useState('');
@@ -220,6 +223,17 @@ const StudyDetails: React.FC = () => {
     listMyTemplates().then(setSavedTemplates).catch(() => {});
   }, [isRadiologist]);
 
+  // Case timer — counts up from claimedAt when study is IN_PROGRESS
+  useEffect(() => {
+    const claimedAt = (study?.claims as any)?.[0]?.claimedAt;
+    if (!claimedAt || study?.status !== 'IN_PROGRESS') { setElapsed(0); return; }
+    const start = new Date(claimedAt).getTime();
+    const tick = () => setElapsed(Math.floor((Date.now() - start) / 1000));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [study?.status, (study?.claims as any)?.[0]?.claimedAt]);
+
   // Check if this study is already bookmarked
   useEffect(() => {
     if (!study?.id || !isRadiologist) return;
@@ -340,8 +354,11 @@ const StudyDetails: React.FC = () => {
   const handleClaim = async () => {
     try {
       await studiesApi.claimStudy(id!);
+      showClaimMotivation();
       fetchStudyDetails();
-    } catch (err) {
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? 'Failed to claim study';
+      toast.error(msg, { position: 'top-center' });
       console.error('Failed to claim study:', err);
     }
   };
@@ -502,7 +519,7 @@ const StudyDetails: React.FC = () => {
         setReportContent('');
         setReportImpression('');
         setDraftSaved('idle');
-        alert('Report submitted for specialist approval.');
+        toast.info('Report submitted for specialist approval.', { position: 'top-center' });
         fetchStudyDetails();
         return;
       }
@@ -531,10 +548,13 @@ const StudyDetails: React.FC = () => {
       setReportContent('');
       setReportImpression('');
       setDraftSaved('idle');
+
+      showReportMotivation();
+
       fetchStudyDetails();
     } catch (err: any) {
       console.error('Failed to submit report:', err);
-      alert(err?.response?.data?.message || 'Failed to submit report. Please try again.');
+      toast.error(err?.response?.data?.message || 'Failed to submit report. Please try again.', { position: 'top-center' });
     } finally {
       setSubmitting(false);
     }
@@ -611,6 +631,19 @@ const StudyDetails: React.FC = () => {
             <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
             <span className={cn(getStatusTone(study.status))}>{study.status}</span>
             {study.isUrgent && <span className="badge-error">URGENT</span>}
+            {study.status === 'IN_PROGRESS' && isClaimingRadiologist && elapsed > 0 && (
+              <motion.span
+                key={elapsed}
+                initial={{ scale: 1.05 }}
+                animate={{ scale: 1 }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-sm font-mono font-semibold text-amber-700"
+              >
+                <Clock3 size={14} className="text-amber-500" />
+                {String(Math.floor(elapsed / 3600)).padStart(2, '0')}:
+                {String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')}:
+                {String(elapsed % 60).padStart(2, '0')}
+              </motion.span>
+            )}
           </div>
 
           <p className="mt-2 text-secondary-500">

@@ -1,12 +1,63 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain } from 'lucide-react';
+import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain, Eye } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap } from '../../api/library';
 import { toast } from 'react-toastify';
+import MindMapBuilder, { type MindMapNode } from '../common/MindMapBuilder';
+import MindMapViewer from '../common/MindMapViewer';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
 // ── Posts ─────────────────────────────────────────────────────────
+
+import api from '../../api/axios';
+
+const ImageUploadField: React.FC<{ value: string; onChange: (url: string) => void; label?: string }> = ({ value, onChange, label = 'Image (optional)' }) => {
+  const [uploading, setUploading] = useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await api.post('/upload/image', form);
+      const url = res.data?.data?.url ?? res.data?.url;
+      if (url) onChange(url);
+    } catch {
+      toast.error('Image upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>
+      <div className="flex items-center gap-3">
+        {value ? (
+          <div className="relative shrink-0">
+            <img src={value} alt="preview" className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
+            <button type="button" onClick={() => onChange('')} className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full text-white flex items-center justify-center text-xs">✕</button>
+          </div>
+        ) : (
+          <label className="w-16 h-16 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors shrink-0">
+            {uploading ? <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" /> : <span className="text-slate-400 text-xs text-center">Upload</span>}
+            <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          </label>
+        )}
+        <input
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder="Or paste image URL…"
+          className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
+        />
+      </div>
+    </div>
+  );
+};
 
 const PostModal: React.FC<{
   post: Partial<LibraryPost> | null;
@@ -72,11 +123,7 @@ const PostModal: React.FC<{
                 placeholder="e.g. CT, anatomy, chest" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Image URL (optional)</label>
-            <input value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))}
-              placeholder="https://..." className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
-          </div>
+          <ImageUploadField value={form.imageUrl} onChange={url => setForm(f => ({ ...f, imageUrl: url }))} />
           <div className="flex gap-6">
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" checked={form.isPinned} onChange={e => setForm(f => ({ ...f, isPinned: e.target.checked }))} className="rounded" />
@@ -213,12 +260,8 @@ const QuestionModal: React.FC<{
             <textarea rows={3} value={form.explanation} onChange={e => setForm(f => ({ ...f, explanation: e.target.value }))}
               className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none" />
           </div>
+          <ImageUploadField value={form.imageUrl} onChange={url => setForm(f => ({ ...f, imageUrl: url }))} />
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Image URL (optional)</label>
-              <input value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))}
-                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
-            </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Tags</label>
               <input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
@@ -239,6 +282,15 @@ const QuestionModal: React.FC<{
 
 // ── Mind Maps ─────────────────────────────────────────────────────
 
+const DEFAULT_MIND_MAP: MindMapNode = {
+  id: 'root',
+  label: 'Root Topic',
+  children: [
+    { id: 'b1', label: 'Branch 1', children: [] },
+    { id: 'b2', label: 'Branch 2', children: [] },
+  ],
+};
+
 const MindMapModal: React.FC<{
   mindmap: Partial<LibraryMindMap> | null;
   onClose: () => void;
@@ -250,15 +302,15 @@ const MindMapModal: React.FC<{
     category: mindmap?.category ?? '',
     coverUrl: mindmap?.coverUrl ?? '',
     isPremium: mindmap?.isPremium ?? true,
-    dataJson: mindmap?.data ? JSON.stringify(mindmap.data, null, 2) : '{\n  "label": "Root Topic",\n  "children": [\n    { "label": "Branch 1", "children": [] },\n    { "label": "Branch 2", "children": [] }\n  ]\n}',
   });
-  const [jsonError, setJsonError] = useState('');
+  const [treeData, setTreeData] = useState<MindMapNode>(
+    mindmap?.data ? (mindmap.data as unknown as MindMapNode) : DEFAULT_MIND_MAP
+  );
   const [saving, setSaving] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    let data: any;
-    try { data = JSON.parse(form.dataJson); setJsonError(''); } catch { setJsonError('Invalid JSON'); return; }
     setSaving(true);
     try {
       await onSave({
@@ -267,7 +319,7 @@ const MindMapModal: React.FC<{
         category: form.category || undefined,
         coverUrl: form.coverUrl || undefined,
         isPremium: form.isPremium,
-        data,
+        data: treeData,
       });
       onClose();
     } catch {
@@ -277,12 +329,25 @@ const MindMapModal: React.FC<{
     }
   };
 
+  if (previewing) {
+    return <MindMapViewer data={treeData} title={form.title || 'Preview'} onClose={() => setPreviewing(false)} />;
+  }
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{mindmap?.id ? 'Edit Mind Map' : 'New Mind Map'}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewing(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-violet-50 text-violet-700 border border-violet-200 rounded-lg hover:bg-violet-100"
+            >
+              <Eye size={13} /> Preview
+            </button>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+          </div>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
@@ -308,17 +373,8 @@ const MindMapModal: React.FC<{
               className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Mind Map Data (JSON) *
-              <span className="ml-2 text-xs font-normal text-slate-400">Format: {`{"label": "Root", "children": [...]}`}</span>
-            </label>
-            <textarea
-              rows={10}
-              value={form.dataJson}
-              onChange={e => { setForm(f => ({ ...f, dataJson: e.target.value })); setJsonError(''); }}
-              className={`w-full border rounded-xl px-3 py-2 text-xs font-mono outline-none focus:ring-2 resize-y ${jsonError ? 'border-red-400 focus:ring-red-300' : 'border-slate-200 focus:ring-blue-300'}`}
-            />
-            {jsonError && <p className="text-xs text-red-500 mt-1">{jsonError}</p>}
+            <label className="block text-sm font-medium text-slate-700 mb-2">Mind Map Structure</label>
+            <MindMapBuilder value={treeData} onChange={setTreeData} />
           </div>
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={form.isPremium} onChange={e => setForm(f => ({ ...f, isPremium: e.target.checked }))} className="rounded" />

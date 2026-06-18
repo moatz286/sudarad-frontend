@@ -293,6 +293,7 @@ export interface RadiologistProfileData extends BaseProfile {
   title?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  nationalId?: string;
 }
 
 export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;
@@ -327,6 +328,7 @@ export interface UpdateRadiologistProfilePayload {
   phone?: string;
   title?: string;
   licenseNumber?: string;
+  nationalId?: string;
   specialization?: string[];
   workPreference?: WorkPreference;
   specialInterests?: string[];

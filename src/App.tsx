@@ -1,16 +1,12 @@
 import React from 'react';
-import { usePageTitle } from './hooks/usePageTitle';
-
-function PageTitleSync() {
-  usePageTitle();
-  return null;
-}
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { usePageTitle } from './hooks/usePageTitle';
+import { useFCMToken } from './hooks/useFCMToken';
 import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
@@ -60,6 +56,45 @@ import RegistrarDashboard from './components/registrar/RegistrarDashboard';
 import RegistrarCases from './components/registrar/RegistrarCases';
 import TeachingPanel from './components/registrar/TeachingPanel';
 import LibraryPage from './components/radiologists/LibraryPage';
+import OnboardingGuard from './components/common/OnboardingGuard';
+
+function PageTitleSync() {
+  usePageTitle();
+  return null;
+}
+
+function FCMTokenSync() {
+  const { user } = useAuth();
+  const { requestPermission } = useFCMToken(user?.id);
+  const [showBanner, setShowBanner] = React.useState(
+    () => !!user && 'Notification' in window && Notification.permission === 'default',
+  );
+
+  if (!showBanner || !user) return null;
+
+  return (
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+      <span className="text-xl">🔔</span>
+      <span className="flex-1">Enable notifications to stay updated on your studies.</span>
+      <button
+        onClick={async () => {
+          const granted = await requestPermission();
+          if (granted || Notification.permission !== 'default') setShowBanner(false);
+        }}
+        className="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+      >
+        Enable
+      </button>
+      <button
+        onClick={() => setShowBanner(false)}
+        className="shrink-0 text-slate-400 hover:text-slate-600 text-lg leading-none"
+        aria-label="Dismiss"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
@@ -117,8 +152,10 @@ function App() {
     <Router>
       <PageTitleSync />
       <AuthProvider>
+        <FCMTokenSync />
         <UploadProvider>
         <ToastContainer position="top-right" autoClose={3000} />
+        <OnboardingGuard>
         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
@@ -225,6 +262,7 @@ function App() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </OnboardingGuard>
         </UploadProvider>
       </AuthProvider>
     </Router>

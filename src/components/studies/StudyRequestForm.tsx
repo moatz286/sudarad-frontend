@@ -12,12 +12,15 @@ const GENDERS = ['Male', 'Female', 'Other'];
 const StudyRequestForm: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const patientDocInputRef = useRef<HTMLInputElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [patientDocFile, setPatientDocFile] = useState<File | null>(null);
+  const [patientDocPreview, setPatientDocPreview] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     patientName: '',
@@ -43,6 +46,15 @@ const StudyRequestForm: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const handlePatientDocChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPatientDocFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setPatientDocPreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.patientName || !form.modality || !form.clinicalData || !form.clinicalQuestion) {
@@ -65,6 +77,7 @@ const StudyRequestForm: React.FC = () => {
           notes: form.notes || undefined,
         },
         imageFile ?? undefined,
+        patientDocFile ?? undefined,
       );
       setDone(true);
       setTimeout(() => navigate('/center/study-requests'), 1500);
@@ -183,6 +196,56 @@ const StudyRequestForm: React.FC = () => {
               placeholder="Any other information for the radiologist…"
             />
           </div>
+        </div>
+
+        {/* Patient ID Document */}
+        <div className="card p-6 space-y-4">
+          <div>
+            <h2 className="font-semibold text-secondary-800">Patient ID Document</h2>
+            <p className="text-sm text-secondary-500 mt-1">
+              Upload patient's National ID or equivalent identification document (optional).
+            </p>
+          </div>
+          <input
+            ref={patientDocInputRef}
+            type="file"
+            accept="image/*,.pdf"
+            className="hidden"
+            onChange={handlePatientDocChange}
+          />
+          {patientDocFile ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-secondary-200 p-4 max-w-sm">
+              {patientDocFile.type.startsWith('image/') && patientDocPreview ? (
+                <img src={patientDocPreview} alt="patient doc" className="w-20 h-20 rounded-xl object-cover border border-secondary-200 shrink-0" />
+              ) : (
+                <div className="w-20 h-20 rounded-xl bg-blue-50 border border-blue-100 flex flex-col items-center justify-center shrink-0 gap-1">
+                  <FileImage size={22} className="text-blue-400" />
+                  <span className="text-xs text-blue-400 font-medium">PDF</span>
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-secondary-800 truncate">{patientDocFile.name}</p>
+                <p className="text-xs text-secondary-400 mt-0.5">{(patientDocFile.size / 1024).toFixed(0)} KB</p>
+                <button
+                  type="button"
+                  onClick={() => { setPatientDocFile(null); setPatientDocPreview(null); }}
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                >
+                  <X size={12} /> Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => patientDocInputRef.current?.click()}
+              className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
+            >
+              <Upload size={28} className="text-secondary-400" />
+              <span className="text-sm text-secondary-500">Upload National ID / Patient ID</span>
+              <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
+            </button>
+          )}
         </div>
 
         {/* Request Document (referral / prescription) */}

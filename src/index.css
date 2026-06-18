@@ -156,48 +156,37 @@
 }
 
 /* ── Print / Save-as-PDF ───────────────────────────────────────────
-   When body.printing is set, hide everything except #__report_document.
-   Works on both desktop (print dialog) and mobile (share → Print).
+   visibility trick: hide everything, then reveal only the report.
+   Works cross-browser without any DOM cloning.
 ────────────────────────────────────────────────────────────────── */
 @media print {
-  body > *:not(#__print_root) {
-    display: none !important;
-  }
-
-  #__print_root {
-    display: block !important;
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 99999 !important;
-    background: white !important;
-    overflow: visible !important;
-  }
-
-  #__report_document {
-    padding: 0 !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-
   @page {
     size: A4 portrait;
     margin: 1.2cm 1.5cm;
   }
 
-  /* Watermark */
-  #__print_root::before {
-    content: "SUDARAD";
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-45deg);
-    font-size: 120px;
-    font-weight: 900;
-    letter-spacing: 18px;
-    color: rgba(59, 130, 246, 0.05);
-    pointer-events: none;
-    user-select: none;
-    white-space: nowrap;
-    z-index: 0;
+  /* 1. Make the entire page invisible */
+  body {
+    visibility: hidden !important;
+    background: white !important;
+  }
+
+  /* 2. Reveal only the report and all its descendants */
+  #__report_document,
+  #__report_document * {
+    visibility: visible !important;
+  }
+
+  /* 3. Pull the report to the top-left so it fills the printed page */
+  #__report_document {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
 }

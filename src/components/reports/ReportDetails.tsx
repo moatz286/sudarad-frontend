@@ -54,27 +54,8 @@ const ReportDetails: React.FC = () => {
   }, [reportId]);
 
   const handlePrint = useCallback(() => {
-    const el = printRef.current;
-    if (!el || !report) return;
-
-    // Mount a dedicated print root — @media print CSS hides everything else
-    const root = document.createElement('div');
-    root.id = '__print_root';
-    root.appendChild(el.cloneNode(true));
-    document.body.appendChild(root);
-
-    const cleanup = () => {
-      root.remove();
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-
-    // Small delay lets the DOM settle before the dialog opens
-    setTimeout(() => {
-      window.print();
-      // Fallback cleanup in case afterprint never fires (some mobile browsers)
-      setTimeout(cleanup, 2000);
-    }, 120);
+    if (!report) return;
+    window.print();
   }, [report]);
 
   if (loading) {
