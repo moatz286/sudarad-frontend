@@ -3,14 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle } from 'lucide-react';
+import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
 // Public axios instance — no auth interceptor, no token injection
-const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL as string,
-});
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
+  || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+
+const publicApi = axios.create({ baseURL: API_BASE });
 
 interface ConsultInfo {
   reportId: string;
@@ -76,6 +77,24 @@ const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, is
   );
 };
 
+const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
+    <div className="w-full max-w-2xl">
+      <div className="text-center py-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
+          <Activity size={28} className="text-white" />
+        </div>
+        <p className="text-xl font-bold text-secondary-900">Sudarad</p>
+        <p className="text-xs text-secondary-500">Medical Imaging Marketplace</p>
+      </div>
+      {children}
+      <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
+        © {new Date().getFullYear()} Sudarad. This session is end-to-end encrypted.
+      </p>
+    </div>
+  </div>
+);
+
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') ?? '';
@@ -100,6 +119,7 @@ const DoctorConsultPage: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // 1. Verify token on mount
   useEffect(() => {
@@ -123,7 +143,7 @@ const DoctorConsultPage: React.FC = () => {
   useEffect(() => {
     if (step !== 'chatting' || !sessionId) return;
 
-    const serverRoot = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
+    const serverRoot = API_BASE.replace(/\/api\/v1\/?$/, '');
     const socket = io(`${serverRoot}/doctor-consult`, { transports: ['websocket'] });
     socketRef.current = socket;
 
@@ -231,24 +251,32 @@ const DoctorConsultPage: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  // Shared page shell
-  const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
-      <div className="w-full max-w-2xl">
-        <div className="text-center py-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
-            <Activity size={28} className="text-white" />
-          </div>
-          <p className="text-xl font-bold text-secondary-900">Sudarad</p>
-          <p className="text-xs text-secondary-500">Medical Imaging Marketplace</p>
-        </div>
-        {children}
-        <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
-          © {new Date().getFullYear()} Sudarad. This session is end-to-end encrypted.
-        </p>
-      </div>
-    </div>
-  );
+  // Paste image from clipboard (Ctrl+V / mobile long-press paste)
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = Array.from(e.clipboardData.items);
+    const imageItem = items.find((i) => i.type.startsWith('image/'));
+    if (!imageItem || !sessionId) return;
+    e.preventDefault();
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    setUploadError('');
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file, `paste-${Date.now()}.png`);
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/upload`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    } catch (err: any) {
+      setUploadError(err?.response?.data?.message || 'Failed to upload pasted image.');
+      setTimeout(() => setUploadError(''), 5000);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   if (step === 'verifying') {
     return (
@@ -505,33 +533,51 @@ const DoctorConsultPage: React.FC = () => {
         {/* Input */}
         <div className="border-t border-secondary-100 p-4 shrink-0">
           <div className="flex items-end gap-2">
-            {/* Hidden file input */}
+            {/* Hidden file inputs */}
             <input
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept="image/*,.pdf,.doc,.docx,.txt"
+              accept=".pdf,.doc,.docx,.txt"
               onChange={handleFileChange}
             />
-            {/* Attach button */}
+            <input
+              ref={imageInputRef}
+              type="file"
+              className="hidden"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFileChange}
+            />
+            {/* Image button */}
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => imageInputRef.current?.click()}
               disabled={uploading}
-              title="Attach file"
-              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+              title="Upload image or take photo"
+              className="p-2.5 text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
             >
               {uploading
                 ? <LoaderCircle size={18} className="animate-spin" />
-                : <Paperclip size={18} />
+                : <ImageIcon size={18} />
               }
+            </button>
+            {/* Attach file button */}
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              title="Attach PDF or document"
+              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+            >
+              <Paperclip size={18} />
             </button>
 
             <textarea
               rows={1}
-              placeholder="Type your message…"
+              placeholder="Type your message… (Ctrl+V to paste image)"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <button
@@ -546,7 +592,7 @@ const DoctorConsultPage: React.FC = () => {
               }
             </button>
           </div>
-          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line · Attach images, PDFs, documents</p>
+          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for newline · 🖼 image · 📎 PDF/doc · Ctrl+V paste</p>
         </div>
       </motion.div>
     </Shell>

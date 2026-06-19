@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import UploadTray from './UploadTray';
 import NavigationSplash from './NavigationSplash';
+import ReportIssueModal from './ReportIssueModal';
 import api from '../../api/axios';
 
 type NavigationItem = {
@@ -420,6 +421,7 @@ const Layout: React.FC = () => {
 
       <UploadTray />
       <NavigationSplash />
+      <ReportIssueModal />
     </div>
   );
 };

@@ -34,6 +34,8 @@ export function useFCMToken(userId: string | undefined) {
     if (Notification.permission !== 'granted') return;
 
     registered.current = true;
+    // Always re-fetch the token — Firebase may have rotated it
+    localStorage.removeItem(STORAGE_KEY);
     registerToken();
   }, [userId]);
 

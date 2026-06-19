@@ -180,6 +180,27 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
           </div>
         </Section>
 
+        {/* ── Modality Subtype Heading ── */}
+        {study.modalitySubtype && (
+          <div style={{
+            textAlign: 'center',
+            padding: '10px 0',
+            margin: '4px 0 8px',
+            borderTop: '1px solid #e2e8f0',
+            borderBottom: '1px solid #e2e8f0',
+          }}>
+            <span style={{
+              fontSize: '13px',
+              fontWeight: '700',
+              color: '#1e40af',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+            }}>
+              {study.modalitySubtype}
+            </span>
+          </div>
+        )}
+
         {/* ── Study Information ── */}
         <Section title="Study Information">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>
