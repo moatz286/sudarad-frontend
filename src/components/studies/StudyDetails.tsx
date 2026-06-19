@@ -260,8 +260,9 @@ const StudyDetails: React.FC = () => {
       const created = res.data?.data ?? res.data;
       setBookmarkId(created.id);
       setShowBookmarkModal(false);
-    } catch {
-      // backend returns 400 if study is not COMPLETED
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to save bookmark. Please try again.';
+      toast.error(msg, { position: 'top-center' });
     } finally {
       setBookmarking(false);
     }
