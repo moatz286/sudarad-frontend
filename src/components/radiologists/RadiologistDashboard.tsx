@@ -19,6 +19,7 @@ import * as radiologistsApi from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import DoctorConsultInbox from './DoctorConsultInbox';
 
 interface PerformanceMetrics {
   totalReports: number;
@@ -454,6 +455,26 @@ const RadiologistDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Doctor Consultation Inbox */}
+      <motion.div
+        custom={6}
+        variants={cardVariants}
+        initial="hidden"
+        animate="visible"
+        className="bg-white rounded-2xl shadow-sm border border-secondary-100 p-6"
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div className="p-2 bg-blue-50 rounded-xl">
+            <MessageSquare size={18} className="text-blue-600" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-secondary-900">Doctor Consultations</h3>
+            <p className="text-xs text-secondary-400">Incoming messages from doctors about your reports</p>
+          </div>
+        </div>
+        <DoctorConsultInbox />
+      </motion.div>
     </motion.div>
   );
 };
