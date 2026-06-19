@@ -86,7 +86,8 @@ const AdminDashboard: React.FC = () => {
   const fetchSubAdmins = async () => {
     try {
       const res = await api.get('/admin/sub-admins');
-      setSubAdmins(res.data || []);
+      const d = res.data;
+      setSubAdmins(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch { /* non-critical */ }
   };
 
@@ -94,7 +95,8 @@ const AdminDashboard: React.FC = () => {
     setIssuesLoading(true);
     try {
       const res = await api.get('/admin/issues');
-      setIssues(res.data || []);
+      const d = res.data;
+      setIssues(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch { /* non-critical */ } finally {
       setIssuesLoading(false);
     }
@@ -508,7 +510,7 @@ const AdminDashboard: React.FC = () => {
           </button>
         </div>
 
-        {subAdmins.length === 0 ? (
+        {!Array.isArray(subAdmins) || subAdmins.length === 0 ? (
           <p className="text-sm text-secondary-400 text-center py-6">No sub-admins yet.</p>
         ) : (
           <div className="overflow-x-auto">
@@ -652,7 +654,7 @@ const AdminDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <MessageSquareWarning size={20} className="text-rose-500" />
             <h2 className="text-lg font-semibold text-secondary-900">User Issue Reports</h2>
-            {issues.filter((i) => !i.isRead).length > 0 && (
+            {Array.isArray(issues) && issues.filter((i) => !i.isRead).length > 0 && (
               <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-xs font-semibold rounded-full">
                 {issues.filter((i) => !i.isRead).length} new
               </span>
@@ -663,7 +665,7 @@ const AdminDashboard: React.FC = () => {
 
         {issuesLoading ? (
           <div className="flex justify-center py-6"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-rose-500" /></div>
-        ) : issues.length === 0 ? (
+        ) : !Array.isArray(issues) || issues.length === 0 ? (
           <p className="text-sm text-secondary-400 text-center py-6">No issue reports yet.</p>
         ) : (
           <div className="space-y-3 max-h-80 overflow-y-auto">

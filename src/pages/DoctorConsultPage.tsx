@@ -183,7 +183,8 @@ const DoctorConsultPage: React.FC = () => {
         { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined },
       );
 
-      const sid = sessionData.sessionId;
+      const sid = sessionData.sessionId ?? (sessionData as any).id;
+      if (!sid) throw new Error('Invalid session response');
       setSessionId(sid);
 
       const { data: firstMsg } = await publicApi.post<Message>(
@@ -206,7 +207,7 @@ const DoctorConsultPage: React.FC = () => {
   // 5. Send text message
   const handleSend = async () => {
     const text = inputText.trim();
-    if (!text || sending) return;
+    if (!text || sending || !sessionId) return;
     setInputText('');
     setSending(true);
     try {
