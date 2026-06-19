@@ -13,6 +13,14 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
 
 const publicApi = axios.create({ baseURL: API_BASE });
 
+// Unwrap the global TransformInterceptor envelope { statusCode, message, data, timestamp, path }
+publicApi.interceptors.response.use((res) => {
+  if (res.data !== null && typeof res.data === 'object' && 'statusCode' in res.data && 'data' in res.data) {
+    res.data = res.data.data;
+  }
+  return res;
+});
+
 interface ConsultInfo {
   reportId: string;
   studyId: string;
@@ -183,8 +191,8 @@ const DoctorConsultPage: React.FC = () => {
         { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined },
       );
 
-      const sid = sessionData.sessionId ?? (sessionData as any).id;
-      if (!sid) throw new Error('Invalid session response');
+      const sid = sessionData.sessionId;
+      if (!sid) throw new Error('No session ID in response');
       setSessionId(sid);
 
       const { data: firstMsg } = await publicApi.post<Message>(
