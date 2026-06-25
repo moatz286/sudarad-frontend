@@ -45,8 +45,6 @@ export const uploadStudyStream = async (
     const apiBase = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
     const url = `${apiBase}/studies/stream`;
 
-    console.log('Uploading to URL:', url);
-
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
 
@@ -65,9 +63,6 @@ export const uploadStudyStream = async (
     });
 
     xhr.onload = () => {
-      console.log('Upload response status:', xhr.status);
-      console.log('Upload response:', xhr.responseText);
-
       if (xhr.status === 201 || xhr.status === 200) {
         try {
           const response = JSON.parse(xhr.responseText);
@@ -286,6 +281,12 @@ export const getOhifViewerUrl = async (studyId: string): Promise<{
 }> => {
   const response = await api.get(`/dicom/viewer-url/${studyId}`);
   return extractData(response);
+};
+
+export const getViewerQrUrl = async (studyId: string): Promise<string> => {
+  const response = await api.get(`/studies/${studyId}/viewer-qr`);
+  const data = extractData<{ url: string }>(response);
+  return data.url;
 };
 
 export const getDirectDicomToken = async (): Promise<{

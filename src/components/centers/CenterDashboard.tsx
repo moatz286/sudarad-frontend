@@ -132,7 +132,7 @@ const CenterDashboard: React.FC = () => {
       },
       {
         title: 'Total Spend',
-        value: `$${stats.totalSpent.toLocaleString()}`,
+        value: `SDG ${stats.totalSpent.toLocaleString()}`,
         icon: CircleDollarSign,
         accent: 'bg-purple-50 text-purple-600',
         meta: 'Lifetime spend',
@@ -272,8 +272,9 @@ const CenterDashboard: React.FC = () => {
                 key={stat.title}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.08 }}
-                className="stat-card hover:shadow-lg transition-shadow"
+                transition={{ delay: index * 0.08, duration: 0.4, ease: 'easeOut' }}
+                whileHover={{ y: -3, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}
+                className="stat-card cursor-default"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className={cn('p-3 rounded-xl', stat.accent)}>

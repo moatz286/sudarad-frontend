@@ -6,7 +6,7 @@ import {
   School,
   Stethoscope,
   Clock,
-  DollarSign,
+  Banknote,
   Award,
   FileText,
   Users,
@@ -19,6 +19,7 @@ import * as radiologistsApi from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import DoctorConsultInbox from './DoctorConsultInbox';
 
 interface PerformanceMetrics {
   totalReports: number;
@@ -126,6 +127,11 @@ const RadiologistDashboard: React.FC = () => {
 
   const activeStudies = utilization?.activeStudies || [];
 
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4, ease: 'easeOut' as const } }),
+  };
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       {!statusLoading && !status.isVerified && (
@@ -176,58 +182,53 @@ const RadiologistDashboard: React.FC = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* ✅ FIX: replaced empty <div> placeholder with real FileText icon */}
-        <div className="stat-card">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-xl">
-              <FileText className="text-blue-600" size={20} />
+        {[
+          {
+            icon: <FileText className="text-blue-600" size={20} />,
+            bg: 'bg-blue-100',
+            label: 'Reports',
+            value: metrics?.totalReports || 0,
+            sub: `${metrics?.completedReports || 0} completed`,
+          },
+          {
+            icon: <Star className="text-amber-600" size={20} />,
+            bg: 'bg-amber-100',
+            label: 'Rating',
+            value: metrics?.averageRating?.toFixed(1) || '0',
+            sub: '★',
+          },
+          {
+            icon: <Clock className="text-purple-600" size={20} />,
+            bg: 'bg-purple-100',
+            label: 'Slots',
+            value: `${utilization?.availableSlots || 0}/${utilization?.totalSlots || 3}`,
+            sub: 'Available slots',
+          },
+          {
+            icon: <Banknote className="text-green-600" size={20} />,
+            bg: 'bg-green-100',
+            label: 'Earnings',
+            value: `SDG ${metrics?.totalEarnings?.toLocaleString() || 0}`,
+            sub: 'Total earned',
+          },
+        ].map((card, i) => (
+          <motion.div
+            key={card.label}
+            custom={i}
+            variants={cardVariants}
+            initial="hidden"
+            animate="visible"
+            whileHover={{ y: -3, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}
+            className="stat-card cursor-default"
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <div className={`p-2 ${card.bg} rounded-xl`}>{card.icon}</div>
+              <span className="text-sm text-secondary-500">{card.label}</span>
             </div>
-            <span className="text-sm text-secondary-500">Reports</span>
-          </div>
-          <p className="text-3xl font-bold text-secondary-900">{metrics?.totalReports || 0}</p>
-          <p className="text-xs text-secondary-500">{metrics?.completedReports || 0} completed</p>
-        </div>
-
-        <div className="stat-card">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-amber-100 rounded-xl">
-              <Star className="text-amber-600" size={20} />
-            </div>
-            <span className="text-sm text-secondary-500">Rating</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <p className="text-3xl font-bold text-secondary-900">
-              {metrics?.averageRating?.toFixed(1) || '0'}
-            </p>
-            <Star size={18} className="text-amber-400 fill-amber-400" />
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-purple-100 rounded-xl">
-              <Clock className="text-purple-600" size={20} />
-            </div>
-            <span className="text-sm text-secondary-500">Slots</span>
-          </div>
-          <p className="text-3xl font-bold text-secondary-900">
-            {utilization?.availableSlots || 0}/{utilization?.totalSlots || 3}
-          </p>
-          <p className="text-xs text-secondary-500">Available slots</p>
-        </div>
-
-        <div className="stat-card">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-green-100 rounded-xl">
-              <DollarSign className="text-green-600" size={20} />
-            </div>
-            <span className="text-sm text-secondary-500">Earnings</span>
-          </div>
-          <p className="text-3xl font-bold text-secondary-900">
-            ${metrics?.totalEarnings?.toLocaleString() || 0}
-          </p>
-          <p className="text-xs text-secondary-500">Total earned</p>
-        </div>
+            <p className="text-3xl font-bold text-secondary-900">{card.value}</p>
+            <p className="text-xs text-secondary-500">{card.sub}</p>
+          </motion.div>
+        ))}
       </div>
 
       {/* Active Studies */}
@@ -353,12 +354,12 @@ const RadiologistDashboard: React.FC = () => {
                         </div>
 
                         {/* Message preview */}
-                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 pl-[52px]">
+                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 pl-13">
                           {c.message}
                         </p>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 pl-[52px]">
+                        <div className="flex items-center gap-2 pl-13">
                           {!accepted ? (
                             <button
                               onClick={() => handleAcceptConsultation(c.id)}
@@ -454,6 +455,26 @@ const RadiologistDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Doctor Consultation Inbox */}
+      <motion.div
+        custom={6}
+        variants={cardVariants}
+        initial="hidden"
+        animate="visible"
+        className="bg-white rounded-2xl shadow-sm border border-secondary-100 p-6"
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div className="p-2 bg-blue-50 rounded-xl">
+            <MessageSquare size={18} className="text-blue-600" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-secondary-900">Doctor Consultations</h3>
+            <p className="text-xs text-secondary-400">Incoming messages from doctors about your reports</p>
+          </div>
+        </div>
+        <DoctorConsultInbox />
+      </motion.div>
     </motion.div>
   );
 };

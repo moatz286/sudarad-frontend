@@ -4,12 +4,10 @@ import { cn } from '../../lib/utils';
 import {
   Search,
   RefreshCw,
-  Eye,
   CheckCircle,
   XCircle,
   Star,
   GraduationCap,
-  Mail,
   Calendar,
   Award,
   ChevronLeft,
@@ -48,7 +46,7 @@ const RadiologistManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
   const [selectedRadiologist, setSelectedRadiologist] = useState<Radiologist | null>(null);

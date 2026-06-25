@@ -167,7 +167,7 @@ const TeachingLibrary: React.FC = () => {
             const isBookmarked = bookmarkedIds.has(case_.studyId);
             return (
               <div key={case_.id} className="card overflow-hidden hover:shadow-xl transition-all">
-                <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white">
+                <div className="bg-linear-to-r from-indigo-500 to-purple-600 p-4 text-white">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <GraduationCap size={18} />

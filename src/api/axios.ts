@@ -50,8 +50,20 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Guard to ensure we only retry 401s and avoid looping public paths
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Retry once on pure network errors (CORS null-status, connection reset during
+    // Cloud Run instance replacement, etc.) for safe methods only.
+    const isNetworkError = !error.response && !originalRequest._networkRetry;
+    const isSafeMethod = ['get', 'head', 'options'].includes((originalRequest.method || '').toLowerCase());
+    if (isNetworkError && isSafeMethod) {
+      originalRequest._networkRetry = true;
+      await new Promise((r) => setTimeout(r, 800));
+      return api(originalRequest);
+    }
+
+    // Guard to ensure we only retry 401s and avoid looping public paths.
+    // Skip auth endpoints — a 401 on /auth/login means wrong credentials, not an expired session.
+    const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       
       // If a refresh operation is already running, push this request to wait
       if (isRefreshing) {

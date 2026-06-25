@@ -19,6 +19,7 @@ interface PricingRequest {
   id: string;
   centerId: string;
   modality: string;
+  modalitySubtype: string;
   price: number;
   isApproved: boolean;
   comments?: string;
@@ -40,7 +41,7 @@ const PricingApproval: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterModality, setFilterModality] = useState<string>('all');
   const [selectedRequest, setSelectedRequest] = useState<PricingRequest | null>(null);
@@ -236,8 +237,11 @@ const PricingApproval: React.FC = () => {
                           <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg">
                             {request.modality}
                           </span>
+                          <span className="px-2 py-1 bg-secondary-100 text-secondary-600 rounded-lg">
+                            {request.modalitySubtype}
+                          </span>
                           <span className="text-secondary-600">
-                            Requested: ${request.price}
+                            Requested: SDG {request.price}
                           </span>
                           <span className="flex items-center gap-1 text-secondary-500">
                             <Calendar size={14} />
@@ -325,8 +329,12 @@ const PricingApproval: React.FC = () => {
                         <p className="font-medium">{selectedRequest.modality}</p>
                       </div>
                       <div>
+                        <p className="text-sm text-secondary-500">Study Type</p>
+                        <p className="font-medium">{selectedRequest.modalitySubtype}</p>
+                      </div>
+                      <div className="col-span-2">
                         <p className="text-sm text-secondary-500">Requested Price</p>
-                        <p className="text-xl font-bold text-blue-600">${selectedRequest.price}</p>
+                        <p className="text-xl font-bold text-blue-600">SDG {selectedRequest.price}</p>
                       </div>
                     </div>
                   </div>

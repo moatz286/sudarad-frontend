@@ -259,7 +259,7 @@ const Register: React.FC = () => {
             exit={{ opacity: 0, x: -20 }}
             className="space-y-4"
           >
-            <p className="text-sm font-medium text-gray-400 mb-2">Select Account Type</p>
+            <p className="text-sm font-medium text-secondary-700 mb-2">Select Account Type</p>
             <div className="grid grid-cols-3 gap-3">
               {[
                 { role: 'RADIOLOGIST', Icon: Stethoscope, title: 'Specialist', sub: 'Read & report studies' },
@@ -273,23 +273,23 @@ const Register: React.FC = () => {
                   className={cn(
                     'p-5 border-2 rounded-2xl text-center transition-all',
                     formData.role === role
-                      ? 'border-blue-500 bg-blue-600/20'
-                      : 'border-white/10 bg-gray-800/40 hover:border-blue-500/50'
+                      ? 'border-blue-600 bg-blue-50'
+                      : 'border-secondary-200 hover:border-blue-300'
                   )}
                 >
                   <Icon
                     size={28}
-                    className={cn('mx-auto mb-2', formData.role === role ? 'text-blue-400' : 'text-gray-500')}
+                    className={cn('mx-auto mb-2', formData.role === role ? 'text-blue-600' : 'text-secondary-400')}
                   />
-                  <h3 className={cn('font-semibold text-sm', formData.role === role ? 'text-blue-400' : 'text-gray-300')}>
+                  <h3 className={cn('font-semibold text-sm', formData.role === role ? 'text-blue-600' : 'text-secondary-700')}>
                     {title}
                   </h3>
-                  <p className="text-xs text-gray-500 mt-1">{sub}</p>
+                  <p className="text-xs text-secondary-500 mt-1">{sub}</p>
                 </button>
               ))}
             </div>
 
-            <div className="rounded-xl bg-blue-500/10 border border-blue-500/30 px-4 py-3 text-sm text-blue-300">
+            <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700">
               {formData.role === 'RADIOLOGIST'
                 ? 'Specialist accounts must be verified by an admin before you can claim studies.'
                 : formData.role === 'REGISTRAR'
@@ -310,24 +310,24 @@ const Register: React.FC = () => {
           >
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">First Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">First Name</label>
                 <input
                   type="text"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                  className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="John"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Last Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Last Name</label>
                 <input
                   type="text"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                  className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Doe"
                 />
               </div>
@@ -335,16 +335,16 @@ const Register: React.FC = () => {
 
             {formData.role === 'MEDICAL_CENTER_ADMIN' && (
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Center Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">Center Name</label>
                 <input
                   type="text"
                   name="centerName"
                   value={formData.centerName}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                  className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="e.g. Khartoum Radiology Center"
                 />
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-secondary-500">
                   Enter the official registered name of your medical center.
                 </p>
               </div>
@@ -353,30 +353,30 @@ const Register: React.FC = () => {
             {formData.role === 'RADIOLOGIST' && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">License Number</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">License Number</label>
                   <input
                     type="text"
                     name="licenseNumber"
                     value={formData.licenseNumber}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="e.g. RAD-2024-00123"
                   />
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-secondary-500">
                     Your government-issued medical license number. Required for verification.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">National ID (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">National ID (optional)</label>
                   <input
                     type="text"
                     name="nationalId"
                     value={formData.nationalId}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="e.g. 1234567890"
                   />
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-secondary-500">
                     Your national ID number for identity verification purposes.
                   </p>
                 </div>
@@ -385,9 +385,9 @@ const Register: React.FC = () => {
                     type="checkbox"
                     checked={formData.agreesToTeach}
                     onChange={e => setFormData({ ...formData, agreesToTeach: e.target.checked })}
-                    className="mt-1 h-4 w-4 rounded border-white/20 bg-gray-700 text-blue-600"
+                    className="mt-1 h-4 w-4 rounded border-secondary-300 text-blue-600"
                   />
-                  <span className="text-sm text-gray-400">
+                  <span className="text-sm text-secondary-600">
                     I agree to work on cases submitted by medical centers and to supervise registrars
                     assigned to me through the teaching program.
                   </span>
@@ -398,24 +398,24 @@ const Register: React.FC = () => {
             {formData.role === 'REGISTRAR' && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">Institution (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Institution (optional)</label>
                   <input
                     type="text"
                     name="institution"
                     value={formData.institution}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="e.g. Khartoum Teaching Hospital"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">Graduation Year (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">Graduation Year (optional)</label>
                   <input
                     type="number"
                     name="graduationYear"
                     value={formData.graduationYear}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="e.g. 2022"
                     min={1990}
                     max={new Date().getFullYear()}
@@ -436,39 +436,39 @@ const Register: React.FC = () => {
             className="space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Email Address</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                  className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="you@example.com"
                 />
               </div>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-secondary-500">
                 You'll use this to sign in and receive notifications.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full pl-10 pr-10 py-3 bg-gray-800/60 border border-white/10 text-white placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500/50"
+                  className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Create a strong password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -488,28 +488,28 @@ const Register: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Confirm Password</label>
+              <label className="block text-sm font-medium text-secondary-700 mb-2">Confirm Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
                   type={showConfirm ? 'text' : 'password'}
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   className={cn(
-                    'w-full pl-10 pr-10 py-3 bg-gray-800/60 text-white placeholder-gray-500 border rounded-xl focus:outline-none focus:ring-2 focus:border-blue-500/50',
+                    'w-full pl-10 pr-10 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-blue-500',
                     passwordsMismatch
-                      ? 'border-red-500/50 focus:ring-red-500/20'
+                      ? 'border-red-400 focus:ring-red-500/20'
                       : passwordsMatch
-                      ? 'border-green-500/50 focus:ring-green-500/20'
-                      : 'border-white/10 focus:ring-blue-500/20'
+                      ? 'border-green-400 focus:ring-green-500/20'
+                      : 'border-secondary-200 focus:ring-blue-500/20'
                   )}
                   placeholder="Re-enter your password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -556,7 +556,7 @@ const Register: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-gray-900/85 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl shadow-black/60 p-8"
+          className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-8"
         >
           {/* Progress Steps */}
           <div className="flex items-center justify-between mb-8">
@@ -570,7 +570,7 @@ const Register: React.FC = () => {
                   <div className="relative">
                     <div className={cn(
                       'w-10 h-10 rounded-full flex items-center justify-center transition-all',
-                      isActive ? 'bg-blue-600 text-white' : 'bg-gray-700/60 text-gray-500'
+                      isActive ? 'bg-blue-600 text-white' : 'bg-secondary-100 text-secondary-400'
                     )}>
                       {isCompleted ? <Check size={18} /> : <StepIcon size={18} />}
                     </div>
@@ -578,7 +578,7 @@ const Register: React.FC = () => {
                   {index < steps.length - 1 && (
                     <div className={cn(
                       'flex-1 h-1 mx-2 transition-all',
-                      index < currentStep ? 'bg-blue-600' : 'bg-gray-700'
+                      index < currentStep ? 'bg-blue-600' : 'bg-secondary-200'
                     )} />
                   )}
                 </div>
@@ -591,10 +591,10 @@ const Register: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6"
+              className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
             >
-              <AlertCircle size={16} className="shrink-0 text-red-400" />
-              <p className="text-red-400 text-sm">{error}</p>
+              <AlertCircle size={16} className="shrink-0 text-red-500" />
+              <p className="text-red-600 text-sm">{error}</p>
             </motion.div>
           )}
 
@@ -603,10 +603,10 @@ const Register: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6"
+              className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6"
             >
-              <AlertCircle size={16} className="shrink-0 text-amber-400" />
-              <p className="text-amber-300 text-sm">{stepError}</p>
+              <AlertCircle size={16} className="shrink-0 text-amber-500" />
+              <p className="text-amber-700 text-sm">{stepError}</p>
             </motion.div>
           )}
 
@@ -623,8 +623,8 @@ const Register: React.FC = () => {
                 className={cn(
                   'px-6 py-3 rounded-xl font-medium transition-all flex items-center gap-2',
                   currentStep === 0
-                    ? 'opacity-50 cursor-not-allowed bg-gray-700/40 text-gray-600'
-                    : 'bg-gray-700/60 text-gray-300 border border-white/10 hover:bg-gray-700'
+                    ? 'opacity-50 cursor-not-allowed bg-secondary-100 text-secondary-400'
+                    : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
                 )}
               >
                 <ArrowLeft size={18} />
@@ -662,9 +662,9 @@ const Register: React.FC = () => {
             </div>
           </form>
 
-          <p className="text-center text-gray-500 text-sm mt-6">
+          <p className="text-center text-secondary-500 text-sm mt-6">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-400 hover:text-blue-300 font-medium">
+            <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
               Sign in
             </Link>
           </p>

@@ -1,28 +1,491 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { AlertCircle, FileText, LoaderCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  AlertCircle, CheckCircle2, FileText, LoaderCircle, MessageSquarePlus,
+  X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
+import {
+  approveReport, requestSecondOpinion, type RequestSecondOpinionData,
+  listMyTemplates, createMyTemplate, updateMyTemplate, deleteMyTemplate,
+  type SavedTemplate, type SavedTemplatePayload,
+} from '../../api/reports';
 import type { Report } from '../../types';
+
+/* ── Second Opinion Modal ─────────────────────────────────────────── */
+
+interface SecondOpinionModalProps {
+  report: Report;
+  onClose: () => void;
+  onSubmitted: () => void;
+}
+
+const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose, onSubmitted }) => {
+  const [reason, setReason] = useState('');
+  const [specificQuestions, setSpecificQuestions] = useState('');
+  const [priority, setPriority] = useState<'NORMAL' | 'URGENT'>('NORMAL');
+  const [offeredPrice, setOfferedPrice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      const payload: RequestSecondOpinionData = {
+        studyId: report.studyId,
+        originalReportId: report.id,
+        reason: reason.trim() || undefined,
+        specificQuestions: specificQuestions.trim() || undefined,
+        priority,
+        offeredPrice: offeredPrice ? parseFloat(offeredPrice) : undefined,
+      };
+      await requestSecondOpinion(payload);
+      onSubmitted();
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Failed to submit request.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+      >
+        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+          <X size={18} />
+        </button>
+        <h2 className="text-lg font-bold text-slate-900">Request Second Opinion</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Study ID: <span className="font-medium text-slate-700">{report.studyId}</span>
+        </p>
+        {error && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <AlertCircle size={15} className="shrink-0" />
+            {error}
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              placeholder="Why is a second opinion needed?"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Specific Questions (optional)</label>
+            <textarea
+              value={specificQuestions}
+              onChange={(e) => setSpecificQuestions(e.target.value)}
+              rows={2}
+              placeholder="Any specific questions for the radiologist?"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
+            />
+          </div>
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Priority</label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as 'NORMAL' | 'URGENT')}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="NORMAL">Normal</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </div>
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Offered Price (SDG, optional)</label>
+              <input
+                type="number"
+                min="0"
+                value={offeredPrice}
+                onChange={(e) => setOfferedPrice(e.target.value)}
+                placeholder="0"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={submitting} className="btn-primary text-sm flex items-center gap-2">
+              {submitting && <LoaderCircle size={14} className="animate-spin" />}
+              Submit Request
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+/* ── Template Form Modal ─────────────────────────────────────────── */
+
+const MODALITIES = ['CT', 'MRI', 'X-Ray', 'Ultrasound', 'PET', 'SPECT', 'Mammography', 'Fluoroscopy', 'Angiography', 'Other'];
+
+interface TemplateModalProps {
+  initial?: SavedTemplate | null;
+  onClose: () => void;
+  onSaved: (t: SavedTemplate) => void;
+}
+
+const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved }) => {
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [modality, setModality] = useState(initial?.modality ?? '');
+  const [modalitySubtype, setModalitySubtype] = useState(initial?.modalitySubtype ?? '');
+  const [content, setContent] = useState(initial?.content ?? '');
+  const [impression, setImpression] = useState(initial?.impression ?? '');
+  const [isDefault, setIsDefault] = useState(initial?.isDefault ?? false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !modality.trim()) { setError('Title and modality are required.'); return; }
+    setSaving(true);
+    setError('');
+    try {
+      const payload: SavedTemplatePayload = {
+        title: title.trim(),
+        modality: modality.trim(),
+        modalitySubtype: modalitySubtype.trim() || undefined,
+        content: content.trim(),
+        impression: impression.trim() || undefined,
+        isDefault,
+      };
+      const saved = initial
+        ? await updateMyTemplate(initial.id, payload)
+        : await createMyTemplate(payload);
+      onSaved(saved);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Failed to save template.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="relative w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+      >
+        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+          <X size={18} />
+        </button>
+        <h2 className="text-lg font-bold text-slate-900">{initial ? 'Edit Template' : 'New Template'}</h2>
+
+        {error && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <AlertCircle size={15} className="shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Title *</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Chest CT - Normal"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Modality *</label>
+              <select
+                value={modality}
+                onChange={(e) => setModality(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="">Select modality</option>
+                {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Subtype / Region</label>
+              <input
+                value={modalitySubtype}
+                onChange={(e) => setModalitySubtype(e.target.value)}
+                placeholder="e.g. Chest, Abdomen, Brain"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Findings / Content</label>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              rows={6}
+              placeholder="Standard findings text for this template..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Impression</label>
+            <textarea
+              value={impression}
+              onChange={(e) => setImpression(e.target.value)}
+              rows={3}
+              placeholder="Standard impression text..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isDefault}
+              onChange={(e) => setIsDefault(e.target.checked)}
+              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm text-slate-700">Mark as default template</span>
+          </label>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary text-sm flex items-center gap-2">
+              {saving && <LoaderCircle size={14} className="animate-spin" />}
+              {initial ? 'Save Changes' : 'Create Template'}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+    </div>
+  );
+};
+
+/* ── Templates Tab ───────────────────────────────────────────────── */
+
+const TemplatesTab: React.FC = () => {
+  const [templates, setTemplates] = useState<SavedTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState<SavedTemplate | null | undefined>(undefined);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setTemplates(await listMyTemplates());
+    } catch {
+      setError('Failed to load templates.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const handleSaved = (t: SavedTemplate) => {
+    setTemplates(prev => {
+      const idx = prev.findIndex(x => x.id === t.id);
+      if (idx >= 0) { const next = [...prev]; next[idx] = t; return next; }
+      return [t, ...prev];
+    });
+    setEditing(undefined);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this template?')) return;
+    setDeletingId(id);
+    try {
+      await deleteMyTemplate(id);
+      setTemplates(prev => prev.filter(t => t.id !== id));
+    } catch {
+      setError('Failed to delete template.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[30vh] items-center justify-center">
+        <LoaderCircle className="animate-spin text-slate-400" size={22} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500">
+          {templates.length} saved {templates.length === 1 ? 'template' : 'templates'}
+        </p>
+        <button onClick={() => setEditing(null)} className="btn-primary text-sm flex items-center gap-2">
+          <Plus size={15} />
+          New Template
+        </button>
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <AlertCircle size={15} className="shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {templates.length === 0 && !error && (
+        <div className="card flex flex-col items-center justify-center gap-3 py-14 text-center">
+          <BookTemplate size={38} className="text-slate-300" />
+          <p className="font-semibold text-slate-700">No templates yet</p>
+          <p className="max-w-sm text-sm text-slate-500">
+            Create reusable report templates for common modalities.
+          </p>
+          <button onClick={() => setEditing(null)} className="btn-primary text-sm flex items-center gap-2 mt-1">
+            <Plus size={15} />
+            Create First Template
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {templates.map(t => (
+          <div key={t.id} className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-slate-900 truncate">{t.title}</span>
+                  {t.isDefault && (
+                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">Default</span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-center gap-2 flex-wrap">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{t.modality}</span>
+                  {t.modalitySubtype && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{t.modalitySubtype}</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <button
+                  onClick={() => setEditing(t)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                  title="Edit"
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  onClick={() => handleDelete(t.id)}
+                  disabled={deletingId === t.id}
+                  className="rounded-lg p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  title="Delete"
+                >
+                  {deletingId === t.id ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                </button>
+              </div>
+            </div>
+
+            {t.content && (
+              <p className="mt-3 text-sm text-slate-500 line-clamp-3">{t.content}</p>
+            )}
+            {t.impression && (
+              <p className="mt-1 text-xs text-slate-400 line-clamp-2 italic">{t.impression}</p>
+            )}
+            <p className="mt-3 text-xs text-slate-300">
+              Updated {new Date(t.updatedAt).toLocaleDateString()}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <AnimatePresence>
+        {editing !== undefined && (
+          <TemplateModal
+            initial={editing}
+            onClose={() => setEditing(undefined)}
+            onSaved={handleSaved}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/* ── Filters ─────────────────────────────────────────────────────── */
+
+interface ReportFilters {
+  status: string;
+  dateFrom: string;
+  dateTo: string;
+  modality: string;
+}
+
+const EMPTY_FILTERS: ReportFilters = { status: '', dateFrom: '', dateTo: '', modality: '' };
+
+const applyFilters = (reports: Report[], f: ReportFilters): Report[] => {
+  return reports.filter(r => {
+    if (f.status && r.status !== f.status) return false;
+    if (f.dateFrom && new Date(r.createdAt) < new Date(f.dateFrom)) return false;
+    if (f.dateTo) {
+      const to = new Date(f.dateTo);
+      to.setDate(to.getDate() + 1);
+      if (new Date(r.createdAt) >= to) return false;
+    }
+    if (f.modality && !(r as any).study?.modality?.toLowerCase().includes(f.modality.toLowerCase())) return false;
+    return true;
+  });
+};
+
+/* ── Main Page ────────────────────────────────────────────────────── */
 
 const ReportsPage: React.FC = () => {
   const { user } = useAuth();
+  const [tab, setTab] = useState<'reports' | 'templates'>('reports');
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set());
+  const [secondOpinionReport, setSecondOpinionReport] = useState<Report | null>(null);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
 
   const role = user?.role ?? 'MEDICAL_CENTER_ADMIN';
   const isRadiologist = role === 'RADIOLOGIST';
   const isAdmin = role === 'SYSTEM_ADMIN';
+  const isCenter = role === 'MEDICAL_CENTER_ADMIN';
 
   useEffect(() => {
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const response = await api.get('/reports');
+        const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports/my' : '/reports/center';
+        const response = await api.get(endpoint);
         const data = response.data?.data || response.data || [];
-        setReports(Array.isArray(data) ? data : []);
+        const list: Report[] = Array.isArray(data) ? data : [];
+        setReports(list);
+        const alreadyApproved = new Set(
+          list.filter((r) => (r.metadata as any)?.approvedAt).map((r) => r.id)
+        );
+        setApprovedIds(alreadyApproved);
       } catch (err: any) {
         setError(err?.response?.data?.message || 'Failed to load reports.');
       } finally {
@@ -30,13 +493,31 @@ const ReportsPage: React.FC = () => {
       }
     };
     fetchReports();
-  }, []);
+  }, [isAdmin, isRadiologist]);
+
+  const handleApprove = async (report: Report) => {
+    setApprovingId(report.id);
+    try {
+      await approveReport(report.id);
+      setApprovedIds((prev) => new Set(prev).add(report.id));
+      showSuccess('Report approved successfully.');
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Failed to approve report.');
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => setSuccessMessage(''), 3000);
+  };
 
   const title = isAdmin ? 'All Reports' : isRadiologist ? 'My Reports' : 'Center Reports';
   const description = isAdmin
     ? 'Review all reports across the platform.'
     : isRadiologist
-    ? 'Review reports you have authored and manage outstanding cases.'
+    ? 'Review reports you have authored and manage report templates.'
     : 'Review the latest reports for your center and track report progress.';
 
   const buildReportLink = (reportId: string) => {
@@ -50,6 +531,9 @@ const ReportsPage: React.FC = () => {
     if (status === 'DRAFT') return 'bg-amber-100 text-amber-700';
     return 'bg-slate-100 text-slate-600';
   };
+
+  const hasActiveFilters = Object.values(filters).some(Boolean);
+  const filteredReports = applyFilters(reports, filters);
 
   if (loading) {
     return (
@@ -69,6 +553,23 @@ const ReportsPage: React.FC = () => {
         <p className="mt-1 text-secondary-500">{description}</p>
       </div>
 
+      {/* Tabs — only radiologist sees Templates */}
+      {isRadiologist && (
+        <div className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
+          {(['reports', 'templates'] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`rounded-lg px-4 py-1.5 text-sm font-medium capitalize transition-colors ${
+                tab === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              {t === 'templates' ? 'Templates' : 'Reports'}
+            </button>
+          ))}
+        </div>
+      )}
+
       {error && (
         <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle size={16} className="shrink-0" />
@@ -76,60 +577,222 @@ const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {!error && reports.length === 0 && (
-        <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
-          <FileText size={40} className="text-slate-300" />
-          <p className="text-lg font-semibold text-slate-700">No reports yet</p>
-          <p className="max-w-sm text-sm text-slate-500">
-            {isRadiologist
-              ? 'Reports you author will appear here once studies are completed.'
-              : 'Reports for your center studies will appear here.'}
-          </p>
+      {successMessage && (
+        <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          <CheckCircle2 size={16} className="shrink-0" />
+          {successMessage}
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {reports.map((report) => (
-          <div key={report.id} className="card p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Report ID</p>
-                <p className="truncate font-medium text-secondary-900">{report.id}</p>
-              </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(report.status)}`}>
-                {report.status}
-              </span>
-            </div>
+      {/* Templates Tab */}
+      {tab === 'templates' && isRadiologist && <TemplatesTab />}
 
-            <dl className="mt-4 space-y-1.5 text-sm">
-              <div className="flex gap-2">
-                <dt className="text-slate-400">Study:</dt>
-                <dd className="font-medium text-slate-700">{report.studyId}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="text-slate-400">Version:</dt>
-                <dd className="font-medium text-slate-700">{report.version}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="text-slate-400">Date:</dt>
-                <dd className="font-medium text-slate-700">
-                  {new Date(report.createdAt).toLocaleDateString()}
-                </dd>
-              </div>
-            </dl>
+      {/* Reports Tab */}
+      {tab === 'reports' && (
+        <>
+          {/* Filter bar */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setShowFilters(v => !v)}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                hasActiveFilters
+                  ? 'border-blue-300 bg-blue-50 text-blue-700'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Filter size={14} />
+              Filters
+              {hasActiveFilters && (
+                <span className="ml-0.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-xs text-white leading-none">
+                  {Object.values(filters).filter(Boolean).length}
+                </span>
+              )}
+              <ChevronDown size={13} className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            </button>
 
-            {report.content && (
-              <p className="mt-3 line-clamp-2 text-sm text-slate-500">{report.content}</p>
+            {hasActiveFilters && (
+              <button
+                onClick={() => setFilters(EMPTY_FILTERS)}
+                className="text-xs text-slate-400 hover:text-slate-600 underline"
+              >
+                Clear filters
+              </button>
             )}
 
-            <div className="mt-4">
-              <Link to={buildReportLink(report.id)} className="btn-primary inline-block text-sm">
-                View Report
-              </Link>
-            </div>
+            <span className="ml-auto text-sm text-slate-400">
+              {filteredReports.length} of {reports.length} reports
+            </span>
           </div>
-        ))}
-      </div>
+
+          <AnimatePresence>
+            {showFilters && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="card p-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500 mb-1">Status</label>
+                    <select
+                      value={filters.status}
+                      onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                    >
+                      <option value="">All</option>
+                      <option value="DRAFT">Draft</option>
+                      <option value="FINAL">Final</option>
+                      <option value="AMENDED">Amended</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500 mb-1">Modality</label>
+                    <input
+                      value={filters.modality}
+                      onChange={e => setFilters(f => ({ ...f, modality: e.target.value }))}
+                      placeholder="e.g. CT"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <input
+                      type="date"
+                      value={filters.dateFrom}
+                      onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <input
+                      type="date"
+                      value={filters.dateTo}
+                      onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {filteredReports.length === 0 && !error && (
+            <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
+              <FileText size={40} className="text-slate-300" />
+              <p className="text-lg font-semibold text-slate-700">
+                {hasActiveFilters ? 'No reports match your filters' : 'No reports yet'}
+              </p>
+              <p className="max-w-sm text-sm text-slate-500">
+                {hasActiveFilters
+                  ? 'Try adjusting or clearing your filters.'
+                  : isRadiologist
+                  ? 'Reports you author will appear here once studies are completed.'
+                  : 'Reports for your center studies will appear here.'}
+              </p>
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filteredReports.map((report) => {
+              const isApproved = approvedIds.has(report.id);
+              const isFinal = report.status === 'FINAL';
+
+              return (
+                <div key={report.id} className="card p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Report ID</p>
+                      <p className="truncate font-medium text-secondary-900">{report.id}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {isApproved && (
+                        <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                          <CheckCircle2 size={11} />
+                          Approved
+                        </span>
+                      )}
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(report.status)}`}>
+                        {report.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <dl className="mt-4 space-y-1.5 text-sm">
+                    <div className="flex gap-2">
+                      <dt className="text-slate-400">Study:</dt>
+                      <dd className="font-medium text-slate-700">{report.studyId}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="text-slate-400">Version:</dt>
+                      <dd className="font-medium text-slate-700">{report.version}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="text-slate-400">Date:</dt>
+                      <dd className="font-medium text-slate-700">
+                        {new Date(report.createdAt).toLocaleDateString()}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {report.content && (
+                    <p className="mt-3 line-clamp-2 text-sm text-slate-500">{report.content}</p>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Link to={buildReportLink(report.id)} className="btn-primary inline-block text-sm">
+                      View Report
+                    </Link>
+
+                    {isCenter && isFinal && (
+                      <>
+                        <button
+                          onClick={() => handleApprove(report)}
+                          disabled={isApproved || approvingId === report.id}
+                          className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                            isApproved
+                              ? 'border-blue-200 bg-blue-50 text-blue-600 cursor-default'
+                              : 'border-green-200 text-green-700 hover:bg-green-50'
+                          }`}
+                        >
+                          {approvingId === report.id ? (
+                            <LoaderCircle size={13} className="animate-spin" />
+                          ) : (
+                            <CheckCircle2 size={13} />
+                          )}
+                          {isApproved ? 'Approved' : 'Approve'}
+                        </button>
+
+                        <button
+                          onClick={() => setSecondOpinionReport(report)}
+                          className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+                        >
+                          <MessageSquarePlus size={13} />
+                          2nd Opinion
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <AnimatePresence>
+        {secondOpinionReport && (
+          <SecondOpinionModal
+            report={secondOpinionReport}
+            onClose={() => setSecondOpinionReport(null)}
+            onSubmitted={() => {
+              setSecondOpinionReport(null);
+              showSuccess('Second opinion request submitted successfully.');
+            }}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

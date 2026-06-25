@@ -3,16 +3,24 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope } from 'lucide-react';
+import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
-// ── Public axios instance — no auth interceptor, no token injection ──────────
-const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL as string,
+// Public axios instance — no auth interceptor, no token injection
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
+  || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+
+const publicApi = axios.create({ baseURL: API_BASE });
+
+// Unwrap the global TransformInterceptor envelope { statusCode, message, data, timestamp, path }
+publicApi.interceptors.response.use((res) => {
+  if (res.data !== null && typeof res.data === 'object' && 'statusCode' in res.data && 'data' in res.data) {
+    res.data = res.data.data;
+  }
+  return res;
 });
 
-// ── Types ────────────────────────────────────────────────────────────────────
 interface ConsultInfo {
   reportId: string;
   studyId: string;
@@ -25,48 +33,103 @@ interface ConsultInfo {
 interface Message {
   id?: string;
   text: string;
-  sender: 'doctor' | 'radiologist';
+  senderType: 'doctor' | 'radiologist';
   sentAt: string;
+  fileUrl?: string;
+  fileName?: string;
+  fileMimeType?: string;
 }
 
 type Step = 'verifying' | 'invalid' | 'form' | 'chatting';
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-const initials = (name: string) =>
-  name
+const initials = (name: string | undefined | null) =>
+  (name ?? '')
     .split(' ')
+    .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
+    .join('') || '?';
 
-// ── Component ────────────────────────────────────────────────────────────────
+const isImage = (mime?: string) => mime?.startsWith('image/') ?? false;
+
+const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, isDoctor }) => {
+  if (!msg.fileUrl) return null;
+
+  if (isImage(msg.fileMimeType)) {
+    return (
+      <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer">
+        <img
+          src={msg.fileUrl}
+          alt={msg.fileName ?? 'attachment'}
+          className="max-w-[220px] rounded-xl mt-1 border border-white/20 object-cover"
+        />
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href={msg.fileUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        'flex items-center gap-2 mt-1 rounded-xl px-3 py-2 text-sm transition-colors',
+        isDoctor
+          ? 'bg-blue-500 hover:bg-blue-400 text-white'
+          : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200',
+      )}
+    >
+      <FileText size={15} className="shrink-0" />
+      <span className="truncate max-w-[160px]">{msg.fileName ?? 'File'}</span>
+    </a>
+  );
+};
+
+const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
+    <div className="w-full max-w-2xl">
+      <div className="text-center py-8">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
+          <Activity size={28} className="text-white" />
+        </div>
+        <p className="text-xl font-bold text-secondary-900">Sudarad</p>
+        <p className="text-xs text-secondary-500">Medical Imaging Marketplace</p>
+      </div>
+      {children}
+      <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
+        © {new Date().getFullYear()} Sudarad. This session is end-to-end encrypted.
+      </p>
+    </div>
+  </div>
+);
+
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') ?? '';
 
-  // Step machine
   const [step, setStep] = useState<Step>('verifying');
   const [consultInfo, setConsultInfo] = useState<ConsultInfo | null>(null);
 
-  // Form state
   const [doctorName, setDoctorName] = useState('');
   const [doctorEmail, setDoctorEmail] = useState('');
   const [firstMessage, setFirstMessage] = useState('');
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Chat state
   const [sessionId, setSessionId] = useState('');
-  const [sessionToken, setSessionToken] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
-  // ── 1. Verify token on mount ────────────────────────────────────────────
+  // 1. Verify token on mount
   useEffect(() => {
     if (!urlToken) { setStep('invalid'); return; }
 
@@ -79,28 +142,28 @@ const DoctorConsultPage: React.FC = () => {
       .catch(() => setStep('invalid'));
   }, [urlToken]);
 
-  // ── 2. Auto-scroll on new messages ─────────────────────────────────────
+  // 2. Auto-scroll on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // ── 3. Connect socket when entering chat step ───────────────────────────
+  // 3. Connect socket when entering chat
   useEffect(() => {
-    if (step !== 'chatting' || !sessionToken || !sessionId) return;
+    if (step !== 'chatting' || !sessionId) return;
 
-    const serverRoot = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
-    const socket = io(`${serverRoot}/doctor-consult`, {
-      auth: { token: sessionToken },
-      transports: ['websocket'],
-    });
+    const serverRoot = API_BASE.replace(/\/api\/v1\/?$/, '');
+    const socket = io(`${serverRoot}/doctor-consult`, { transports: ['websocket'] });
     socketRef.current = socket;
 
     socket.on('connect', () => {
       socket.emit('joinSession', { sessionId });
     });
 
-    socket.on('newMessage', ({ message }: { sessionId: string; message: Message }) => {
-      setMessages((prev) => [...prev, message]);
+    socket.on('newMessage', (message: Message) => {
+      setMessages((prev) => {
+        if (message.id && prev.some((m) => m.id === message.id)) return prev;
+        return [...prev, message];
+      });
     });
 
     socket.on('radiologistTyping', () => {
@@ -114,52 +177,82 @@ const DoctorConsultPage: React.FC = () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [step, sessionToken, sessionId]);
+  }, [step, sessionId]);
 
-  // ── 4. Start consultation ───────────────────────────────────────────────
+  // 4. Start consultation — create session then send first message
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
     if (!doctorName.trim() || !firstMessage.trim()) return;
     setFormLoading(true);
     try {
-      const { data } = await publicApi.post<{ sessionId: string; sessionToken: string }>(
-        '/doctor-consult/start',
-        { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined }
+      const { data: sessionData } = await publicApi.post<{ sessionId: string }>(
+        '/doctor-consult/session/start',
+        { token: urlToken, doctorName: doctorName.trim(), doctorEmail: doctorEmail.trim() || undefined },
       );
-      setSessionId(data.sessionId);
-      setSessionToken(data.sessionToken);
-      // Seed the first message locally; the server will broadcast it
-      setMessages([{ text: firstMessage.trim(), sender: 'doctor', sentAt: new Date().toISOString() }]);
+
+      const sid = sessionData.sessionId;
+      if (!sid) throw new Error('No session ID in response');
+      setSessionId(sid);
+
+      const { data: firstMsg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sid}/message`,
+        { text: firstMessage.trim() },
+      );
+      setMessages([firstMsg]);
       setStep('chatting');
     } catch (err: any) {
       setFormError(
         err?.response?.status === 401
           ? 'This QR code link has expired or is invalid.'
-          : 'Failed to start the consultation. Please try again.'
+          : 'Failed to start the consultation. Please try again.',
       );
     } finally {
       setFormLoading(false);
     }
   };
 
-  // ── 5. Send message ─────────────────────────────────────────────────────
+  // 5. Send text message
   const handleSend = async () => {
     const text = inputText.trim();
-    if (!text || sending) return;
+    if (!text || sending || !sessionId) return;
     setInputText('');
     setSending(true);
     try {
-      const { data } = await publicApi.post<Message>(
-        `/doctor-consult/${sessionId}/message`,
-        { message: text },
-        { headers: { Authorization: `Bearer ${sessionToken}` } }
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/message`,
+        { text },
       );
-      setMessages((prev) => [...prev, data]);
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     } catch {
-      // Optimistic message already not added — no extra handling needed
+      // silently ignore — user can retry
     } finally {
       setSending(false);
+    }
+  };
+
+  // 6. Upload file
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !sessionId) return;
+    e.target.value = '';
+
+    setUploadError('');
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/upload`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    } catch (err: any) {
+      setUploadError(err?.response?.data?.message || 'Failed to upload file.');
+      setTimeout(() => setUploadError(''), 5000);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -167,27 +260,33 @@ const DoctorConsultPage: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  // ── Shared page shell ────────────────────────────────────────────────────
-  const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
-      <div className="w-full max-w-2xl">
-        {/* Logo */}
-        <div className="text-center py-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
-            <Activity size={28} className="text-white" />
-          </div>
-          <p className="text-xl font-bold text-secondary-900">Sudarad</p>
-          <p className="text-xs text-secondary-500">Medical Imaging Marketplace</p>
-        </div>
-        {children}
-        <p className="text-center text-secondary-400 text-xs mt-6 pb-8">
-          © 2024 Sudarad. This session is end-to-end encrypted.
-        </p>
-      </div>
-    </div>
-  );
+  // Paste image from clipboard (Ctrl+V / mobile long-press paste)
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = Array.from(e.clipboardData.items);
+    const imageItem = items.find((i) => i.type.startsWith('image/'));
+    if (!imageItem || !sessionId) return;
+    e.preventDefault();
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    setUploadError('');
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file, `paste-${Date.now()}.png`);
+      const { data: msg } = await publicApi.post<Message>(
+        `/doctor-consult/session/${sessionId}/upload`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    } catch (err: any) {
+      setUploadError(err?.response?.data?.message || 'Failed to upload pasted image.');
+      setTimeout(() => setUploadError(''), 5000);
+    } finally {
+      setUploading(false);
+    }
+  };
 
-  // ── Verifying ────────────────────────────────────────────────────────────
   if (step === 'verifying') {
     return (
       <Shell>
@@ -199,7 +298,6 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Invalid / expired ────────────────────────────────────────────────────
   if (step === 'invalid') {
     return (
       <Shell>
@@ -217,7 +315,6 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Start form ───────────────────────────────────────────────────────────
   if (step === 'form') {
     return (
       <Shell>
@@ -226,7 +323,6 @@ const DoctorConsultPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-3xl shadow-xl overflow-hidden"
         >
-          {/* Radiologist banner */}
           <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
               {initials(consultInfo!.radiologistName)}
@@ -322,7 +418,7 @@ const DoctorConsultPage: React.FC = () => {
                   'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
                   'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
                   'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'flex items-center justify-center gap-2'
+                  'flex items-center justify-center gap-2',
                 )}
               >
                 {formLoading ? (
@@ -341,7 +437,7 @@ const DoctorConsultPage: React.FC = () => {
     );
   }
 
-  // ── Chat ─────────────────────────────────────────────────────────────────
+  // Chat view
   return (
     <Shell>
       <motion.div
@@ -350,7 +446,7 @@ const DoctorConsultPage: React.FC = () => {
         className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col"
         style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
       >
-        {/* Chat header */}
+        {/* Header */}
         <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-4 flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">
             {initials(consultInfo!.radiologistName)}
@@ -368,7 +464,7 @@ const DoctorConsultPage: React.FC = () => {
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
           {messages.map((msg, i) => {
-            const isDoctor = msg.sender === 'doctor';
+            const isDoctor = msg.senderType === 'doctor';
             return (
               <motion.div
                 key={msg.id ?? i}
@@ -376,18 +472,21 @@ const DoctorConsultPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className={cn('flex', isDoctor ? 'justify-end' : 'justify-start')}
               >
-                <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end' : 'items-start')}>
+                <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end flex flex-col' : 'items-start flex flex-col')}>
                   {!isDoctor && (
                     <p className="text-xs text-secondary-500 ml-1">{consultInfo!.radiologistName}</p>
                   )}
-                  <div className={cn(
-                    'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
-                    isDoctor
-                      ? 'bg-blue-600 text-white rounded-tr-sm'
-                      : 'bg-secondary-100 text-secondary-900 rounded-tl-sm'
-                  )}>
-                    {msg.text}
-                  </div>
+                  {msg.text && (
+                    <div className={cn(
+                      'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
+                      isDoctor
+                        ? 'bg-blue-600 text-white rounded-tr-sm'
+                        : 'bg-secondary-100 text-secondary-900 rounded-tl-sm',
+                    )}>
+                      {msg.text}
+                    </div>
+                  )}
+                  {msg.fileUrl && <FileAttachment msg={msg} isDoctor={isDoctor} />}
                   <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-right mr-1' : 'ml-1')}>
                     {format(new Date(msg.sentAt), 'HH:mm')}
                   </p>
@@ -396,7 +495,6 @@ const DoctorConsultPage: React.FC = () => {
             );
           })}
 
-          {/* Typing indicator */}
           <AnimatePresence>
             {isTyping && (
               <motion.div
@@ -421,15 +519,74 @@ const DoctorConsultPage: React.FC = () => {
           <div ref={messagesEndRef} />
         </div>
 
+        {/* Upload error banner */}
+        <AnimatePresence>
+          {uploadError && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="px-4 overflow-hidden"
+            >
+              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-2">
+                <AlertCircle size={14} className="shrink-0" />
+                {uploadError}
+                <button onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
+                  <X size={14} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Input */}
         <div className="border-t border-secondary-100 p-4 shrink-0">
           <div className="flex items-end gap-2">
+            {/* Hidden file inputs */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              accept=".pdf,.doc,.docx,.txt"
+              onChange={handleFileChange}
+            />
+            <input
+              ref={imageInputRef}
+              type="file"
+              className="hidden"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFileChange}
+            />
+            {/* Image button */}
+            <button
+              onClick={() => imageInputRef.current?.click()}
+              disabled={uploading}
+              title="Upload image or take photo"
+              className="p-2.5 text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+            >
+              {uploading
+                ? <LoaderCircle size={18} className="animate-spin" />
+                : <ImageIcon size={18} />
+              }
+            </button>
+            {/* Attach file button */}
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              title="Attach PDF or document"
+              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+            >
+              <Paperclip size={18} />
+            </button>
+
             <textarea
               rows={1}
-              placeholder="Type your message…"
+              placeholder="Type your message… (Ctrl+V to paste image)"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <button
@@ -439,12 +596,12 @@ const DoctorConsultPage: React.FC = () => {
               aria-label="Send"
             >
               {sending
-                ? <div className="w-4.5 h-4.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 : <Send size={18} />
               }
             </button>
           </div>
-          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line</p>
+          <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for newline · 🖼 image · 📎 PDF/doc · Ctrl+V paste</p>
         </div>
       </motion.div>
     </Shell>

@@ -154,3 +154,39 @@
     padding: 1rem;
   }
 }
+
+/* ── Print / Save-as-PDF ───────────────────────────────────────────
+   visibility trick: hide everything, then reveal only the report.
+   Works cross-browser without any DOM cloning.
+────────────────────────────────────────────────────────────────── */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 1.2cm 1.5cm;
+  }
+
+  /* 1. Make the entire page invisible */
+  body {
+    visibility: hidden !important;
+    background: white !important;
+  }
+
+  /* 2. Reveal only the report and all its descendants */
+  #__report_document,
+  #__report_document * {
+    visibility: visible !important;
+  }
+
+  /* 3. Pull the report to the top-left so it fills the printed page */
+  #__report_document {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}

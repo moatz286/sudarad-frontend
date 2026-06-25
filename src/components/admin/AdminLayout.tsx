@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import Tooltip from '../common/Tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
@@ -21,7 +20,6 @@ import {
   Search,
   UserCircle2,
   BookOpen,
-  BarChart3,
 } from 'lucide-react';
 
 const navigationItems = [
@@ -31,7 +29,6 @@ const navigationItems = [
   { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
   { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
   { to: '/admin/library', label: 'Teaching Library', icon: BookOpen },
-  { to: '/admin/reports', label: 'System Report', icon: BarChart3 },
   { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
   { to: '/admin/audit', label: 'Audit Logs', icon: History },
 ];
@@ -68,7 +65,7 @@ const AdminLayout: React.FC = () => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
 
-      const link = (
+      return (
         <NavLink
           key={item.to}
           to={item.to}
@@ -89,12 +86,6 @@ const AdminLayout: React.FC = () => {
           )}
         </NavLink>
       );
-
-      return sidebarCollapsed ? (
-        <Tooltip key={item.to} content={item.label} placement="right">
-          {link}
-        </Tooltip>
-      ) : link;
     });
 
   return (

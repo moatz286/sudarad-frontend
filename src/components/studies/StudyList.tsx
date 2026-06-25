@@ -393,7 +393,7 @@ const StudyList: React.FC = () => {
                             {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
                           </p>
                         </td>
-                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">${study.price}</td>
+                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
                         <td className="px-4 py-4 text-right">
                           <button
                             onClick={(e) => handleMenuOpen(e, study)}

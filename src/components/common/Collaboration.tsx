@@ -8,7 +8,6 @@ import { format } from 'date-fns';
 
 const Collaboration: React.FC = () => {
   const { user } = useAuth();
-  const [consultationId, setConsultationId] = useState('');
   const [activeConsultationId, setActiveConsultationId] = useState<string | undefined>();
   const [inputId, setInputId] = useState('');
   const [messageText, setMessageText] = useState('');
@@ -26,14 +25,12 @@ const Collaboration: React.FC = () => {
     const id = inputId.trim();
     if (!id) return;
     if (activeConsultationId) leaveConsultation(activeConsultationId);
-    setConsultationId(id);
     setActiveConsultationId(id);
   };
 
   const handleLeave = () => {
     if (activeConsultationId) leaveConsultation(activeConsultationId);
     setActiveConsultationId(undefined);
-    setConsultationId('');
     setInputId('');
   };
 
@@ -165,29 +162,26 @@ const Collaboration: React.FC = () => {
                 <p className="text-sm">No messages yet. Say something!</p>
               </div>
             ) : (
-              messages.map((msg) => {
-                const isOwn = msg.userId === user?.id;
+              messages.map((msg, idx) => {
+                const isOwn = msg.senderUserId === user?.id;
                 return (
                   <motion.div
-                    key={msg.id}
+                    key={idx}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     className={cn('flex', isOwn ? 'justify-end' : 'justify-start')}
                   >
-                    <div className={cn('max-w-[72%] space-y-1', isOwn ? 'items-end' : 'items-start')}>
-                      <p className={cn('text-xs text-secondary-500', isOwn ? 'text-right' : 'text-left')}>
-                        {msg.userName}
-                      </p>
+                    <div className={cn('max-w-[72%] space-y-1 flex flex-col', isOwn ? 'items-end' : 'items-start')}>
                       <div className={cn(
                         'rounded-2xl px-4 py-2 text-sm',
                         isOwn
                           ? 'bg-blue-600 text-white rounded-tr-sm'
                           : 'bg-secondary-100 text-secondary-900 rounded-tl-sm'
                       )}>
-                        {msg.content}
+                        {msg.message.text}
                       </div>
                       <p className={cn('text-xs text-secondary-400', isOwn ? 'text-right' : 'text-left')}>
-                        {format(new Date(msg.createdAt), 'HH:mm')}
+                        {format(new Date(msg.message.sentAt), 'HH:mm')}
                       </p>
                     </div>
                   </motion.div>

@@ -38,7 +38,6 @@ import {
   History,
   Person,
   Event,
-  Info,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
 import api from '../../api/axios';

@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ import {
 import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
 import NavigationSplash from './NavigationSplash';
+import ReportIssueModal from './ReportIssueModal';
 import api from '../../api/axios';
 
 type NavigationItem = {
@@ -37,31 +39,44 @@ type NavigationItem = {
 };
 
 const centerNavigationItems: NavigationItem[] = [
-  { to: '/center/dashboard',    label: 'Dashboard',    icon: LayoutDashboard },
-  { to: '/center/upload',       label: 'Upload Study', icon: Upload },
-  { to: '/center/studies',      label: 'My Studies',   icon: FileText },
-  { to: '/center/radiologists', label: 'Radiologists', icon: Users },
-  { to: '/center/pricing',      label: 'Pricing',      icon: CircleDollarSign },
-  { to: '/center/settings',     label: 'Settings',     icon: Settings },
+  { to: '/center/dashboard',       label: 'Dashboard',       icon: LayoutDashboard },
+  { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
+  { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
+  { to: '/center/studies',         label: 'My Studies',      icon: FileText },
+  { to: '/center/reports',          label: 'Reports',          icon: Bookmark },
+  { to: '/center/second-opinions', label: 'Second Opinions',  icon: MessageSquare },
+  { to: '/center/radiologists',    label: 'Radiologists',     icon: Users },
+  { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
+  { to: '/center/settings',        label: 'Settings',        icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
-  { to: '/radiologist/dashboard', label: 'Dashboard',         icon: LayoutDashboard },
-  { to: '/radiologist/available', label: 'Available Studies',  icon: Search },
-  { to: '/radiologist/my-studies',label: 'My Studies',         icon: Stethoscope },
-  { to: '/radiologist/teaching',  label: 'Teaching Library',   icon: GraduationCap },
-  { to: '/radiologist/bookmarks', label: 'Bookmarks',          icon: Bookmark },
-  { to: '/radiologist/profile',   label: 'Profile',            icon: UserCircle2 },
+  { to: '/radiologist/dashboard',      label: 'Dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/available',      label: 'Available Studies', icon: Search },
+  { to: '/radiologist/my-studies',     label: 'My Studies',        icon: Stethoscope },
+  { to: '/radiologist/reports',        label: 'Reports',           icon: FileText },
+  { to: '/radiologist/second-opinions',label: 'Second Opinions',   icon: MessageSquare },
+  { to: '/radiologist/teaching',       label: 'Teaching Library',  icon: GraduationCap },
+  { to: '/radiologist/teaching-panel', label: 'Teaching Panel',    icon: Users },
+  { to: '/radiologist/bookmarks',      label: 'Bookmarks',         icon: Bookmark },
+  { to: '/radiologist/profile',        label: 'Profile',           icon: UserCircle2 },
+];
+
+const registrarNavigationItems: NavigationItem[] = [
+  { to: '/registrar/dashboard', label: 'Dashboard',        icon: LayoutDashboard },
+  { to: '/registrar/cases',     label: 'My Cases',         icon: Stethoscope },
+  { to: '/registrar/library',   label: 'Teaching Library', icon: GraduationCap },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
-  { to: '/admin/dashboard',    label: 'Overview',         icon: LayoutDashboard },
-  { to: '/admin/users',        label: 'User Management',  icon: Users },
-  { to: '/admin/centers',      label: 'Medical Centers',  icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists',     icon: Stethoscope },
-  { to: '/admin/pricing',      label: 'Pricing Approval', icon: CircleDollarSign },
-  { to: '/admin/monitor',      label: 'System Monitor',   icon: MessageSquare },
-  { to: '/admin/audit',        label: 'Audit Logs',       icon: FileText },
+  { to: '/admin/dashboard',    label: 'Overview',          icon: LayoutDashboard },
+  { to: '/admin/users',        label: 'User Management',   icon: Users },
+  { to: '/admin/centers',      label: 'Medical Centers',   icon: Building2 },
+  { to: '/admin/radiologists', label: 'Radiologists',      icon: Stethoscope },
+  { to: '/admin/pricing',      label: 'Pricing Approval',  icon: CircleDollarSign },
+  { to: '/admin/library',      label: 'Teaching Library',  icon: GraduationCap },
+  { to: '/admin/monitor',      label: 'System Monitor',    icon: MessageSquare },
+  { to: '/admin/audit',        label: 'Audit Logs',        icon: FileText },
 ];
 
 const Layout: React.FC = () => {
@@ -75,10 +90,13 @@ const Layout: React.FC = () => {
 
   const isRadiologist  = user?.role === 'RADIOLOGIST';
   const isSystemAdmin  = user?.role === 'SYSTEM_ADMIN';
+  const isRegistrar    = user?.role === 'REGISTRAR';
   const navigationItems = isSystemAdmin
     ? systemAdminNavigationItems
     : isRadiologist
     ? radiologistNavigationItems
+    : isRegistrar
+    ? registrarNavigationItems
     : centerNavigationItems;
 
   const currentPage = useMemo(
@@ -126,6 +144,8 @@ const Layout: React.FC = () => {
     ? 'System Admin Portal'
     : isRadiologist
     ? 'Radiologist Portal'
+    : isRegistrar
+    ? 'Registrar Portal'
     : 'Medical Center Portal';
 
   const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
@@ -396,9 +416,10 @@ const Layout: React.FC = () => {
 
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
           className="p-4 sm:p-6"
         >
           <Outlet />
@@ -407,6 +428,7 @@ const Layout: React.FC = () => {
 
       <UploadTray />
       <NavigationSplash />
+      <ReportIssueModal />
     </div>
   );
 };

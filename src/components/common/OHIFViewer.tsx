@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2, ExternalLink } from 'lucide-react';
 import { getStudyDicomToken } from '../../api/studies';
 
 interface OHIFViewerProps {
@@ -119,13 +119,23 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
         title="Sudarad Diagnostic Viewer"
         sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals"
       />
-      <button
-        onClick={toggleFullscreen}
-        className="absolute top-3 right-3 z-10 flex items-center justify-center w-9 h-9 rounded-lg bg-black/60 hover:bg-black/80 text-white transition-colors"
-        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-      >
-        {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-      </button>
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+        <button
+          onClick={() => window.open(viewerUrl ?? undefined, '_blank', 'noopener')}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-medium transition-colors"
+          title="Open in new tab for 3D MPR"
+        >
+          <ExternalLink size={14} />
+          3D Viewer
+        </button>
+        <button
+          onClick={toggleFullscreen}
+          className="flex items-center justify-center w-9 h-9 rounded-lg bg-black/60 hover:bg-black/80 text-white transition-colors"
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+        >
+          {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </button>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import AccountDeletionSection from '../common/AccountDeletionSection';
 import {
   Award,
   BadgeCheck,
@@ -89,6 +90,7 @@ const RadiologistProfile: React.FC = () => {
       phone: '',
       title: '',
       licenseNumber: '',
+      nationalId: '',
       specialization: [],
       workPreference: 'PER_CASE',
       specialInterests: [],
@@ -111,6 +113,7 @@ const RadiologistProfile: React.FC = () => {
       phone: data.phone || '',
       title: data.title || '',
       licenseNumber: data.licenseNumber || '',
+      nationalId: data.nationalId || '',
       specialization: data.specialization || [],
       workPreference: data.workPreference || 'PER_CASE',
       specialInterests: data.specialInterests || [],
@@ -155,6 +158,7 @@ const RadiologistProfile: React.FC = () => {
         phone: data.phone?.trim(),
         title: data.title?.trim(),
         licenseNumber: data.licenseNumber?.trim(),
+        nationalId: data.nationalId?.trim() || undefined,
         specialization: data.specialization || [],
         workPreference: data.workPreference,
         specialInterests: parseCommaSeparated(data.specialInterestsInput || ''),
@@ -417,6 +421,15 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
+                <label className="mb-2 block text-sm font-medium text-slate-700">National ID</label>
+                <input
+                  {...register('nationalId')}
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
+                  placeholder="National ID number"
+                />
+              </div>
+
+              <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">Work Preference</label>
                 <select
                   {...register('workPreference')}
@@ -594,6 +607,7 @@ const RadiologistProfile: React.FC = () => {
             </div>
           </div>
         </div>
+        <AccountDeletionSection />
       </div>
     </motion.div>
   );

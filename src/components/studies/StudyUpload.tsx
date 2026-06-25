@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Alert,
   Checkbox,
@@ -9,7 +9,8 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { ArrowLeft, FolderOpen, UploadCloud, CheckCircle, AlertCircle, DollarSign } from 'lucide-react';
+import { ArrowLeft, Banknote, FolderOpen, UploadCloud, CheckCircle, AlertCircle } from 'lucide-react';
+import JSZip from 'jszip';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -17,12 +18,15 @@ import { motion } from 'framer-motion';
 import api, { ensureFreshToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUpload } from '../../contexts/UploadContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import dicomParser from 'dicom-parser';
 import { cn } from '../../lib/utils';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
 import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
+import { getStudyRequestById, linkStudyToRequest } from '../../api/study-requests';
+import type { StudyRequest } from '../../types';
+import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -31,6 +35,7 @@ interface StudyFormData {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   description?: string;
   isTumorCase: boolean;
   centerId: string;
@@ -63,6 +68,7 @@ interface DicomMetadata {
 interface PricingInfo {
   id: string;
   modality: string;
+  modalitySubtype: string;
   price: number;
   isApproved: boolean;
 }
@@ -73,6 +79,7 @@ const schema = yup.object({
   patientName: yup.string().required('Patient Name is required'),
   patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
   modality: yup.string().required('Modality is required'),
+  modalitySubtype: yup.string().optional(),
   isTumorCase: yup.boolean().default(false),
 });
 
@@ -100,17 +107,21 @@ const DICOM_TAGS = {
 const StudyUpload: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestId = searchParams.get('requestId');
   const { enqueueUpload } = useUpload();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [error, setError] = useState<string>('');
   const [showFileList, setShowFileList] = useState(false);
   const [extractingMetadata, setExtractingMetadata] = useState(false);
+  const pendingSubtypeRef = useRef<string | null>(null);
   const [pricingInfo, setPricingInfo] = useState<PricingInfo[]>([]);
   const [loadingPricing, setLoadingPricing] = useState(false);
   const [selectedModalityPrice, setSelectedModalityPrice] = useState<number | null>(null);
   const [isModalityApproved, setIsModalityApproved] = useState(false);
   const [centerId, setCenterId] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const [linkedRequest, setLinkedRequest] = useState<StudyRequest | null>(null);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as any,
@@ -118,6 +129,7 @@ const StudyUpload: React.FC = () => {
       centerId: user?.medicalCenter?.id,
       isTumorCase: false,
       modality: '',
+      modalitySubtype: '',
       studyInstanceUID: '',
       patientId: '',
       patientName: '',
@@ -127,6 +139,7 @@ const StudyUpload: React.FC = () => {
   });
 
   const watchedModality = watch('modality');
+  const watchedSubtype = watch('modalitySubtype');
 
   // First, get the center ID
   useEffect(() => {
@@ -136,7 +149,6 @@ const StudyUpload: React.FC = () => {
         const center = response.data?.data || response.data;
         if (center?.id) {
           setCenterId(center.id);
-          console.log('Center ID fetched:', center.id);
         }
       } catch (err) {
         console.error('Failed to fetch center ID:', err);
@@ -149,72 +161,74 @@ const StudyUpload: React.FC = () => {
   // Fetch pricing info when centerId is available
   useEffect(() => {
     if (centerId) {
-      console.log('Fetching pricing for center:', centerId);
       fetchPricingInfo();
     }
   }, [centerId]);
 
-  // Check price when modality changes
+  // Pre-fill from linked study request
   useEffect(() => {
-    console.log('Checking pricing for modality:', watchedModality, 'Pricing info:', pricingInfo);
+    if (!requestId) return;
+    getStudyRequestById(requestId).then(req => {
+      setLinkedRequest(req);
+      setValue('patientName', req.patientName);
+      if (req.patientId) setValue('patientId', req.patientId);
+      if (req.patientAge) setValue('patientAge', req.patientAge);
+      if (req.patientGender) setValue('patientGender', req.patientGender as any);
+      setValue('modality', req.modality);
+    }).catch(() => {});
+  }, [requestId]);
 
-    if (watchedModality && pricingInfo.length > 0) {
-      const pricing = pricingInfo.find(p => p.modality === watchedModality);
-      console.log('Found pricing:', pricing);
+  // Reset subtype when modality changes; apply auto-detected subtype if one is pending
+  useEffect(() => {
+    const pending = pendingSubtypeRef.current;
+    pendingSubtypeRef.current = null;
+    setValue('modalitySubtype', pending ?? '');
+    setSelectedModalityPrice(null);
+    setIsModalityApproved(false);
+  }, [watchedModality]);
 
-      if (pricing) {
-        setSelectedModalityPrice(pricing.price);
-        const approved = pricing.isApproved === true;
-        setIsModalityApproved(approved);
-        console.log('Price:', pricing.price, 'Approved:', approved);
-
-        if (!approved) {
-          setError(`Pricing for ${watchedModality} modality is pending approval. Please wait for admin approval.`);
-        } else {
-          if (error && error.includes('pending approval')) {
-            setError('');
-          }
-        }
-      } else {
-        setSelectedModalityPrice(null);
-        setIsModalityApproved(false);
-        setError(`No pricing configured for ${watchedModality} modality. Please contact your center administrator.`);
-      }
-    } else if (watchedModality && pricingInfo.length === 0) {
-      console.log('Pricing info not loaded yet, waiting...');
+  // Check price when modality + subtype change
+  useEffect(() => {
+    if (!watchedModality || !watchedSubtype || pricingInfo.length === 0) {
+      if (!watchedSubtype) { setSelectedModalityPrice(null); setIsModalityApproved(false); }
+      return;
     }
-  }, [watchedModality, pricingInfo]);
+    const pricing = pricingInfo.find(
+      p => p.modality === watchedModality && p.modalitySubtype === watchedSubtype
+    );
+    if (pricing) {
+      setSelectedModalityPrice(pricing.price);
+      const approved = pricing.isApproved === true;
+      setIsModalityApproved(approved);
+      if (!approved) {
+        setError(`Pricing for ${watchedSubtype} is pending approval. Please wait for admin approval.`);
+      } else {
+        if (error && error.includes('pending approval')) setError('');
+      }
+    } else {
+      setSelectedModalityPrice(null);
+      setIsModalityApproved(false);
+      setError(`No pricing configured for ${watchedSubtype}. Please contact your center administrator.`);
+    }
+  }, [watchedModality, watchedSubtype, pricingInfo]);
 
   const fetchPricingInfo = async () => {
     if (!centerId) {
-      console.log('No center ID available');
       return;
     }
 
     setLoadingPricing(true);
     try {
       const data = await getCenterPricing(centerId);
-      console.log('Raw pricing data from API:', data);
-
-      // Ensure we're mapping the data correctly
       const mappedPricing = (data || []).map((item: any) => ({
         id: item.id,
         modality: item.modality,
+        modalitySubtype: item.modalitySubtype ?? '',
         price: item.price,
         isApproved: item.isApproved === true,
       }));
 
-      console.log('Mapped pricing:', mappedPricing);
       setPricingInfo(mappedPricing);
-
-      // If modality is already selected, trigger the effect
-      if (watchedModality) {
-        const pricing = mappedPricing.find(p => p.modality === watchedModality);
-        if (pricing) {
-          setSelectedModalityPrice(pricing.price);
-          setIsModalityApproved(pricing.isApproved);
-        }
-      }
     } catch (err) {
       console.error('Failed to fetch pricing info:', err);
       setError('Unable to load pricing information. Please refresh and try again.');
@@ -346,24 +360,137 @@ const StudyUpload: React.FC = () => {
       }
     }
 
+    // Normalize DICOM modality codes → form dropdown values
+    const normalizeDicomModality = (raw: string): string => {
+      const m = raw.toUpperCase().trim();
+      if (m === 'MR' || m === 'MRI') return 'MRI';
+      if (m === 'CT') return 'CT';
+      if (['CR', 'DX', 'RG', 'PX', 'IO', 'OP'].includes(m)) return 'XRAY';
+      if (['RF', 'XA', 'FLUORO', 'FLUOROSCOPY'].includes(m)) return 'FLUOROSCOPY';
+      if (['US', 'ULTRASOUND'].includes(m)) return 'US';
+      if (['PT', 'NM'].includes(m)) return 'PET';
+      return m;
+    };
+
+    // Try to match study description against known subtypes
+    const guessSubtype = (modality: string, desc: string): string | null => {
+      const subtypes = MODALITY_SUBTYPES[modality] ?? [];
+      if (!subtypes.length || !desc) return null;
+      // Normalize: replace hyphens/underscores with spaces, collapse whitespace
+      const normalized = desc.replace(/[-_]/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+      return subtypes.find(s => {
+        // Check if every word in the subtype name appears in the description
+        const words = s.toLowerCase().split(' ').filter(w => w.length > 1);
+        return words.every(w => normalized.includes(w));
+      }) ?? null;
+    };
+
     // Auto-fill form fields
     if (mergedMetadata.patientName) setValue('patientName', mergedMetadata.patientName);
     if (mergedMetadata.patientId)   setValue('patientId',   mergedMetadata.patientId);
     if (mergedMetadata.patientAge)  setValue('patientAge',  parseInt(mergedMetadata.patientAge));
-    if (mergedMetadata.modality)    setValue('modality',    mergedMetadata.modality);
     if (mergedMetadata.studyInstanceUID) setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
     if (mergedMetadata.studyDescription) setValue('description', mergedMetadata.studyDescription);
+
+    if (mergedMetadata.modality) {
+      const normalizedModality = normalizeDicomModality(mergedMetadata.modality);
+
+      // Try to auto-select subtype from study/series description.
+      // Store it in the ref BEFORE setting modality so the modality-reset effect picks it up.
+      const descHint = mergedMetadata.studyDescription || mergedMetadata.seriesDescription || '';
+      const guessed = guessSubtype(normalizedModality, descHint);
+      if (guessed) pendingSubtypeRef.current = guessed;
+
+      setValue('modality', normalizedModality);
+    }
 
     setExtractingMetadata(false);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      const selectedFiles = Array.from(event.target.files);
-      // Show confirmation modal — don't process yet
-      setPendingFiles(selectedFiles);
-      // Reset input so the same folder can be re-selected if user cancels
-      event.target.value = '';
+    if (!event.target.files || event.target.files.length === 0) return;
+    const selected = Array.from(event.target.files);
+    event.target.value = '';
+
+    const zipFiles = selected.filter(f => f.name.toLowerCase().endsWith('.zip'));
+
+    if (zipFiles.length > 1) {
+      setError('Please select only one ZIP file at a time.');
+      return;
+    }
+
+    if (zipFiles.length === 1) {
+      if (selected.length > 1) {
+        setError('When uploading a ZIP file, select only the ZIP — no other files alongside it.');
+        return;
+      }
+
+      setError('');
+      try {
+        const zip = await JSZip.loadAsync(zipFiles[0]);
+        const extracted: File[] = [];
+        const promises: Promise<void>[] = [];
+        let hasNestedZip = false;
+
+        // Non-DICOM extensions to skip when scanning a ZIP archive
+        const SKIP_EXTS = new Set([
+          '.txt', '.pdf', '.xml', '.html', '.json', '.csv',
+          '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg',
+          '.zip', '.tar', '.gz', '.rar', '.7z', '.md', '.ds_store',
+        ]);
+
+        zip.forEach((relativePath, entry) => {
+          if (entry.dir) return;
+          const name = relativePath.split('/').pop() || relativePath;
+          const lower = name.toLowerCase();
+
+          // Reject nested zip files
+          if (lower.endsWith('.zip')) {
+            hasNestedZip = true;
+            return;
+          }
+
+          // Skip macOS metadata folders and hidden/dot files
+          if (relativePath.startsWith('__MACOSX') || name.startsWith('.') || name.startsWith('__MACOSX')) return;
+
+          // Accept files with known DICOM extensions, or with no extension at all,
+          // or where the extension is not a known non-DICOM format.
+          // This handles UID-style filenames like "1.2.840.10008.5.1.4.1.1.2"
+          // which contain dots but have no real file extension.
+          const lastDot = lower.lastIndexOf('.');
+          const ext = lastDot === -1 ? '' : lower.slice(lastDot);
+          const isDicom =
+            ext === '.dcm' || ext === '.dic' || ext === '.dicom' || ext === '.ima' ||
+            ext === '' ||
+            !SKIP_EXTS.has(ext);
+
+          if (isDicom) {
+            promises.push(
+              entry.async('arraybuffer').then(buf => {
+                extracted.push(new File([buf], name, { type: 'application/dicom' }));
+              }),
+            );
+          }
+        });
+
+        if (hasNestedZip) {
+          setError('The ZIP contains nested ZIP files. Please re-zip the DICOM files directly without sub-archives.');
+          return;
+        }
+
+        await Promise.all(promises);
+
+        if (extracted.length === 0) {
+          setError('No DICOM files found inside the ZIP archive.');
+          return;
+        }
+
+        setPendingFiles(extracted);
+      } catch {
+        setError('Failed to read ZIP file. Make sure it is a valid ZIP archive.');
+      }
+    } else {
+      setPendingFiles(selected);
     }
   };
 
@@ -417,6 +544,7 @@ const StudyUpload: React.FC = () => {
       patientAge: data.patientAge ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
       modality: data.modality,
+      modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
       isTumorCase: !!data.isTumorCase,
       centerId: finalCenterId,
@@ -468,6 +596,9 @@ const StudyUpload: React.FC = () => {
       }
 
       const study = await completeChunkedUpload(uploadId);
+      if (requestId) {
+        try { await linkStudyToRequest(requestId, study.id); } catch (_) {}
+      }
       onProgress(100);
       return { studyId: study.id };
     });
@@ -512,13 +643,13 @@ const StudyUpload: React.FC = () => {
               <ArrowLeft size={16} />
               Back to studies
             </button>
-            <h1 className="text-3xl font-bold text-secondary-900">Upload Study Folder</h1>
+            <h1 className="text-3xl font-bold text-secondary-900">Upload Study</h1>
             <p className="mt-1 text-secondary-500">
-              Select a folder containing DICOM files. Patient information will be auto-filled from DICOM metadata.
+              Select DICOM files or a ZIP archive. Patient information will be auto-filled from DICOM metadata.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-700">
-            <FolderOpen size={18} />
+            <UploadCloud size={18} />
             <span className="text-sm font-medium">Batch Upload</span>
           </div>
         </div>
@@ -547,6 +678,33 @@ const StudyUpload: React.FC = () => {
           </div>
         )}
 
+        {linkedRequest && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
+            <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+              <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+              Linked Study Request — {linkedRequest.patientName}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
+              <div>
+                <p className="text-xs text-secondary-400 mb-0.5">Clinical Data</p>
+                <p className="whitespace-pre-line">{linkedRequest.clinicalData}</p>
+              </div>
+              <div>
+                <p className="text-xs text-secondary-400 mb-0.5">Clinical Question</p>
+                <p className="whitespace-pre-line">{linkedRequest.clinicalQuestion}</p>
+              </div>
+            </div>
+            {linkedRequest.notes && (
+              <p className="text-xs text-secondary-500 italic">Notes: {linkedRequest.notes}</p>
+            )}
+            {linkedRequest.requestImageUrl && (
+              <a href={linkedRequest.requestImageUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-600 underline underline-offset-2">
+                View attached request document
+              </a>
+            )}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <div className="space-y-6 xl:col-span-2">
@@ -554,22 +712,23 @@ const StudyUpload: React.FC = () => {
               <div className="card p-6">
                 <label className="block cursor-pointer">
                   <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-8 text-center transition-all hover:border-blue-300 hover:bg-blue-50">
-                    <FolderOpen size={48} className="mx-auto mb-4 text-blue-600" />
+                    <UploadCloud size={48} className="mx-auto mb-4 text-blue-600" />
                     <p className="text-lg font-semibold text-secondary-900">
-                      {files.length > 0 ? `${files.length} files selected` : 'Select Study Folder'}
+                      {files.length > 0 ? `${files.length} files selected` : 'Select DICOM Files or ZIP Archive'}
                     </p>
                     <p className="mt-2 text-sm text-secondary-500">
-                      Click to choose a folder containing DICOM files
+                      Choose individual .dcm files or a .zip archive containing DICOM files
                     </p>
                     <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
                       <FolderOpen size={16} />
-                      Browse Folder
+                      Browse Files
                     </div>
                   </div>
                   <input
                     type="file"
                     hidden
-                    {...({ webkitdirectory: "", directory: "" } as any)}
+                    multiple
+                    accept=".dcm,.dic,.dicom,.zip,application/dicom,application/zip"
                     onChange={handleFileChange}
                   />
                 </label>
@@ -658,7 +817,7 @@ const StudyUpload: React.FC = () => {
                     {...register('studyInstanceUID')}
                     error={!!errors.studyInstanceUID}
                     helperText={errors.studyInstanceUID?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('studyInstanceUID') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('studyInstanceUID') } }}
                     sx={fieldSx}
                   />
 
@@ -669,7 +828,7 @@ const StudyUpload: React.FC = () => {
                     {...register('patientId')}
                     error={!!errors.patientId}
                     helperText={errors.patientId?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('patientId') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientId') } }}
                     sx={fieldSx}
                   />
 
@@ -680,7 +839,7 @@ const StudyUpload: React.FC = () => {
                     {...register('patientName')}
                     error={!!errors.patientName}
                     helperText={errors.patientName?.message || "Auto-filled from DICOM"}
-                    InputLabelProps={{ shrink: hasValue('patientName') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientName') } }}
                     sx={fieldSx}
                   />
 
@@ -692,11 +851,11 @@ const StudyUpload: React.FC = () => {
                     {...register('patientAge')}
                     error={!!errors.patientAge}
                     helperText={errors.patientAge?.message}
-                    InputLabelProps={{ shrink: hasValue('patientAge') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('patientAge') } }}
                     sx={fieldSx}
                   />
 
-                  {/* Modality - with shrink prop */}
+                  {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>
                     <InputLabel shrink={hasValue('modality')}>Modality</InputLabel>
                     <Controller
@@ -713,20 +872,39 @@ const StudyUpload: React.FC = () => {
                     />
                   </FormControl>
 
-                  {/* Price Display */}
+                  {/* Modality subtype — shown once modality is selected */}
                   {watchedModality && (
+                    <FormControl fullWidth sx={fieldSx}>
+                      <InputLabel shrink={hasValue('modalitySubtype')}>Study Type</InputLabel>
+                      <Controller
+                        name="modalitySubtype"
+                        control={control}
+                        render={({ field }) => (
+                          <Select {...field} label="Study Type" labelId="subtype-label">
+                            <MenuItem value=""><em>Select study type</em></MenuItem>
+                            {(MODALITY_SUBTYPES[watchedModality] ?? []).map(s => (
+                              <MenuItem key={s} value={s}>{s}</MenuItem>
+                            ))}
+                          </Select>
+                        )}
+                      />
+                    </FormControl>
+                  )}
+
+                  {/* Price Display — shown once subtype is picked */}
+                  {watchedModality && watchedSubtype && (
                     <div className="p-3 bg-secondary-50 rounded-xl">
                       <div className="flex items-center gap-2">
-                        <DollarSign size={16} className="text-green-600" />
-                        <span className="text-sm text-secondary-600">Price for {watchedModality}:</span>
-                        {selectedModalityPrice ? (
-                          <span className="font-semibold text-secondary-900">${selectedModalityPrice}</span>
+                        <Banknote size={16} className="text-green-600" />
+                        <span className="text-sm text-secondary-600">Price for {watchedSubtype}:</span>
+                        {selectedModalityPrice !== null ? (
+                          <span className="font-semibold text-secondary-900">SDG {selectedModalityPrice}</span>
                         ) : (
                           <span className="text-amber-600">Not configured</span>
                         )}
                         {isModalityApproved ? (
                           <span className="ml-2 text-xs text-green-600">✓ Approved</span>
-                        ) : selectedModalityPrice ? (
+                        ) : selectedModalityPrice !== null ? (
                           <span className="ml-2 text-xs text-amber-600">⚠ Pending Approval</span>
                         ) : null}
                       </div>
@@ -739,7 +917,7 @@ const StudyUpload: React.FC = () => {
                     label="Description"
                     {...register('description')}
                     helperText="Auto-filled from DICOM Study Description"
-                    InputLabelProps={{ shrink: hasValue('description') }}
+                    slotProps={{ inputLabel: { shrink: hasValue('description') } }}
                     sx={fieldSx}
                   />
 
@@ -771,7 +949,7 @@ const StudyUpload: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-500">Modality Price</span>
                     <span className="font-semibold text-secondary-900">
-                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'N/A'}
+                      {selectedModalityPrice ? `SDG ${selectedModalityPrice}` : 'N/A'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -800,7 +978,7 @@ const StudyUpload: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-secondary-600">Price:</span>
                     <span className="font-medium text-secondary-900">
-                      {selectedModalityPrice ? `$${selectedModalityPrice}` : 'Not configured'}
+                      {selectedModalityPrice ? `SDG ${selectedModalityPrice}` : 'Not configured'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">

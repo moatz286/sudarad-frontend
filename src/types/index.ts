@@ -51,6 +51,7 @@ export interface CenterPricing {
   id: string;
   centerId: string;
   modality: string;
+  modalitySubtype: string;
   price: number;
   isApproved: boolean;
   approvedBy?: string;
@@ -131,6 +132,7 @@ export interface Study {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   description?: string;
   isTumorCase: boolean;
   isUrgent: boolean;
@@ -144,7 +146,7 @@ export interface Study {
     id: string;
     name: string;
   };
-  claim?: StudyClaim;
+  claims?: StudyClaim[];
   reports?: Report[];
   viewerMetadata?: DicomViewerMetadata;
 }
@@ -202,10 +204,10 @@ export interface Report {
   impression?: string;
   qrCode?: string;
   qrData?: ReportQrData;
+  metadata?: { viewerQrCode?: string; [key: string]: unknown };
   templateId?: string;
   templateModality?: string;
   dicomViewerSnapshotUrl?: string;
-  speechToTextTranscript?: string;
   status: ReportStatus;
   version: number;
   previousVersion?: string;
@@ -214,10 +216,35 @@ export interface Report {
   updatedAt: string;
   radiologist?: {
     user: {
+      id?: string;
       firstName: string;
       lastName: string;
     };
   };
+}
+
+export type StudyRequestStatus = 'PENDING' | 'UPLOADED' | 'CANCELLED';
+
+export interface StudyRequest {
+  id: string;
+  centerId: string;
+  center: { id: string; name: string };
+  createdById: string;
+  createdBy: { id: string; firstName: string; lastName: string };
+  patientName: string;
+  patientId?: string;
+  patientAge?: number;
+  patientGender?: string;
+  modality: string;
+  clinicalData: string;
+  clinicalQuestion: string;
+  requestImageUrl?: string;
+  status: StudyRequestStatus;
+  studyId?: string;
+  study?: { id: string; status: string; createdAt: string } | null;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BaseProfile {
@@ -266,6 +293,7 @@ export interface RadiologistProfileData extends BaseProfile {
   title?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  nationalId?: string;
 }
 
 export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;
@@ -300,6 +328,7 @@ export interface UpdateRadiologistProfilePayload {
   phone?: string;
   title?: string;
   licenseNumber?: string;
+  nationalId?: string;
   specialization?: string[];
   workPreference?: WorkPreference;
   specialInterests?: string[];

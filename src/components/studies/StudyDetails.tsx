@@ -13,7 +13,6 @@ import {
   FileText,
   MessageSquare,
   Mic,
-  XCircle,
   MicOff,
   PlayCircle,
   Search,
@@ -100,9 +99,6 @@ const StudyDetails: React.FC = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showCancelClaimDialog, setShowCancelClaimDialog] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancellingClaim, setCancellingClaim] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
   const [consultations, setConsultations] = useState<any[]>([]);
@@ -374,23 +370,6 @@ const StudyDetails: React.FC = () => {
       fetchStudyDetails();
     } catch (err) {
       console.error('Failed to start study:', err);
-    }
-  };
-
-  const handleCancelClaim = async () => {
-    if (cancellingClaim) return;
-    setCancellingClaim(true);
-    try {
-      await studiesApi.cancelClaim(id!, cancelReason || undefined);
-      toast.success('Claim cancelled. Study returned to the marketplace.', { position: 'top-center' });
-      setShowCancelClaimDialog(false);
-      setCancelReason('');
-      navigate(-1);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? 'Failed to cancel claim';
-      toast.error(msg, { position: 'top-center' });
-    } finally {
-      setCancellingClaim(false);
     }
   };
 
@@ -719,17 +698,6 @@ const StudyDetails: React.FC = () => {
             >
               <PlayCircle size={16} />
               Start Study
-            </button>
-          )}
-
-          {isClaimingRadiologist && (study.status === 'CLAIMED' || study.status === 'IN_PROGRESS') && (
-            <button
-              onClick={() => setShowCancelClaimDialog(true)}
-              className="btn-error inline-flex items-center gap-2"
-              title="Cancel your claim on this study. A 2.5% price discount will be applied for the next radiologist."
-            >
-              <XCircle size={16} />
-              Cancel Claim
             </button>
           )}
 
@@ -1754,51 +1722,6 @@ const StudyDetails: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
-        {showCancelClaimDialog && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-            onClick={() => setShowCancelClaimDialog(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-            >
-              <h3 className="text-lg font-semibold text-secondary-900">Cancel Study Claim</h3>
-              <p className="mt-3 text-secondary-600">
-                Are you sure you want to cancel your claim on this study? The study will be returned to the marketplace.
-              </p>
-              <p className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                A <strong>2.5% price discount</strong> will be applied to the study for the next radiologist who claims it.
-              </p>
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Reason (optional)</label>
-                <textarea
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  rows={3}
-                  placeholder="e.g. Unable to complete due to image quality issues..."
-                  className="w-full px-3 py-2 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400"
-                />
-              </div>
-              <div className="mt-6 flex justify-end gap-3">
-                <button onClick={() => setShowCancelClaimDialog(false)} className="btn-secondary">
-                  Keep Claim
-                </button>
-                <button onClick={handleCancelClaim} disabled={cancellingClaim} className="btn-error inline-flex items-center gap-2 disabled:opacity-50">
-                  {cancellingClaim && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-                  Cancel Claim
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-
         {showDeleteDialog && (
           <motion.div
             initial={{ opacity: 0 }}

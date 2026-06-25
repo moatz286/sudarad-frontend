@@ -209,7 +209,7 @@ const ResetPasswordPage: React.FC = () => {
         </motion.div>
 
         <p className="text-center text-secondary-400 text-sm mt-8">
-          © 2024 Sudarad. All rights reserved.
+          © {new Date().getFullYear()} Sudarad. All rights reserved.
         </p>
       </motion.div>
     </div>

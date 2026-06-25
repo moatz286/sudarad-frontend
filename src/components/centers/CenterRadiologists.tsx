@@ -331,7 +331,7 @@ const CenterRadiologists: React.FC = () => {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       {/* ✅ FIX: typo was bg-liner-to-br — should be bg-gradient-to-br */}
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xl">
+                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xl">
                         {rad.name?.charAt(0) || '?'}
                       </div>
                       <div>
@@ -423,7 +423,7 @@ const CenterRadiologists: React.FC = () => {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       {/* ✅ FIX: same typo fix here */}
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center text-white font-bold text-xl">
+                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-green-500 to-teal-600 flex items-center justify-center text-white font-bold text-xl">
                         {rad.name?.charAt(0) || '?'}
                       </div>
                       <div>
@@ -463,7 +463,7 @@ const CenterRadiologists: React.FC = () => {
                       <div className="text-center">
                         <p className="text-xs text-secondary-500">Rate</p>
                         <p className="font-semibold">
-                          ${rad.perCaseRate || rad.hourlyRate || 100}/
+                          SDG {rad.perCaseRate || rad.hourlyRate || 100}/
                           {rad.workPreference === 'PER_CASE' ? 'case' : 'hour'}
                         </p>
                       </div>

@@ -1,133 +1,126 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Box, Button, Card, CardContent, Chip, CircularProgress, Typography } from '@mui/material';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import * as reportsApi from '../../api/reports';
-import type { Report } from '../../types';
+import { getConsultUrl } from '../../api/reports';
+import { getStudyById, getViewerQrUrl } from '../../api/studies';
+import type { Report, Study } from '../../types';
+import ReportDocument from './ReportDocument';
 
 const ReportDetails: React.FC = () => {
   const { reportId } = useParams<{ reportId: string }>();
-  const [report, setReport] = useState<Report | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const role = user?.role ?? 'MEDICAL_CENTER_ADMIN';
-  const isRadiologist = role === 'RADIOLOGIST';
-  const isAdmin = role === 'SYSTEM_ADMIN';
+  const navigate = useNavigate();
 
-  const returnPath = isAdmin ? '/admin/reports' : isRadiologist ? '/radiologist/reports' : '/center/reports';
+  const [report, setReport] = useState<Report | null>(null);
+  const [study, setStudy] = useState<Study | null>(null);
+  const [publicViewerUrl, setPublicViewerUrl] = useState<string | undefined>();
+  const [consultUrl, setConsultUrl] = useState<string | undefined>();
+  const [loadingUrls, setLoadingUrls] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const role = user?.role ?? 'RADIOLOGIST';
+  const returnPath =
+    role === 'SYSTEM_ADMIN' ? '/admin/reports' :
+    role === 'RADIOLOGIST' ? '/radiologist/reports' :
+    '/center/reports';
 
   useEffect(() => {
-    const fetchReport = async () => {
-      if (!reportId) return;
-      setLoading(true);
-      setError('');
+    if (!reportId) return;
+    setLoading(true);
+    reportsApi.getReportById(reportId)
+      .then(async (r) => {
+        setReport(r);
+        const s = await getStudyById(r.studyId);
+        setStudy(s);
 
-      try {
-        const data = await reportsApi.getReportById(reportId);
-        setReport(data);
-      } catch (fetchError) {
-        console.error(fetchError);
-        setError('Unable to load report details.');
-      } finally {
-        setLoading(false);
-      }
-    };
+        Promise.allSettled([
+          getViewerQrUrl(s.id).then((url) => { if (url) setPublicViewerUrl(url); }),
+          getConsultUrl(r.id).then((url) => {
+            console.debug('[ReportDetails] consultUrl resolved:', url);
+            if (url) setConsultUrl(url);
+          }).catch((err) => {
+            console.warn('[ReportDetails] consultUrl failed:', err?.response?.status, err?.message);
+          }),
+        ]).finally(() => setLoadingUrls(false));
 
-    fetchReport();
+      })
+      .catch(() => setError('Unable to load report.'))
+      .finally(() => setLoading(false));
   }, [reportId]);
 
+  const handlePrint = useCallback(() => {
+    if (!report) return;
+    window.print();
+  }, [report]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600" />
+      </div>
+    );
+  }
+
+  if (error || !report || !study) {
+    return (
+      <div className="text-center text-secondary-500 py-16">
+        {error || 'Report not found.'}
+      </div>
+    );
+  }
+
+  const rad = (report as any).radiologist;
+  const claimRad = study.claims?.[0] && (study.claims[0] as any).radiologist;
+  const radiologist = {
+    firstName: rad?.user?.firstName ?? claimRad?.user?.firstName ?? user?.firstName ?? '',
+    lastName: rad?.user?.lastName ?? claimRad?.user?.lastName ?? user?.lastName ?? '',
+    licenseNumber: rad?.licenseNumber ?? claimRad?.licenseNumber,
+    specialization: rad?.specialization ?? claimRad?.specialization,
+    signatureUrl: rad?.signatureUrl ?? claimRad?.signatureUrl,
+    email: claimRad?.user?.email ?? rad?.user?.email,
+    phone: claimRad?.phone ?? rad?.phone,
+  };
+
   return (
-    <Box className="space-y-6 p-6">
-      <Box className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Typography variant="h4" component="h1" className="font-semibold text-slate-900">
-            Report Details
-          </Typography>
-          <Typography variant="body2" className="text-secondary-500 mt-1">
-            Review the selected report and view all submitted details.
-          </Typography>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => navigate(returnPath)}
+          className="flex items-center gap-2 text-sm text-secondary-600 hover:text-secondary-900 transition-colors"
+        >
+          <ArrowLeft size={16} />
+          Back to Reports
+        </button>
+        <button
+          onClick={handlePrint}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:border-secondary-300 hover:bg-secondary-50 transition-colors"
+        >
+          <Printer size={15} />
+          Print / Save PDF
+        </button>
+      </div>
+
+      {/* Report */}
+      <div className="bg-slate-100 rounded-2xl p-6">
+        <div className="shadow-xl rounded-lg overflow-hidden">
+          <ReportDocument
+            study={study}
+            report={report}
+            radiologist={radiologist}
+            printRef={printRef}
+            publicViewerUrl={publicViewerUrl}
+            consultUrl={consultUrl}
+            loadingUrls={loadingUrls}
+          />
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outlined" onClick={() => navigate(returnPath)}>
-            Back to Reports
-          </Button>
-        </div>
-      </Box>
-
-      {loading ? (
-        <Box className="flex items-center justify-center py-20">
-          <CircularProgress />
-        </Box>
-      ) : error ? (
-        <Typography className="text-rose-600">{error}</Typography>
-      ) : report ? (
-        <Card className="shadow-sm">
-          <CardContent>
-            <Box className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <Typography variant="h6" className="font-semibold text-slate-900">
-                  {report.id}
-                </Typography>
-                <Typography variant="body2" className="text-secondary-500">
-                  Study ID: {report.studyId}
-                </Typography>
-                <Typography variant="body2" className="text-secondary-500">
-                  Version: {report.version}
-                </Typography>
-                <Typography variant="body2" className="text-secondary-500">
-                  Updated: {new Date(report.updatedAt).toLocaleString()}
-                </Typography>
-              </div>
-              <Chip
-                label={report.status}
-                color={report.status === 'FINAL' ? 'success' : report.status === 'DRAFT' ? 'warning' : 'default'}
-                size="small"
-              />
-            </Box>
-
-            <Box className="mt-6 space-y-5">
-              <div>
-                <Typography variant="subtitle2" className="text-secondary-500">
-                  Report Content
-                </Typography>
-                <Typography className="mt-2 whitespace-pre-wrap text-slate-700">
-                  {report.content}
-                </Typography>
-              </div>
-
-              {report.impression && (
-                <div>
-                  <Typography variant="subtitle2" className="text-secondary-500">
-                    Impression
-                  </Typography>
-                  <Typography className="mt-2 whitespace-pre-wrap text-slate-700">
-                    {report.impression}
-                  </Typography>
-                </div>
-              )}
-
-              {report.findings && (
-                <div>
-                  <Typography variant="subtitle2" className="text-secondary-500">
-                    Findings
-                  </Typography>
-                  <Typography className="mt-2 whitespace-pre-wrap text-slate-700">
-                    {typeof report.findings === 'string'
-                      ? report.findings
-                      : JSON.stringify(report.findings, null, 2)}
-                  </Typography>
-                </div>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-      ) : (
-        <Typography className="text-secondary-500">No report selected.</Typography>
-      )}
-    </Box>
+      </div>
+    </motion.div>
   );
 };
 

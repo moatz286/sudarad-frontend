@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import CentersMap from '../centers/CentersMap';
 import { cn } from '../../lib/utils';
 import {
   Users,
@@ -9,10 +10,15 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  DollarSign,
+  Banknote,
   Shield,
   Zap,
   ChevronRight,
+  UserPlus,
+  X,
+  Eye,
+  EyeOff,
+  MessageSquareWarning,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useNavigate } from 'react-router-dom';
@@ -36,12 +42,81 @@ interface Alarm {
   action: string;
 }
 
+interface SubAdmin {
+  id: string;
+  adminRole: string;
+  user: { id: string; email: string; firstName: string; lastName: string; isActive: boolean };
+}
+
+interface IssueReport {
+  id: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+  data: { reporterName?: string; reporterEmail?: string; reporterRole?: string; category?: string };
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Super Admin',
+  RAD_MANAGER: 'Rad Manager',
+  LIBRARY_MANAGER: 'Library Manager',
+  REPORTS_VIEWER: 'Reports Viewer',
+};
+
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [alarms, setAlarms] = useState<Alarm[]>([]);
+
+  // Sub-admins
+  const [subAdmins, setSubAdmins] = useState<SubAdmin[]>([]);
+  const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [adminForm, setAdminForm] = useState({ firstName: '', lastName: '', email: '', password: '', adminRole: 'RAD_MANAGER' });
+  const [adminFormLoading, setAdminFormLoading] = useState(false);
+  const [adminFormError, setAdminFormError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Issue reports
+  const [issues, setIssues] = useState<IssueReport[]>([]);
+  const [issuesLoading, setIssuesLoading] = useState(false);
+
+  const fetchSubAdmins = async () => {
+    try {
+      const res = await api.get('/admin/sub-admins');
+      const d = res.data;
+      setSubAdmins(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
+    } catch { /* non-critical */ }
+  };
+
+  const fetchIssues = async () => {
+    setIssuesLoading(true);
+    try {
+      const res = await api.get('/admin/issues');
+      const d = res.data;
+      setIssues(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
+    } catch { /* non-critical */ } finally {
+      setIssuesLoading(false);
+    }
+  };
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminFormError('');
+    setAdminFormLoading(true);
+    try {
+      await api.post('/admin/sub-admins', adminForm);
+      setShowAddAdmin(false);
+      setAdminForm({ firstName: '', lastName: '', email: '', password: '', adminRole: 'RAD_MANAGER' });
+      fetchSubAdmins();
+    } catch (err: any) {
+      setAdminFormError(err?.response?.data?.message || 'Failed to create admin');
+    } finally {
+      setAdminFormLoading(false);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,6 +125,8 @@ const AdminDashboard: React.FC = () => {
       try {
         await fetchDashboardData(controller.signal);
         await fetchAlarms(controller.signal);
+        fetchSubAdmins();
+        fetchIssues();
       } catch (err: any) {
         if (err?.code !== 'ERR_CANCELED') setError('Failed to load dashboard data');
       }
@@ -329,7 +406,7 @@ const AdminDashboard: React.FC = () => {
             <div className="flex items-center justify-between p-4 bg-secondary-50 rounded-xl">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-amber-100 rounded-lg">
-                  <DollarSign className="text-amber-600" size={20} />
+                  <Banknote className="text-amber-600" size={20} />
                 </div>
                 <div>
                   <p className="font-medium">Pricing Approval</p>
@@ -394,36 +471,227 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Centers Map */}
+      <CentersMap />
+
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button
-          onClick={() => navigate('/admin/users')}
-          className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
-        >
+        <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">User Management</p>
         </button>
-        <button
-          onClick={() => navigate('/admin/centers')}
-          className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
-        >
+        <button onClick={() => navigate('/admin/centers')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Center Management</p>
         </button>
-        <button
-          onClick={() => navigate('/admin/radiologists')}
-          className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
-        >
+        <button onClick={() => navigate('/admin/radiologists')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Radiologist Management</p>
         </button>
-        <button
-          onClick={() => navigate('/admin/audit-logs')}
-          className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left"
-        >
+        <button onClick={() => navigate('/admin/audit-logs')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Audit Logs</p>
         </button>
+      </div>
+
+      {/* Sub-Admin Management */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-2">
+            <Shield size={20} className="text-indigo-600" />
+            <h2 className="text-lg font-semibold text-secondary-900">Sub-Admin Accounts</h2>
+          </div>
+          <button
+            onClick={() => { setShowAddAdmin(true); setAdminFormError(''); }}
+            className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition-colors"
+          >
+            <UserPlus size={15} />
+            Add Admin
+          </button>
+        </div>
+
+        {!Array.isArray(subAdmins) || subAdmins.length === 0 ? (
+          <p className="text-sm text-secondary-400 text-center py-6">No sub-admins yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-secondary-100">
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Name</th>
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Email</th>
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Role</th>
+                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subAdmins.map((sa) => (
+                  <tr key={sa.id} className="border-b border-secondary-50 hover:bg-secondary-50 transition-colors">
+                    <td className="py-3 px-3 font-medium text-secondary-900">{sa.user.firstName} {sa.user.lastName}</td>
+                    <td className="py-3 px-3 text-secondary-600">{sa.user.email}</td>
+                    <td className="py-3 px-3">
+                      <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-medium">
+                        {ROLE_LABELS[sa.adminRole] ?? sa.adminRole}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={cn('px-2 py-0.5 rounded-lg text-xs font-medium', sa.user.isActive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600')}>
+                        {sa.user.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Add Admin Modal */}
+        <AnimatePresence>
+          {showAddAdmin && (
+            <>
+              <motion.div
+                key="backdrop"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
+                onClick={() => setShowAddAdmin(false)}
+              />
+              <motion.div
+                key="modal"
+                initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+                className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <h3 className="font-semibold text-secondary-900">Create Sub-Admin</h3>
+                    <button onClick={() => setShowAddAdmin(false)} className="text-secondary-400 hover:text-secondary-600">
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <form onSubmit={handleAddAdmin} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
+                        <input
+                          required
+                          value={adminForm.firstName}
+                          onChange={(e) => setAdminForm((f) => ({ ...f, firstName: e.target.value }))}
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
+                        <input
+                          required
+                          value={adminForm.lastName}
+                          onChange={(e) => setAdminForm((f) => ({ ...f, lastName: e.target.value }))}
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
+                      <input
+                        type="email"
+                        required
+                        value={adminForm.email}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, email: e.target.value }))}
+                        className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          value={adminForm.password}
+                          onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                        />
+                        <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-secondary-600 mb-1">Role</label>
+                      <select
+                        value={adminForm.adminRole}
+                        onChange={(e) => setAdminForm((f) => ({ ...f, adminRole: e.target.value }))}
+                        className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                      >
+                        {Object.entries(ROLE_LABELS).filter(([k]) => k !== 'SUPER_ADMIN').map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {adminFormError && <p className="text-xs text-red-600">{adminFormError}</p>}
+                    <div className="flex gap-3 pt-1">
+                      <button type="button" onClick={() => setShowAddAdmin(false)} className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm font-medium rounded-xl hover:bg-secondary-50 transition-colors">
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={adminFormLoading}
+                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition-colors"
+                      >
+                        {adminFormLoading ? 'Creating…' : 'Create'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Issue Reports from Users */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-2">
+            <MessageSquareWarning size={20} className="text-rose-500" />
+            <h2 className="text-lg font-semibold text-secondary-900">User Issue Reports</h2>
+            {Array.isArray(issues) && issues.filter((i) => !i.isRead).length > 0 && (
+              <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-xs font-semibold rounded-full">
+                {issues.filter((i) => !i.isRead).length} new
+              </span>
+            )}
+          </div>
+          <button onClick={fetchIssues} className="text-xs text-secondary-400 hover:text-secondary-600">Refresh</button>
+        </div>
+
+        {issuesLoading ? (
+          <div className="flex justify-center py-6"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-rose-500" /></div>
+        ) : !Array.isArray(issues) || issues.length === 0 ? (
+          <p className="text-sm text-secondary-400 text-center py-6">No issue reports yet.</p>
+        ) : (
+          <div className="space-y-3 max-h-80 overflow-y-auto">
+            {issues.slice(0, 20).map((issue) => (
+              <div key={issue.id} className={cn('rounded-xl p-4 border', issue.isRead ? 'bg-secondary-50 border-secondary-100' : 'bg-rose-50 border-rose-100')}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {issue.data?.category && (
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-white border border-secondary-200 rounded-lg text-secondary-600">
+                          {issue.data.category}
+                        </span>
+                      )}
+                      {!issue.isRead && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />}
+                    </div>
+                    <p className="font-medium text-secondary-900 text-sm mt-1">{issue.title}</p>
+                    <p className="text-xs text-secondary-500 mt-0.5 line-clamp-2">{issue.message}</p>
+                    <p className="text-xs text-secondary-400 mt-1">
+                      {issue.data?.reporterName} · {issue.data?.reporterRole} · {new Date(issue.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </motion.div>
   );
