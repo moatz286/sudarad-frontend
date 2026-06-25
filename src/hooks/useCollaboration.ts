@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
+import api from '../api/axios';
 
 export interface CollaborationMessage {
   // shape the backend actually emits on newMessage
@@ -37,6 +38,21 @@ export const useCollaboration = ({
   const [consultationUpdate, setConsultationUpdate] = useState<ConsultationUpdate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
+
+  // Load chat history on mount so messages survive a page refresh
+  useEffect(() => {
+    if (!consultationId) return;
+    api.get(`/collaboration/consultations/${consultationId}/messages`)
+      .then(res => {
+        const history: CollaborationMessage[] = (res.data ?? []).map((m: any) => ({
+          consultationId,
+          message: { text: m.text, sentAt: m.sentAt },
+          senderId: m.senderId,
+        }));
+        setMessages(history);
+      })
+      .catch(() => { /* history unavailable — start fresh */ });
+  }, [consultationId]);
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');

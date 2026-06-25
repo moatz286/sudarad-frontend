@@ -75,8 +75,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Since /auth/me returns 404, we'll decode the JWT token to get user info
         try {
           const payload = JSON.parse(atob(token.split('.')[1]));
-          
-          // Extract user info from token payload
           const userFromToken: User = {
             id: payload.sub || payload.userId,
             email: payload.email,
@@ -86,18 +84,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isActive: true,
             createdAt: new Date().toISOString(),
           };
-          
           setUser(userFromToken);
-        } catch (decodeError) {
-          console.error('Failed to decode token:', decodeError);
-          // If we can't decode token, try the API endpoint as fallback
-          try {
-            const userData = await authApi.getCurrentUser();
-            setUser(userData);
-          } catch (apiError) {
-            console.error('Failed to get user from API:', apiError);
-            throw new Error('Session validation failed');
-          }
+        } catch {
+          // token decode failed — fall through to /auth/me below
+        }
+
+        // Always fetch full profile so onboardingComplete is up-to-date
+        try {
+          const userData = await authApi.getCurrentUser();
+          setUser(userData.data ?? userData);
+        } catch {
+          // /auth/me failed — keep the token-decoded user if we have it
         }
       } catch (error) {
         console.error('Session validation failed:', error);
