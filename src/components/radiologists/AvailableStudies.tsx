@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Clock, DollarSign, Shield, Stethoscope, ZapOff } from 'lucide-react';
+import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import * as slotsApi from '../../api/slots';
@@ -8,6 +8,7 @@ import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import type { Study } from '../../types';
 import { format } from 'date-fns';
+import Tooltip from '../common/Tooltip';
 
 const AvailableStudies: React.FC = () => {
   const [studies, setStudies] = useState<any>(null);
@@ -87,8 +88,22 @@ const AvailableStudies: React.FC = () => {
             <span>Deadline: {format(new Date(study.deadline), 'MMM d, HH:mm')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <DollarSign size={14} className="shrink-0" />
-            <span>${study.price}</span>
+            <Banknote size={14} className="shrink-0" />
+            {(study as any).priceDiscount > 0 ? (
+              <Tooltip content={`${(study as any).priceDiscount}% discount applied — previous radiologist cancelled this claim`} placement="top">
+                <span className="flex items-center gap-1.5">
+                  <span className="line-through text-secondary-400">SDG {study.price}</span>
+                  <span className="text-emerald-600 font-medium">
+                    SDG {(study.price * (1 - (study as any).priceDiscount / 100)).toFixed(0)}
+                  </span>
+                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">
+                    -{(study as any).priceDiscount}%
+                  </span>
+                </span>
+              </Tooltip>
+            ) : (
+              <span>SDG {study.price}</span>
+            )}
           </div>
         </div>
 
@@ -99,31 +114,35 @@ const AvailableStudies: React.FC = () => {
           </p>
         )}
 
-        <button
-          onClick={() => handleClaim(study.id)}
-          disabled={!status.canClaimStudies || isClaiming}
-          title={!status.canClaimStudies ? 'Complete profile verification to claim studies' : undefined}
-          className={cn(
-            'mt-auto w-full rounded-xl py-2.5 text-sm font-medium transition-all',
-            status.canClaimStudies
-              ? 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60'
-              : 'cursor-not-allowed bg-secondary-100 text-secondary-400'
-          )}
+        <Tooltip
+          content={!status.canClaimStudies ? 'Complete profile verification to claim studies' : isClaiming ? 'Processing...' : 'Claim this study to start working on it'}
+          placement="top"
         >
-          {isClaiming ? (
-            <span className="flex items-center justify-center gap-2">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Claiming...
-            </span>
-          ) : !status.canClaimStudies ? (
-            <span className="flex items-center justify-center gap-1.5">
-              <ZapOff size={14} />
-              Verification Required
-            </span>
-          ) : (
-            'Claim Study'
-          )}
-        </button>
+          <button
+            onClick={() => handleClaim(study.id)}
+            disabled={!status.canClaimStudies || isClaiming}
+            className={cn(
+              'mt-auto w-full rounded-xl py-2.5 text-sm font-medium transition-all',
+              status.canClaimStudies
+                ? 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60'
+                : 'cursor-not-allowed bg-secondary-100 text-secondary-400'
+            )}
+          >
+            {isClaiming ? (
+              <span className="flex items-center justify-center gap-2">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Claiming...
+              </span>
+            ) : !status.canClaimStudies ? (
+              <span className="flex items-center justify-center gap-1.5">
+                <ZapOff size={14} />
+                Verification Required
+              </span>
+            ) : (
+              'Claim Study'
+            )}
+          </button>
+        </Tooltip>
       </motion.div>
     );
   };

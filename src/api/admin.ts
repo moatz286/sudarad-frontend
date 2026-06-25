@@ -59,3 +59,16 @@ export const approvePricing = async (centerId: string, pricingData: any): Promis
     const response = await axios.put(`/admin/centers/${centerId}/pricing/approve`, pricingData);
     return response.data;
 };
+
+export const getAppStats = async (fromDate?: string, toDate?: string): Promise<any> => {
+    const params = new URLSearchParams();
+    if (fromDate) params.set('fromDate', fromDate);
+    if (toDate) params.set('toDate', toDate);
+    const response = await axios.get(`/admin/reports/app-stats?${params}`);
+    return response.data?.data ?? response.data;
+};
+
+export const getCentersReport = async (): Promise<any> => {
+    const response = await axios.get('/admin/reports/centers');
+    return response.data?.data ?? response.data;
+};

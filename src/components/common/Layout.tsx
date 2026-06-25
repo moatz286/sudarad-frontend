@@ -26,6 +26,7 @@ import {
   Building2,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
+import Tooltip from './Tooltip';
 import NavigationSplash from './NavigationSplash';
 import api from '../../api/axios';
 
@@ -133,7 +134,7 @@ const Layout: React.FC = () => {
     navigationItems.map((item) => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
-      return (
+      const link = (
         <NavLink
           key={item.to}
           to={item.to}
@@ -157,6 +158,12 @@ const Layout: React.FC = () => {
           )}
         </NavLink>
       );
+
+      return sidebarCollapsed ? (
+        <Tooltip key={item.to} content={item.label} placement="right">
+          {link}
+        </Tooltip>
+      ) : link;
     });
 
   return (

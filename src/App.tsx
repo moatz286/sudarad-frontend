@@ -5,10 +5,13 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { usePageTitle } from './hooks/usePageTitle';
+import { useFCMToken } from './hooks/useFCMToken';
 import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
+import RoleBasedLayout from './components/common/RoleBasedLayout';
 import Collaboration from './components/common/Collaboration';
 import AdminLayout from './components/admin/AdminLayout';
 
@@ -17,6 +20,7 @@ import Register from './components/auth/Register';
 import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
+import PublicViewerPage from './pages/PublicViewerPage';
 
 import CenterDashboard from './components/centers/CenterDashboard';
 import StudyUpload from './components/studies/StudyUpload';
@@ -34,22 +38,70 @@ import AuditLogs from './components/admin/AuditLogs';
 import PricingApproval from './components/admin/PricingApproval';
 import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
+import SystemReport from './components/admin/SystemReport';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
+import LibraryManagement from './components/admin/LibraryManagement';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
-import TeachingLibrary from './components/radiologists/TeachingLibrary';
+import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
 import CenterRadiologists from './components/centers/CenterRadiologists';
 import CenterPricing from './components/centers/CenterPricing';
 import NotificationsPage from './components/common/NotificationsPage';
 import EditStudy from './components/centers/EditStudy';
+import StudyRequestList from './components/studies/StudyRequestList';
+import StudyRequestForm from './components/studies/StudyRequestForm';
+import RegistrarDashboard from './components/registrar/RegistrarDashboard';
+import RegistrarCases from './components/registrar/RegistrarCases';
+import TeachingPanel from './components/registrar/TeachingPanel';
+import LibraryPage from './components/radiologists/LibraryPage';
+import OnboardingGuard from './components/common/OnboardingGuard';
+
+function PageTitleSync() {
+  usePageTitle();
+  return null;
+}
+
+function FCMTokenSync() {
+  const { user } = useAuth();
+  const { requestPermission } = useFCMToken(user?.id);
+  const [showBanner, setShowBanner] = React.useState(
+    () => !!user && 'Notification' in window && Notification.permission === 'default',
+  );
+
+  if (!showBanner || !user) return null;
+
+  return (
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+      <span className="text-xl">🔔</span>
+      <span className="flex-1">Enable notifications to stay updated on your studies.</span>
+      <button
+        onClick={async () => {
+          const granted = await requestPermission();
+          if (granted || Notification.permission !== 'default') setShowBanner(false);
+        }}
+        className="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+      >
+        Enable
+      </button>
+      <button
+        onClick={() => setShowBanner(false)}
+        className="shrink-0 text-slate-400 hover:text-slate-600 text-lg leading-none"
+        aria-label="Dismiss"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
   RADIOLOGIST: '/radiologist/dashboard',
   SYSTEM_ADMIN: '/admin/dashboard',
+  REGISTRAR: '/registrar/dashboard',
 };
 
 const LoadingScreen: React.FC = () => (
@@ -99,9 +151,12 @@ const RootRedirect: React.FC = () => {
 function App() {
   return (
     <Router>
+      <PageTitleSync />
       <AuthProvider>
+        <FCMTokenSync />
         <UploadProvider>
         <ToastContainer position="top-right" autoClose={3000} />
+        <OnboardingGuard>
         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
@@ -109,6 +164,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/doctor-consult" element={<DoctorConsultPage />} />
+          <Route path="/public/viewer" element={<PublicViewerPage />} />
 
           {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
@@ -119,10 +175,13 @@ function App() {
               <Route path="/center/studies/:id" element={<StudyDetails />} />
               <Route path="/center/reports" element={<ReportsPage />} />
               <Route path="/center/reports/:reportId" element={<ReportDetails />} />
+              <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
+              <Route path="/center/study-requests" element={<StudyRequestList />} />
+              <Route path="/center/study-requests/new" element={<StudyRequestForm />} />
             </Route>
           </Route>
 
@@ -135,9 +194,21 @@ function App() {
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
-              <Route path="/radiologist/teaching" element={<TeachingLibrary />} />
+              <Route path="/radiologist/second-opinions" element={<SecondOpinionsPage />} />
+              <Route path="/radiologist/teaching" element={<LibraryPage />} />
+              <Route path="/radiologist/teaching-panel" element={<TeachingPanel />} />
               <Route path="/radiologist/bookmarks" element={<BookmarkList />} />
               <Route path="/radiologist/profile" element={<RadiologistProfile />} />
+            </Route>
+          </Route>
+
+          {/* Registrar Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['REGISTRAR']} />}>
+            <Route element={<Layout />}>
+              <Route path="/registrar/dashboard" element={<RegistrarDashboard />} />
+              <Route path="/registrar/cases" element={<RegistrarCases />} />
+              <Route path="/registrar/cases/:id" element={<StudyDetails />} />
+              <Route path="/registrar/library" element={<LibraryPage />} />
             </Route>
           </Route>
 
@@ -150,6 +221,8 @@ function App() {
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
+              <Route path="/admin/library" element={<LibraryManagement />} />
+              <Route path="/admin/reports" element={<SystemReport />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
             </Route>
@@ -164,7 +237,7 @@ function App() {
 
           {/* Notifications Route */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route element={<RoleBasedLayout />}>
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
           </Route>
@@ -178,7 +251,7 @@ function App() {
 
           {/* Profile Route (handles all roles) */}
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route element={<RoleBasedLayout />}>
               <Route path="/profile" element={<ProfileRoute />} />
             </Route>
           </Route>
@@ -191,6 +264,7 @@ function App() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </OnboardingGuard>
         </UploadProvider>
       </AuthProvider>
     </Router>

@@ -42,7 +42,7 @@ export const useCollaboration = ({
     const token = localStorage.getItem('accessToken');
     if (!token) return;
 
-    const serverUrl = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
+    const serverUrl = ((import.meta.env.VITE_API_URL as string) ?? '').replace(/\/api\/v1\/?$/, '');
 
     const socket = io(`${serverUrl}/collaboration`, {
       auth: { token },

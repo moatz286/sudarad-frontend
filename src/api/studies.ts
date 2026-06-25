@@ -42,7 +42,7 @@ export const uploadStudyStream = async (
       formData.append('dicomFiles', file);
     });
 
-    const apiBase = import.meta.env.VITE_API_URL || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+    const apiBase = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
     const url = `${apiBase}/studies/stream`;
 
     console.log('Uploading to URL:', url);
@@ -228,6 +228,11 @@ export const getStudyById = async (id: string): Promise<Study> => {
 
 export const claimStudy = async (studyId: string): Promise<any> => {
   const response = await api.post(`/studies/${studyId}/claim`);
+  return extractData(response);
+};
+
+export const cancelClaim = async (studyId: string, reason?: string): Promise<any> => {
+  const response = await api.post(`/studies/${studyId}/cancel-claim`, { reason });
   return extractData(response);
 };
 

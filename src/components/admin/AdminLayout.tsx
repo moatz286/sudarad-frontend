@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import Tooltip from '../common/Tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
@@ -19,6 +20,8 @@ import {
   Bell,
   Search,
   UserCircle2,
+  BookOpen,
+  BarChart3,
 } from 'lucide-react';
 
 const navigationItems = [
@@ -27,6 +30,8 @@ const navigationItems = [
   { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
   { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
   { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
+  { to: '/admin/library', label: 'Teaching Library', icon: BookOpen },
+  { to: '/admin/reports', label: 'System Report', icon: BarChart3 },
   { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
   { to: '/admin/audit', label: 'Audit Logs', icon: History },
 ];
@@ -63,7 +68,7 @@ const AdminLayout: React.FC = () => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
 
-      return (
+      const link = (
         <NavLink
           key={item.to}
           to={item.to}
@@ -84,6 +89,12 @@ const AdminLayout: React.FC = () => {
           )}
         </NavLink>
       );
+
+      return sidebarCollapsed ? (
+        <Tooltip key={item.to} content={item.label} placement="right">
+          {link}
+        </Tooltip>
+      ) : link;
     });
 
   return (
@@ -269,10 +280,10 @@ const AdminLayout: React.FC = () => {
 
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
           className="p-6"
         >
           <Outlet />

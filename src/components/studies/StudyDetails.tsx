@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
+import { showReportMotivation, showClaimMotivation } from '../common/MotivationalToast';
 import {
   AlertTriangle,
   ArrowLeft,
   BadgeCheck,
+  Bookmark,
+  BookmarkCheck,
   CheckCircle2,
   Clock3,
   Edit2,
   FileText,
   MessageSquare,
   Mic,
+  XCircle,
   MicOff,
   PlayCircle,
   Search,
@@ -17,15 +22,16 @@ import {
   Stethoscope,
   Trash2,
   Users,
-  Wifi,
-  WifiOff,
+  X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format, isToday, isYesterday } from 'date-fns';
 import type { Radiologist, Report, SpeechToTextState, Study } from '../../types';
+import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
+import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
@@ -33,6 +39,7 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { OHIFViewer } from '../common/OHIFViewer';
 import { useCollaboration } from '../../hooks/useCollaboration';
+import ReportPreviewModal from './ReportPreviewModal';
 import {
   getStudyConsultations,
   getAvailableConsultants,
@@ -82,13 +89,20 @@ const StudyDetails: React.FC = () => {
   const [study, setStudy] = useState<Study | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [elapsed, setElapsed] = useState(0); // seconds since claim
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(0);
   const [reportContent, setReportContent] = useState('');
   const [reportImpression, setReportImpression] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [draftSaved, setDraftSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [showPreview, setShowPreview] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showCancelClaimDialog, setShowCancelClaimDialog] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancellingClaim, setCancellingClaim] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
   const [consultations, setConsultations] = useState<any[]>([]);
@@ -107,8 +121,16 @@ const StudyDetails: React.FC = () => {
     transcript: '',
   });
 
+  const [bookmarkId, setBookmarkId] = useState<string | null>(null);
+  const [showBookmarkModal, setShowBookmarkModal] = useState(false);
+  const [bookmarkNotes, setBookmarkNotes] = useState('');
+  const [bookmarking, setBookmarking] = useState(false);
+  const [studyViewerUrl, setStudyViewerUrl] = useState<string | undefined>();
+  const [studyConsultUrl, setStudyConsultUrl] = useState<string | undefined>();
+
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
+  const isRegistrar = user?.role === 'REGISTRAR';
 
   // Join the selected consultation's socket room (or nothing if none selected)
   const { connected, messages: realtimeMessages, error: chatError, sendMessage } =
@@ -117,6 +139,31 @@ const StudyDetails: React.FC = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [realtimeMessages]);
+
+  // Restore draft from localStorage when study loads
+  useEffect(() => {
+    if (!id) return;
+    const saved = localStorage.getItem(`report_draft_${id}`);
+    if (saved) {
+      try {
+        const { content, impression } = JSON.parse(saved);
+        if (content) setReportContent(content);
+        if (impression) setReportImpression(impression);
+        setDraftSaved('saved');
+      } catch { /* ignore corrupt draft */ }
+    }
+  }, [id]);
+
+  // Debounced autosave — 1.5 s after the user stops typing
+  useEffect(() => {
+    if (!id || (!reportContent && !reportImpression)) return;
+    setDraftSaved('saving');
+    const timer = setTimeout(() => {
+      localStorage.setItem(`report_draft_${id}`, JSON.stringify({ content: reportContent, impression: reportImpression }));
+      setDraftSaved('saved');
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [id, reportContent, reportImpression]);
 
   // Speech recognition setup
   useEffect(() => {
@@ -174,14 +221,107 @@ const StudyDetails: React.FC = () => {
     if (study?.id && isRadiologist) loadConsultations(study.id);
   }, [study?.id, isRadiologist]);
 
+  // Load saved templates for radiologist
+  useEffect(() => {
+    if (!isRadiologist) return;
+    listMyTemplates().then(setSavedTemplates).catch(() => {});
+  }, [isRadiologist]);
+
+  // Case timer — counts up from claimedAt when study is IN_PROGRESS
+  useEffect(() => {
+    const claimedAt = (study?.claims as any)?.[0]?.claimedAt;
+    if (!claimedAt || study?.status !== 'IN_PROGRESS') { setElapsed(0); return; }
+    const start = new Date(claimedAt).getTime();
+    const tick = () => setElapsed(Math.floor((Date.now() - start) / 1000));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [study?.status, (study?.claims as any)?.[0]?.claimedAt]);
+
+  // Check if this study is already bookmarked
+  useEffect(() => {
+    if (!study?.id || !isRadiologist) return;
+    api.get('/teaching-library/favorites')
+      .then(res => {
+        const favs: any[] = res.data?.data ?? res.data ?? [];
+        const match = favs.find((f: any) => f.study?.id === study.id || f.studyId === study.id);
+        if (match) {
+          setBookmarkId(match.id);
+          setBookmarkNotes(match.notes ?? '');
+        }
+      })
+      .catch(() => {});
+  }, [study?.id, isRadiologist]);
+
+  const handleBookmarkSave = async () => {
+    if (!study) return;
+    setBookmarking(true);
+    try {
+      const res = await api.post('/teaching-library/favorites', {
+        studyId: study.id,
+        notes: bookmarkNotes || undefined,
+      });
+      const created = res.data?.data ?? res.data;
+      setBookmarkId(created.id);
+      setShowBookmarkModal(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to save bookmark. Please try again.';
+      toast.error(msg, { position: 'top-center' });
+    } finally {
+      setBookmarking(false);
+    }
+  };
+
+  const handleBookmarkRemove = async () => {
+    if (!bookmarkId) return;
+    setBookmarking(true);
+    try {
+      await api.delete(`/teaching-library/favorites/${bookmarkId}`);
+      setBookmarkId(null);
+      setBookmarkNotes('');
+    } catch {
+      // silently fail
+    } finally {
+      setBookmarking(false);
+    }
+  };
+
   const fetchStudyDetails = async () => {
     setLoading(true);
     try {
       const studyData = await studiesApi.getStudyById(id!);
       setStudy(studyData);
 
+      studiesApi.getViewerQrUrl(studyData.id)
+        .then((url) => {
+          console.debug('[StudyDetails] getViewerQrUrl resolved:', url);
+          if (url) setStudyViewerUrl(url);
+        })
+        .catch((err) => {
+          console.warn('[StudyDetails] getViewerQrUrl failed:', err?.response?.status, err?.message);
+          const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
+          if (ohifBase && studyData.studyInstanceUID) {
+            const fallback = `${ohifBase}/viewer?StudyInstanceUIDs=${studyData.studyInstanceUID}`;
+            console.debug('[StudyDetails] using fallback viewerUrl:', fallback);
+            setStudyViewerUrl(fallback);
+          }
+        });
+
       const reportsData = await reportsApi.getStudyReports(id!);
       setReports(reportsData);
+
+      // Fetch consultUrl from the most recent FINAL or DRAFT report
+      const billableReport = reportsData.find(r => r.status === 'FINAL') ?? reportsData.find(r => r.status === 'DRAFT');
+      if (billableReport) {
+        getConsultUrl(billableReport.id)
+          .then((url) => {
+            console.debug('[StudyDetails] consultUrl resolved:', url);
+            if (url) setStudyConsultUrl(url);
+          })
+          .catch((err) => {
+            console.warn('[StudyDetails] consultUrl failed:', err?.response?.status, err?.message);
+          });
+      }
 
       const mockTemplates = getTemplatesForModality(studyData.modality);
       setSelectedTemplateId(mockTemplates[0].id);
@@ -201,6 +341,7 @@ const StudyDetails: React.FC = () => {
   };
 
   const selectedTemplate = useMemo(() => {
+    if (selectedTemplateId.startsWith('saved:')) return null;
     const templates = getTemplatesForModality(study?.modality || 'CT');
     return templates.find((t) => t.id === selectedTemplateId) || templates[0];
   }, [study?.modality, selectedTemplateId]);
@@ -218,8 +359,11 @@ const StudyDetails: React.FC = () => {
   const handleClaim = async () => {
     try {
       await studiesApi.claimStudy(id!);
+      showClaimMotivation();
       fetchStudyDetails();
-    } catch (err) {
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? 'Failed to claim study';
+      toast.error(msg, { position: 'top-center' });
       console.error('Failed to claim study:', err);
     }
   };
@@ -233,8 +377,32 @@ const StudyDetails: React.FC = () => {
     }
   };
 
+  const handleCancelClaim = async () => {
+    if (cancellingClaim) return;
+    setCancellingClaim(true);
+    try {
+      await studiesApi.cancelClaim(id!, cancelReason || undefined);
+      toast.success('Claim cancelled. Study returned to the marketplace.', { position: 'top-center' });
+      setShowCancelClaimDialog(false);
+      setCancelReason('');
+      navigate(-1);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? 'Failed to cancel claim';
+      toast.error(msg, { position: 'top-center' });
+    } finally {
+      setCancellingClaim(false);
+    }
+  };
+
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
+    if (templateId.startsWith('saved:')) {
+      const saved = savedTemplates.find((t) => `saved:${t.id}` === templateId);
+      if (!saved) return;
+      setReportContent(saved.content || '');
+      if (saved.impression) setReportImpression(saved.impression);
+      return;
+    }
     const templates = getTemplatesForModality(study?.modality || 'CT');
     const template = templates.find((t) => t.id === templateId);
     if (!template) return;
@@ -362,15 +530,53 @@ const StudyDetails: React.FC = () => {
     if (!reportContent) return;
     setSubmitting(true);
     try {
-      await reportsApi.createReport({
-        studyId: id!,
-        content: reportContent,
-        impression: reportImpression,
-        speechToTextTranscript: speechState.transcript || undefined,
-      });
+      // Registrar path: create a preliminary report for specialist approval
+      if (isRegistrar) {
+        await createRegistrarReport({
+          studyId: id!,
+          content: reportContent,
+          impression: reportImpression,
+        });
+        localStorage.removeItem(`report_draft_${id}`);
+        setReportContent('');
+        setReportImpression('');
+        setDraftSaved('idle');
+        toast.info('Report submitted for specialist approval.', { position: 'top-center' });
+        fetchStudyDetails();
+        return;
+      }
+
+      const draftReport = reports.find(r => r.status === 'DRAFT' && r.radiologist?.user?.id === user?.id);
+
+      let reportId: string;
+      if (draftReport) {
+        await reportsApi.updateReport(draftReport.id, {
+          content: reportContent,
+          impression: reportImpression,
+        });
+        reportId = draftReport.id;
+      } else {
+        const created = await reportsApi.createReport({
+          studyId: id!,
+          content: reportContent,
+          impression: reportImpression,
+        });
+        reportId = created.id;
+      }
+
+      await reportsApi.submitReport(reportId);
+
+      localStorage.removeItem(`report_draft_${id}`);
+      setReportContent('');
+      setReportImpression('');
+      setDraftSaved('idle');
+
+      showReportMotivation();
+
       fetchStudyDetails();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to submit report:', err);
+      toast.error(err?.response?.data?.message || 'Failed to submit report. Please try again.', { position: 'top-center' });
     } finally {
       setSubmitting(false);
     }
@@ -412,9 +618,22 @@ const StudyDetails: React.FC = () => {
 
   // True only for the radiologist who actually claimed this study (not a consulting guest)
   const isClaimingRadiologist = isRadiologist && (
-    (study.claim as any)?.radiologist?.user?.email === user?.email
+    (study.claims as any)?.[0]?.radiologist?.user?.email === user?.email
   );
-  const showReportForm = isClaimingRadiologist && study.status === 'IN_PROGRESS';
+  const showReportForm = (isClaimingRadiologist && study.status === 'IN_PROGRESS') || isRegistrar;
+
+  const claimRadiologist = (study.claims as any)?.[0]?.radiologist;
+  const reportRadiologist = {
+    firstName: user?.firstName ?? '',
+    lastName: user?.lastName ?? '',
+    licenseNumber: claimRadiologist?.licenseNumber,
+    specialization: claimRadiologist?.specialization,
+    title: claimRadiologist?.title,
+    signatureUrl: claimRadiologist?.signatureUrl,
+    email: claimRadiologist?.user?.email,
+    phone: claimRadiologist?.phone,
+  };
+
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -434,6 +653,19 @@ const StudyDetails: React.FC = () => {
             <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
             <span className={cn(getStatusTone(study.status))}>{study.status}</span>
             {study.isUrgent && <span className="badge-error">URGENT</span>}
+            {study.status === 'IN_PROGRESS' && isClaimingRadiologist && elapsed > 0 && (
+              <motion.span
+                key={elapsed}
+                initial={{ scale: 1.05 }}
+                animate={{ scale: 1 }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-sm font-mono font-semibold text-amber-700"
+              >
+                <Clock3 size={14} className="text-amber-500" />
+                {String(Math.floor(elapsed / 3600)).padStart(2, '0')}:
+                {String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')}:
+                {String(elapsed % 60).padStart(2, '0')}
+              </motion.span>
+            )}
           </div>
 
           <p className="mt-2 text-secondary-500">
@@ -489,8 +721,95 @@ const StudyDetails: React.FC = () => {
               Start Study
             </button>
           )}
+
+          {isClaimingRadiologist && (study.status === 'CLAIMED' || study.status === 'IN_PROGRESS') && (
+            <button
+              onClick={() => setShowCancelClaimDialog(true)}
+              className="btn-error inline-flex items-center gap-2"
+              title="Cancel your claim on this study. A 2.5% price discount will be applied for the next radiologist."
+            >
+              <XCircle size={16} />
+              Cancel Claim
+            </button>
+          )}
+
+          {isRadiologist && (
+            <button
+              onClick={() => bookmarkId ? handleBookmarkRemove() : setShowBookmarkModal(true)}
+              disabled={bookmarking || (!bookmarkId && study.status !== 'COMPLETED')}
+              title={!bookmarkId && study.status !== 'COMPLETED' ? 'Only completed studies can be bookmarked' : bookmarkId ? 'Remove bookmark' : 'Add to teaching library'}
+              className={cn(
+                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors',
+                bookmarkId
+                  ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
+                  : 'border-secondary-200 text-secondary-600 hover:border-secondary-300 hover:bg-secondary-50',
+                (bookmarking || (!bookmarkId && study.status !== 'COMPLETED')) && 'opacity-50 cursor-not-allowed',
+              )}
+            >
+              {bookmarkId ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+              {bookmarkId ? 'Bookmarked' : 'Bookmark'}
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Bookmark / Teaching Library modal */}
+      <AnimatePresence>
+        {showBookmarkModal && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+              onClick={() => setShowBookmarkModal(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white shadow-2xl p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100">
+                    <Bookmark size={18} className="text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-secondary-900">Add to Teaching Library</p>
+                    <p className="text-xs text-secondary-400">{study.patientName} · {study.modality}</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowBookmarkModal(false)} className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-400">
+                  <X size={16} />
+                </button>
+              </div>
+              <label className="block text-xs font-medium text-secondary-600 mb-1.5">
+                Teaching notes <span className="text-secondary-400">(optional)</span>
+              </label>
+              <textarea
+                value={bookmarkNotes}
+                onChange={e => setBookmarkNotes(e.target.value)}
+                placeholder="Key findings, learning points, rare diagnosis…"
+                rows={3}
+                className="w-full rounded-xl border border-secondary-200 px-3 py-2.5 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
+              />
+              <div className="flex gap-2 mt-4 justify-end">
+                <button onClick={() => setShowBookmarkModal(false)} className="btn-secondary text-sm px-4 py-2">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleBookmarkSave}
+                  disabled={bookmarking}
+                  className="btn-primary text-sm px-4 py-2 inline-flex items-center gap-2"
+                >
+                  <BookmarkCheck size={15} />
+                  {bookmarking ? 'Saving…' : 'Save Bookmark'}
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Case summary */}
       <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
@@ -587,11 +906,18 @@ const StudyDetails: React.FC = () => {
           {/* Inline report form for radiologists with IN_PROGRESS status */}
           {showReportForm && (
             <div className="card p-6 space-y-6">
+              {isRegistrar && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700">
+                  Your report will be submitted as a preliminary report pending specialist approval. It will not be visible to the center until the specialist approves it.
+                </div>
+              )}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-secondary-900">Write Report</h2>
                   <p className="mt-1 text-sm text-secondary-500">
-                    Fill in your findings and impression for this study.
+                    {isRegistrar
+                      ? 'Write your preliminary report. Your supervising specialist will review and approve it.'
+                      : 'Fill in your findings and impression for this study.'}
                   </p>
                 </div>
                 {/* Template selector */}
@@ -604,9 +930,20 @@ const StudyDetails: React.FC = () => {
                     onChange={(e) => handleTemplateChange(e.target.value)}
                     className="rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    {getTemplatesForModality(study.modality).map((t) => (
-                      <option key={t.id} value={t.id}>{t.title}</option>
-                    ))}
+                    {savedTemplates.length > 0 && (
+                      <optgroup label="My Templates">
+                        {savedTemplates.map((t) => (
+                          <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
+                            {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Standard Templates">
+                      {getTemplatesForModality(study.modality).map((t) => (
+                        <option key={t.id} value={t.id}>{t.title}</option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
               </div>
@@ -686,9 +1023,19 @@ const StudyDetails: React.FC = () => {
 
               {/* Report Content */}
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-secondary-700">
-                  Report Content
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium text-secondary-700">
+                    Report Content
+                  </label>
+                  {draftSaved === 'saving' && (
+                    <span className="text-xs text-secondary-400 animate-pulse">Saving draft…</span>
+                  )}
+                  {draftSaved === 'saved' && (
+                    <span className="text-xs text-green-600 flex items-center gap-1">
+                      <CheckCircle2 size={11} /> Draft saved
+                    </span>
+                  )}
+                </div>
                 <textarea
                   rows={10}
                   value={reportContent}
@@ -714,14 +1061,25 @@ const StudyDetails: React.FC = () => {
               </div>
 
               <div className="flex justify-end pt-2">
-                <button
-                  onClick={handleSubmitReport}
-                  disabled={!reportContent || submitting}
-                  className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Send size={16} />
-                  {submitting ? 'Submitting…' : 'Submit Report'}
-                </button>
+                {isRegistrar ? (
+                  <button
+                    onClick={handleSubmitReport}
+                    disabled={!reportContent || submitting}
+                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send size={16} />
+                    {submitting ? 'Submitting...' : 'Submit for Approval'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowPreview(true)}
+                    disabled={!reportContent}
+                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <FileText size={16} />
+                    Preview &amp; Submit
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -807,7 +1165,7 @@ const StudyDetails: React.FC = () => {
               </div>
               <div>
                 <p className="text-sm text-slate-300">Price</p>
-                <p className="mt-1 text-2xl font-bold text-white">${study.price}</p>
+                <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
               </div>
               <div>
                 <p className="text-sm text-slate-300">Reports</p>
@@ -1048,7 +1406,7 @@ const StudyDetails: React.FC = () => {
                                 ? 'bg-blue-600 text-white rounded-br-sm'
                                 : 'bg-white border border-secondary-100 text-secondary-900 rounded-bl-sm'
                             )}>
-                              <p className="text-xs leading-relaxed break-words">{text}</p>
+                              <p className="text-xs leading-relaxed wrap-break-word">{text}</p>
                               <p className={cn(
                                 'text-[10px] mt-1.5 self-end whitespace-nowrap',
                                 isSelf ? 'text-blue-200' : 'text-secondary-400'
@@ -1340,9 +1698,20 @@ const StudyDetails: React.FC = () => {
                   onChange={(e) => handleTemplateChange(e.target.value)}
                   className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {getTemplatesForModality(study.modality).map((t) => (
-                    <option key={t.id} value={t.id}>{t.title}</option>
-                  ))}
+                  {savedTemplates.length > 0 && (
+                    <optgroup label="My Templates">
+                      {savedTemplates.map((t) => (
+                        <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
+                          {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="Standard Templates">
+                    {getTemplatesForModality(study.modality).map((t) => (
+                      <option key={t.id} value={t.id}>{t.title}</option>
+                    ))}
+                  </optgroup>
                 </select>
 
                 {selectedTemplate && (
@@ -1385,6 +1754,51 @@ const StudyDetails: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
+        {showCancelClaimDialog && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => setShowCancelClaimDialog(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            >
+              <h3 className="text-lg font-semibold text-secondary-900">Cancel Study Claim</h3>
+              <p className="mt-3 text-secondary-600">
+                Are you sure you want to cancel your claim on this study? The study will be returned to the marketplace.
+              </p>
+              <p className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                A <strong>2.5% price discount</strong> will be applied to the study for the next radiologist who claims it.
+              </p>
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-secondary-700 mb-1">Reason (optional)</label>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  rows={3}
+                  placeholder="e.g. Unable to complete due to image quality issues..."
+                  className="w-full px-3 py-2 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400"
+                />
+              </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <button onClick={() => setShowCancelClaimDialog(false)} className="btn-secondary">
+                  Keep Claim
+                </button>
+                <button onClick={handleCancelClaim} disabled={cancellingClaim} className="btn-error inline-flex items-center gap-2 disabled:opacity-50">
+                  {cancellingClaim && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+                  Cancel Claim
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
         {showDeleteDialog && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -1419,6 +1833,24 @@ const StudyDetails: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Report preview modal */}
+      {study && (
+        <ReportPreviewModal
+          open={showPreview}
+          study={study}
+          draft={{ content: reportContent, impression: reportImpression }}
+          radiologist={reportRadiologist}
+          viewerUrl={studyViewerUrl}
+          consultUrl={studyConsultUrl}
+          submitting={submitting}
+          onClose={() => setShowPreview(false)}
+          onSubmit={async () => {
+            await handleSubmitReport();
+            setShowPreview(false);
+          }}
+        />
+      )}
     </motion.div>
   );
 };

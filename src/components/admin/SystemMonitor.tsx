@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 
-const healthBase = (import.meta.env.VITE_API_URL as string).replace(/\/v\d+\/?$/, '');
+const healthBase = ((import.meta.env.VITE_API_URL as string) ?? '').replace(/\/v\d+\/?$/, '');
 
 interface SystemHealth {
   status: 'healthy' | 'warning' | 'error';
