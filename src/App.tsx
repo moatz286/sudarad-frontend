@@ -38,6 +38,7 @@ import AuditLogs from './components/admin/AuditLogs';
 import PricingApproval from './components/admin/PricingApproval';
 import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
+import SystemReport from './components/admin/SystemReport';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import LibraryManagement from './components/admin/LibraryManagement';
@@ -222,6 +223,7 @@ function App() {
               <Route path="/admin/pricing" element={<PricingApproval />} />
               <Route path="/admin/library" element={<LibraryManagement />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
+              <Route path="/admin/report" element={<SystemReport />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
             </Route>
           </Route>

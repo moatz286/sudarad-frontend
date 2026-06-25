@@ -20,6 +20,7 @@ import {
   Search,
   UserCircle2,
   BookOpen,
+  BarChart3,
 } from 'lucide-react';
 
 const navigationItems = [
@@ -30,6 +31,7 @@ const navigationItems = [
   { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
   { to: '/admin/library', label: 'Teaching Library', icon: BookOpen },
   { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
+  { to: '/admin/report', label: 'System Report', icon: BarChart3 },
   { to: '/admin/audit', label: 'Audit Logs', icon: History },
 ];
 
