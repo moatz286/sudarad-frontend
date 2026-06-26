@@ -22,7 +22,7 @@ import {
   View,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import type { Study } from '../../types';
 import * as studiesApi from '../../api/studies';
@@ -43,6 +43,7 @@ const inputSx = {
 const StudyList: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [studies, setStudies] = useState<Study[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
@@ -90,6 +91,15 @@ const StudyList: React.FC = () => {
       fetchStudies();
     }
   }, [filters, centerId, user?.role, isLoadingId]);
+
+  // Re-fetch when navigated here after an upload
+  useEffect(() => {
+    if ((location.state as any)?.refresh && !isLoadingId) {
+      fetchStudies();
+      // Clear the state so a back-navigation doesn't re-trigger
+      window.history.replaceState({}, '');
+    }
+  }, [location.state, isLoadingId]);
 
   const fetchStudies = async () => {
     setLoading(true);

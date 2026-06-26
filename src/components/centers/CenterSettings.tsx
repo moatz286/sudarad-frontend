@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan } from 'lucide-react';
 import api from '../../api/axios';
 import { cn } from '../../lib/utils';
+import FormField from '../common/FormField';
 
 const ALL_SCAN_TYPES = [
   'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
@@ -10,10 +11,19 @@ const ALL_SCAN_TYPES = [
   'Echocardiography', 'Bone Density (DEXA)', 'Oncology Imaging',
 ];
 
+const SUDAN_CITIES = [
+  'Khartoum', 'Omdurman', 'Khartoum North', 'Port Sudan', 'Kassala',
+  'Gadarif', 'Wad Madani', 'Atbara', 'El Obeid', 'Nyala', 'El Fasher',
+  'Geneina', 'Malakal', 'Wau', 'Other',
+];
+
 interface CenterData {
   id: string;
   name: string;
   address: string;
+  city?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   phone: string;
   email: string;
   website?: string;
@@ -96,6 +106,9 @@ const CenterSettings: React.FC = () => {
         name: center.name,
         address: center.address,
         phone: center.phone,
+        city: center.city || undefined,
+        latitude: center.latitude ?? undefined,
+        longitude: center.longitude ?? undefined,
       };
 
       if (center.website && center.website.trim() !== '') {
@@ -218,104 +231,154 @@ const CenterSettings: React.FC = () => {
       {activeTab === 'general' && (
         <div className="card p-6">
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Center Name</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Center Name */}
+              <FormField label="Center Name" required hint="This is the official name displayed to radiologists and on reports.">
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input 
-                    value={center.name} 
-                    onChange={(e) => setCenter({ ...center, name: e.target.value })} 
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Enter center name"
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <input
+                    value={center.name}
+                    onChange={(e) => setCenter({ ...center, name: e.target.value })}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    placeholder="e.g. Khartoum Imaging Center"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
+              </FormField>
+
+              {/* Phone */}
+              <FormField label="Phone" hint="Include country code. This appears on the public map so patients can contact you." helper="Format: +249 9X XXX XXXX">
                 <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input 
-                    value={center.phone} 
-                    onChange={(e) => setCenter({ ...center, phone: e.target.value })} 
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Enter phone number"
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <input
+                    value={center.phone}
+                    onChange={(e) => setCenter({ ...center, phone: e.target.value })}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    placeholder="+249 9X XXX XXXX"
                   />
                 </div>
-                <p className="text-xs text-secondary-400 mt-1">Format: +249XXXXXXXXX</p>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
+              </FormField>
+
+              {/* City */}
+              <FormField label="City" hint="Your city helps radiologists and patients find you on the interactive map.">
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input 
-                    value={center.address} 
-                    onChange={(e) => setCenter({ ...center, address: e.target.value })} 
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Enter address"
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <select
+                    value={center.city || ''}
+                    onChange={(e) => setCenter({ ...center, city: e.target.value })}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-white"
+                  >
+                    <option value="">Select city…</option>
+                    {SUDAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+              </FormField>
+
+              {/* Street Address */}
+              <FormField label="Street Address" hint="Full street address used in formal documents and reports.">
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <input
+                    value={center.address}
+                    onChange={(e) => setCenter({ ...center, address: e.target.value })}
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    placeholder="Street, district, building number"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Email (Read Only)</label>
+              </FormField>
+
+              {/* Coordinates */}
+              <FormField
+                label="Latitude"
+                hint="GPS latitude for precise map placement. Find it on Google Maps by right-clicking your location."
+              >
+                <input
+                  type="number"
+                  step="any"
+                  value={center.latitude ?? ''}
+                  onChange={(e) => setCenter({ ...center, latitude: e.target.value ? parseFloat(e.target.value) : null })}
+                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
+                  placeholder="e.g. 15.5007"
+                />
+              </FormField>
+              <FormField
+                label="Longitude"
+                hint="GPS longitude for precise map placement. Find it on Google Maps by right-clicking your location."
+              >
+                <input
+                  type="number"
+                  step="any"
+                  value={center.longitude ?? ''}
+                  onChange={(e) => setCenter({ ...center, longitude: e.target.value ? parseFloat(e.target.value) : null })}
+                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
+                  placeholder="e.g. 32.5599"
+                />
+              </FormField>
+
+              {/* Email */}
+              <FormField label="Email" hint="Login email — cannot be changed here. Contact support to update it.">
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input 
-                    value={center.email} 
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <input
+                    value={center.email}
                     disabled
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl bg-slate-50 text-slate-500"
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl bg-slate-50 text-slate-400 text-sm cursor-not-allowed"
                   />
                 </div>
-                <p className="text-xs text-secondary-400 mt-1">Email cannot be changed from settings</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Website</label>
+              </FormField>
+
+              {/* Website */}
+              <FormField label="Website" hint="Your center's website URL. Include https:// prefix.">
                 <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
+                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     value={center.website || ''}
                     onChange={(e) => setCenter({ ...center, website: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Enter website URL"
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    placeholder="https://yourcenter.sd"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Account Number</label>
-                <div className="relative">
-                  <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input
-                    value={center.accountNumber || ''}
-                    onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="Bank account number for payments"
-                  />
+              </FormField>
+
+              {/* Payment section */}
+              <div className="md:col-span-2 pt-2">
+                <p className="text-sm font-semibold text-secondary-700 mb-4 flex items-center gap-2">
+                  <CreditCard size={16} className="text-blue-500" /> Payment Details
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <FormField label="Account Number" hint="Bank account used to receive payments from Sudarad for completed studies.">
+                    <div className="relative">
+                      <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <input
+                        value={center.accountNumber || ''}
+                        onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
+                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                        placeholder="Bank account number"
+                      />
+                    </div>
+                  </FormField>
+                  <FormField label="Bank Name" hint="Name of the bank where your account is held.">
+                    <div className="relative">
+                      <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <input
+                        value={center.bankName || ''}
+                        onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
+                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                        placeholder="e.g. Sudan Commerce Bank"
+                      />
+                    </div>
+                  </FormField>
+                  <FormField label="IBAN" className="md:col-span-2" hint="International Bank Account Number — required for international transfers. Format: SD followed by 22 digits." helper="Format: SD00 0000 0000 0000 0000 0000">
+                    <div className="relative">
+                      <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <input
+                        value={center.iban || ''}
+                        onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
+                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono tracking-wider"
+                        placeholder="SD00 0000 0000 0000 0000 0000"
+                      />
+                    </div>
+                  </FormField>
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">Bank Name</label>
-                <div className="relative">
-                  <Landmark className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input
-                    value={center.bankName || ''}
-                    onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                    placeholder="e.g. Sudan Commerce Bank"
-                  />
-                </div>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-secondary-700 mb-1">IBAN</label>
-                <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={18} />
-                  <input
-                    value={center.iban || ''}
-                    onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
-                    className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none font-mono tracking-wider"
-                    placeholder="SD00 0000 0000 0000 0000 0000"
-                  />
-                </div>
-                <p className="text-xs text-secondary-400 mt-1">International Bank Account Number</p>
               </div>
             </div>
 

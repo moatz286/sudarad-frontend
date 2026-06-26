@@ -19,6 +19,15 @@ import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
 import { type Study } from '../../types';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import AppTour, { TourStep } from '../common/AppTour';
+
+const CENTER_TOUR_STEPS: TourStep[] = [
+  { target: '[data-tour="welcome"]', title: 'Welcome to your Dashboard', content: 'This is your command center. You can see all your studies, reports, and center performance at a glance.', placement: 'bottom' },
+  { target: '[data-tour="stats"]', title: 'Performance Stats', content: 'Track your total studies, pending work, completed reports, and total spending across your center.', placement: 'bottom' },
+  { target: '[data-tour="upload"]', title: 'Upload Studies', content: 'Click here to upload new DICOM studies for radiologist review. Supports batch uploads.', placement: 'bottom' },
+  { target: '[data-tour="studies"]', title: 'Recent Studies', content: 'Your latest study submissions appear here with their current status — Pending, In Progress, or Completed.', placement: 'top' },
+  { target: '[data-tour="pricing"]', title: 'Pricing Management', content: 'Set and manage your pricing for each scan type. Radiologists see your prices when claiming studies.', placement: 'left' },
+];
 
 interface CenterStats {
   totalStudies: number;
@@ -215,7 +224,7 @@ const CenterDashboard: React.FC = () => {
       )}
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div data-tour="welcome" className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-secondary-900">Center Dashboard</h1>
             <p className="text-secondary-500 mt-1">
@@ -264,7 +273,7 @@ const CenterDashboard: React.FC = () => {
         </div>
 
         {/* Stat cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <div data-tour="stats" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {statCards.map((stat, index) => {
             const Icon = stat.icon;
             return (
@@ -291,7 +300,7 @@ const CenterDashboard: React.FC = () => {
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Recent Studies table */}
-          <div className="xl:col-span-2 card p-6">
+          <div data-tour="studies" className="xl:col-span-2 card p-6">
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h2 className="text-lg font-semibold text-secondary-900">Recent Studies</h2>
@@ -357,7 +366,7 @@ const CenterDashboard: React.FC = () => {
           </div>
 
           {/* Quick Actions */}
-          <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+          <div data-tour="upload" className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
             <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
             <div className="space-y-3">
               {quickActions.map((action) => {
@@ -428,6 +437,8 @@ const CenterDashboard: React.FC = () => {
           </div>
         </div>
       </motion.div>
+
+      <AppTour steps={CENTER_TOUR_STEPS} tourKey="center-dashboard" />
     </div>
   );
 };

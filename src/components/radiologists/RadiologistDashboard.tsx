@@ -19,6 +19,15 @@ import * as radiologistsApi from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
+import AppTour, { TourStep } from '../common/AppTour';
+
+const RAD_TOUR_STEPS: TourStep[] = [
+  { target: '[data-tour="rad-welcome"]', title: 'Welcome, Radiologist!', content: 'This is your personal dashboard. Track your performance, earnings, and manage study claims all in one place.', placement: 'bottom' },
+  { target: '[data-tour="rad-metrics"]', title: 'Your Performance Metrics', content: 'Monitor your completion rate, average rating, total earnings, and tier level. These update after each report.', placement: 'bottom' },
+  { target: '[data-tour="rad-available"]', title: 'Available Studies', content: 'Browse studies waiting for a radiologist. Click Claim to take ownership — you have a deadline to submit the report.', placement: 'bottom' },
+  { target: '[data-tour="rad-slots"]', title: 'Availability Slots', content: 'Set your working hours so centers know when you are available to accept new studies.', placement: 'left' },
+  { target: '[data-tour="rad-consult"]', title: 'Doctor Consultations', content: 'Doctors may request your opinion on cases here. Respond within the deadline to maintain your rating.', placement: 'top' },
+];
 import DoctorConsultInbox from './DoctorConsultInbox';
 
 interface PerformanceMetrics {
@@ -158,7 +167,7 @@ const RadiologistDashboard: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div data-tour="rad-welcome" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-secondary-900">
             Welcome back, Dr. {user?.lastName || 'Radiologist'}
@@ -181,7 +190,7 @@ const RadiologistDashboard: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div data-tour="rad-metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
           {
             icon: <FileText className="text-blue-600" size={20} />,
@@ -232,7 +241,7 @@ const RadiologistDashboard: React.FC = () => {
       </div>
 
       {/* Active Studies */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div data-tour="rad-available" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-secondary-900">Active Studies</h2>
@@ -458,6 +467,7 @@ const RadiologistDashboard: React.FC = () => {
 
       {/* Doctor Consultation Inbox */}
       <motion.div
+        data-tour="rad-consult"
         custom={6}
         variants={cardVariants}
         initial="hidden"
@@ -475,6 +485,8 @@ const RadiologistDashboard: React.FC = () => {
         </div>
         <DoctorConsultInbox />
       </motion.div>
+
+      <AppTour steps={RAD_TOUR_STEPS} tourKey="rad-dashboard" />
     </motion.div>
   );
 };

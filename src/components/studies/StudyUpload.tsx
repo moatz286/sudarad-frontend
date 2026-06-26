@@ -604,7 +604,7 @@ const StudyUpload: React.FC = () => {
     });
 
     // Navigate immediately — upload continues in the background tray
-    navigate('/center/studies');
+    navigate('/center/studies', { state: { refresh: true } });
   };
 
   const getStatusIcon = (status: string) => {
@@ -637,7 +637,7 @@ const StudyUpload: React.FC = () => {
           <div>
             <button
               type="button"
-              onClick={() => navigate('/center/studies')}
+              onClick={() => navigate('/center/studies', { state: { refresh: true } })}
               className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
             >
               <ArrowLeft size={16} />
@@ -1031,7 +1031,7 @@ const StudyUpload: React.FC = () => {
           <div className="flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => navigate('/center/studies')}
+              onClick={() => navigate('/center/studies', { state: { refresh: true } })}
               className="btn-secondary"
             >
               Cancel
