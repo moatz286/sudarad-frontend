@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, Globe, FileText, ChevronRight, CheckCircle2, X } from 'lucide-react';
+import { Phone, Globe, FileText, ChevronRight, CheckCircle2, X, Scan } from 'lucide-react';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
 
@@ -9,7 +9,7 @@ interface Props {
   onSkip: () => void;
 }
 
-const STEPS = ['Welcome', 'Location', 'Contact & Web', 'Done'];
+const STEPS = ['Welcome', 'Location', 'Contact & Web', 'Services', 'Done'];
 
 const SUDAN_CITIES = [
   'Khartoum', 'Omdurman', 'Khartoum North', 'Port Sudan', 'Kassala',
@@ -17,9 +17,16 @@ const SUDAN_CITIES = [
   'Geneina', 'Malakal', 'Wau', 'Other',
 ];
 
+const SCAN_TYPES = [
+  'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
+  'PET-CT', 'Nuclear Medicine', 'Interventional Radiology',
+  'Echocardiography', 'Bone Density (DEXA)', 'Oncology Imaging',
+];
+
 const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [selectedScans, setSelectedScans] = useState<string[]>([]);
   const [form, setForm] = useState({
     city: '',
     latitude: '',
@@ -32,6 +39,9 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value }));
 
+  const toggleScan = (s: string) =>
+    setSelectedScans(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+
   const handleComplete = async () => {
     setSaving(true);
     try {
@@ -42,6 +52,7 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         phone: form.phone || undefined,
         website: form.website || undefined,
         description: form.description || undefined,
+        availableScans: selectedScans,
         onboardingComplete: true,
       });
       toast.success('Profile completed! Welcome to Sudarad.');
@@ -119,6 +130,37 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
       </div>
       <div className="flex gap-3 pt-2">
         <button onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
+        <button onClick={() => setStep(3)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-blue-900 font-semibold rounded-xl hover:bg-white/90">
+          Next <ChevronRight size={16} />
+        </button>
+      </div>
+    </motion.div>,
+
+    // Step 3: Available Scans
+    <motion.div key="scans" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
+      <h2 className="text-2xl font-bold text-white">Available Scan Types</h2>
+      <p className="text-white/60 text-sm">Select the imaging services your center offers. This will appear on the public map.</p>
+      <div>
+        <label className={labelCls}><Scan size={14} className="inline mr-1" />Services (select all that apply)</label>
+        <div className="flex flex-wrap gap-2 mt-2">
+          {SCAN_TYPES.map(s => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => toggleScan(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                selectedScans.includes(s)
+                  ? 'bg-white text-blue-900 shadow-md'
+                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-3 pt-2">
+        <button onClick={() => setStep(2)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
         <button
           onClick={handleComplete}
           disabled={saving}

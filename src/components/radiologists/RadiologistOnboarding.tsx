@@ -9,7 +9,7 @@ interface Props {
   onSkip: () => void;
 }
 
-const SPECIALIZATIONS = ['CT', 'MRI', 'X-Ray', 'Ultrasound', 'Nuclear Medicine', 'Interventional', 'Mammography', 'Fluoroscopy', 'PET-CT', 'Neuroradiology', 'Chest', 'Musculoskeletal', 'Pediatric', 'Cardiac'];
+const SPECIALIZATIONS = ['CT', 'MRI', 'X-Ray', 'Ultrasound', 'Nuclear Medicine', 'Interventional', 'Mammography', 'Fluoroscopy', 'PET-CT', 'Neuroradiology', 'Chest', 'Musculoskeletal', 'Pediatric', 'Cardiac', 'Oncology'];
 
 const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const [step, setStep] = useState(0);

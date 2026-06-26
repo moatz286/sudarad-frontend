@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import CentersMap from '../centers/CentersMap';
 import { cn } from '../../lib/utils';
 import {
   Users,
@@ -470,9 +469,6 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Centers Map */}
-      <CentersMap />
 
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

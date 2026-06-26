@@ -1,5 +1,5 @@
 // contexts/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import * as authApi from '../api/auth';
 import api from '../api/axios';
 
@@ -146,7 +146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       if (user?.id) {
         await authApi.logout(user.id);
@@ -154,13 +154,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Logout API error:', error);
     } finally {
-      // Clear storage and state regardless of API success
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
       delete api.defaults.headers.common['Authorization'];
       setUser(null);
     }
-  };
+  }, [user]);
+
+  // Auto-logout after 30 minutes of inactivity
+  const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const INACTIVITY_MS = 30 * 60 * 1000;
+
+  useEffect(() => {
+    if (!user) return;
+
+    const reset = () => {
+      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+      inactivityTimer.current = setTimeout(() => {
+        logout();
+      }, INACTIVITY_MS);
+    };
+
+    const events = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'click', 'scroll'];
+    events.forEach(e => window.addEventListener(e, reset, { passive: true }));
+    reset();
+
+    return () => {
+      events.forEach(e => window.removeEventListener(e, reset));
+      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+    };
+  }, [user, logout]);
 
   return (
     <AuthContext.Provider

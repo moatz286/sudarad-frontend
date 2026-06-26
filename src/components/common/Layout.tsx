@@ -204,9 +204,9 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        className="fixed left-0 top-0 z-50 hidden h-full border-r border-slate-200 bg-white lg:block"
+        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-white lg:flex lg:flex-col overflow-hidden"
       >
-        <div className="flex h-full flex-col">
+        <div className="flex h-full min-h-0 flex-col">
           <div
             className={cn(
               'flex h-20 items-center border-b border-slate-200 px-4',
@@ -261,7 +261,7 @@ const Layout: React.FC = () => {
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
 
           <div className="border-t border-slate-200 p-3">
             <button
@@ -287,9 +287,9 @@ const Layout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            className="fixed left-0 top-0 z-50 h-full w-72 border-r border-slate-200 bg-white lg:hidden"
+            className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-white lg:hidden flex flex-col overflow-hidden"
           >
-            <div className="flex h-full flex-col">
+            <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
                 <div>
                   <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
@@ -330,7 +330,7 @@ const Layout: React.FC = () => {
                 </button>
               </div>
 
-              <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
 
               <div className="border-t border-slate-200 p-3">
                 <button

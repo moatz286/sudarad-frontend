@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash } from 'lucide-react';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan } from 'lucide-react';
 import api from '../../api/axios';
 import { cn } from '../../lib/utils';
+
+const ALL_SCAN_TYPES = [
+  'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
+  'PET-CT', 'Nuclear Medicine', 'Interventional Radiology',
+  'Echocardiography', 'Bone Density (DEXA)', 'Oncology Imaging',
+];
 
 interface CenterData {
   id: string;
@@ -16,6 +22,7 @@ interface CenterData {
   accountNumber?: string;
   bankName?: string;
   iban?: string;
+  availableScans?: string[];
 }
 
 interface NotificationSettings {
@@ -31,7 +38,8 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'notifications' | 'preferences'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences'>('general');
+  const [availableScans, setAvailableScans] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<NotificationSettings>({
     studyClaimed: true,
     reportSubmitted: true,
@@ -54,6 +62,7 @@ const CenterSettings: React.FC = () => {
       const response = await api.get('/centers/my-center');
       const data = response.data?.data || response.data;
       setCenter(data);
+      if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
       
       // Load saved preferences from localStorage
       const savedPrefs = localStorage.getItem('center_preferences');
@@ -106,6 +115,23 @@ const CenterSettings: React.FC = () => {
       setSaving(false);
     }
   };
+
+  const handleSaveScans = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await api.patch('/centers/my', { availableScans });
+      setSuccess('Available scans updated');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch {
+      setError('Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleScan = (s: string) =>
+    setAvailableScans(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
 
   const handleSaveNotifications = () => {
     localStorage.setItem('center_notifications', JSON.stringify(notifications));
@@ -163,6 +189,7 @@ const CenterSettings: React.FC = () => {
         <nav className="flex gap-6">
           {[
             { id: 'general', label: 'General', icon: Building2 },
+            { id: 'services', label: 'Services', icon: Scan },
             { id: 'notifications', label: 'Notifications', icon: Bell },
             { id: 'preferences', label: 'Preferences', icon: Settings },
           ].map((tab) => {
@@ -298,6 +325,37 @@ const CenterSettings: React.FC = () => {
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Services Tab */}
+      {activeTab === 'services' && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold text-secondary-900 mb-2">Available Scan Types</h3>
+          <p className="text-sm text-secondary-500 mb-4">Select the imaging services your center currently offers. These appear on the public map.</p>
+          <div className="flex flex-wrap gap-2 mb-6">
+            {ALL_SCAN_TYPES.map(s => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => toggleScan(s)}
+                className={cn(
+                  'px-3 py-1.5 rounded-xl text-sm font-medium border transition-all',
+                  availableScans.includes(s)
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-secondary-600 border-secondary-200 hover:border-blue-400'
+                )}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button onClick={handleSaveScans} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+              {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
+              {saving ? 'Saving...' : 'Save Services'}
+            </button>
           </div>
         </div>
       )}
