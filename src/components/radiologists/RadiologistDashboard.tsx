@@ -19,7 +19,8 @@ import * as radiologistsApi from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
-import AppTour, { TourStep } from '../common/AppTour';
+import AppTour from '../common/AppTour';
+import type { TourStep } from '../common/AppTour';
 
 const RAD_TOUR_STEPS: TourStep[] = [
   { target: '[data-tour="rad-welcome"]', title: 'Welcome, Radiologist!', content: 'This is your personal dashboard. Track your performance, earnings, and manage study claims all in one place.', placement: 'bottom' },

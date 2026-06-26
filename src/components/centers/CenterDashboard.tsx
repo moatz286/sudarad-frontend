@@ -19,7 +19,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
 import { type Study } from '../../types';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
-import AppTour, { TourStep } from '../common/AppTour';
+import AppTour from '../common/AppTour';
+import type { TourStep } from '../common/AppTour';
 
 const CENTER_TOUR_STEPS: TourStep[] = [
   { target: '[data-tour="welcome"]', title: 'Welcome to your Dashboard', content: 'This is your command center. You can see all your studies, reports, and center performance at a glance.', placement: 'bottom' },

@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
 
-export interface TourStep {
-  target: string;          // CSS selector for the highlighted element
+export type TourStep = {
+  target: string;
   title: string;
   content: string;
   placement?: 'top' | 'bottom' | 'left' | 'right';
-}
+};
 
 interface AppTourProps {
   steps: TourStep[];
