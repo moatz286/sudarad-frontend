@@ -163,7 +163,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={startTour}
-        className="fixed bottom-6 right-6 z-[90] flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-lg hover:shadow-xl transition-shadow"
+        className="fixed bottom-20 right-6 z-[90] flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-lg hover:shadow-xl transition-shadow"
         title="Start guided tour"
       >
         <Sparkles size={16} /> Tour
