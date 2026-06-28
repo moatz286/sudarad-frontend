@@ -35,7 +35,7 @@ async function registerFCMToken() {
       serviceWorkerRegistration: swReg,
     });
     if (!token) {
-      console.warn('[FCM] No token returned — check VAPID key / Firebase project settings');
+      console.warn('[FCM] No token returned — VITE_FIREBASE_VAPID_KEY may be missing from build secrets');
       return;
     }
     const stored = localStorage.getItem(STORAGE_KEY);
