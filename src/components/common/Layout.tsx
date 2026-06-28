@@ -263,7 +263,7 @@ const Layout: React.FC = () => {
 
           <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
 
-          <div className="border-t border-slate-200 p-3">
+          <div className="shrink-0 border-t border-slate-200 p-3">
             <button
               type="button"
               onClick={handleLogout}
@@ -332,7 +332,7 @@ const Layout: React.FC = () => {
 
               <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
 
-              <div className="border-t border-slate-200 p-3">
+              <div className="shrink-0 border-t border-slate-200 p-3">
                 <button
                   type="button"
                   onClick={handleLogout}

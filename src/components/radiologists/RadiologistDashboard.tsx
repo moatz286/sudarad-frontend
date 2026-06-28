@@ -487,7 +487,14 @@ const RadiologistDashboard: React.FC = () => {
         <DoctorConsultInbox />
       </motion.div>
 
-      <AppTour steps={RAD_TOUR_STEPS} tourKey="rad-dashboard" />
+      <AppTour
+        steps={RAD_TOUR_STEPS}
+        tourKey="rad-dashboard"
+        autoStart={
+          !!(user as any)?.onboardingComplete ||
+          !!sessionStorage.getItem(`onboarding_dismissed_${user?.id}`)
+        }
+      />
     </motion.div>
   );
 };

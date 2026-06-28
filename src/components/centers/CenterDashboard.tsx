@@ -439,7 +439,15 @@ const CenterDashboard: React.FC = () => {
         </div>
       </motion.div>
 
-      <AppTour steps={CENTER_TOUR_STEPS} tourKey="center-dashboard" />
+      {/* Only auto-start the tour after onboarding is done */}
+      <AppTour
+        steps={CENTER_TOUR_STEPS}
+        tourKey="center-dashboard"
+        autoStart={
+          !!(user as any)?.onboardingComplete ||
+          !!sessionStorage.getItem(`onboarding_dismissed_${user?.id}`)
+        }
+      />
     </div>
   );
 };
