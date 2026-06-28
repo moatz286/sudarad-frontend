@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api from '../api/axios';
 
-const POLL_MS = 30_000;
-const SEEN_KEY = 'sudarad_notif_last_seen';
+const POLL_MS        = 30_000;
+const START_DELAY_MS = 3_000; // let auth header settle before first poll
+const SEEN_KEY       = 'sudarad_notif_last_seen';
 
 function showNative(title: string, body: string) {
   if ('Notification' in window && Notification.permission === 'granted') {
@@ -17,44 +18,51 @@ function showNative(title: string, body: string) {
 }
 
 export function useNotificationPoller(userId: string | undefined) {
-  const lastSeenRef = useRef<string>(localStorage.getItem(SEEN_KEY) ?? new Date(0).toISOString());
+  const lastSeenRef  = useRef<string>(localStorage.getItem(SEEN_KEY) ?? new Date(0).toISOString());
+  const intervalRef  = useRef<ReturnType<typeof setInterval>>();
+  const startRef     = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     if (!userId) return;
 
     const poll = async () => {
+      // Guard: skip if the axios auth header hasn't been set yet
+      if (!api.defaults.headers.common['Authorization']) return;
+
       try {
         const res = await api.get('/notifications', { params: { unreadOnly: 'true' } });
         const notifications: any[] = res.data?.data ?? res.data ?? [];
 
-        // Only surface notifications newer than what we last processed
         const newOnes = notifications.filter(
           (n) => new Date(n.createdAt) > new Date(lastSeenRef.current),
         );
+        if (newOnes.length === 0) return;
 
-        if (newOnes.length > 0) {
-          // Update the marker to the newest notification's timestamp
-          const newest = newOnes.reduce((a, b) =>
-            new Date(a.createdAt) > new Date(b.createdAt) ? a : b,
-          );
-          lastSeenRef.current = newest.createdAt;
-          localStorage.setItem(SEEN_KEY, newest.createdAt);
+        const newest = newOnes.reduce((a, b) =>
+          new Date(a.createdAt) > new Date(b.createdAt) ? a : b,
+        );
+        lastSeenRef.current = newest.createdAt;
+        localStorage.setItem(SEEN_KEY, newest.createdAt);
 
-          // Show the most recent one as a native + toast alert
-          showNative(newest.title, newest.message);
-          toast.info(
-            newest.message ? `${newest.title}: ${newest.message}` : newest.title,
-            { autoClose: 7000 },
-          );
-        }
+        showNative(newest.title, newest.message);
+        toast.info(
+          newest.message ? `${newest.title}: ${newest.message}` : newest.title,
+          { autoClose: 7000 },
+        );
       } catch {
-        // silent — don't spam console on every failed poll
+        // 401s are handled by the axios interceptor; other errors silently dropped
       }
     };
 
-    // Run immediately, then on interval
-    poll();
-    const id = setInterval(poll, POLL_MS);
-    return () => clearInterval(id);
+    // Delay the first poll so the Authorization header is guaranteed settled
+    startRef.current = setTimeout(() => {
+      poll();
+      intervalRef.current = setInterval(poll, POLL_MS);
+    }, START_DELAY_MS);
+
+    return () => {
+      clearTimeout(startRef.current);
+      clearInterval(intervalRef.current);
+    };
   }, [userId]);
 }
