@@ -43,12 +43,7 @@ export function useNotificationPoller(userId: string | undefined) {
           // Show the most recent one as a native + toast alert
           showNative(newest.title, newest.message);
           toast.info(
-            <div>
-              <p className="font-semibold text-sm">{newest.title}</p>
-              {newest.message && (
-                <p className="text-xs text-slate-500 mt-0.5">{newest.message}</p>
-              )}
-            </div>,
+            newest.message ? `${newest.title}: ${newest.message}` : newest.title,
             { autoClose: 7000 },
           );
         }

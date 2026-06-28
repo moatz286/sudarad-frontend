@@ -9,13 +9,7 @@ const STORAGE_KEY = 'fcm_token_registered';
 
 /** Show a toast AND a native browser Notification (works even when tab is not focused). */
 function showAlert(title: string, body: string, url?: string) {
-  toast.info(
-    <div>
-      <p className="font-semibold text-sm">{title}</p>
-      {body && <p className="text-xs text-slate-500 mt-0.5">{body}</p>}
-    </div>,
-    { autoClose: 7000 },
-  );
+  toast.info(body ? `${title}: ${body}` : title, { autoClose: 7000 });
 
   // Native browser notification — shows even if user is on another tab
   if ('Notification' in window && Notification.permission === 'granted') {
