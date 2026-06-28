@@ -8,7 +8,7 @@ interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'REGISTRAR';
+  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'REGISTRAR' | 'ACCOUNTANT';
   isActive: boolean;
   createdAt: string;
   lastLogin?: string;

@@ -79,6 +79,7 @@ const RadiologistDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [myConsultations, setMyConsultations] = useState<any[]>([]);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [payouts, setPayouts] = useState<any[]>([]);
   const { status, loading: statusLoading } = useVerificationStatus();
 
   useEffect(() => {
@@ -118,6 +119,12 @@ const RadiologistDashboard: React.FC = () => {
       ]);
       setMetrics(perfData || DEFAULT_METRICS);
       setUtilization(slotData || DEFAULT_UTILIZATION);
+      // Load own payouts
+      import('../../api/axios').then(({ default: api }) =>
+        api.get('/radiologists/my-payouts')
+          .then(r => setPayouts(r.data?.data ?? r.data ?? []))
+          .catch(() => {})
+      );
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
       setMetrics(DEFAULT_METRICS);
@@ -486,6 +493,43 @@ const RadiologistDashboard: React.FC = () => {
         </div>
         <DoctorConsultInbox />
       </motion.div>
+
+      {/* Payout History */}
+      {payouts.length > 0 && (
+        <motion.div custom={7} variants={cardVariants} initial="hidden" animate="visible"
+          className="bg-white rounded-2xl shadow-sm border border-secondary-100 p-6">
+          <h3 className="font-semibold text-secondary-900 mb-4">Payment History</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-secondary-500 uppercase border-b border-secondary-100">
+                <tr>
+                  {['Date', 'Amount', 'Status', 'Reference', 'Study'].map(h =>
+                    <th key={h} className="text-left pb-2 pr-4 font-semibold">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-secondary-50">
+                {payouts.slice(0, 10).map((p: any) => (
+                  <tr key={p.id} className="hover:bg-slate-50/50">
+                    <td className="py-2 pr-4 text-secondary-500">
+                      {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </td>
+                    <td className="py-2 pr-4 font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</td>
+                    <td className="py-2 pr-4">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        p.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' :
+                        p.status === 'PENDING'   ? 'bg-amber-100 text-amber-700' :
+                        'bg-slate-100 text-slate-600'
+                      }`}>{p.status}</span>
+                    </td>
+                    <td className="py-2 pr-4 text-secondary-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
+                    <td className="py-2 text-secondary-500">{p.study?.modality ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </motion.div>
+      )}
 
       <AppTour
         steps={RAD_TOUR_STEPS}

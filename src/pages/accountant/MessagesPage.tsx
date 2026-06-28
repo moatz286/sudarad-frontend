@@ -1,0 +1,78 @@
+import React, { useEffect, useState } from 'react';
+import { accountantApi } from '../../api/accountant';
+import { toast } from 'react-toastify';
+import { Send } from 'lucide-react';
+
+export default function MessagesPage() {
+  const [centers, setCenters]   = useState<any[]>([]);
+  const [rads, setRads]         = useState<any[]>([]);
+  const [targetId, setTargetId] = useState('');
+  const [title, setTitle]       = useState('');
+  const [message, setMessage]   = useState('');
+  const [sending, setSending]   = useState(false);
+
+  useEffect(() => {
+    Promise.all([accountantApi.listCenters(), accountantApi.listRadiologists()])
+      .then(([c, r]) => { setCenters(c); setRads(r); })
+      .catch(() => toast.error('Failed to load recipients'));
+  }, []);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetId || !title.trim() || !message.trim()) { toast.error('All fields required'); return; }
+    setSending(true);
+    try {
+      await accountantApi.sendMessage(targetId, title, message);
+      toast.success('Message sent');
+      setTargetId(''); setTitle(''); setMessage('');
+    } catch { toast.error('Failed to send'); }
+    finally { setSending(false); }
+  };
+
+  const allUsers = [
+    ...centers.map(c => ({ id: c.adminId, label: `${c.name} (Center)`, group: 'Medical Centers' })),
+    ...rads.map(r => ({ id: r.user?.id, label: `Dr. ${r.user?.firstName} ${r.user?.lastName}`, group: 'Radiologists' })),
+  ];
+
+  return (
+    <div className="max-w-xl">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <h2 className="font-semibold text-slate-800 mb-5">Send Message</h2>
+        <form onSubmit={send} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Recipient *</label>
+            <select value={targetId} onChange={e => setTargetId(e.target.value)} required
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300">
+              <option value="">Select recipient…</option>
+              {['Medical Centers', 'Radiologists'].map(group => (
+                <optgroup key={group} label={group}>
+                  {allUsers.filter(u => u.group === group).map(u => (
+                    <option key={u.id} value={u.id}>{u.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Subject *</label>
+            <input value={title} onChange={e => setTitle(e.target.value)} required
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300"
+              placeholder="e.g. Payment notification" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Message *</label>
+            <textarea value={message} onChange={e => setMessage(e.target.value)} required rows={5}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none"
+              placeholder="Write your message here…" />
+          </div>
+          <button type="submit" disabled={sending}
+            className="flex items-center justify-center gap-2 w-full bg-emerald-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-emerald-700 disabled:opacity-60">
+            <Send size={15} /> {sending ? 'Sending…' : 'Send Message'}
+          </button>
+        </form>
+      </div>
+
+      <p className="text-xs text-slate-400 mt-3">Messages are delivered as in-app notifications and appear in the recipient's notification centre.</p>
+    </div>
+  );
+}

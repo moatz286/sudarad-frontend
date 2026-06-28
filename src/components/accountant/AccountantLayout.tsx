@@ -1,0 +1,141 @@
+import React, { useState } from 'react';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
+  LogOut, Menu, X, ChevronLeft, ChevronRight, Bell,
+} from 'lucide-react';
+import { cn } from '../../lib/utils';
+
+const NAV = [
+  { to: '/accountant/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
+  { to: '/accountant/receipts',  label: 'Receipts',   icon: Receipt },
+  { to: '/accountant/payouts',   label: 'Payouts',    icon: Banknote },
+  { to: '/accountant/centers',   label: 'Centers',    icon: Building2 },
+  { to: '/accountant/audit-log', label: 'Audit Log',  icon: FileText },
+  { to: '/accountant/messages',  label: 'Messages',   icon: MessageSquare },
+];
+
+export default function AccountantLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase();
+
+  const handleLogout = async () => { await logout(); navigate('/login'); };
+
+  const SidebarContent = ({ mobile = false }) => (
+    <div className="flex h-full min-h-0 flex-col">
+      {/* Header */}
+      <div className={cn('flex h-20 shrink-0 items-center border-b border-slate-200 px-4', collapsed && !mobile ? 'justify-center' : 'justify-between')}>
+        {(!collapsed || mobile) && (
+          <div>
+            <p className="text-lg font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Sudarad</p>
+            <p className="text-xs text-slate-500">Finance Portal</p>
+          </div>
+        )}
+        {mobile ? (
+          <button onClick={() => setMobileOpen(false)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+        ) : (
+          <button onClick={() => setCollapsed(c => !c)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100">
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </button>
+        )}
+      </div>
+
+      {/* Profile */}
+      <div className="shrink-0 border-b border-slate-200 px-4 py-4">
+        <div className={cn('flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3', (collapsed && !mobile) && 'justify-center')}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
+            {initials}
+          </div>
+          {(!collapsed || mobile) && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{user?.firstName} {user?.lastName}</p>
+              <p className="truncate text-xs text-slate-500">Accountant</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        {NAV.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            onClick={() => mobile && setMobileOpen(false)}
+            className={({ isActive }) => cn(
+              'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+              isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              (collapsed && !mobile) && 'justify-center',
+            )}
+          >
+            <Icon size={18} className="shrink-0" />
+            {(!collapsed || mobile) && <span>{label}</span>}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Logout */}
+      <div className="shrink-0 border-t border-slate-200 p-3">
+        <button
+          onClick={handleLogout}
+          className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors', (collapsed && !mobile) && 'justify-center')}
+        >
+          <LogOut size={18} />
+          {(!collapsed || mobile) && <span>Logout</span>}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      {/* Desktop sidebar */}
+      <motion.aside
+        animate={{ width: collapsed ? 80 : 260 }}
+        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-white lg:flex lg:flex-col overflow-hidden"
+      >
+        <SidebarContent />
+      </motion.aside>
+
+      {/* Mobile sidebar */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
+            <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
+              className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-white lg:hidden flex flex-col overflow-hidden">
+              <SidebarContent mobile />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Main */}
+      <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ml-20' : 'lg:ml-[260px]')}>
+        {/* Top bar */}
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-6">
+          <button onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
+            <Menu size={20} />
+          </button>
+          <h1 className="text-base font-semibold text-slate-800 capitalize">
+            {NAV.find(n => location.pathname.startsWith(n.to))?.label ?? 'Finance Portal'}
+          </h1>
+          <button onClick={() => navigate('/notifications')} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100">
+            <Bell size={20} />
+          </button>
+        </div>
+        <div className="p-6">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

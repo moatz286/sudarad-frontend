@@ -23,6 +23,13 @@ import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
 import CentersMapPage from './pages/CentersMapPage';
+import AccountantLayout from './components/accountant/AccountantLayout';
+import AccountantDashboard from './pages/accountant/AccountantDashboard';
+import ReceiptsPage from './pages/accountant/ReceiptsPage';
+import PayoutsPage from './pages/accountant/PayoutsPage';
+import CentersPageAccountant from './pages/accountant/CentersPage';
+import AuditLogPage from './pages/accountant/AuditLogPage';
+import MessagesPage from './pages/accountant/MessagesPage';
 
 import CenterDashboard from './components/centers/CenterDashboard';
 import StudyUpload from './components/studies/StudyUpload';
@@ -114,6 +121,7 @@ const roleRedirects: Record<string, string> = {
   RADIOLOGIST: '/radiologist/dashboard',
   SYSTEM_ADMIN: '/admin/dashboard',
   REGISTRAR: '/registrar/dashboard',
+  ACCOUNTANT: '/accountant/dashboard',
 };
 
 const LoadingScreen: React.FC = () => (
@@ -245,6 +253,18 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
             <Route element={<AdminLayout />}>
               <Route path="/system-admin/profile" element={<SystemAdminProfile />} />
+            </Route>
+          </Route>
+
+          {/* Accountant Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['ACCOUNTANT', 'SYSTEM_ADMIN']} />}>
+            <Route element={<AccountantLayout />}>
+              <Route path="/accountant/dashboard" element={<AccountantDashboard />} />
+              <Route path="/accountant/receipts"  element={<ReceiptsPage />} />
+              <Route path="/accountant/payouts"   element={<PayoutsPage />} />
+              <Route path="/accountant/centers"   element={<CentersPageAccountant />} />
+              <Route path="/accountant/audit-log" element={<AuditLogPage />} />
+              <Route path="/accountant/messages"  element={<MessagesPage />} />
             </Route>
           </Route>
 

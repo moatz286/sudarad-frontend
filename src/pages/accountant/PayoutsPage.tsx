@@ -1,0 +1,158 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, CheckCircle2, XCircle, Filter } from 'lucide-react';
+import { accountantApi } from '../../api/accountant';
+import { toast } from 'react-toastify';
+import { format } from 'date-fns';
+
+const STATUS_BADGE: Record<string, string> = {
+  PENDING:   'bg-amber-100 text-amber-700',
+  COMPLETED: 'bg-emerald-100 text-emerald-700',
+  CANCELLED: 'bg-slate-100 text-slate-600',
+};
+
+export default function PayoutsPage() {
+  const [payouts, setPayouts]     = useState<any[]>([]);
+  const [radiologists, setRads]   = useState<any[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [filter, setFilter]       = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ radiologistId: '', amount: '', studyId: '', notes: '', referenceId: '' });
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [p, r] = await Promise.all([
+        accountantApi.listPayouts(filter ? { status: filter } : undefined),
+        accountantApi.listRadiologists(),
+      ]);
+      setPayouts(p); setRads(r);
+    } catch { toast.error('Failed to load'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, [filter]);
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.radiologistId || !form.amount) { toast.error('Radiologist and amount required'); return; }
+    try {
+      await accountantApi.createPayout({
+        radiologistId: form.radiologistId,
+        amount: parseFloat(form.amount),
+        studyId: form.studyId || undefined,
+        notes: form.notes || undefined,
+        referenceId: form.referenceId || undefined,
+      });
+      toast.success('Payout created');
+      setShowCreate(false);
+      setForm({ radiologistId: '', amount: '', studyId: '', notes: '', referenceId: '' });
+      load();
+    } catch { toast.error('Failed to create'); }
+  };
+
+  const markComplete = async (id: string) => {
+    try { await accountantApi.markPayoutComplete(id); toast.success('Marked as completed'); load(); }
+    catch { toast.error('Failed'); }
+  };
+
+  const cancel = async (id: string) => {
+    try { await accountantApi.cancelPayout(id); toast.success('Cancelled'); load(); }
+    catch { toast.error('Failed'); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Filter size={16} className="text-slate-400" />
+          {['', 'PENDING', 'COMPLETED', 'CANCELLED'].map(s => (
+            <button key={s} onClick={() => setFilter(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+              {s || 'All'}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-700">
+          <Plus size={15} /> New Payout
+        </button>
+      </div>
+
+      {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-100">
+              <tr>{['Date', 'Radiologist', 'Amount', 'Status', 'Reference', 'Paid At', 'Actions'].map(h => (
+                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {payouts.map(p => (
+                <tr key={p.id} className="hover:bg-slate-50/60">
+                  <td className="px-4 py-3 text-slate-600">{format(new Date(p.createdAt), 'dd MMM yyyy')}</td>
+                  <td className="px-4 py-3 font-medium text-slate-800">{p.radiologist?.user?.firstName} {p.radiologist?.user?.lastName}</td>
+                  <td className="px-4 py-3 font-mono text-slate-700">SDG {p.amount.toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-500">{p.paidAt ? format(new Date(p.paidAt), 'dd MMM yyyy') : '—'}</td>
+                  <td className="px-4 py-3">
+                    {p.status === 'PENDING' && (
+                      <div className="flex gap-1.5">
+                        <button onClick={() => markComplete(p.id)} title="Mark Complete" className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg"><CheckCircle2 size={15} /></button>
+                        <button onClick={() => cancel(p.id)} title="Cancel" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"><XCircle size={15} /></button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {payouts.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400">No payouts found</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {showCreate && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <h2 className="font-semibold text-lg mb-4">Create Payout</h2>
+              <form onSubmit={create} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Radiologist *</label>
+                  <select value={form.radiologistId} onChange={e => setForm(f => ({ ...f, radiologistId: e.target.value }))} required
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300">
+                    <option value="">Select radiologist…</option>
+                    {radiologists.map(r => <option key={r.id} value={r.id}>{r.user?.firstName} {r.user?.lastName}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Amount (SDG) *</label>
+                  <input type="number" step="0.01" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} required
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" placeholder="0.00" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Reference ID</label>
+                  <input value={form.referenceId} onChange={e => setForm(f => ({ ...f, referenceId: e.target.value }))}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" placeholder="Bank ref / transaction ID" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+                  <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none" />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button type="button" onClick={() => setShowCreate(false)} className="flex-1 py-2 bg-slate-100 rounded-xl text-sm hover:bg-slate-200">Cancel</button>
+                  <button type="submit" className="flex-1 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700">Create</button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

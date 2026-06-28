@@ -1,0 +1,146 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CheckCircle2, XCircle, Eye, Filter } from 'lucide-react';
+import { accountantApi } from '../../api/accountant';
+import { toast } from 'react-toastify';
+import { format } from 'date-fns';
+
+const STATUS_BADGE: Record<string, string> = {
+  PENDING:  'bg-amber-100 text-amber-700',
+  APPROVED: 'bg-emerald-100 text-emerald-700',
+  REJECTED: 'bg-rose-100 text-rose-700',
+};
+
+export default function ReceiptsPage() {
+  const [receipts, setReceipts] = useState<any[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [selected, setSelected] = useState<any>(null);
+  const [rejectId, setRejectId] = useState<string | null>(null);
+  const [reason, setReason]     = useState('');
+  const [filter, setFilter]     = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const data = await accountantApi.listReceipts(filter ? { status: filter } : undefined);
+      setReceipts(data);
+    } catch { toast.error('Failed to load receipts'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, [filter]);
+
+  const approve = async (id: string) => {
+    try {
+      await accountantApi.approveReceipt(id);
+      toast.success('Receipt approved');
+      load();
+    } catch { toast.error('Failed to approve'); }
+  };
+
+  const reject = async () => {
+    if (!rejectId || !reason.trim()) { toast.error('Reason required'); return; }
+    try {
+      await accountantApi.rejectReceipt(rejectId, reason);
+      toast.success('Receipt rejected');
+      setRejectId(null); setReason('');
+      load();
+    } catch { toast.error('Failed to reject'); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Filter size={16} className="text-slate-400" />
+        {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
+          <button key={s} onClick={() => setFilter(s)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+            {s || 'All'}
+          </button>
+        ))}
+      </div>
+
+      {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-100">
+              <tr>{['Date', 'Center', 'Amount', 'Status', 'Uploaded By', 'Actions'].map(h => (
+                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {receipts.map(r => (
+                <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
+                  <td className="px-4 py-3 text-slate-600">{format(new Date(r.createdAt), 'dd MMM yyyy')}</td>
+                  <td className="px-4 py-3 font-medium text-slate-800">{r.center?.name ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-700 font-mono">SDG {r.amount.toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[r.status]}`}>{r.status}</span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{r.uploadedBy?.firstName} {r.uploadedBy?.lastName}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => setSelected(r)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="View"><Eye size={15} /></button>
+                      {r.status === 'PENDING' && (
+                        <>
+                          <button onClick={() => approve(r.id)} className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg" title="Approve"><CheckCircle2 size={15} /></button>
+                          <button onClick={() => setRejectId(r.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="Reject"><XCircle size={15} /></button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {receipts.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-400">No receipts found</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Detail modal */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={e => e.stopPropagation()}>
+              <h2 className="font-semibold text-lg mb-4">Receipt Details</h2>
+              <img src={selected.imageUrl} alt="receipt" className="w-full rounded-xl mb-4 object-contain max-h-64 bg-slate-100" />
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                {[['Amount', `SDG ${selected.amount}`], ['Status', selected.status], ['Center', selected.center?.name ?? '—'],
+                  ['Uploaded By', `${selected.uploadedBy?.firstName} ${selected.uploadedBy?.lastName}`],
+                  ['Date', format(new Date(selected.createdAt), 'dd MMM yyyy HH:mm')],
+                  ...(selected.rejectionReason ? [['Rejection Reason', selected.rejectionReason]] : []),
+                ].map(([k, v]) => (
+                  <div key={k}><dt className="text-xs text-slate-400 font-medium">{k}</dt><dd className="text-slate-800 font-medium">{v}</dd></div>
+                ))}
+              </dl>
+              <button onClick={() => setSelected(null)} className="mt-5 w-full py-2 bg-slate-100 rounded-xl text-sm font-medium hover:bg-slate-200">Close</button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reject modal */}
+      <AnimatePresence>
+        {rejectId && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+              <h2 className="font-semibold text-lg mb-3">Reject Receipt</h2>
+              <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Reason for rejection…"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-300 resize-none mb-3" />
+              <div className="flex gap-2">
+                <button onClick={() => { setRejectId(null); setReason(''); }} className="flex-1 py-2 bg-slate-100 rounded-xl text-sm hover:bg-slate-200">Cancel</button>
+                <button onClick={reject} className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700">Reject</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
