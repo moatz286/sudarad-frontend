@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { usePageTitle } from './hooks/usePageTitle';
 import { useFCMToken } from './hooks/useFCMToken';
+import { useNotificationPoller } from './hooks/useNotificationPoller';
 import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
@@ -68,6 +69,7 @@ function PageTitleSync() {
 function FCMTokenSync() {
   const { user } = useAuth();
   const { requestPermission } = useFCMToken(user?.id);
+  useNotificationPoller(user?.id); // polls /notifications every 30 s as FCM fallback
   // Track dismissal separately; compute visibility reactively so it responds
   // when user finishes loading (was null at mount → useState initializer missed it).
   const [dismissed, setDismissed] = React.useState(false);

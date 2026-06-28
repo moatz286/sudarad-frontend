@@ -7,28 +7,57 @@ import api from '../api/axios';
 const VAPID_KEY = (import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined)?.trim() || undefined;
 const STORAGE_KEY = 'fcm_token_registered';
 
+/** Show a toast AND a native browser Notification (works even when tab is not focused). */
+function showAlert(title: string, body: string, url?: string) {
+  toast.info(
+    <div>
+      <p className="font-semibold text-sm">{title}</p>
+      {body && <p className="text-xs text-slate-500 mt-0.5">{body}</p>}
+    </div>,
+    { autoClose: 7000 },
+  );
+
+  // Native browser notification — shows even if user is on another tab
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const n = new Notification(title, {
+      body,
+      icon: '/favicon.svg',
+      badge: '/favicon.svg',
+      tag: `sudarad-${Date.now()}`,
+    });
+    if (url) n.onclick = () => { window.focus(); window.location.href = url; };
+  }
+}
+
 async function registerFCMToken() {
-  if (!messaging) return;
+  if (!messaging) {
+    console.warn('[FCM] messaging not available — token registration skipped');
+    return;
+  }
   try {
     const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
     const token = await getToken(messaging, {
       vapidKey: VAPID_KEY,
       serviceWorkerRegistration: swReg,
     });
-    if (!token) return;
+    if (!token) {
+      console.warn('[FCM] No token returned — check VAPID key / Firebase project settings');
+      return;
+    }
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === token) return;
     await api.post('/notifications/fcm-token', { token });
     localStorage.setItem(STORAGE_KEY, token);
+    console.log('[FCM] Token registered');
   } catch (err) {
-    console.warn('FCM token registration failed:', err);
+    console.warn('[FCM] Token registration failed:', err);
   }
 }
 
 export function useFCMToken(userId: string | undefined) {
   const registered = useRef(false);
 
-  // If permission already granted on a previous visit, re-register silently
+  // Re-register on mount if permission already granted
   useEffect(() => {
     if (!userId || registered.current) return;
     if (!('Notification' in window)) return;
@@ -38,33 +67,27 @@ export function useFCMToken(userId: string | undefined) {
     registerFCMToken();
   }, [userId]);
 
-  // Foreground message handler
+  // Foreground push handler — fires when the app tab is in focus
   useEffect(() => {
     if (!messaging) return;
     const unsub = onMessage(messaging, (payload) => {
       const title = payload.notification?.title ?? 'Sudarad';
       const body  = payload.notification?.body  ?? '';
-      toast.info(`${title}: ${body}`, { autoClose: 6000 });
+      const url   = (payload.data as any)?.url;
+      showAlert(title, body, url);
     });
     return unsub;
   }, []);
 
-  // Called from a user-gesture handler (button click) — always request the
-  // browser permission first regardless of whether Firebase/messaging is ready.
   const requestPermission = useCallback(async (): Promise<boolean> => {
     if (!('Notification' in window)) return false;
-
     try {
-      // This call triggers the native browser permission dialog.
-      // Must NOT be gated on `messaging` — that would silently skip it.
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') return false;
-
-      // Permission granted — now try to get the FCM push token
       await registerFCMToken();
       return true;
     } catch (err) {
-      console.warn('Notification permission request failed:', err);
+      console.warn('[FCM] Permission request failed:', err);
       return false;
     }
   }, []);
