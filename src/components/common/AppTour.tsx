@@ -21,7 +21,7 @@ interface Rect { top: number; left: number; width: number; height: number; }
 
 const PAD = 12;
 const CARD_W = 300;
-const CARD_H = 200; // generous estimate
+const CARD_H = 200;
 const SCROLL_SETTLE_MS = 420;
 
 function getRect(selector: string): Rect | null {
@@ -34,72 +34,37 @@ function getRect(selector: string): Rect | null {
 function bestPlacement(rect: Rect, preferred?: TourStep['placement']): TourStep['placement'] {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const spaceBelow = vh - (rect.top + rect.height);
-  const spaceAbove = rect.top;
-  const spaceRight = vw - (rect.left + rect.width);
-  const spaceLeft = rect.left;
-
-  const needH = CARD_H + PAD + 16;
-  const needW = CARD_W + PAD + 16;
-
   const fits = {
-    bottom: spaceBelow >= needH,
-    top: spaceAbove >= needH,
-    right: spaceRight >= needW,
-    left: spaceLeft >= needW,
+    bottom: vh - rect.top - rect.height >= CARD_H + PAD + 16,
+    top:    rect.top >= CARD_H + PAD + 16,
+    right:  vw - rect.left - rect.width >= CARD_W + PAD + 16,
+    left:   rect.left >= CARD_W + PAD + 16,
   };
-
   if (preferred && fits[preferred]) return preferred;
-  // fallback order
   if (fits.bottom) return 'bottom';
-  if (fits.top) return 'top';
-  if (fits.right) return 'right';
-  if (fits.left) return 'left';
-  // if nothing fits perfectly, pick the side with most space
-  const spaces = [
-    { p: 'bottom' as const, s: spaceBelow },
-    { p: 'top' as const, s: spaceAbove },
-    { p: 'right' as const, s: spaceRight },
-    { p: 'left' as const, s: spaceLeft },
-  ];
-  return spaces.sort((a, b) => b.s - a.s)[0].p;
+  if (fits.top)    return 'top';
+  if (fits.right)  return 'right';
+  if (fits.left)   return 'left';
+  return 'bottom'; // last resort
 }
 
-function getCardPosition(rect: Rect, placement: TourStep['placement']) {
+function getCardPos(rect: Rect, placement?: TourStep['placement']) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const p = bestPlacement(rect, placement);
-
   const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-
-  let top = 0;
-  let left = 0;
-
+  const cy = rect.top  + rect.height / 2;
+  let top = 0, left = 0;
   switch (p) {
-    case 'bottom':
-      top = rect.top + rect.height + PAD + 8;
-      left = cx - CARD_W / 2;
-      break;
-    case 'top':
-      top = rect.top - CARD_H - PAD - 8;
-      left = cx - CARD_W / 2;
-      break;
-    case 'right':
-      top = cy - CARD_H / 2;
-      left = rect.left + rect.width + PAD + 8;
-      break;
-    case 'left':
-      top = cy - CARD_H / 2;
-      left = rect.left - CARD_W - PAD - 8;
-      break;
+    case 'bottom': top = rect.top + rect.height + PAD + 8; left = cx - CARD_W / 2; break;
+    case 'top':    top = rect.top - CARD_H - PAD - 8;     left = cx - CARD_W / 2; break;
+    case 'right':  top = cy - CARD_H / 2; left = rect.left + rect.width + PAD + 8; break;
+    case 'left':   top = cy - CARD_H / 2; left = rect.left - CARD_W - PAD - 8;    break;
   }
-
-  // clamp so the card stays fully on-screen
-  top  = Math.max(8, Math.min(top,  vh - CARD_H - 8));
-  left = Math.max(8, Math.min(left, vw - CARD_W - 8));
-
-  return { top, left };
+  return {
+    top:  Math.max(8, Math.min(top,  vh - CARD_H - 8)),
+    left: Math.max(8, Math.min(left, vw - CARD_W - 8)),
+  };
 }
 
 const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart = true }) => {
@@ -107,7 +72,8 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
-  const rafRef = useRef<number>();
+  const rafRef  = useRef<number>();
+  const activeRef = useRef(false); // used inside rAF to stop self-scheduling immediately
   const storageKey = `tour_done_${tourKey}`;
 
   useEffect(() => {
@@ -117,34 +83,41 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
     }
   }, [autoStart, storageKey]);
 
-  // Track element position continuously
+  // Keep activeRef in sync so the rAF callback can stop itself without a stale closure
+  useEffect(() => { activeRef.current = active; }, [active]);
+
   const trackRect = useCallback(() => {
+    if (!activeRef.current) return; // stop self-scheduling once tour finishes
     const r = getRect(steps[step]?.target);
     setRect(r);
     rafRef.current = requestAnimationFrame(trackRect);
   }, [step, steps]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      setRect(null);
+      return;
+    }
     rafRef.current = requestAnimationFrame(trackRect);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [active, trackRect]);
 
-  // When step changes: hide card, scroll element into view, re-show card after scroll settles
+  // When step changes: hide card, scroll into view, reveal card after scroll settles
   useEffect(() => {
     if (!active) return;
     setCardVisible(false);
     const el = document.querySelector(steps[step]?.target);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-    }
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     const t = setTimeout(() => setCardVisible(true), SCROLL_SETTLE_MS);
     return () => clearTimeout(t);
   }, [active, step, steps]);
 
   const finish = () => {
+    activeRef.current = false; // stop rAF before React state update
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setActive(false);
     setCardVisible(false);
+    setRect(null);
     localStorage.setItem(storageKey, '1');
     onComplete?.();
   };
@@ -154,11 +127,11 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   const startTour = () => { setStep(0); setActive(true); };
 
   const current = steps[step];
-  const cardPos = rect && cardVisible ? getCardPosition(rect, current?.placement) : null;
+  const cardPos = rect && cardVisible ? getCardPos(rect, current?.placement) : null;
 
   return (
     <>
-      {/* Floating trigger */}
+      {/* Floating trigger — always visible */}
       <motion.button
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
@@ -172,93 +145,100 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
       {createPortal(
         <AnimatePresence>
           {active && (
-            <>
-              {/* Semi-transparent backdrop */}
-              <motion.div
-                key="backdrop"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[110] pointer-events-none"
-                style={{ backgroundColor: 'rgba(0,0,0,0.52)' }}
-              />
-
-              {/* Spotlight — follows the target element */}
-              {rect && (
+            /*
+             * Single keyed motion.div wrapping EVERYTHING — this is critical.
+             * AnimatePresence can only animate direct motion.* children.
+             * Wrapping in a fragment broke exit: the fragment vanished
+             * instantly and the box-shadow overlay stayed on screen.
+             */
+            <motion.div
+              key="tour"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-[110] pointer-events-none"
+            >
+              {/* Spotlight — its box-shadow IS the dark backdrop */}
+              {rect ? (
                 <motion.div
-                  key="spotlight"
                   animate={{
-                    top: rect.top - PAD,
-                    left: rect.left - PAD,
-                    width: rect.width + PAD * 2,
+                    top:    rect.top  - PAD,
+                    left:   rect.left - PAD,
+                    width:  rect.width  + PAD * 2,
                     height: rect.height + PAD * 2,
                   }}
                   transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                  className="fixed z-[111] rounded-2xl pointer-events-none"
-                  style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.52)' }}
+                  className="absolute rounded-2xl"
+                  style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.54)' }}
                 />
+              ) : (
+                /* Fallback while spotlight is not yet positioned */
+                <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.54)' }} />
               )}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
-              {/* Step card — only shown after scroll settles */}
-              <AnimatePresence mode="wait">
-                {cardPos && (
-                  <motion.div
-                    key={`card-${step}`}
-                    initial={{ opacity: 0, scale: 0.88, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 6 }}
-                    transition={{ type: 'spring', damping: 22, stiffness: 320 }}
-                    style={{ top: cardPos.top, left: cardPos.left, width: CARD_W }}
-                    className="fixed z-[120] bg-white rounded-2xl shadow-2xl overflow-hidden"
+      {/* Step card — separate portal so z-index stacking is independent */}
+      {createPortal(
+        <AnimatePresence mode="wait">
+          {cardPos && active && (
+            <motion.div
+              key={`card-${step}`}
+              initial={{ opacity: 0, scale: 0.88, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 6 }}
+              transition={{ type: 'spring', damping: 22, stiffness: 320 }}
+              style={{ top: cardPos.top, left: cardPos.left, width: CARD_W }}
+              className="fixed z-[120] bg-white rounded-2xl shadow-2xl overflow-hidden"
+            >
+              <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+              <div className="p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                    Step {step + 1} / {steps.length}
+                  </span>
+                  <button onClick={finish} className="text-slate-400 hover:text-slate-600 transition-colors">
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <h3 className="text-base font-bold text-slate-900 mb-1.5">{current.title}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed mb-4">{current.content}</p>
+
+                <div className="flex items-center gap-1.5 mb-4">
+                  {steps.map((_, i) => (
+                    <motion.div
+                      key={i}
+                      animate={{ width: i === step ? 20 : 6, backgroundColor: i === step ? '#3b82f6' : '#e2e8f0' }}
+                      transition={{ duration: 0.22 }}
+                      className="h-1.5 rounded-full"
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={prev}
+                    disabled={step === 0}
+                    className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
-                    <div className="p-5">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
-                          Step {step + 1} / {steps.length}
-                        </span>
-                        <button onClick={finish} className="text-slate-400 hover:text-slate-600 transition-colors">
-                          <X size={15} />
-                        </button>
-                      </div>
-
-                      <h3 className="text-base font-bold text-slate-900 mb-1.5">{current.title}</h3>
-                      <p className="text-sm text-slate-500 leading-relaxed mb-4">{current.content}</p>
-
-                      {/* Progress dots */}
-                      <div className="flex items-center gap-1.5 mb-4">
-                        {steps.map((_, i) => (
-                          <motion.div
-                            key={i}
-                            animate={{ width: i === step ? 20 : 6, backgroundColor: i === step ? '#3b82f6' : '#e2e8f0' }}
-                            transition={{ duration: 0.22 }}
-                            className="h-1.5 rounded-full"
-                          />
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <button
-                          onClick={prev}
-                          disabled={step === 0}
-                          className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        >
-                          <ArrowLeft size={14} /> Back
-                        </button>
-                        <motion.button
-                          whileTap={{ scale: 0.95 }}
-                          onClick={next}
-                          className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
-                        >
-                          {step === steps.length - 1 ? 'Finish' : 'Next'}
-                          {step < steps.length - 1 && <ArrowRight size={14} />}
-                        </motion.button>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </>
+                    <ArrowLeft size={14} /> Back
+                  </button>
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
+                    onClick={next}
+                    className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+                  >
+                    {step === steps.length - 1 ? 'Finish' : 'Next'}
+                    {step < steps.length - 1 && <ArrowRight size={14} />}
+                  </motion.button>
+                </div>
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>,
         document.body

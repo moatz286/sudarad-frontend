@@ -68,27 +68,36 @@ function PageTitleSync() {
 function FCMTokenSync() {
   const { user } = useAuth();
   const { requestPermission } = useFCMToken(user?.id);
-  const [showBanner, setShowBanner] = React.useState(
-    () => !!user && 'Notification' in window && Notification.permission === 'default',
-  );
+  // Track dismissal separately; compute visibility reactively so it responds
+  // when user finishes loading (was null at mount → useState initializer missed it).
+  const [dismissed, setDismissed] = React.useState(false);
+  const [permState, setPermState] = React.useState<NotificationPermission>('default');
 
-  if (!showBanner || !user) return null;
+  // Sync permission state once the component mounts and whenever user changes
+  React.useEffect(() => {
+    if ('Notification' in window) setPermState(Notification.permission);
+  }, [user]);
+
+  const showBanner = !!user && 'Notification' in window && permState === 'default' && !dismissed;
+
+  if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
       <button
         onClick={async () => {
           const granted = await requestPermission();
-          if (granted || Notification.permission !== 'default') setShowBanner(false);
+          setPermState(Notification.permission);
+          if (granted || Notification.permission !== 'default') setDismissed(true);
         }}
         className="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
       >
         Enable
       </button>
       <button
-        onClick={() => setShowBanner(false)}
+        onClick={() => setDismissed(true)}
         className="shrink-0 text-slate-400 hover:text-slate-600 text-lg leading-none"
         aria-label="Dismiss"
       >
