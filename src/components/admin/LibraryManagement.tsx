@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain, Eye } from 'lucide-react';
+import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain, Eye, X as XIcon } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap } from '../../api/library';
 import { toast } from 'react-toastify';
@@ -168,16 +168,36 @@ const QuestionModal: React.FC<{
     question?.options?.map(o => ({ text: o.text, isCorrect: o.isCorrect })) ?? [
       { text: '', isCorrect: true },
       { text: '', isCorrect: false },
-      { text: '', isCorrect: false },
-      { text: '', isCorrect: false },
     ]
   );
   const [saving, setSaving] = useState(false);
+  const [optionsError, setOptionsError] = useState('');
+
+  const filledOptions = options.filter(o => o.text.trim());
+
+  const addOption = () => {
+    if (options.length >= 6) return;
+    setOptions(opts => [...opts, { text: '', isCorrect: false }]);
+  };
+
+  const removeOption = (i: number) => {
+    if (options.length <= 2) return; // minimum 2
+    setOptions(opts => {
+      const next = opts.filter((_, j) => j !== i);
+      // if removed option was correct, mark first as correct
+      if (opts[i].isCorrect) next[0].isCorrect = true;
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (options.filter(o => o.text.trim()).length < 2) { toast.error('At least 2 options required'); return; }
-    if (!options.some(o => o.isCorrect)) { toast.error('At least one correct answer required'); return; }
+    if (filledOptions.length < 2) {
+      setOptionsError('Please fill in at least 2 options');
+      return;
+    }
+    setOptionsError('');
+    if (!options.some(o => o.isCorrect && o.text.trim())) { toast.error('Please mark a correct answer'); return; }
     setSaving(true);
     try {
       await onSave({
@@ -231,7 +251,15 @@ const QuestionModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Answer Options *</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Answer Options <span className="text-rose-500">*</span>
+                <span className="ml-1.5 text-xs font-normal text-slate-400">(min 2, max 6)</span>
+              </label>
+              <span className={`text-xs font-medium ${filledOptions.length >= 2 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                {filledOptions.length}/2 filled
+              </span>
+            </div>
             <div className="space-y-2">
               {options.map((opt, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -240,19 +268,53 @@ const QuestionModal: React.FC<{
                     name="correct"
                     checked={opt.isCorrect}
                     onChange={() => setOptions(opts => opts.map((o, j) => ({ ...o, isCorrect: j === i })))}
-                    className="shrink-0"
+                    className="shrink-0 accent-blue-600"
                     title="Mark as correct answer"
                   />
+                  <span className="shrink-0 w-6 text-center text-xs font-bold text-slate-400">
+                    {String.fromCharCode(65 + i)}
+                  </span>
                   <input
                     value={opt.text}
-                    onChange={e => setOptions(opts => opts.map((o, j) => j === i ? { ...o, text: e.target.value } : o))}
-                    placeholder={`Option ${String.fromCharCode(65 + i)}`}
-                    className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-300"
+                    onChange={e => {
+                      setOptions(opts => opts.map((o, j) => j === i ? { ...o, text: e.target.value } : o));
+                      if (optionsError) setOptionsError('');
+                    }}
+                    placeholder={`Option ${String.fromCharCode(65 + i)}${i < 2 ? ' (required)' : ''}`}
+                    className={`flex-1 border rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-300 ${
+                      i < 2 && !opt.text.trim() ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'
+                    }`}
                   />
+                  {opt.isCorrect && opt.text.trim() && (
+                    <span className="shrink-0 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full">✓ correct</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeOption(i)}
+                    disabled={options.length <= 2}
+                    className="shrink-0 text-slate-300 hover:text-rose-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    title="Remove option"
+                  >
+                    <XIcon size={14} />
+                  </button>
                 </div>
               ))}
             </div>
-            <p className="text-xs text-slate-400 mt-1">Click the radio button to mark the correct answer.</p>
+            {optionsError && (
+              <p className="text-xs text-rose-600 font-medium mt-1.5">{optionsError}</p>
+            )}
+            <div className="flex items-center justify-between mt-2">
+              <p className="text-xs text-slate-400">Radio button = correct answer · A & B are required</p>
+              {options.length < 6 && (
+                <button
+                  type="button"
+                  onClick={addOption}
+                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  <Plus size={12} /> Add option
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
