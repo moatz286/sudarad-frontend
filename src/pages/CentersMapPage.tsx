@@ -120,7 +120,7 @@ const CentersMapPage: React.FC = () => {
               onClick={() => navigate('/login')}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
             >
-              <LogIn size={16} /> Log in to see details
+              <LogIn size={16} /> Log in / Register
             </button>
           )}
         </div>
@@ -150,7 +150,7 @@ const CentersMapPage: React.FC = () => {
               <Marker
                 key={center.id}
                 position={coords}
-                icon={isAuthenticated && center.isVerified ? greenIcon : greyIcon}
+                icon={center.isVerified ? greenIcon : greyIcon}
               >
                 <Popup minWidth={240} maxWidth={300}>
                   <div className="p-1">
@@ -161,50 +161,39 @@ const CentersMapPage: React.FC = () => {
                       </p>
                     )}
 
-                    {isAuthenticated ? (
-                      <>
-                        {center.phone && (
-                          <p className="flex items-center gap-1 text-sm text-slate-700 mb-2">
-                            <Phone size={13} className="text-blue-500 shrink-0" />
-                            <a href={`tel:${center.phone}`} className="hover:text-blue-600">{center.phone}</a>
-                          </p>
-                        )}
+                    {center.phone && (
+                      <p className="flex items-center gap-1 text-sm text-slate-700 mb-2">
+                        <Phone size={13} className="text-blue-500 shrink-0" />
+                        <a href={`tel:${center.phone}`} className="hover:text-blue-600">{center.phone}</a>
+                      </p>
+                    )}
 
-                        {center.availableScans?.length > 0 && (
-                          <div className="mb-2">
-                            <p className="flex items-center gap-1 text-xs font-medium text-slate-600 mb-1">
-                              <Scan size={12} /> Available Scans
-                            </p>
-                            <div className="flex flex-wrap gap-1">
-                              {center.availableScans.map(s => (
-                                <span key={s} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full">{s}</span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {center.openingHours && (
-                          <div>
-                            <p className="flex items-center gap-1 text-xs font-medium text-slate-600 mb-1">
-                              <Clock size={12} /> Opening Hours
-                            </p>
-                            <div className="space-y-0.5">
-                              {Object.entries(center.openingHours).map(([day, h]) => (
-                                <div key={day} className="flex justify-between text-xs text-slate-600">
-                                  <span className="font-medium w-8">{DAY_LABELS[day] ?? day}</span>
-                                  <span>{h.closed ? 'Closed' : `${h.open} – ${h.close}`}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="mt-2 p-2 bg-slate-50 rounded-lg text-center">
-                        <p className="text-xs text-slate-500">
-                          <button onClick={() => navigate('/login')} className="text-blue-600 hover:underline font-medium">Log in</button>
-                          {' '}to see contact info, scan types &amp; hours
+                    {center.availableScans?.length > 0 && (
+                      <div className="mb-2">
+                        <p className="flex items-center gap-1 text-xs font-medium text-slate-600 mb-1">
+                          <Scan size={12} /> Available Scans
                         </p>
+                        <div className="flex flex-wrap gap-1">
+                          {center.availableScans.map(s => (
+                            <span key={s} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full">{s}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {center.openingHours && (
+                      <div>
+                        <p className="flex items-center gap-1 text-xs font-medium text-slate-600 mb-1">
+                          <Clock size={12} /> Opening Hours
+                        </p>
+                        <div className="space-y-0.5">
+                          {Object.entries(center.openingHours).map(([day, h]) => (
+                            <div key={day} className="flex justify-between text-xs text-slate-600">
+                              <span className="font-medium w-8">{DAY_LABELS[day] ?? day}</span>
+                              <span>{(h as any).closed ? 'Closed' : `${(h as any).open} – ${(h as any).close}`}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>

@@ -18,9 +18,14 @@ import {
   Eye,
   EyeOff,
   MessageSquareWarning,
+  Calculator,
+  BarChart3,
+  Bell,
+  Wrench,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useNavigate } from 'react-router-dom';
+import * as authApi from '../../api/auth';
 
 interface DashboardStats {
   totalUsers: number;
@@ -63,6 +68,16 @@ const ROLE_LABELS: Record<string, string> = {
   REPORTS_VIEWER: 'Reports Viewer',
 };
 
+const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; accent: string }> = ({ icon, title, subtitle, accent }) => (
+  <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border-l-4 ${accent}`}>
+    <div className="shrink-0">{icon}</div>
+    <div>
+      <h2 className="text-sm font-bold text-secondary-900 uppercase tracking-wider">{title}</h2>
+      {subtitle && <p className="text-xs text-secondary-500 mt-0.5">{subtitle}</p>}
+    </div>
+  </div>
+);
+
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -77,6 +92,12 @@ const AdminDashboard: React.FC = () => {
   const [adminFormLoading, setAdminFormLoading] = useState(false);
   const [adminFormError, setAdminFormError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Accountant creation
+  const [showAddAccountant, setShowAddAccountant] = useState(false);
+  const [accountantForm, setAccountantForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const [accountantLoading, setAccountantLoading] = useState(false);
+  const [accountantError, setAccountantError] = useState('');
 
   // Issue reports
   const [issues, setIssues] = useState<IssueReport[]>([]);
@@ -114,6 +135,21 @@ const AdminDashboard: React.FC = () => {
       setAdminFormError(err?.response?.data?.message || 'Failed to create admin');
     } finally {
       setAdminFormLoading(false);
+    }
+  };
+
+  const handleAddAccountant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccountantError('');
+    setAccountantLoading(true);
+    try {
+      await authApi.register({ ...accountantForm, role: 'ACCOUNTANT' } as any);
+      setShowAddAccountant(false);
+      setAccountantForm({ firstName: '', lastName: '', email: '', password: '' });
+    } catch (err: any) {
+      setAccountantError(err?.response?.data?.message || 'Failed to create accountant');
+    } finally {
+      setAccountantLoading(false);
     }
   };
 
@@ -332,7 +368,13 @@ const AdminDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Stats Grid */}
+      {/* ── Platform Overview ── */}
+      <SectionHeader
+        icon={<BarChart3 size={18} className="text-blue-600" />}
+        title="Platform Overview"
+        subtitle="Live metrics across all system entities"
+        accent="border-blue-500 bg-blue-50/60"
+      />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((stat, index) => {
           const Icon = stat.icon;
@@ -360,7 +402,13 @@ const AdminDashboard: React.FC = () => {
         })}
       </div>
 
-      {/* Pending Approvals & Quick Actions */}
+      {/* ── Approvals & Infrastructure ── */}
+      <SectionHeader
+        icon={<Bell size={18} className="text-amber-600" />}
+        title="Approvals & System Health"
+        subtitle="Pending reviews and infrastructure status"
+        accent="border-amber-500 bg-amber-50/60"
+      />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Pending Approvals */}
         <div className="lg:col-span-2 card p-6">
@@ -470,6 +518,13 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* ── Quick Actions ── */}
+      <SectionHeader
+        icon={<Zap size={18} className="text-violet-600" />}
+        title="Quick Actions"
+        subtitle="Navigate to key management pages"
+        accent="border-violet-500 bg-violet-50/60"
+      />
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
@@ -490,6 +545,13 @@ const AdminDashboard: React.FC = () => {
         </button>
       </div>
 
+      {/* ── Staff Management ── */}
+      <SectionHeader
+        icon={<Shield size={18} className="text-indigo-600" />}
+        title="Staff Management"
+        subtitle="Sub-admin accounts and accountant users"
+        accent="border-indigo-500 bg-indigo-50/60"
+      />
       {/* Sub-Admin Management */}
       <div className="card p-6">
         <div className="flex items-center justify-between mb-5">
@@ -643,6 +705,90 @@ const AdminDashboard: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
+
+      {/* ── Accountant Accounts ── */}
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-2">
+            <Calculator size={20} className="text-emerald-600" />
+            <h2 className="text-lg font-semibold text-secondary-900">Accountant Accounts</h2>
+          </div>
+          <button
+            onClick={() => { setShowAddAccountant(true); setAccountantError(''); }}
+            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors"
+          >
+            <UserPlus size={15} /> Add Accountant
+          </button>
+        </div>
+        <p className="text-sm text-secondary-500">Accountants can manage receipts, payouts, pricing, and send messages to centers and doctors. Create their accounts here.</p>
+
+        {/* Add Accountant Modal */}
+        <AnimatePresence>
+          {showAddAccountant && (
+            <>
+              <motion.div key="acc-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" onClick={() => setShowAddAccountant(false)} />
+              <motion.div key="acc-modal" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+                className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={e => e.stopPropagation()}>
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex items-center gap-2">
+                      <Calculator size={18} className="text-emerald-600" />
+                      <h3 className="font-semibold text-secondary-900">Create Accountant</h3>
+                    </div>
+                    <button onClick={() => setShowAddAccountant(false)} className="text-secondary-400 hover:text-secondary-600"><X size={18} /></button>
+                  </div>
+                  <form onSubmit={handleAddAccountant} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
+                        <input required value={accountantForm.firstName}
+                          onChange={e => setAccountantForm(f => ({ ...f, firstName: e.target.value }))}
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
+                        <input required value={accountantForm.lastName}
+                          onChange={e => setAccountantForm(f => ({ ...f, lastName: e.target.value }))}
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
+                      <input type="email" required value={accountantForm.email}
+                        onChange={e => setAccountantForm(f => ({ ...f, email: e.target.value }))}
+                        className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
+                      <input type="password" required minLength={8} value={accountantForm.password}
+                        onChange={e => setAccountantForm(f => ({ ...f, password: e.target.value }))}
+                        className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
+                    </div>
+                    {accountantError && <p className="text-xs text-red-600">{accountantError}</p>}
+                    <div className="flex gap-3 pt-1">
+                      <button type="button" onClick={() => setShowAddAccountant(false)}
+                        className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm font-medium rounded-xl hover:bg-secondary-50">Cancel</button>
+                      <button type="submit" disabled={accountantLoading}
+                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium rounded-xl">
+                        {accountantLoading ? 'Creating…' : 'Create Accountant'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* ── User Feedback ── */}
+      <SectionHeader
+        icon={<MessageSquareWarning size={18} className="text-rose-600" />}
+        title="User Feedback & Issues"
+        subtitle="Reports submitted by platform users"
+        accent="border-rose-500 bg-rose-50/60"
+      />
 
       {/* Issue Reports from Users */}
       <div className="card p-6">
