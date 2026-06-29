@@ -35,6 +35,16 @@ export const register = async (data: RegisterData): Promise<AuthResponse> => {
   }
 };
 
+export const verifyEmail = async (token: string): Promise<{ message: string }> => {
+  const response = await api.get('/auth/verify-email', { params: { token } });
+  return response.data?.data || response.data;
+};
+
+export const resendVerification = async (): Promise<{ message: string }> => {
+  const response = await api.post('/auth/resend-verification');
+  return response.data?.data || response.data;
+};
+
 export const refreshToken = async (refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> => {
   const response = await api.post('/auth/refresh', { refreshToken });
   return response.data?.data || response.data;

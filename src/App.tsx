@@ -1,8 +1,9 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import * as authApi from './api/auth';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { usePageTitle } from './hooks/usePageTitle';
@@ -21,6 +22,7 @@ import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
 import CentersMapPage from './pages/CentersMapPage';
@@ -118,6 +120,47 @@ function FCMTokenSync() {
   );
 }
 
+function EmailVerificationBanner() {
+  const { user } = useAuth();
+  const [dismissed, setDismissed] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
+
+  if (!user || user.emailVerified || dismissed) return null;
+
+  const resend = async () => {
+    setSending(true);
+    try {
+      await authApi.resendVerification();
+      toast.success('Verification email sent — check your inbox.');
+    } catch {
+      toast.error('Failed to send verification email.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800">
+      <span>📧</span>
+      <span className="flex-1">Please verify your email address to unlock all features.</span>
+      <button
+        onClick={resend}
+        disabled={sending}
+        className="shrink-0 px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 disabled:opacity-50 transition-colors"
+      >
+        {sending ? 'Sending…' : 'Resend Email'}
+      </button>
+      <button
+        onClick={() => setDismissed(true)}
+        className="shrink-0 text-amber-500 hover:text-amber-700 text-lg leading-none"
+        aria-label="Dismiss"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 const roleRedirects: Record<string, string> = {
   MEDICAL_CENTER_ADMIN: '/center/dashboard',
   RADIOLOGIST: '/radiologist/dashboard',
@@ -176,6 +219,7 @@ function App() {
       <PageTitleSync />
       <AuthProvider>
         <FCMTokenSync />
+        <EmailVerificationBanner />
         <UploadProvider>
         <ToastContainer position="top-right" autoClose={3000} />
         <OnboardingGuard>
@@ -185,6 +229,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/doctor-consult" element={<DoctorConsultPage />} />
           <Route path="/public/viewer" element={<PublicViewerPage />} />
           <Route path="/map" element={<CentersMapPage />} />

@@ -12,6 +12,7 @@ interface User {
   isActive: boolean;
   createdAt: string;
   lastLogin?: string;
+  emailVerified?: boolean;
   medicalCenter?: {
     id: string;
     name: string;
