@@ -254,7 +254,7 @@ const Layout: React.FC = () => {
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {user?.email ?? 'user@sudarad.com'}
+                    {user?.email ?? 'user@sudarad.io'}
                   </p>
                 </motion.div>
               )}
@@ -324,7 +324,7 @@ const Layout: React.FC = () => {
                       {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                      {user?.email ?? 'user@sudarad.com'}
+                      {user?.email ?? 'user@sudarad.io'}
                     </p>
                   </div>
                 </button>

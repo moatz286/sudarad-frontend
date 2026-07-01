@@ -157,7 +157,7 @@ const AdminLayout: React.FC = () => {
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'System Admin'}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'admin@sudarad.com'}</p>
+                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'admin@sudarad.io'}</p>
                 </motion.div>
               )}
             </button>
