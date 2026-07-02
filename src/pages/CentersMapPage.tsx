@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { GoogleMap, LoadScript, Marker, InfoWindow } from '@react-google-maps/api';
+import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
 import { Phone, Clock, Scan, MapPin, LogIn } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +10,7 @@ const API_BASE = (import.meta.env.VITE_API_URL as string) || 'https://sudarad-ap
 
 const SUDAN_CENTER = { lat: 15.5007, lng: 32.5599 };
 
-const MAP_OPTIONS: google.maps.MapOptions = {
+const MAP_OPTIONS = {
   mapTypeControl: false,
   streetViewControl: false,
   fullscreenControl: true,
@@ -122,7 +122,9 @@ const CentersMapPage: React.FC = () => {
   const [centers, setCenters] = useState<CenterMapData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<CenterMapData | null>(null);
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [map, setMap] = useState<any>(null);
+
+  const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_API_KEY });
 
   useEffect(() => {
     axios.get(`${API_BASE}/centers/public-map`)
@@ -131,7 +133,7 @@ const CentersMapPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const onLoad = useCallback((m: google.maps.Map) => setMap(m), []);
+  const onLoad = useCallback((m: any) => setMap(m), []);
   const onUnmount = useCallback(() => setMap(null), []);
 
   return (
@@ -162,57 +164,51 @@ const CentersMapPage: React.FC = () => {
         </div>
       </div>
 
-      {loading ? (
+      {(loading || !isLoaded) ? (
         <div className="flex items-center justify-center h-[calc(100vh-73px)]">
           <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <LoadScript googleMapsApiKey={MAPS_API_KEY} loadingElement={
-          <div className="flex items-center justify-center h-[calc(100vh-73px)]">
-            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          </div>
-        }>
-          <GoogleMap
-            mapContainerStyle={{ height: 'calc(100vh - 73px)', width: '100%' }}
-            center={SUDAN_CENTER}
-            zoom={6}
-            options={MAP_OPTIONS}
-            onLoad={onLoad}
-            onUnmount={onUnmount}
-            onClick={() => setSelected(null)}
-          >
-            {centers.map(center => {
-              const pos = getPosition(center);
-              if (!pos) return null;
-              return (
-                <Marker
-                  key={center.id}
-                  position={pos}
-                  title={center.name}
-                  icon={{
-                    path: google.maps.SymbolPath.CIRCLE,
-                    fillColor: center.isVerified ? '#22c55e' : '#94a3b8',
-                    fillOpacity: 1,
-                    strokeColor: '#fff',
-                    strokeWeight: 2,
-                    scale: 9,
-                  }}
-                  onClick={() => setSelected(center)}
-                />
-              );
-            })}
+        <GoogleMap
+          mapContainerStyle={{ height: 'calc(100vh - 73px)', width: '100%' }}
+          center={SUDAN_CENTER}
+          zoom={6}
+          options={MAP_OPTIONS}
+          onLoad={onLoad}
+          onUnmount={onUnmount}
+          onClick={() => setSelected(null)}
+        >
+          {centers.map(center => {
+            const pos = getPosition(center);
+            if (!pos) return null;
+            return (
+              <Marker
+                key={center.id}
+                position={pos}
+                title={center.name}
+                icon={{
+                  path: 0 /* google.maps.SymbolPath.CIRCLE */,
+                  fillColor: center.isVerified ? '#22c55e' : '#94a3b8',
+                  fillOpacity: 1,
+                  strokeColor: '#fff',
+                  strokeWeight: 2,
+                  scale: 9,
+                }}
+                onClick={() => setSelected(center)}
+              />
+            );
+          })}
 
-            {selected && getPosition(selected) && (
-              <InfoWindow
-                position={getPosition(selected)!}
-                onCloseClick={() => setSelected(null)}
-                options={{ pixelOffset: new window.google.maps.Size(0, -10) }}
-              >
-                <CenterPopup center={selected} />
-              </InfoWindow>
-            )}
-          </GoogleMap>
-        </LoadScript>
+          {selected && getPosition(selected) && (
+            <InfoWindow
+              position={getPosition(selected)!}
+              onCloseClick={() => setSelected(null)}
+              options={{ pixelOffset: new window.google.maps.Size(0, -10) }}
+            >
+              <CenterPopup center={selected} />
+            </InfoWindow>
+          )}
+        </GoogleMap>
       )}
     </div>
   );
