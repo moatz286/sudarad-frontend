@@ -260,7 +260,7 @@ const Register: React.FC = () => {
             className="space-y-4"
           >
             <p className="text-sm font-medium text-secondary-700 mb-2">Select Account Type</p>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
                 { role: 'RADIOLOGIST', Icon: Stethoscope, title: 'Specialist', sub: 'Read & report studies' },
                 { role: 'REGISTRAR', Icon: GraduationCap, title: 'Registrar', sub: 'Training under a specialist' },
@@ -308,7 +308,7 @@ const Register: React.FC = () => {
             exit={{ opacity: 0, x: -20 }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-2">First Name</label>
                 <input
@@ -548,7 +548,7 @@ const Register: React.FC = () => {
           >
             <Activity size={40} className="text-white" />
           </motion.div>
-          <h1 className="text-4xl font-bold text-white">Create Account</h1>
+          <h1 className="text-2xl sm:text-4xl font-bold text-white">Create Account</h1>
           <p className="text-white/60 mt-2">Join Sudarad Medical Marketplace</p>
         </div>
 
@@ -556,7 +556,7 @@ const Register: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-8"
+          className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-4 sm:p-8"
         >
           {/* Progress Steps */}
           <div className="flex items-center justify-between mb-8">
@@ -569,7 +569,7 @@ const Register: React.FC = () => {
                 <div key={step.id} className="flex items-center flex-1">
                   <div className="relative">
                     <div className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center transition-all',
+                      'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
                       isActive ? 'bg-blue-600 text-white' : 'bg-secondary-100 text-secondary-400'
                     )}>
                       {isCompleted ? <Check size={18} /> : <StepIcon size={18} />}
@@ -615,13 +615,13 @@ const Register: React.FC = () => {
               {renderStep()}
             </AnimatePresence>
 
-            <div className="flex justify-between mt-8">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between mt-8">
               <button
                 type="button"
                 onClick={handleBack}
                 disabled={currentStep === 0}
                 className={cn(
-                  'px-6 py-3 rounded-xl font-medium transition-all flex items-center gap-2',
+                  'w-full sm:w-auto px-6 py-3 rounded-xl font-medium transition-all flex items-center justify-center gap-2',
                   currentStep === 0
                     ? 'opacity-50 cursor-not-allowed bg-secondary-100 text-secondary-400'
                     : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
@@ -635,7 +635,7 @@ const Register: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {loading ? (
                     <>
@@ -653,7 +653,7 @@ const Register: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2"
                 >
                   Next
                   <ArrowRight size={18} />
