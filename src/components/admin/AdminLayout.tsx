@@ -113,7 +113,7 @@ const AdminLayout: React.FC = () => {
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
         className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-white lg:flex lg:flex-col overflow-hidden"
       >
-        <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-screen flex-col overflow-hidden">
           {/* Header */}
           <div
             className={cn(
