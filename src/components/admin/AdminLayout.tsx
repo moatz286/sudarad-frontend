@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../contexts/AuthContext';
+import { canAccessPage, type AdminPage } from '../../lib/adminPermissions';
 import {
   LayoutDashboard,
   Users,
@@ -23,16 +24,16 @@ import {
   BarChart3,
 } from 'lucide-react';
 
-const navigationItems = [
-  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/admin/users', label: 'User Management', icon: Users },
-  { to: '/admin/centers', label: 'Medical Centers', icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists', icon: Stethoscope },
-  { to: '/admin/pricing', label: 'Pricing Approval', icon: DollarSign },
-  { to: '/admin/library', label: 'Teaching Library', icon: BookOpen },
-  { to: '/admin/monitor', label: 'System Monitor', icon: Activity },
-  { to: '/admin/report', label: 'System Report', icon: BarChart3 },
-  { to: '/admin/audit', label: 'Audit Logs', icon: History },
+const navigationItems: { to: string; label: string; icon: React.ElementType; page: AdminPage }[] = [
+  { to: '/admin/dashboard',    label: 'Overview',         icon: LayoutDashboard, page: 'dashboard'    },
+  { to: '/admin/users',        label: 'User Management',  icon: Users,           page: 'users'        },
+  { to: '/admin/centers',      label: 'Medical Centers',  icon: Building2,       page: 'centers'      },
+  { to: '/admin/radiologists', label: 'Radiologists',     icon: Stethoscope,     page: 'radiologists' },
+  { to: '/admin/pricing',      label: 'Pricing Approval', icon: DollarSign,      page: 'pricing'      },
+  { to: '/admin/library',      label: 'Teaching Library', icon: BookOpen,        page: 'library'      },
+  { to: '/admin/monitor',      label: 'System Monitor',   icon: Activity,        page: 'monitor'      },
+  { to: '/admin/report',       label: 'System Report',    icon: BarChart3,       page: 'report'       },
+  { to: '/admin/audit',        label: 'Audit Logs',       icon: History,         page: 'audit'        },
 ];
 
 const AdminLayout: React.FC = () => {
@@ -46,6 +47,9 @@ const AdminLayout: React.FC = () => {
     () => navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ?? '/admin/dashboard',
     [location.pathname]
   );
+
+  const adminRole = (user as any)?.adminRole ?? null;
+  const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, adminRole));
 
   const handleLogout = async () => {
     logout();
@@ -63,7 +67,7 @@ const AdminLayout: React.FC = () => {
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}` || 'SA';
 
   const renderNavItems = () =>
-    navigationItems.map((item) => {
+    visibleNavItems.map((item) => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
 

@@ -13,6 +13,7 @@ interface User {
   createdAt: string;
   lastLogin?: string;
   emailVerified?: boolean;
+  adminRole?: string | null;
   medicalCenter?: {
     id: string;
     name: string;

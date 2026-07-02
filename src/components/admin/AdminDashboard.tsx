@@ -26,6 +26,8 @@ import {
 import api from '../../api/axios';
 import { useNavigate } from 'react-router-dom';
 import * as authApi from '../../api/auth';
+import { useAuth } from '../../contexts/AuthContext';
+import { isFullAdmin } from '../../lib/adminPermissions';
 
 interface DashboardStats {
   totalUsers: number;
@@ -80,6 +82,8 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?:
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const adminRole = (user as any)?.adminRole ?? null;
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -546,6 +550,7 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {/* ── Staff Management ── */}
+      {isFullAdmin(adminRole) && (<>
       <SectionHeader
         icon={<Shield size={18} className="text-indigo-600" />}
         title="Staff Management"
@@ -781,6 +786,7 @@ const AdminDashboard: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
+      </>)}
 
       {/* ── User Feedback ── */}
       <SectionHeader
