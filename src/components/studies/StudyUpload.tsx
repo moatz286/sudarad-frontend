@@ -9,7 +9,7 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { ArrowLeft, Banknote, FolderOpen, UploadCloud, CheckCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Banknote, FolderOpen, UploadCloud, CheckCircle, AlertCircle, ClipboardList, Plus, RefreshCw } from 'lucide-react';
 import JSZip from 'jszip';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -24,7 +24,7 @@ import { cn } from '../../lib/utils';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
 import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
-import { getStudyRequestById, linkStudyToRequest } from '../../api/study-requests';
+import { getStudyRequestById, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 
@@ -122,6 +122,8 @@ const StudyUpload: React.FC = () => {
   const [centerId, setCenterId] = useState<string | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
   const [linkedRequest, setLinkedRequest] = useState<StudyRequest | null>(null);
+  const [pendingRequests, setPendingRequests] = useState<StudyRequest[]>([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as any,
@@ -165,18 +167,33 @@ const StudyUpload: React.FC = () => {
     }
   }, [centerId]);
 
-  // Pre-fill from linked study request
+  // Pre-fill from linked study request (URL param) OR fetch pending requests to pick from
   useEffect(() => {
-    if (!requestId) return;
-    getStudyRequestById(requestId).then(req => {
-      setLinkedRequest(req);
-      setValue('patientName', req.patientName);
-      if (req.patientId) setValue('patientId', req.patientId);
-      if (req.patientAge) setValue('patientAge', req.patientAge);
-      if (req.patientGender) setValue('patientGender', req.patientGender as any);
-      setValue('modality', req.modality);
-    }).catch(() => {});
+    if (requestId) {
+      getStudyRequestById(requestId).then(req => {
+        selectRequest(req);
+      }).catch(() => {});
+    } else {
+      fetchPendingRequests();
+    }
   }, [requestId]);
+
+  const fetchPendingRequests = () => {
+    setLoadingRequests(true);
+    getStudyRequests('PENDING' as any)
+      .then(reqs => setPendingRequests(reqs))
+      .catch(() => {})
+      .finally(() => setLoadingRequests(false));
+  };
+
+  const selectRequest = (req: StudyRequest) => {
+    setLinkedRequest(req);
+    setValue('patientName', req.patientName);
+    if (req.patientId) setValue('patientId', req.patientId);
+    if (req.patientAge) setValue('patientAge', req.patientAge);
+    if ((req as any).patientGender) setValue('patientGender', (req as any).patientGender as any);
+    setValue('modality', req.modality);
+  };
 
   // Reset subtype when modality changes; apply auto-detected subtype if one is pending
   useEffect(() => {
@@ -527,6 +544,10 @@ const StudyUpload: React.FC = () => {
   const onSubmit = async (data: StudyFormData) => {
     setError('');
 
+    if (!linkedRequest) {
+      setError('Please select a study request before uploading.');
+      return;
+    }
     const finalCenterId = centerId || data.centerId || user?.medicalCenter?.id;
     if (!finalCenterId) {
       setError('Medical Center identification missing. Please refresh and try again.');
@@ -548,6 +569,7 @@ const StudyUpload: React.FC = () => {
       description: data.description || '',
       isTumorCase: !!data.isTumorCase,
       centerId: finalCenterId,
+      studyRequestId: linkedRequest.id,
     };
 
     // Snapshot the file list so the closure stays valid after navigation
@@ -595,10 +617,7 @@ const StudyUpload: React.FC = () => {
         }
       }
 
-      const study = await completeChunkedUpload(uploadId);
-      if (requestId) {
-        try { await linkStudyToRequest(requestId, study.id); } catch (_) {}
-      }
+      await completeChunkedUpload(uploadId);
       onProgress(100);
       return { studyId: study.id };
     });
@@ -678,12 +697,104 @@ const StudyUpload: React.FC = () => {
           </div>
         )}
 
+        {/* Request picker — shown when no request is selected yet */}
+        {!linkedRequest && (
+          <div className="card p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <ClipboardList size={20} className="text-blue-600" />
+                <h2 className="text-lg font-semibold text-secondary-900">Select a Study Request</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchPendingRequests}
+                  disabled={loadingRequests}
+                  className="inline-flex items-center gap-1.5 text-sm text-secondary-500 hover:text-secondary-700 disabled:opacity-50"
+                >
+                  <RefreshCw size={14} className={loadingRequests ? 'animate-spin' : ''} />
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/center/study-requests/new')}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+                >
+                  <Plus size={14} />
+                  New Request
+                </button>
+              </div>
+            </div>
+
+            {loadingRequests ? (
+              <div className="flex items-center justify-center py-12 gap-3 text-secondary-500">
+                <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                Loading pending requests…
+              </div>
+            ) : pendingRequests.length === 0 ? (
+              <div className="text-center py-12">
+                <ClipboardList size={40} className="mx-auto mb-3 text-secondary-300" />
+                <p className="font-medium text-secondary-700">No pending study requests</p>
+                <p className="text-sm text-secondary-500 mt-1 mb-4">Create a study request first before uploading DICOM files.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/center/study-requests/new')}
+                  className="btn-primary inline-flex items-center gap-2"
+                >
+                  <Plus size={16} />
+                  Create Study Request
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                {pendingRequests.map(req => (
+                  <button
+                    key={req.id}
+                    type="button"
+                    onClick={() => selectRequest(req)}
+                    className="w-full text-left p-4 rounded-xl border border-secondary-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all group"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-secondary-900 group-hover:text-blue-700">{req.patientName}</p>
+                        <p className="text-sm text-secondary-500 mt-0.5">
+                          {req.modality}{(req as any).modalitySubtype ? ` · ${(req as any).modalitySubtype}` : ''}
+                          {req.patientAge ? ` · ${req.patientAge}y` : ''}
+                          {(req as any).patientGender ? ` · ${(req as any).patientGender}` : ''}
+                        </p>
+                        {req.clinicalQuestion && (
+                          <p className="text-xs text-secondary-400 mt-1 line-clamp-1">{req.clinicalQuestion}</p>
+                        )}
+                      </div>
+                      <span className="text-xs text-secondary-400 shrink-0">
+                        {new Date(req.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Selected request banner — shown after selection */}
         {linkedRequest && (
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
-            <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
-              <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
-              Linked Study Request — {linkedRequest.patientName}
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+                <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
+                Study Request — {linkedRequest.patientName}
+              </p>
+              {!requestId && (
+                <button
+                  type="button"
+                  onClick={() => setLinkedRequest(null)}
+                  className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-2"
+                >
+                  Change
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
               <div>
                 <p className="text-xs text-secondary-400 mb-0.5">Clinical Data</p>
@@ -705,7 +816,7 @@ const StudyUpload: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {linkedRequest && <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <div className="space-y-6 xl:col-span-2">
               {/* File Selection Area */}
@@ -1038,7 +1149,7 @@ const StudyUpload: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
+              disabled={!linkedRequest || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
               className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
               title={!isModalityApproved && watchedModality ? "Pricing not approved" : ""}
             >
@@ -1046,7 +1157,7 @@ const StudyUpload: React.FC = () => {
               Start Upload
             </button>
           </div>
-        </form>
+        </form>}
       </motion.div>
 
       {/* Folder confirmation modal */}
