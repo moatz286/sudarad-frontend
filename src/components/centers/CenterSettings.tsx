@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan } from 'lucide-react';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import api from '../../api/axios';
 import { cn } from '../../lib/utils';
 import FormField from '../common/FormField';
@@ -48,7 +48,9 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent'>('general');
+  const [tokenCopied, setTokenCopied] = useState(false);
+  const [tokenVisible, setTokenVisible] = useState(false);
   const [availableScans, setAvailableScans] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<NotificationSettings>({
     studyClaimed: true,
@@ -205,6 +207,7 @@ const CenterSettings: React.FC = () => {
             { id: 'services', label: 'Services', icon: Scan },
             { id: 'notifications', label: 'Notifications', icon: Bell },
             { id: 'preferences', label: 'Preferences', icon: Settings },
+            { id: 'agent', label: 'DICOM Agent', icon: Bot },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -508,6 +511,112 @@ const CenterSettings: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* DICOM Agent Tab */}
+      {activeTab === 'agent' && (() => {
+        const token = localStorage.getItem('accessToken') || '';
+        const maskedToken = token ? `${token.slice(0, 20)}${'•'.repeat(20)}${token.slice(-8)}` : '';
+
+        const copyToken = () => {
+          navigator.clipboard.writeText(token);
+          setTokenCopied(true);
+          setTimeout(() => setTokenCopied(false), 2000);
+        };
+
+        return (
+          <div className="space-y-5">
+            {/* Token card */}
+            <div className="card p-6">
+              <div className="flex items-start gap-3 mb-5">
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600 flex-shrink-0">
+                  <Bot size={20} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-secondary-900">Center JWT Token</h3>
+                  <p className="text-sm text-secondary-500 mt-0.5">
+                    Used to authenticate the Sudarad DICOM Agent. Paste this token into the agent's <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">.env</code> file as <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">CENTER_TOKEN</code>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-secondary-50 border border-secondary-200 rounded-xl p-3 flex items-center gap-3">
+                <code className="flex-1 text-xs font-mono text-secondary-700 break-all leading-relaxed select-all">
+                  {tokenVisible ? token : maskedToken}
+                </code>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => setTokenVisible(v => !v)}
+                    className="p-2 rounded-lg hover:bg-secondary-200 text-secondary-500 transition-colors"
+                    title={tokenVisible ? 'Hide token' : 'Reveal token'}
+                  >
+                    {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                  <button
+                    onClick={copyToken}
+                    className={cn(
+                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                      tokenCopied
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    )}
+                  >
+                    {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
+                    {tokenCopied ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+
+              <p className="mt-3 text-xs text-secondary-400">
+                Keep this token confidential. Anyone with this token can upload studies on behalf of your center.
+              </p>
+            </div>
+
+            {/* Quick setup reference */}
+            <div className="card p-6">
+              <h3 className="font-semibold text-secondary-900 mb-4">Quick Setup Reference</h3>
+              <div className="space-y-4">
+                <div>
+                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">Linux — paste into <code className="normal-case font-mono">/opt/sudarad-agent/.env</code></p>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
+{`SUDARAD_API=https://api.sudarad.io
+CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
+AE_TITLE=SUDARAD_AGENT
+LISTEN_PORT=11112`}
+                  </pre>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">Windows — paste into <code className="normal-case font-mono">C:\Program Files\Sudarad Agent\.env</code></p>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
+{`SUDARAD_API=https://api.sudarad.io
+CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
+AE_TITLE=SUDARAD_AGENT
+LISTEN_PORT=11112`}
+                  </pre>
+                </div>
+              </div>
+            </div>
+
+            {/* Scanner config reference */}
+            <div className="card p-6">
+              <h3 className="font-semibold text-secondary-900 mb-3">Scanner DICOM Send Settings</h3>
+              <p className="text-sm text-secondary-500 mb-4">Configure these values on your MRI/CT scanner's DICOM Send or Storage SCU screen.</p>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: 'Remote AE Title', value: 'SUDARAD_AGENT' },
+                  { label: 'Remote Port', value: '11112' },
+                  { label: 'Remote Host / IP', value: 'IP of agent machine' },
+                  { label: 'Called AE', value: 'SUDARAD_AGENT' },
+                ].map(({ label, value }) => (
+                  <div key={label} className="bg-secondary-50 border border-secondary-200 rounded-xl p-3">
+                    <p className="text-xs font-semibold text-secondary-400 uppercase tracking-wider mb-1">{label}</p>
+                    <p className="font-mono text-sm font-semibold text-secondary-800">{value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Preferences Tab */}
       {activeTab === 'preferences' && (
