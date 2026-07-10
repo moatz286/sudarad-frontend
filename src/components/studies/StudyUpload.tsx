@@ -84,7 +84,14 @@ const schema = yup.object({
 });
 
 const fieldSx = {
-  '& .MuiOutlinedInput-root': { borderRadius: '0.9rem', backgroundColor: '#fff' },
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '0.9rem',
+    backgroundColor: '#111827',
+    color: '#e2e8f0',
+    '& fieldset': { borderColor: '#1e2d45' },
+    '&:hover fieldset': { borderColor: '#243247' },
+  },
+  '& .MuiInputLabel-root': { color: '#94a3b8' },
   '& .MuiFormHelperText-root': { marginLeft: 0 },
 };
 
@@ -830,7 +837,7 @@ const StudyUpload: React.FC = () => {
                     <p className="mt-2 text-sm text-secondary-500">
                       Choose individual .dcm files or a .zip archive containing DICOM files
                     </p>
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
                       <FolderOpen size={16} />
                       Browse Files
                     </div>
@@ -1163,7 +1170,7 @@ const StudyUpload: React.FC = () => {
       {/* Folder confirmation modal */}
       {pendingFiles && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+          <div className="bg-slate-100 rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
                 <FolderOpen size={20} className="text-blue-600" />

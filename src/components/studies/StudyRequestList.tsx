@@ -18,6 +18,16 @@ const STATUS_COLORS: Record<StudyRequestStatus, string> = {
   CANCELLED: 'bg-secondary-100 text-secondary-500',
 };
 
+const MODALITY_COLORS: Record<string, string> = {
+  CT: 'bg-cyan-500/15 text-cyan-300',
+  MRI: 'bg-blue-500/15 text-blue-300',
+  XRAY: 'bg-purple-500/15 text-purple-300',
+  FLUOROSCOPY: 'bg-emerald-500/15 text-emerald-300',
+};
+
+const modalityClass = (modality: string) =>
+  MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
+
 const StudyRequestList: React.FC = () => {
   const navigate = useNavigate();
   const [requests, setRequests] = useState<StudyRequest[]>([]);
@@ -134,7 +144,7 @@ const StudyRequestList: React.FC = () => {
                   <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', STATUS_COLORS[req.status])}>
                     {STATUS_LABELS[req.status]}
                   </span>
-                  <span className="text-xs text-secondary-400 bg-secondary-100 px-2 py-0.5 rounded-full">{req.modality}</span>
+                  <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(req.modality))}>{req.modality}</span>
                 </div>
                 <p className="text-sm text-secondary-500 mt-1 line-clamp-1">{req.clinicalQuestion}</p>
                 <p className="text-xs text-secondary-400 mt-1">{new Date(req.createdAt).toLocaleDateString()}</p>

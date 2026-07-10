@@ -32,12 +32,17 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
+import { cn } from '../../lib/utils';
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '0.9rem',
-    backgroundColor: '#fff',
+    backgroundColor: '#111827',
+    color: '#e2e8f0',
+    '& fieldset': { borderColor: '#1e2d45' },
+    '&:hover fieldset': { borderColor: '#243247' },
   },
+  '& .MuiInputLabel-root': { color: '#94a3b8' },
 };
 
 const StudyList: React.FC = () => {
@@ -190,6 +195,16 @@ const StudyList: React.FC = () => {
         return 'badge-info';
     }
   };
+
+  const MODALITY_COLORS: Record<string, string> = {
+    CT: 'bg-cyan-500/15 text-cyan-300',
+    MRI: 'bg-blue-500/15 text-blue-300',
+    XRAY: 'bg-purple-500/15 text-purple-300',
+    FLUOROSCOPY: 'bg-emerald-500/15 text-emerald-300',
+  };
+
+  const modalityClass = (modality: string) =>
+    MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
 
   const filteredStudies = useMemo(
     () =>
@@ -388,7 +403,11 @@ const StudyList: React.FC = () => {
                           <p className="text-sm font-medium text-secondary-900">{study.patientName}</p>
                           <p className="text-xs text-secondary-500">ID: {study.patientId}</p>
                         </td>
-                        <td className="px-4 py-4 text-sm text-secondary-700">{study.modality}</td>
+                        <td className="px-4 py-4 text-sm">
+                          <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
+                            {study.modality}
+                          </span>
+                        </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className={getStatusTone(study.status)}>{study.status}</span>
@@ -407,7 +426,7 @@ const StudyList: React.FC = () => {
                         <td className="px-4 py-4 text-right">
                           <button
                             onClick={(e) => handleMenuOpen(e, study)}
-                            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                            className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                             aria-label="Study actions"
                           >
                             <MoreHorizontal size={18} />

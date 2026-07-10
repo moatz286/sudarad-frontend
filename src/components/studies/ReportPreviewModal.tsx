@@ -111,10 +111,10 @@ const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="fixed inset-4 z-50 flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden md:inset-8 lg:inset-16"
+            className="fixed inset-4 z-50 flex flex-col rounded-2xl bg-slate-100 shadow-2xl overflow-hidden md:inset-8 lg:inset-16"
           >
             {/* Toolbar */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-100 bg-white shrink-0">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-100 bg-slate-100 shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={onClose}

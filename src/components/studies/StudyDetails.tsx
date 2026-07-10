@@ -735,7 +735,7 @@ const StudyDetails: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white shadow-2xl p-6"
+              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-slate-100 shadow-2xl p-6"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -896,7 +896,7 @@ const StudyDetails: React.FC = () => {
                   <select
                     value={selectedTemplateId}
                     onChange={(e) => handleTemplateChange(e.target.value)}
-                    className="rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="rounded-xl border border-secondary-200 bg-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {savedTemplates.length > 0 && (
                       <optgroup label="My Templates">
@@ -966,7 +966,7 @@ const StudyDetails: React.FC = () => {
 
                 {speechState.transcript && (
                   <div className="mt-3 space-y-3">
-                    <div className="rounded-xl bg-white border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
+                    <div className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
                       {speechState.transcript}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1009,7 +1009,7 @@ const StudyDetails: React.FC = () => {
                   value={reportContent}
                   onChange={(e) => setReportContent(e.target.value)}
                   placeholder="Enter report content…"
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                 />
                 <p className="text-xs text-secondary-400">
                   The selected template pre-fills a structured report that you can edit before submission.
@@ -1024,7 +1024,7 @@ const StudyDetails: React.FC = () => {
                   value={reportImpression}
                   onChange={(e) => setReportImpression(e.target.value)}
                   placeholder="Clinical impression…"
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                 />
               </div>
 
@@ -1079,7 +1079,7 @@ const StudyDetails: React.FC = () => {
               ) : (
                 <div className="space-y-4">
                   {reports.map((report) => (
-                    <div key={report.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div key={report.id} className="rounded-2xl border border-slate-200 bg-slate-100 p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-secondary-900">Report v{report.version}</p>
@@ -1177,7 +1177,7 @@ const StudyDetails: React.FC = () => {
               </div>
 
               {/* ── Tabs ── */}
-              <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-white">
+              <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-slate-100">
                 {(['Consultations', 'Invite'] as const).map((label, i) => (
                   <button
                     key={label}
@@ -1236,8 +1236,8 @@ const StudyDetails: React.FC = () => {
                                   c.isResolved
                                     ? 'border-secondary-100 bg-secondary-50 opacity-60'
                                     : pendingAcceptance
-                                    ? 'border-orange-200 bg-white shadow-sm'
-                                    : 'border-secondary-100 bg-white shadow-sm hover:border-blue-200 hover:shadow-md'
+                                    ? 'border-orange-200 bg-slate-100 shadow-sm'
+                                    : 'border-secondary-100 bg-slate-100 shadow-sm hover:border-blue-200 hover:shadow-md'
                                 )}
                               >
                                 <button
@@ -1307,7 +1307,7 @@ const StudyDetails: React.FC = () => {
                           : activeConsultation.consultingRadiologist;
                         const initials = `${other?.user?.firstName?.[0] || ''}${other?.user?.lastName?.[0] || ''}`.toUpperCase();
                         return (
-                          <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-white">
+                          <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-slate-100">
                             <button
                               onClick={() => setActiveConsultation(null)}
                               className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-500 transition-colors shrink-0"
@@ -1372,12 +1372,12 @@ const StudyDetails: React.FC = () => {
                               'max-w-[72%] rounded-2xl px-3 py-2.5 shadow-sm flex flex-col',
                               isSelf
                                 ? 'bg-blue-600 text-white rounded-br-sm'
-                                : 'bg-white border border-secondary-100 text-secondary-900 rounded-bl-sm'
+                                : 'bg-slate-100 border border-secondary-100 text-secondary-900 rounded-bl-sm'
                             )}>
                               <p className="text-xs leading-relaxed wrap-break-word">{text}</p>
                               <p className={cn(
                                 'text-[10px] mt-1.5 self-end whitespace-nowrap',
-                                isSelf ? 'text-blue-200' : 'text-secondary-400'
+                                isSelf ? 'text-blue-300' : 'text-secondary-400'
                               )}>
                                 {fmt(sentAt)}
                               </p>
@@ -1391,7 +1391,7 @@ const StudyDetails: React.FC = () => {
                           const reqInit = `${req?.user?.firstName?.[0] || ''}${req?.user?.lastName?.[0] || ''}`.toUpperCase();
                           return (
                             <div className="flex-1 flex flex-col items-center justify-center p-5 gap-4 bg-slate-50">
-                              <div className="w-full rounded-2xl border border-orange-200 bg-white shadow-sm p-4">
+                              <div className="w-full rounded-2xl border border-orange-200 bg-slate-100 shadow-sm p-4">
                                 <div className="flex items-center gap-2.5 mb-3">
                                   <div className="w-8 h-8 rounded-full bg-linear-to-br from-orange-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
                                     {reqInit}
@@ -1433,7 +1433,7 @@ const StudyDetails: React.FC = () => {
                                   Dr. {con?.user?.firstName} {con?.user?.lastName} has been notified
                                 </p>
                               </div>
-                              <div className="w-full rounded-2xl bg-white border border-secondary-100 shadow-sm p-4">
+                              <div className="w-full rounded-2xl bg-slate-100 border border-secondary-100 shadow-sm p-4">
                                 <p className="text-[10px] font-semibold text-secondary-400 uppercase tracking-wide mb-2">Your request</p>
                                 <p className="text-xs text-secondary-700 leading-relaxed">{activeConsultation.message}</p>
                               </div>
@@ -1471,7 +1471,7 @@ const StudyDetails: React.FC = () => {
                             {/* Footer */}
                             {activeConsultation.isResolved ? (
                               /* Resolved: show rating prompt */
-                              <div className="border-t border-secondary-100 px-4 py-4 shrink-0 bg-white">
+                              <div className="border-t border-secondary-100 px-4 py-4 shrink-0 bg-slate-100">
                                 <div className="flex items-center gap-2 mb-3">
                                   <div className="p-1 bg-green-100 rounded-full">
                                     <CheckCircle2 size={12} className="text-green-600" />
@@ -1529,7 +1529,7 @@ const StudyDetails: React.FC = () => {
                               </div>
                             ) : (
                               /* Active chat input */
-                              <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white">
+                              <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-slate-100">
                                 {chatError && <p className="text-xs text-red-500 mb-2">{chatError}</p>}
                                 <div className="flex items-end gap-2">
                                   <textarea
@@ -1597,7 +1597,7 @@ const StudyDetails: React.FC = () => {
                               'rounded-2xl border p-3 cursor-pointer transition-all flex items-start gap-3',
                               isSelected
                                 ? 'border-blue-300 bg-blue-50 shadow-sm'
-                                : 'border-secondary-100 bg-white hover:border-blue-200 hover:shadow-sm'
+                                : 'border-secondary-100 bg-slate-100 hover:border-blue-200 hover:shadow-sm'
                             )}
                           >
                             <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
@@ -1632,7 +1632,7 @@ const StudyDetails: React.FC = () => {
                   </div>
 
                   {selectedConsultantId && (
-                    <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white space-y-2.5">
+                    <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-slate-100 space-y-2.5">
                       <p className="text-xs font-semibold text-secondary-700">Write your consultation request</p>
                       <textarea
                         rows={2}
@@ -1664,7 +1664,7 @@ const StudyDetails: React.FC = () => {
                 <select
                   value={selectedTemplateId}
                   onChange={(e) => handleTemplateChange(e.target.value)}
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {savedTemplates.length > 0 && (
                     <optgroup label="My Templates">
@@ -1735,7 +1735,7 @@ const StudyDetails: React.FC = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+              className="w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-xl"
             >
               <h3 className="text-lg font-semibold text-secondary-900">Delete Study</h3>
               <p className="mt-3 text-secondary-600">

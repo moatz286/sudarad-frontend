@@ -67,7 +67,7 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
         <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
@@ -174,7 +174,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl overflow-y-auto max-h-[90vh]"
+        className="relative w-full max-w-2xl rounded-2xl bg-slate-100 p-6 shadow-2xl overflow-y-auto max-h-[90vh]"
       >
         <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
@@ -281,7 +281,7 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
         <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />

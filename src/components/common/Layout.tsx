@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -31,6 +31,7 @@ import Tooltip from './Tooltip';
 import NavigationSplash from './NavigationSplash';
 import ReportIssueModal from './ReportIssueModal';
 import api from '../../api/axios';
+import { playNotificationSound } from '../../lib/notificationSound';
 
 type NavigationItem = {
   to: string;
@@ -110,13 +111,21 @@ const Layout: React.FC = () => {
     navigationItems.find((item) => item.to === currentPage)?.label ?? 'Dashboard';
 
   // ✅ NEW: Poll unread notification count every 60s
+  const previousUnreadCount = useRef<number | null>(null);
   useEffect(() => {
     const fetchUnread = async () => {
       try {
         const res = await api.get('/notifications');
         const data = res.data?.data || res.data || [];
         if (Array.isArray(data)) {
-          setUnreadCount(data.filter((n: any) => !n.isRead).length);
+          const count = data.filter((n: any) => !n.isRead).length;
+          // Play the chime only when unread count actually rises (a new
+          // notification arrived), not on every poll tick or on first load.
+          if (previousUnreadCount.current !== null && count > previousUnreadCount.current) {
+            playNotificationSound();
+          }
+          previousUnreadCount.current = count;
+          setUnreadCount(count);
         }
       } catch {
         // silent — badge just stays at its last value
@@ -204,7 +213,7 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-white lg:flex lg:flex-col overflow-hidden"
+        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
           <div
@@ -287,7 +296,7 @@ const Layout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-white lg:hidden flex flex-col overflow-hidden"
+            className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
@@ -359,7 +368,7 @@ const Layout: React.FC = () => {
           sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
         )}
       >
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur">
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -384,7 +393,7 @@ const Layout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNotificationsNavigation}
-                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                className="relative rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-900"
                 aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               >
                 <Bell size={18} />
@@ -398,7 +407,7 @@ const Layout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleProfileNavigation}
-                className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
+                className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                   {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}

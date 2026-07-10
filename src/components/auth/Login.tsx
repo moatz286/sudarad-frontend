@@ -287,7 +287,10 @@ const Login: React.FC = () => {
         </motion.div>
 
         <p className="text-center text-gray-600 text-xs mt-8">
-          © {new Date().getFullYear()} Sudarad. All rights reserved.
+          © {new Date().getFullYear()} Sudarad. All rights reserved. ·{' '}
+          <Link to="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">
+            Privacy Policy
+          </Link>
         </p>
       </motion.div>
     </div>

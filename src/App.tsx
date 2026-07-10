@@ -26,6 +26,7 @@ import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
 import CentersMapPage from './pages/CentersMapPage';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import AccountantLayout from './components/accountant/AccountantLayout';
 import AccountantDashboard from './pages/accountant/AccountantDashboard';
 import ReceiptsPage from './pages/accountant/ReceiptsPage';
@@ -233,6 +234,7 @@ function App() {
           <Route path="/doctor-consult" element={<DoctorConsultPage />} />
           <Route path="/public/viewer" element={<PublicViewerPage />} />
           <Route path="/map" element={<CentersMapPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>

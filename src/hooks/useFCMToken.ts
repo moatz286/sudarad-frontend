@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { getToken, onMessage } from 'firebase/messaging';
 import { toast } from 'react-toastify';
 import { messaging } from '../lib/firebase';
+import { playNotificationSound } from '../lib/notificationSound';
 import api from '../api/axios';
 
 const VAPID_KEY = (import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined)?.trim() || undefined;
@@ -9,6 +10,7 @@ const STORAGE_KEY = 'fcm_token_registered';
 
 /** Show a toast AND a native browser Notification (works even when tab is not focused). */
 function showAlert(title: string, body: string, url?: string) {
+  playNotificationSound();
   toast.info(body ? `${title}: ${body}` : title, { autoClose: 7000 });
 
   // Native browser notification — shows even if user is on another tab
