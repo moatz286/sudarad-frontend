@@ -62,6 +62,7 @@ export default function ReceiptsPage() {
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Date', 'Center', 'Amount', 'Status', 'Uploaded By', 'Actions'].map(h => (
@@ -96,6 +97,7 @@ export default function ReceiptsPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

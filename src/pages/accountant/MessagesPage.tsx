@@ -10,11 +10,13 @@ export default function MessagesPage() {
   const [title, setTitle]       = useState('');
   const [message, setMessage]   = useState('');
   const [sending, setSending]   = useState(false);
+  const [loading, setLoading]   = useState(true);
 
   useEffect(() => {
     Promise.all([accountantApi.listCenters(), accountantApi.listRadiologists()])
       .then(([c, r]) => { setCenters(c); setRads(r); })
-      .catch(() => toast.error('Failed to load recipients'));
+      .catch(() => toast.error('Failed to load recipients'))
+      .finally(() => setLoading(false));
   }, []);
 
   const send = async (e: React.FormEvent) => {
@@ -42,8 +44,9 @@ export default function MessagesPage() {
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Recipient *</label>
             <select value={targetId} onChange={e => setTargetId(e.target.value)} required
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300">
-              <option value="">Select recipient…</option>
+              disabled={loading}
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300 disabled:opacity-50">
+              <option value="">{loading ? 'Loading recipients…' : 'Select recipient…'}</option>
               {['Medical Centers', 'Radiologists'].map(group => (
                 <optgroup key={group} label={group}>
                   {allUsers.filter(u => u.group === group).map(u => (

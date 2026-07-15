@@ -63,6 +63,7 @@ export default function AuditLogPage() {
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Timestamp', 'Action', 'Entity', 'Performed By', 'Change'].map(h => (
@@ -95,6 +96,7 @@ export default function AuditLogPage() {
               {logs.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">No audit entries</td></tr>}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

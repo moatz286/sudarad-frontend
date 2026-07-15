@@ -25,6 +25,7 @@ import {
   FileText,
   MessageSquare,
   Building2,
+  BarChart3,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
@@ -78,6 +79,7 @@ const systemAdminNavigationItems: NavigationItem[] = [
   { to: '/admin/library',      label: 'Teaching Library',  icon: GraduationCap },
   { to: '/admin/monitor',      label: 'System Monitor',    icon: MessageSquare },
   { to: '/admin/audit',        label: 'Audit Logs',        icon: FileText },
+  { to: '/admin/report',       label: 'System Report',     icon: BarChart3 },
 ];
 
 const Layout: React.FC = () => {

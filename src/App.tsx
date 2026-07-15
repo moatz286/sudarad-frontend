@@ -192,6 +192,28 @@ const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
   <Typography variant="h5">{title} (Coming Soon)</Typography>
 );
 
+const UnauthorizedPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-slate-50">
+      <div className="text-5xl select-none">🔒</div>
+      <h1 className="text-2xl font-bold text-slate-800">Access denied</h1>
+      <p className="text-slate-500 max-w-sm text-sm">You don&apos;t have permission to view this page. Contact your administrator if you think this is a mistake.</p>
+      <div className="flex gap-3 mt-2">
+        <button onClick={() => navigate(-1)}
+          className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 hover:bg-slate-100 transition-colors">
+          Go back
+        </button>
+        <button onClick={() => { logout(); navigate('/login'); }}
+          className="px-4 py-2 rounded-xl bg-red-50 text-sm text-red-600 hover:bg-red-100 transition-colors">
+          Log out
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // App.tsx - Update the RootRedirect component
 const RootRedirect: React.FC = () => {
   const { isAuthenticated, user, isLoading } = useAuth();
@@ -342,7 +364,7 @@ function App() {
 
 
           {/* Error Routes */}
-          <Route path="/unauthorized" element={<PlaceholderPage title="Unauthorized Access" />} />
+          <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
