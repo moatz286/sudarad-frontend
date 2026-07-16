@@ -233,10 +233,10 @@ const CenterDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-xl">
               <Activity size={18} />
-              <span className="text-sm font-medium">
+              <span className="text-sm font-medium truncate max-w-[10rem] sm:max-w-xs">
                 {user?.medicalCenter?.name ?? 'Medical Center'}
               </span>
             </span>

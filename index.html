@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sudarad Digital Radiology Platform</title>
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('center_preferences') || '{}');
+        var t = p.theme || 'dark';
+        if (t === 'light') document.documentElement.classList.add('light');
+        else if (t === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches)
+          document.documentElement.classList.add('light');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

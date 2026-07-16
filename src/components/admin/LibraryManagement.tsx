@@ -525,6 +525,7 @@ const LibraryManagement: React.FC = () => {
         </button>
       </div>
 
+      <div className="overflow-x-auto">
       <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
@@ -533,6 +534,7 @@ const LibraryManagement: React.FC = () => {
             {t.count > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
           </button>
         ))}
+      </div>
       </div>
 
       {loading ? (

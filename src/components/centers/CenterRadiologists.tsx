@@ -344,9 +344,9 @@ const CenterRadiologists: React.FC = () => {
                           ))}
                         </div>
                         <div className="flex flex-wrap gap-4 mt-2 text-sm text-secondary-500">
-                          <div className="flex items-center gap-1">
-                            <Mail size={14} />
-                            {rad.email || 'No email'}
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Mail size={14} className="shrink-0" />
+                            <span className="truncate max-w-[14rem]">{rad.email || 'No email'}</span>
                           </div>
                           {rad.phone && (
                             <div className="flex items-center gap-1">
@@ -435,12 +435,12 @@ const CenterRadiologists: React.FC = () => {
                             </span>
                           ))}
                         </div>
-                        <div className="flex items-center gap-4 mt-2 text-sm text-secondary-500">
-                          <div className="flex items-center gap-1">
-                            <Mail size={14} />
-                            {rad.email || 'No email'}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-secondary-500">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Mail size={14} className="shrink-0" />
+                            <span className="truncate max-w-[14rem]">{rad.email || 'No email'}</span>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 shrink-0">
                             <Clock size={14} />
                             {rad.availableSlots || 0} slots available
                           </div>

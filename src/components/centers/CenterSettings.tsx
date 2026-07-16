@@ -156,6 +156,11 @@ const CenterSettings: React.FC = () => {
 
   const handleSavePreferences = () => {
     localStorage.setItem('center_preferences', JSON.stringify(preferences));
+    const t = preferences.theme;
+    const preferLight =
+      t === 'light' ||
+      (t === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.classList.toggle('light', preferLight);
     setSuccess('Preferences saved');
     setTimeout(() => setSuccess(''), 3000);
   };
@@ -200,8 +205,8 @@ const CenterSettings: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="border-b border-secondary-200">
-        <nav className="flex gap-6">
+      <div className="border-b border-secondary-200 overflow-x-auto">
+        <nav className="flex gap-6 whitespace-nowrap">
           {[
             { id: 'general', label: 'General', icon: Building2 },
             { id: 'services', label: 'Services', icon: Scan },
