@@ -2,6 +2,7 @@
   "name": "sudarad-frontend",
   "private": true,
   "version": "0.0.0",
+  "author": "Mutaz E. Abdalrhman",
   "type": "module",
   "scripts": {
     "dev": "vite",
