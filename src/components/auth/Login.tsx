@@ -294,7 +294,7 @@ const Login: React.FC = () => {
             </Link>
           </p>
           <div className="flex items-center justify-center gap-2 text-gray-500 text-xs">
-            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-4 w-auto object-contain opacity-50" />
+            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-8 w-auto object-contain opacity-75" />
             <span>Developed by T2h2Soft</span>
           </div>
         </div>
