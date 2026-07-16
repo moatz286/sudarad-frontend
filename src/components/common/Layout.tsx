@@ -435,6 +435,14 @@ const Layout: React.FC = () => {
         >
           <Outlet />
         </motion.div>
+
+        {/* Footer */}
+        <footer className="border-t border-secondary-200 px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-center gap-2 text-secondary-400 text-xs">
+            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-5 w-auto object-contain opacity-60" />
+            <span>Developed by T2h2Soft</span>
+          </div>
+        </footer>
       </main>
 
       <UploadTray />

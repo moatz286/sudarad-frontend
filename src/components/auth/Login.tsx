@@ -286,12 +286,18 @@ const Login: React.FC = () => {
           </p>
         </motion.div>
 
-        <p className="text-center text-gray-600 text-xs mt-8">
-          © {new Date().getFullYear()} Sudarad. All rights reserved. ·{' '}
-          <Link to="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">
-            Privacy Policy
-          </Link>
-        </p>
+        <div className="text-center mt-8 space-y-2">
+          <p className="text-gray-600 text-xs">
+            © {new Date().getFullYear()} Sudarad. All rights reserved. ·{' '}
+            <Link to="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">
+              Privacy Policy
+            </Link>
+          </p>
+          <div className="flex items-center justify-center gap-2 text-gray-500 text-xs">
+            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-4 w-auto object-contain opacity-50" />
+            <span>Developed by T2h2Soft</span>
+          </div>
+        </div>
       </motion.div>
     </div>
   );
