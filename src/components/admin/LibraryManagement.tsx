@@ -95,7 +95,7 @@ const PostModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{post?.id ? 'Edit Post' : 'New Post'}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
@@ -216,7 +216,7 @@ const QuestionModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{question?.id ? 'Edit Question' : 'New Question'}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
@@ -397,7 +397,7 @@ const MindMapModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{mindmap?.id ? 'Edit Mind Map' : 'New Mind Map'}</h2>
           <div className="flex items-center gap-2">
@@ -528,7 +528,7 @@ const LibraryManagement: React.FC = () => {
       <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === t.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
             {t.icon} {t.label}
             {t.count > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
           </button>
@@ -540,7 +540,7 @@ const LibraryManagement: React.FC = () => {
           <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
           {/* Posts */}
           {tab === 'posts' && (
             posts.length === 0 ? (

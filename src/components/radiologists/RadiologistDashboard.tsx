@@ -340,7 +340,7 @@ const RadiologistDashboard: React.FC = () => {
                       key={c.id}
                       className={cn(
                         'rounded-2xl border shadow-sm overflow-hidden',
-                        accepted ? 'border-blue-100 bg-white' : 'border-orange-100 bg-white'
+                        accepted ? 'border-blue-100 bg-slate-100' : 'border-orange-100 bg-slate-100'
                       )}
                     >
                       {/* Colored top accent bar */}
@@ -480,7 +480,7 @@ const RadiologistDashboard: React.FC = () => {
         variants={cardVariants}
         initial="hidden"
         animate="visible"
-        className="bg-white rounded-2xl shadow-sm border border-secondary-100 p-6"
+        className="bg-slate-100 rounded-2xl shadow-sm border border-secondary-100 p-6"
       >
         <div className="flex items-center gap-2 mb-4">
           <div className="p-2 bg-blue-50 rounded-xl">
@@ -497,7 +497,7 @@ const RadiologistDashboard: React.FC = () => {
       {/* Payout History */}
       {payouts.length > 0 && (
         <motion.div custom={7} variants={cardVariants} initial="hidden" animate="visible"
-          className="bg-white rounded-2xl shadow-sm border border-secondary-100 p-6">
+          className="bg-slate-100 rounded-2xl shadow-sm border border-secondary-100 p-6">
           <h3 className="font-semibold text-secondary-900 mb-4">Payment History</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

@@ -213,7 +213,7 @@ const DoctorConsultInbox: React.FC = () => {
                                 'rounded-2xl px-3 py-2 text-sm leading-relaxed',
                                 isRad
                                   ? 'bg-blue-600 text-white rounded-tr-sm'
-                                  : 'bg-white border border-secondary-200 text-secondary-900 rounded-tl-sm',
+                                  : 'bg-slate-100 border border-secondary-200 text-secondary-900 rounded-tl-sm',
                               )}>
                                 {msg.text}
                               </div>
@@ -232,7 +232,7 @@ const DoctorConsultInbox: React.FC = () => {
                                     'flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs transition-colors',
                                     isRad
                                       ? 'bg-blue-500 hover:bg-blue-400 text-white'
-                                      : 'bg-white hover:bg-secondary-50 text-secondary-700 border border-secondary-200',
+                                      : 'bg-slate-100 hover:bg-secondary-50 text-secondary-700 border border-secondary-200',
                                   )}
                                 >
                                   <FileText size={12} className="shrink-0" />
@@ -252,7 +252,7 @@ const DoctorConsultInbox: React.FC = () => {
 
                   {/* Reply input — only for active sessions */}
                   {session.isActive && (
-                    <div className="px-4 py-3 border-t border-secondary-100 flex items-end gap-2 bg-white">
+                    <div className="px-4 py-3 border-t border-secondary-100 flex items-end gap-2 bg-slate-100">
                       <input
                         ref={fileInputRef}
                         type="file"

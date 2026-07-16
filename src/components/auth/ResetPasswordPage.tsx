@@ -51,7 +51,7 @@ const ResetPasswordPage: React.FC = () => {
   if (!token) {
     return (
       <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-xl p-8 max-w-md w-full text-center space-y-4">
+        <div className="bg-slate-100 rounded-3xl shadow-xl p-8 max-w-md w-full text-center space-y-4">
           <p className="text-secondary-700 font-medium">No reset token found.</p>
           <p className="text-secondary-500 text-sm">
             Use the link from your email or{' '}
@@ -90,7 +90,7 @@ const ResetPasswordPage: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white rounded-3xl shadow-xl p-8"
+          className="bg-slate-100 rounded-3xl shadow-xl p-8"
         >
           <h2 className="text-2xl font-bold text-secondary-900 mb-2">Set new password</h2>
           <p className="text-secondary-500 text-sm mb-6">

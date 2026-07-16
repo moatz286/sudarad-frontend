@@ -76,7 +76,7 @@ const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, is
         'flex items-center gap-2 mt-1 rounded-xl px-3 py-2 text-sm transition-colors',
         isDoctor
           ? 'bg-blue-500 hover:bg-blue-400 text-white'
-          : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200',
+          : 'bg-slate-100 hover:bg-slate-50 text-slate-700 border border-slate-200',
       )}
     >
       <FileText size={15} className="shrink-0" />
@@ -290,7 +290,7 @@ const DoctorConsultPage: React.FC = () => {
   if (step === 'verifying') {
     return (
       <Shell>
-        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+        <div className="bg-slate-100 rounded-3xl shadow-xl p-10 text-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent mx-auto" />
           <p className="text-secondary-600 text-sm">Verifying your consultation link…</p>
         </div>
@@ -301,7 +301,7 @@ const DoctorConsultPage: React.FC = () => {
   if (step === 'invalid') {
     return (
       <Shell>
-        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+        <div className="bg-slate-100 rounded-3xl shadow-xl p-10 text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full">
             <AlertCircle size={32} className="text-red-500" />
           </div>
@@ -321,7 +321,7 @@ const DoctorConsultPage: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-3xl shadow-xl overflow-hidden"
+          className="bg-slate-100 rounded-3xl shadow-xl overflow-hidden"
         >
           <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
@@ -443,7 +443,7 @@ const DoctorConsultPage: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col"
+        className="bg-slate-100 rounded-3xl shadow-xl overflow-hidden flex flex-col"
         style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
       >
         {/* Header */}

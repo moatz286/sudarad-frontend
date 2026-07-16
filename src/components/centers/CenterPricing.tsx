@@ -222,7 +222,7 @@ const CenterPricing: React.FC = () => {
                         >
                             <motion.div
                                 initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-                                className="bg-white rounded-3xl max-w-md w-full"
+                                className="bg-slate-100 rounded-3xl max-w-md w-full"
                                 onClick={e => e.stopPropagation()}
                             >
                                 <div className="p-6 space-y-4">

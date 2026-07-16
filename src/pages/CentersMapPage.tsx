@@ -139,7 +139,7 @@ const CentersMapPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+      <div className="bg-slate-100 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Medical Centers in Sudan</h1>
           <p className="text-sm text-slate-500 mt-0.5">Find imaging centers near you</p>

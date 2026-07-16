@@ -54,14 +54,14 @@ export default function ReceiptsPage() {
         <Filter size={16} className="text-slate-400" />
         {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
           <button key={s} onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
             {s || 'All'}
           </button>
         ))}
       </div>
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
@@ -107,7 +107,7 @@ export default function ReceiptsPage() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setSelected(null)}>
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={e => e.stopPropagation()}>
+              className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-lg p-6" onClick={e => e.stopPropagation()}>
               <h2 className="font-semibold text-lg mb-4">Receipt Details</h2>
               <img src={selected.imageUrl} alt="receipt" className="w-full rounded-xl mb-4 object-contain max-h-64 bg-slate-100" />
               <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -131,7 +131,7 @@ export default function ReceiptsPage() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+              className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-sm p-6">
               <h2 className="font-semibold text-lg mb-3">Reject Receipt</h2>
               <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Reason for rejection…"
                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-300 resize-none mb-3" />

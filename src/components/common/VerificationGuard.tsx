@@ -77,7 +77,7 @@ const VerificationGuard: React.FC<VerificationGuardProps> = ({
           {status?.message || 'You do not have permission to perform this action'}
         </p>
         {status?.isPending && (
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-xl text-sm text-amber-600">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-xl text-sm text-amber-600">
             <Shield size={16} />
             <span>Contact support for verification status</span>
           </div>

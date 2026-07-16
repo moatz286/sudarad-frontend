@@ -99,7 +99,7 @@ export default function AccountantLayout() {
       {/* Desktop sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 80 : 260 }}
-        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-white lg:flex lg:flex-col overflow-hidden"
+        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <SidebarContent />
       </motion.aside>
@@ -111,7 +111,7 @@ export default function AccountantLayout() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
             <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
-              className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-white lg:hidden flex flex-col overflow-hidden">
+              className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
               <SidebarContent mobile />
             </motion.aside>
           </>
@@ -121,7 +121,7 @@ export default function AccountantLayout() {
       {/* Main */}
       <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ml-20' : 'lg:ml-[260px]')}>
         {/* Top bar */}
-        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-6">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-slate-100 px-6">
           <button onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
             <Menu size={20} />
           </button>

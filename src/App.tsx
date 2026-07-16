@@ -97,7 +97,7 @@ function FCMTokenSync() {
   if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
       <button

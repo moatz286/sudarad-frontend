@@ -51,7 +51,7 @@ const ForgotPasswordPage: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white rounded-3xl shadow-xl p-8"
+          className="bg-slate-100 rounded-3xl shadow-xl p-8"
         >
           {submitted ? (
             <div className="text-center space-y-4">

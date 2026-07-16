@@ -68,7 +68,7 @@ export default function PayoutsPage() {
           <Filter size={16} className="text-slate-400" />
           {['', 'PENDING', 'COMPLETED', 'CANCELLED'].map(s => (
             <button key={s} onClick={() => setFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
               {s || 'All'}
             </button>
           ))}
@@ -79,7 +79,7 @@ export default function PayoutsPage() {
       </div>
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
@@ -120,7 +120,7 @@ export default function PayoutsPage() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6">
               <h2 className="font-semibold text-lg mb-4">Create Payout</h2>
               <form onSubmit={create} className="space-y-3">
                 <div>

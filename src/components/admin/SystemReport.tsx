@@ -48,7 +48,7 @@ const StatCard: React.FC<{
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay }}
-    className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"
+    className="rounded-2xl bg-slate-100 border border-slate-200 p-5 shadow-sm"
   >
     <div className="flex items-center justify-between mb-3">
       <p className="text-sm text-slate-500 font-medium">{label}</p>
@@ -169,7 +169,7 @@ const SystemReport: React.FC = () => {
           <button
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
           >
             <RefreshCw size={15} className={cn(refreshing && 'animate-spin')} />
             Refresh
@@ -226,7 +226,7 @@ const SystemReport: React.FC = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"
+          className="rounded-2xl bg-slate-100 border border-slate-200 p-5 shadow-sm"
         >
           <div className="flex items-center gap-2 mb-4">
             <Activity size={18} className="text-blue-600" />
@@ -262,7 +262,7 @@ const SystemReport: React.FC = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
-          className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"
+          className="rounded-2xl bg-slate-100 border border-slate-200 p-5 shadow-sm"
         >
           <div className="flex items-center gap-2 mb-4">
             <BarChart3 size={18} className="text-violet-600" />
@@ -294,7 +294,7 @@ const SystemReport: React.FC = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"
+          className="rounded-2xl bg-slate-100 border border-slate-200 p-5 shadow-sm"
         >
           <div className="flex items-center gap-2 mb-4">
             <Users size={18} className="text-emerald-600" />
@@ -328,7 +328,7 @@ const SystemReport: React.FC = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
-          className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"
+          className="rounded-2xl bg-slate-100 border border-slate-200 shadow-sm overflow-hidden"
         >
           <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-100">
             <Building2 size={18} className="text-blue-600" />

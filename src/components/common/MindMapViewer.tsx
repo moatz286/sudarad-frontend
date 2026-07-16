@@ -172,7 +172,7 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
               {[...Array(current.depth + 1)].map((_, i) => (
                 <div
                   key={i}
-                  className={`h-1 rounded-full transition-all ${i === current.depth ? 'w-8 bg-white' : 'w-3 bg-white/30'}`}
+                  className={`h-1 rounded-full transition-all ${i === current.depth ? 'w-8 bg-slate-100' : 'w-3 bg-white/30'}`}
                 />
               ))}
             </div>

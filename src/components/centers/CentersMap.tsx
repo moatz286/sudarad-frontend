@@ -79,7 +79,7 @@ const CentersMap: React.FC = () => {
   }).filter(c => c.lat && c.lng);
 
   return (
-    <div className="bg-white rounded-2xl border border-secondary-200 shadow-sm overflow-hidden">
+    <div className="bg-slate-100 rounded-2xl border border-secondary-200 shadow-sm overflow-hidden">
       <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-100">
         <div>
           <h2 className="font-bold text-secondary-900 text-lg">Centers Availability Map</h2>
@@ -165,7 +165,7 @@ const CentersMap: React.FC = () => {
                 initial={{ opacity: 0, x: 12 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 12 }}
-                className="bg-white border border-secondary-200 rounded-xl p-4 shadow-md"
+                className="bg-slate-100 border border-secondary-200 rounded-xl p-4 shadow-md"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div>

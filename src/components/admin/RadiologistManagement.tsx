@@ -302,7 +302,7 @@ const RadiologistManagement: React.FC = () => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-slate-100 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6">
@@ -379,7 +379,7 @@ const RadiologistManagement: React.FC = () => {
                     <p className="text-sm text-secondary-500 mb-2">Specializations</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedRadiologist.specialization.map((spec, i) => (
-                        <span key={i} className="px-3 py-1 bg-white rounded-lg text-sm">
+                        <span key={i} className="px-3 py-1 bg-slate-100 rounded-lg text-sm">
                           {spec}
                         </span>
                       ))}

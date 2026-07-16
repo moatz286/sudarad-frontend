@@ -38,7 +38,7 @@ export default function MessagesPage() {
 
   return (
     <div className="max-w-xl">
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+      <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 p-6">
         <h2 className="font-semibold text-slate-800 mb-5">Send Message</h2>
         <form onSubmit={send} className="space-y-4">
           <div>

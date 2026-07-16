@@ -341,7 +341,7 @@ const AdminDashboard: React.FC = () => {
                 key={alarm.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="flex items-center gap-3 bg-white rounded-xl p-3 shadow-sm min-w-75"
+                className="flex items-center gap-3 bg-slate-100 rounded-xl p-3 shadow-sm min-w-75"
               >
                 {alarm.type === 'urgent' ? (
                   <AlertTriangle className="text-red-500 shrink-0" size={20} />
@@ -531,19 +531,19 @@ const AdminDashboard: React.FC = () => {
       />
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button onClick={() => navigate('/admin/users')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/users')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">User Management</p>
         </button>
-        <button onClick={() => navigate('/admin/centers')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/centers')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Center Management</p>
         </button>
-        <button onClick={() => navigate('/admin/radiologists')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/radiologists')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Radiologist Management</p>
         </button>
-        <button onClick={() => navigate('/admin/audit-logs')} className="p-4 bg-white border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/audit-logs')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Audit Logs</p>
         </button>
@@ -624,7 +624,7 @@ const AdminDashboard: React.FC = () => {
                 className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6">
                   <div className="flex items-center justify-between mb-5">
                     <h3 className="font-semibold text-secondary-900">Create Sub-Admin</h3>
                     <button onClick={() => setShowAddAdmin(false)} className="text-secondary-400 hover:text-secondary-600">
@@ -735,7 +735,7 @@ const AdminDashboard: React.FC = () => {
                 className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" onClick={() => setShowAddAccountant(false)} />
               <motion.div key="acc-modal" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
                 className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={e => e.stopPropagation()}>
-                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6">
                   <div className="flex items-center justify-between mb-5">
                     <div className="flex items-center gap-2">
                       <Calculator size={18} className="text-emerald-600" />
@@ -823,7 +823,7 @@ const AdminDashboard: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {issue.data?.category && (
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-white border border-secondary-200 rounded-lg text-secondary-600">
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-slate-100 border border-secondary-200 rounded-lg text-secondary-600">
                           {issue.data.category}
                         </span>
                       )}

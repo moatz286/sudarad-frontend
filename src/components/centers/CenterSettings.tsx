@@ -268,7 +268,7 @@ const CenterSettings: React.FC = () => {
                   <select
                     value={center.city || ''}
                     onChange={(e) => setCenter({ ...center, city: e.target.value })}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-white"
+                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-slate-100"
                   >
                     <option value="">Select city…</option>
                     {SUDAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -410,7 +410,7 @@ const CenterSettings: React.FC = () => {
                   'px-3 py-1.5 rounded-xl text-sm font-medium border transition-all',
                   availableScans.includes(s)
                     ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white text-secondary-600 border-secondary-200 hover:border-blue-400'
+                    : 'bg-slate-100 text-secondary-600 border-secondary-200 hover:border-blue-400'
                 )}
               >
                 {s}
@@ -443,7 +443,7 @@ const CenterSettings: React.FC = () => {
                 )}
               >
                 <span className={cn(
-                  "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                  "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.studyClaimed ? "translate-x-6" : "translate-x-1"
                 )} />
               </button>
@@ -461,7 +461,7 @@ const CenterSettings: React.FC = () => {
                 )}
               >
                 <span className={cn(
-                  "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                  "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.reportSubmitted ? "translate-x-6" : "translate-x-1"
                 )} />
               </button>
@@ -479,7 +479,7 @@ const CenterSettings: React.FC = () => {
                 )}
               >
                 <span className={cn(
-                  "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                  "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.deadlineReminders ? "translate-x-6" : "translate-x-1"
                 )} />
               </button>
@@ -497,7 +497,7 @@ const CenterSettings: React.FC = () => {
                 )}
               >
                 <span className={cn(
-                  "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                  "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.paymentConfirmations ? "translate-x-6" : "translate-x-1"
                 )} />
               </button>

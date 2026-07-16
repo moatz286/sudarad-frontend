@@ -39,7 +39,7 @@ export default function CentersPage() {
   return (
     <div className="space-y-3">
       {centers.map(c => (
-        <div key={c.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div key={c.id} className="bg-slate-100 rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-4 px-5 py-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -107,7 +107,7 @@ export default function CentersPage() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+              className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-sm p-6">
               <h2 className="font-semibold text-lg mb-4">Update Price</h2>
               <div className="space-y-3">
                 <div>

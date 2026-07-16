@@ -193,7 +193,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
               exit={{ opacity: 0, scale: 0.9, y: 6 }}
               transition={{ type: 'spring', damping: 22, stiffness: 320 }}
               style={{ top: cardPos.top, left: cardPos.left, width: CARD_W }}
-              className="fixed z-[120] bg-white rounded-2xl shadow-2xl overflow-hidden"
+              className="fixed z-[120] bg-slate-100 rounded-2xl shadow-2xl overflow-hidden"
             >
               <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
               <div className="p-5">

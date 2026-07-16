@@ -8,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; color: string }> = ({
   label, value, icon, color,
 }) => (
-  <div className="bg-white rounded-xl border border-slate-200 p-5 flex items-center gap-4">
+  <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 flex items-center gap-4">
     <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${color}`}>{icon}</div>
     <div>
       <p className="text-2xl font-bold text-slate-800">{value}</p>
@@ -77,7 +77,7 @@ const RegistrarDashboard: React.FC = () => {
         />
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="font-semibold text-slate-800">My Assigned Cases</h2>
           <button

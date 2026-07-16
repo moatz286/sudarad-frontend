@@ -193,7 +193,7 @@ const PricingApproval: React.FC = () => {
           <select
             value={filterModality}
             onChange={(e) => setFilterModality(e.target.value)}
-            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-100"
           >
             <option value="all">All Modalities</option>
             {modalities.map(mod => (
@@ -310,7 +310,7 @@ const PricingApproval: React.FC = () => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-lg w-full"
+              className="bg-slate-100 rounded-3xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6">

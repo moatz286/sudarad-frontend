@@ -179,7 +179,7 @@ const NodeEditModal: React.FC<NodeEditModalProps> = ({ node, onSave, onClose }) 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4"
+        className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-slate-800">Edit Node</h3>

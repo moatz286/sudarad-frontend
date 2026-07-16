@@ -28,7 +28,7 @@ const RegistrarCases: React.FC = () => {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-800">My Assigned Cases</h1>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
         {cases.length === 0 ? (
           <div className="p-16 text-center text-slate-400">
             <FileText size={40} className="mx-auto mb-3 opacity-40" />

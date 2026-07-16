@@ -126,7 +126,7 @@ const TeachingPanel: React.FC = () => {
             onClick={() => setTab(t.id)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
               tab === t.id
-                ? 'bg-white text-slate-800 shadow-sm'
+                ? 'bg-slate-100 text-slate-800 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -152,7 +152,7 @@ const TeachingPanel: React.FC = () => {
           {tab === 'registrars' && (
             <div className="space-y-4">
               {/* Search & Add */}
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+              <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 space-y-4">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2">
                   <Plus size={16} /> Add Registrar
                   <span className="text-xs font-normal text-slate-400 ml-1">
@@ -207,7 +207,7 @@ const TeachingPanel: React.FC = () => {
               </div>
 
               {/* List */}
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
                 {registrars.length === 0 ? (
                   <div className="p-12 text-center text-slate-400">
                     <Users size={36} className="mx-auto mb-3 opacity-40" />
@@ -265,7 +265,7 @@ const TeachingPanel: React.FC = () => {
           {tab === 'cases' && (
             <div className="space-y-4">
               {/* Assign form */}
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+              <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 space-y-3">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2">
                   <Stethoscope size={16} /> Assign Case to Registrar
                 </h3>
@@ -298,7 +298,7 @@ const TeachingPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
                 {cases.length === 0 ? (
                   <div className="p-12 text-center text-slate-400">
                     <Stethoscope size={36} className="mx-auto mb-3 opacity-40" />
@@ -340,13 +340,13 @@ const TeachingPanel: React.FC = () => {
           {tab === 'approvals' && (
             <div className="space-y-3">
               {pendingApprovals.length === 0 ? (
-                <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-xl border border-slate-200 p-12 text-center text-slate-400">
                   <CheckCircle size={36} className="mx-auto mb-3 opacity-40" />
                   <p>No pending approvals</p>
                 </div>
               ) : (
                 pendingApprovals.map((r: any) => (
-                  <div key={r.id} className="bg-white rounded-xl border border-slate-200 p-5">
+                  <div key={r.id} className="bg-slate-100 rounded-xl border border-slate-200 p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-slate-800">
@@ -387,7 +387,7 @@ const TeachingPanel: React.FC = () => {
       {/* Approval confirm modal */}
       {approveTarget && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="font-semibold text-slate-800 text-lg">
               {approveTarget.approve ? 'Approve Report' : 'Reject Report'}
             </h3>

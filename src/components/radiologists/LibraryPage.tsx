@@ -37,7 +37,7 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
         <button
           disabled={subscribing}
           onClick={() => onSubscribe('MONTHLY')}
-          className="px-4 py-2 bg-white text-blue-700 font-semibold rounded-xl text-sm hover:bg-blue-50 disabled:opacity-60"
+          className="px-4 py-2 bg-slate-100 text-blue-700 font-semibold rounded-xl text-sm hover:bg-blue-50 disabled:opacity-60"
         >
           Monthly
         </button>
@@ -58,7 +58,7 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
 const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div className="bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden">
       {post.imageUrl && (
         <img src={post.imageUrl} alt={post.title} className="w-full h-48 object-cover" />
       )}
@@ -113,7 +113,7 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
 
   if (question.isPremium && !isPremium) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
+      <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
         <Lock size={20} className="text-slate-400 shrink-0" />
         <div>
           <p className="font-medium text-slate-600 line-clamp-1">{question.question}</p>
@@ -127,7 +127,7 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
   const isCorrect = selected === correct?.id;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+    <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 space-y-4">
       <div className="flex items-start gap-3">
         <div className="flex flex-col gap-1 shrink-0">
           <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
@@ -208,7 +208,7 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
 
   if (mindmap.isPremium && !isPremium) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
+      <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
         <Lock size={20} className="text-slate-400 shrink-0" />
         <div>
           <p className="font-medium text-slate-600">{mindmap.title}</p>
@@ -221,7 +221,7 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
   return (
     <>
       <div
-        className="bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
+        className="bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
         onClick={() => setOpen(true)}
       >
         {mindmap.coverUrl ? (
@@ -376,7 +376,7 @@ const LibraryPage: React.FC = () => {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                tab === t.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               {t.icon}
@@ -406,7 +406,7 @@ const LibraryPage: React.FC = () => {
           {tab === 'posts' && (
             <div className="space-y-4">
               {filteredPosts.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <BookOpen size={40} className="mx-auto mb-3 opacity-40" />
                   <p>No posts yet</p>
                 </div>
@@ -426,7 +426,7 @@ const LibraryPage: React.FC = () => {
                 </div>
               )}
               {filteredQuestions.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <HelpCircle size={40} className="mx-auto mb-3 opacity-40" />
                   <p>No questions available yet</p>
                 </div>
@@ -446,7 +446,7 @@ const LibraryPage: React.FC = () => {
                 </div>
               )}
               {filteredMindMaps.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <Brain size={40} className="mx-auto mb-3 opacity-40" />
                   <p>No mind maps available yet</p>
                 </div>

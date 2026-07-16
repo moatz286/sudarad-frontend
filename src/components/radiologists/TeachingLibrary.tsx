@@ -144,7 +144,7 @@ const TeachingLibrary: React.FC = () => {
           <select
             value={filterModality}
             onChange={(e) => setFilterModality(e.target.value)}
-            className="px-4 py-2 border rounded-xl bg-white"
+            className="px-4 py-2 border rounded-xl bg-slate-100"
           >
             <option value="all">All Modalities</option>
             {modalities.map((mod) => (

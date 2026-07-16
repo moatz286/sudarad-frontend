@@ -59,7 +59,7 @@ const UploadTray: React.FC = () => {
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 100, opacity: 0 }}
-      className="fixed bottom-6 right-6 z-50 w-80 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+      className="fixed bottom-6 right-6 z-50 w-80 rounded-2xl bg-slate-100 shadow-2xl border border-slate-200 overflow-hidden"
     >
       {/* Header */}
       <div
