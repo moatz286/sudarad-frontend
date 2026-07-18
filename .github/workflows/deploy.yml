@@ -3,6 +3,7 @@ name: Deploy Frontend
 on:
   push:
     branches: [main, development]
+  workflow_dispatch:
 
 env:
   GAR_LOCATION: me-central1
