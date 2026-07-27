@@ -7,9 +7,13 @@ import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Pa
 import { cn } from '../lib/utils';
 import { format } from 'date-fns';
 
-// Public axios instance — no auth interceptor, no token injection
+// Public axios instance — no auth interceptor, no token injection.
+// Fallback must match src/api/axios.ts's default exactly — a QR/consult
+// token is signed by whichever backend generated it, so verifying it
+// against a different environment's backend always fails with a generic
+// "expired or invalid" error, even for a token that's perfectly valid.
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
-  || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+  || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
 const publicApi = axios.create({ baseURL: API_BASE });
 
