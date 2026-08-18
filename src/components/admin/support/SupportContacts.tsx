@@ -1,0 +1,98 @@
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Phone, MessageCircle, Pencil, X } from 'lucide-react';
+import * as supportApi from '../../../api/support';
+import type { SupportContact } from '../../../api/support';
+
+const SupportContacts: React.FC = () => {
+  const [contacts, setContacts] = useState<SupportContact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<SupportContact | null>(null);
+
+  const load = () => {
+    setLoading(true);
+    supportApi.listContacts().then(setContacts).finally(() => setLoading(false));
+  };
+
+  useEffect(load, []);
+
+  const save = async () => {
+    if (!editing) return;
+    await supportApi.upsertContact(editing.centerId, editing);
+    setEditing(null);
+    load();
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      <h1 className="text-xl font-semibold text-secondary-900">Support Contacts</h1>
+
+      <div className="card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead><tr className="table-header">
+            <th className="px-4 py-3 text-left">Center</th>
+            <th className="px-4 py-3 text-left">WhatsApp</th>
+            <th className="px-4 py-3 text-left">Phone</th>
+            <th className="px-4 py-3 text-left">Preferred</th>
+            <th className="px-4 py-3 text-left">Language</th>
+            <th className="px-4 py-3 text-left">Actions</th>
+          </tr></thead>
+          <tbody>
+            {loading && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">Loading…</td></tr>}
+            {!loading && contacts.map((c) => (
+              <tr key={c.centerId} className="table-row">
+                <td className="px-4 py-3 text-secondary-200">{c.center?.name ?? c.centerId}</td>
+                <td className="px-4 py-3">
+                  {c.whatsappNumber ? (
+                    <a href={`https://wa.me/${c.whatsappNumber}`} target="_blank" rel="noreferrer" className="text-emerald-400 flex items-center gap-1 hover:underline">
+                      <MessageCircle size={14} /> {c.whatsappNumber}
+                    </a>
+                  ) : '—'}
+                </td>
+                <td className="px-4 py-3">
+                  {c.primaryPhone ? (
+                    <a href={`tel:${c.primaryPhone}`} className="text-blue-400 flex items-center gap-1 hover:underline">
+                      <Phone size={14} /> {c.primaryPhone}
+                    </a>
+                  ) : '—'}
+                </td>
+                <td className="px-4 py-3 text-secondary-400">{c.preferredChannel}</td>
+                <td className="px-4 py-3 text-secondary-400">{c.language}</td>
+                <td className="px-4 py-3">
+                  <button onClick={() => setEditing(c)} className="btn-secondary flex items-center gap-1 text-xs py-1.5"><Pencil size={12} /> Edit</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="card w-full max-w-md p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-secondary-100">{editing.center?.name ?? 'Edit contact'}</h2>
+              <button onClick={() => setEditing(null)}><X size={18} className="text-secondary-500" /></button>
+            </div>
+            <input placeholder="WhatsApp number" value={editing.whatsappNumber ?? ''} onChange={(e) => setEditing({ ...editing, whatsappNumber: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
+            <input placeholder="Primary phone" value={editing.primaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, primaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
+            <input placeholder="Secondary phone" value={editing.secondaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, secondaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
+            <select value={editing.preferredChannel} onChange={(e) => setEditing({ ...editing, preferredChannel: e.target.value as any })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+              <option value="WHATSAPP">WhatsApp</option>
+              <option value="PHONE">Phone</option>
+              <option value="EMAIL">Email</option>
+            </select>
+            <select value={editing.language} onChange={(e) => setEditing({ ...editing, language: e.target.value as any })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+              <option value="AR">Arabic</option>
+              <option value="EN">English</option>
+            </select>
+            <textarea placeholder="Notes" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" rows={2} />
+            <button onClick={save} className="btn-primary w-full">Save</button>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+};
+
+export default SupportContacts;

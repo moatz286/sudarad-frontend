@@ -71,6 +71,16 @@ import RegistrarCases from './components/registrar/RegistrarCases';
 import TeachingPanel from './components/registrar/TeachingPanel';
 import LibraryPage from './components/radiologists/LibraryPage';
 import OnboardingGuard from './components/common/OnboardingGuard';
+import SupportDashboard from './components/admin/support/SupportDashboard';
+import SupportTicketList from './components/admin/support/SupportTicketList';
+import SupportTicketDetail from './components/admin/support/SupportTicketDetail';
+import KnowledgeBaseManager from './components/admin/support/KnowledgeBaseManager';
+import AgentHealthMonitor from './components/admin/support/AgentHealthMonitor';
+import SystemAlerts from './components/admin/support/SystemAlerts';
+import SupportContacts from './components/admin/support/SupportContacts';
+import CenterTicketList from './components/centers/support/CenterTicketList';
+import NewTicketForm from './components/centers/support/NewTicketForm';
+import HelpCenterPage from './components/centers/support/HelpCenterPage';
 
 function PageTitleSync() {
   usePageTitle();
@@ -274,6 +284,10 @@ function App() {
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
               <Route path="/center/study-requests" element={<StudyRequestList />} />
               <Route path="/center/study-requests/new" element={<StudyRequestForm />} />
+              <Route path="/center/support/tickets" element={<CenterTicketList />} />
+              <Route path="/center/support/tickets/:id" element={<CenterTicketList />} />
+              <Route path="/center/support/new" element={<NewTicketForm />} />
+              <Route path="/center/support/help" element={<HelpCenterPage />} />
             </Route>
           </Route>
 
@@ -317,6 +331,15 @@ function App() {
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/report" element={<SystemReport />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
+              <Route path="/admin/support" element={<SupportDashboard />} />
+              <Route path="/admin/support/tickets" element={<SupportTicketList />} />
+              <Route path="/admin/support/tickets/:id" element={<SupportTicketDetail />} />
+              <Route path="/admin/support/kb" element={<KnowledgeBaseManager />} />
+              <Route path="/admin/support/agent-health" element={<AgentHealthMonitor />} />
+              <Route path="/admin/support/agent-health/:centerId" element={<AgentHealthMonitor />} />
+              <Route path="/admin/support/alerts" element={<SystemAlerts />} />
+              <Route path="/admin/support/contacts" element={<SupportContacts />} />
+              <Route path="/admin/support/stats" element={<SupportDashboard />} />
             </Route>
           </Route>
 

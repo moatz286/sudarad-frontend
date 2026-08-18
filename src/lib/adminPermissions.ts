@@ -10,10 +10,11 @@ export type AdminPage =
   | 'library'
   | 'monitor'
   | 'report'
-  | 'audit';
+  | 'audit'
+  | 'support';
 
 const ROLE_PAGES: Record<string, AdminPage[]> = {
-  SUPER_ADMIN:     ['dashboard', 'users', 'centers', 'radiologists', 'pricing', 'library', 'monitor', 'report', 'audit'],
+  SUPER_ADMIN:     ['dashboard', 'users', 'centers', 'radiologists', 'pricing', 'library', 'monitor', 'report', 'audit', 'support'],
   RAD_MANAGER:     ['dashboard', 'users', 'centers', 'radiologists'],
   LIBRARY_MANAGER: ['dashboard', 'library'],
   REPORTS_VIEWER:  ['dashboard', 'report', 'audit'],

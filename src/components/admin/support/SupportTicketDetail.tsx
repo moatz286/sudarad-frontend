@@ -1,0 +1,229 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Send, Paperclip, ArrowLeft, MessageSquareLock } from 'lucide-react';
+import * as supportApi from '../../../api/support';
+import type { SupportTicket, TicketStatus, TicketPriority } from '../../../api/support';
+import { ticketStatusBadge, ticketPriorityBadge, slaStatusBadge } from '../../../lib/supportBadges';
+import { cn } from '../../../lib/utils';
+
+const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', 'RESOLVED', 'CLOSED'];
+const PRIORITIES: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
+
+const SupportTicketDetail: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [ticket, setTicket] = useState<SupportTicket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [isInternal, setIsInternal] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [resolution, setResolution] = useState({ resolution: '', rootCause: '', preventionAction: '' });
+  const [showResolve, setShowResolve] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const fetchTicket = useCallback(async () => {
+    if (!id) return;
+    try {
+      const data = await supportApi.getTicket(id);
+      setTicket(data);
+    } catch {
+      // keep last known state on transient poll failure
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchTicket();
+    const interval = setInterval(fetchTicket, 30_000);
+    return () => clearInterval(interval);
+  }, [fetchTicket]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [ticket?.messages?.length]);
+
+  const handleSend = async () => {
+    if (!id || !message.trim()) return;
+    setSending(true);
+    try {
+      await supportApi.addMessage(id, { message: message.trim(), isInternal });
+      setMessage('');
+      setIsInternal(false);
+      await fetchTicket();
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleUpdate = async (patch: Partial<{ status: TicketStatus; priority: TicketPriority; assignedTo: string }>) => {
+    if (!id) return;
+    const updated = await supportApi.updateTicket(id, patch);
+    setTicket((prev) => (prev ? { ...prev, ...updated } : updated));
+  };
+
+  const handleResolve = async () => {
+    if (!id) return;
+    await supportApi.updateTicket(id, { status: 'RESOLVED', ...resolution });
+    setShowResolve(false);
+    fetchTicket();
+  };
+
+  if (loading) return <div className="p-8 text-center text-secondary-500">Loading ticket…</div>;
+  if (!ticket) return <div className="p-8 text-center text-rose-400">Ticket not found.</div>;
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+      <button onClick={() => navigate('/admin/support/tickets')} className="flex items-center gap-1 text-sm text-secondary-400 hover:text-secondary-200">
+        <ArrowLeft size={16} /> Back to tickets
+      </button>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="font-mono text-sm text-blue-400">{ticket.ticketNumber}</span>
+        <h1 className="text-lg font-semibold text-secondary-900 flex-1">{ticket.title}</h1>
+        <span className={ticketStatusBadge(ticket.status)}>{ticket.status.replace(/_/g, ' ')}</span>
+        <span className={ticketPriorityBadge(ticket.priority)}>{ticket.priority}</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Conversation */}
+        <div className="xl:col-span-2 card flex flex-col h-[70vh]">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {ticket.messages.map((m) => {
+              const isOwn = m.senderRole === 'SYSTEM_ADMIN';
+              if (m.isInternal) {
+                return (
+                  <div key={m.id} className="flex justify-end">
+                    <div className="max-w-[80%] rounded-2xl px-4 py-2 text-sm bg-amber-500/10 border border-amber-500/30 text-amber-200">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-amber-400 mb-1">
+                        <MessageSquareLock size={12} /> Internal
+                      </div>
+                      {m.message}
+                      <p className="text-[10px] text-amber-500/70 mt-1">{new Date(m.createdAt).toLocaleString()}</p>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={m.id} className={cn('flex', isOwn ? 'justify-end' : 'justify-start')}>
+                  <div className={cn('max-w-[80%] space-y-1 flex flex-col', isOwn ? 'items-end' : 'items-start')}>
+                    <div className={cn(
+                      'rounded-2xl px-4 py-2 text-sm',
+                      isOwn ? 'bg-blue-600 text-white rounded-tr-sm' : 'bg-slate-800 text-secondary-100 rounded-tl-sm',
+                    )}>
+                      {m.message}
+                    </div>
+                    <p className="text-[10px] text-secondary-500">{new Date(m.createdAt).toLocaleString()}</p>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          <div className="border-t border-slate-800 p-3 space-y-2">
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Type a reply…"
+              rows={2}
+              className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            />
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-xs text-secondary-400">
+                <input type="checkbox" checked={isInternal} onChange={(e) => setIsInternal(e.target.checked)} />
+                Internal note (not shown to center)
+              </label>
+              <div className="flex items-center gap-2">
+                <button className="btn-secondary p-2" title="Attach file"><Paperclip size={16} /></button>
+                <button onClick={handleSend} disabled={sending || !message.trim()} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                  <Send size={15} /> Send
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Info sidebar */}
+        <div className="space-y-4">
+          <div className="card p-4 space-y-3">
+            <div>
+              <label className="text-xs text-secondary-500">Status</label>
+              <select
+                value={ticket.status}
+                onChange={(e) => handleUpdate({ status: e.target.value as TicketStatus })}
+                className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
+              >
+                {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-secondary-500">Priority</label>
+              <select
+                value={ticket.priority}
+                onChange={(e) => handleUpdate({ priority: e.target.value as TicketPriority })}
+                className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
+              >
+                {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-secondary-500">Category</label>
+              <p className="text-sm text-secondary-200 mt-1">{ticket.category}</p>
+            </div>
+          </div>
+
+          <div className="card p-4 space-y-2">
+            <p className="text-xs text-secondary-500 uppercase tracking-wide">Center</p>
+            <p className="text-sm text-secondary-200">{ticket.center?.name ?? 'N/A'}</p>
+            <p className="text-xs text-secondary-500 uppercase tracking-wide pt-2">Submitted by</p>
+            <p className="text-sm text-secondary-200">{ticket.user ? `${ticket.user.firstName} ${ticket.user.lastName}` : '—'}</p>
+          </div>
+
+          {ticket.deviceInfo && (
+            <div className="card p-4 space-y-1">
+              <p className="text-xs text-secondary-500 uppercase tracking-wide">Device</p>
+              <pre className="text-xs text-secondary-300 whitespace-pre-wrap break-words">{JSON.stringify(ticket.deviceInfo, null, 2)}</pre>
+            </div>
+          )}
+
+          <div className="card p-4 space-y-2">
+            <p className="text-xs text-secondary-500 uppercase tracking-wide">SLA</p>
+            <span className={slaStatusBadge(ticket.slaStatus)}>{ticket.slaStatus.replace('_', ' ')}</span>
+            <p className="text-xs text-secondary-400">Response due: {new Date(ticket.responseDeadline).toLocaleString()}</p>
+            <p className="text-xs text-secondary-400">Resolution due: {new Date(ticket.resolutionDeadline).toLocaleString()}</p>
+          </div>
+
+          {ticket.attachments.length > 0 && (
+            <div className="card p-4 space-y-2">
+              <p className="text-xs text-secondary-500 uppercase tracking-wide">Attachments</p>
+              {ticket.attachments.map((url, i) => (
+                <a key={i} href={url} target="_blank" rel="noreferrer" className="block text-xs text-blue-400 hover:underline truncate">
+                  Attachment {i + 1}
+                </a>
+              ))}
+            </div>
+          )}
+
+          {ticket.status !== 'RESOLVED' && ticket.status !== 'CLOSED' && (
+            <div className="card p-4 space-y-3">
+              {!showResolve ? (
+                <button onClick={() => setShowResolve(true)} className="btn-primary w-full">Resolve ticket</button>
+              ) : (
+                <>
+                  <textarea placeholder="Resolution" value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
+                  <textarea placeholder="Root cause" value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
+                  <textarea placeholder="Prevention action" value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
+                  <button onClick={handleResolve} className="btn-primary w-full">Confirm resolve</button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+export default SupportTicketDetail;

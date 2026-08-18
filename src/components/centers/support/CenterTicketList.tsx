@@ -1,0 +1,131 @@
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Plus, Send, ArrowLeft } from 'lucide-react';
+import * as supportApi from '../../../api/support';
+import type { SupportTicket, TicketStatus } from '../../../api/support';
+import { ticketStatusBadge, ticketPriorityBadge, timeAgo } from '../../../lib/supportBadges';
+import { cn } from '../../../lib/utils';
+
+const TABS: { label: string; value: 'OPEN' | 'RESOLVED' | 'ALL' }[] = [
+  { label: 'Open', value: 'OPEN' },
+  { label: 'Resolved', value: 'RESOLVED' },
+  { label: 'All', value: 'ALL' },
+];
+
+const CenterTicketList: React.FC = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
+  const [tab, setTab] = useState<'OPEN' | 'RESOLVED' | 'ALL'>('OPEN');
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<SupportTicket | null>(null);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (id) return;
+    setLoading(true);
+    const statusFilter: TicketStatus | undefined = tab === 'OPEN' ? undefined : tab === 'RESOLVED' ? 'RESOLVED' : undefined;
+    supportApi.listTickets({ status: statusFilter, limit: 50 })
+      .then((res) => {
+        const filtered = tab === 'OPEN' ? res.data.filter((t) => t.status !== 'RESOLVED' && t.status !== 'CLOSED') : res.data;
+        setTickets(filtered);
+      })
+      .finally(() => setLoading(false));
+  }, [tab, id]);
+
+  useEffect(() => {
+    if (!id) return;
+    const fetchOne = () => supportApi.getTicket(id).then(setDetail);
+    fetchOne();
+    const interval = setInterval(fetchOne, 30_000);
+    return () => clearInterval(interval);
+  }, [id]);
+
+  const send = async () => {
+    if (!id || !message.trim()) return;
+    await supportApi.addMessage(id, { message: message.trim() });
+    setMessage('');
+    const updated = await supportApi.getTicket(id);
+    setDetail(updated);
+  };
+
+  if (id) {
+    if (!detail) return <div className="p-8 text-center text-secondary-500">Loading…</div>;
+    const visibleMessages = detail.messages.filter((m) => !m.isInternal);
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4 max-w-3xl">
+        <button onClick={() => navigate('/center/support/tickets')} className="flex items-center gap-1 text-sm text-secondary-400 hover:text-secondary-200">
+          <ArrowLeft size={16} /> Back
+        </button>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-sm text-blue-400">{detail.ticketNumber}</span>
+          <h1 className="text-lg font-semibold text-secondary-900 flex-1">{detail.title}</h1>
+          <span className={ticketStatusBadge(detail.status)}>{detail.status.replace(/_/g, ' ')}</span>
+        </div>
+        <div className="card flex flex-col h-[60vh]">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {visibleMessages.map((m) => {
+              const isOwn = m.senderRole !== 'SYSTEM_ADMIN';
+              return (
+                <div key={m.id} className={cn('flex', isOwn ? 'justify-end' : 'justify-start')}>
+                  <div className={cn('max-w-[80%] space-y-1 flex flex-col', isOwn ? 'items-end' : 'items-start')}>
+                    <div className={cn('rounded-2xl px-4 py-2 text-sm', isOwn ? 'bg-blue-600 text-white rounded-tr-sm' : 'bg-slate-800 text-secondary-100 rounded-tl-sm')}>
+                      {!isOwn && <p className="text-[10px] font-semibold text-blue-300 mb-0.5">Sudarad Support</p>}
+                      {m.message}
+                    </div>
+                    <p className="text-[10px] text-secondary-500">{new Date(m.createdAt).toLocaleString()}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {detail.status !== 'CLOSED' && (
+            <div className="border-t border-slate-800 p-3 flex gap-2">
+              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Type a message…" className="flex-1 text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500" onKeyDown={(e) => e.key === 'Enter' && send()} />
+              <button onClick={send} disabled={!message.trim()} className="btn-primary flex items-center gap-2 disabled:opacity-50"><Send size={15} /></button>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-secondary-900">My Tickets</h1>
+        <button onClick={() => navigate('/center/support/new')} className="btn-primary flex items-center gap-2"><Plus size={16} /> New Ticket</button>
+      </div>
+
+      <div className="flex gap-2">
+        {TABS.map((t) => (
+          <button key={t.value} onClick={() => setTab(t.value)} className={cn('px-3 py-1.5 rounded-xl text-sm font-medium', tab === t.value ? 'bg-blue-600 text-white' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700')}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {loading && <p className="text-secondary-500">Loading…</p>}
+      {!loading && tickets.length === 0 && <p className="text-secondary-500">No tickets here yet.</p>}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {tickets.map((t) => (
+          <div key={t.id} onClick={() => navigate(`/center/support/tickets/${t.id}`)} className="card p-4 space-y-2 cursor-pointer hover:border-blue-500/50">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-blue-400">{t.ticketNumber}</span>
+              <span className={ticketPriorityBadge(t.priority)}>{t.priority}</span>
+            </div>
+            <p className="text-sm font-medium text-secondary-100 truncate">{t.title}</p>
+            <div className="flex items-center justify-between">
+              <span className={ticketStatusBadge(t.status)}>{t.status.replace(/_/g, ' ')}</span>
+              <span className="text-xs text-secondary-500">{timeAgo(t.createdAt)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+};
+
+export default CenterTicketList;

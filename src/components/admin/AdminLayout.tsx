@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessPage, type AdminPage } from '../../lib/adminPermissions';
+import api from '../../api/axios';
 import {
   LayoutDashboard,
   Users,
@@ -16,12 +17,17 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   LogOut,
   Bell,
   Search,
   UserCircle2,
   BookOpen,
   BarChart3,
+  LifeBuoy,
+  Ticket,
+  AlertTriangle,
+  Phone,
 } from 'lucide-react';
 
 const navigationItems: { to: string; label: string; icon: React.ElementType; page: AdminPage }[] = [
@@ -34,6 +40,16 @@ const navigationItems: { to: string; label: string; icon: React.ElementType; pag
   { to: '/admin/monitor',      label: 'System Monitor',   icon: Activity,        page: 'monitor'      },
   { to: '/admin/report',       label: 'System Report',    icon: BarChart3,       page: 'report'       },
   { to: '/admin/audit',        label: 'Audit Logs',       icon: History,         page: 'audit'        },
+];
+
+const supportSubItems: { to: string; label: string; icon: React.ElementType; badgeKey?: 'open' | 'offline' | 'critical' }[] = [
+  { to: '/admin/support',              label: 'Dashboard',    icon: LifeBuoy },
+  { to: '/admin/support/tickets',      label: 'Tickets',      icon: Ticket, badgeKey: 'open' },
+  { to: '/admin/support/agent-health', label: 'Agent Health', icon: Activity, badgeKey: 'offline' },
+  { to: '/admin/support/alerts',       label: 'Alerts',       icon: AlertTriangle, badgeKey: 'critical' },
+  { to: '/admin/support/kb',           label: 'Knowledge Base', icon: BookOpen },
+  { to: '/admin/support/contacts',     label: 'Contacts',     icon: Phone },
+  { to: '/admin/support/stats',        label: 'Reports',      icon: BarChart3 },
 ];
 
 const AdminLayout: React.FC = () => {
@@ -50,6 +66,34 @@ const AdminLayout: React.FC = () => {
 
   const adminRole = (user as any)?.adminRole ?? null;
   const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, adminRole));
+  const canSeeSupport = canAccessPage('support', adminRole);
+
+  const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/admin/support'));
+  const [supportBadges, setSupportBadges] = useState({ open: 0, offline: 0, critical: 0 });
+
+  useEffect(() => {
+    if (!canSeeSupport) return;
+    const fetchBadges = async () => {
+      try {
+        const res = await api.get('/support/stats');
+        const stats = res.data?.data ?? res.data;
+        setSupportBadges({
+          open: stats?.tickets?.open ?? 0,
+          offline: stats?.agentHealth?.offline ?? 0,
+          critical: stats?.alerts?.critical ?? 0,
+        });
+      } catch {
+        // badge just stays at its last value
+      }
+    };
+    fetchBadges();
+    const interval = setInterval(fetchBadges, 60_000);
+    return () => clearInterval(interval);
+  }, [canSeeSupport]);
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin/support')) setSupportOpen(true);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     logout();
@@ -93,6 +137,73 @@ const AdminLayout: React.FC = () => {
         </NavLink>
       );
     });
+
+  const totalSupportBadge = supportBadges.critical + supportBadges.offline;
+
+  const renderSupportSection = () => {
+    if (!canSeeSupport) return null;
+    return (
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setSupportOpen((prev) => !prev)}
+          className={cn(
+            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
+            sidebarCollapsed ? 'justify-center' : 'justify-between'
+          )}
+        >
+          <span className="flex items-center gap-3">
+            <LifeBuoy size={20} className="shrink-0 text-slate-500" />
+            {!sidebarCollapsed && <span>Support</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <span className="flex items-center gap-1.5">
+              {totalSupportBadge > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {totalSupportBadge > 9 ? '9+' : totalSupportBadge}
+                </span>
+              )}
+              <ChevronDown size={14} className={cn('transition-transform', supportOpen && 'rotate-180')} />
+            </span>
+          )}
+        </button>
+        <AnimatePresence>
+          {supportOpen && !sidebarCollapsed && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden pl-4 space-y-1"
+            >
+              {supportSubItems.map((item) => {
+                const isActive = location.pathname === item.to;
+                const badgeCount = item.badgeKey ? supportBadges[item.badgeKey] : 0;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all',
+                      isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    )}
+                  >
+                    <item.icon size={16} className="shrink-0" />
+                    <span className="flex-1">{item.label}</span>
+                    {badgeCount > 0 && (
+                      <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                        {badgeCount > 9 ? '9+' : badgeCount}
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -168,7 +279,7 @@ const AdminLayout: React.FC = () => {
           </div>
 
           {/* Nav */}
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           {/* Logout */}
           <div className="border-t border-slate-200 p-3">
@@ -212,7 +323,7 @@ const AdminLayout: React.FC = () => {
                   <X size={18} />
                 </button>
               </div>
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <button
                   onClick={handleProfileNavigation}

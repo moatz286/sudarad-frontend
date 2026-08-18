@@ -8,6 +8,7 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   CircleDollarSign,
   ClipboardList,
   LayoutDashboard,
@@ -26,6 +27,10 @@ import {
   MessageSquare,
   Building2,
   BarChart3,
+  LifeBuoy,
+  Ticket,
+  PlusCircle,
+  BookOpen,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
@@ -68,6 +73,12 @@ const registrarNavigationItems: NavigationItem[] = [
   { to: '/registrar/dashboard', label: 'Dashboard',        icon: LayoutDashboard },
   { to: '/registrar/cases',     label: 'My Cases',         icon: Stethoscope },
   { to: '/registrar/library',   label: 'Teaching Library', icon: GraduationCap },
+];
+
+const centerSupportSubItems: { to: string; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
+  { to: '/center/support/tickets', label: 'My Tickets',   icon: Ticket },
+  { to: '/center/support/new',     label: 'New Request',  icon: PlusCircle },
+  { to: '/center/support/help',    label: 'Help Center',  icon: BookOpen },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
@@ -138,6 +149,29 @@ const Layout: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+  const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/center/support'));
+  const [openTicketCount, setOpenTicketCount] = useState(0);
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/center/support')) setSupportOpen(true);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isCenterAdmin) return;
+    const fetchOpenTickets = async () => {
+      try {
+        const res = await api.get('/support/tickets', { params: { status: 'OPEN', limit: 1 } });
+        setOpenTicketCount(res.data?.meta?.total ?? 0);
+      } catch {
+        // badge just stays at its last value
+      }
+    };
+    fetchOpenTickets();
+    const interval = setInterval(fetchOpenTickets, 60_000);
+    return () => clearInterval(interval);
+  }, [isCenterAdmin]);
+
   const handleLogout = async () => {
     logout();
     navigate('/login');
@@ -197,6 +231,65 @@ const Layout: React.FC = () => {
       ) : link;
     });
 
+  const renderSupportSection = () => {
+    if (!isCenterAdmin) return null;
+    return (
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setSupportOpen((prev) => !prev)}
+          className={cn(
+            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
+            sidebarCollapsed ? 'justify-center' : 'justify-between'
+          )}
+        >
+          <span className="flex items-center gap-3">
+            <LifeBuoy size={20} className="shrink-0 text-slate-500" />
+            {!sidebarCollapsed && <span>Support</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <span className="flex items-center gap-1.5">
+              {openTicketCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {openTicketCount > 9 ? '9+' : openTicketCount}
+                </span>
+              )}
+              <ChevronDown size={14} className={cn('transition-transform', supportOpen && 'rotate-180')} />
+            </span>
+          )}
+        </button>
+        <AnimatePresence>
+          {supportOpen && !sidebarCollapsed && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden pl-4 space-y-1"
+            >
+              {centerSupportSubItems.map((item) => {
+                const isActive = location.pathname === item.to;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all',
+                      isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    )}
+                  >
+                    <item.icon size={16} className="shrink-0" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <AnimatePresence>
@@ -251,8 +344,13 @@ const Layout: React.FC = () => {
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
-                {initials}
+              <div className="relative shrink-0">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                  {initials}
+                </div>
+                {user?.role === 'MEDICAL_CENTER_ADMIN' && (
+                  <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                )}
               </div>
               {!sidebarCollapsed && (
                 <motion.div
@@ -272,7 +370,7 @@ const Layout: React.FC = () => {
             </button>
           </div>
 
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           <div className="shrink-0 border-t border-slate-200 p-3">
             <button
@@ -327,8 +425,13 @@ const Layout: React.FC = () => {
                   }}
                   className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
-                    {initials}
+                  <div className="relative shrink-0">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                      {initials}
+                    </div>
+                    {user?.role === 'MEDICAL_CENTER_ADMIN' && (
+                      <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
@@ -341,7 +444,7 @@ const Layout: React.FC = () => {
                 </button>
               </div>
 
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <button

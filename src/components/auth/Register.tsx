@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail, Lock, User, Building2, Stethoscope, GraduationCap,
-  ArrowRight, ArrowLeft, Check, Activity, AlertCircle, Eye, EyeOff,
+  ArrowRight, ArrowLeft, Check, AlertCircle, Eye, EyeOff,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -544,9 +544,9 @@ const Register: React.FC = () => {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-blue-500 to-indigo-500 rounded-3xl mb-4 shadow-2xl shadow-blue-500/30"
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
           >
-            <Activity size={40} className="text-white" />
+            <img src="/sudarad-icon.png" alt="Sudarad" className="w-20 h-20 rounded-3xl shadow-2xl shadow-blue-500/30" />
           </motion.div>
           <h1 className="text-2xl sm:text-4xl font-bold text-white">Create Account</h1>
           <p className="text-white/60 mt-2">Join Sudarad Medical Marketplace</p>

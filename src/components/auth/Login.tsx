@@ -175,17 +175,9 @@ const Login: React.FC = () => {
             initial={{ scale: 0, rotate: -10 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4 relative"
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
           >
-            <div className="absolute inset-0 rounded-3xl bg-blue-500/20 backdrop-blur-sm border border-blue-400/30" />
-            <svg viewBox="0 0 40 40" className="relative z-10 w-10 h-10" fill="none">
-              <ellipse cx="20" cy="20" rx="18" ry="16" stroke="#60a5fa" strokeWidth="1.5" />
-              <ellipse cx="20" cy="20" rx="12" ry="10" stroke="#93c5fd" strokeWidth="1" />
-              <ellipse cx="20" cy="20" rx="5" ry="4" fill="#60a5fa" opacity="0.6" />
-              <line x1="8" y1="14" x2="32" y2="14" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-              <line x1="6" y1="20" x2="34" y2="20" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-              <line x1="8" y1="26" x2="32" y2="26" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-            </svg>
+            <img src="/sudarad-icon.png" alt="Sudarad" className="w-20 h-20 rounded-3xl shadow-xl shadow-blue-500/20" />
           </motion.div>
           <h1 className="text-4xl font-bold text-white tracking-tight">Sudarad</h1>
           <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">Medical Imaging Platform</p>

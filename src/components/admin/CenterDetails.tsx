@@ -27,9 +27,13 @@ import {
   Target,
   Eye,
   Shield,
+  Key,
+  Check,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
+import { toast } from 'react-toastify';
 
 interface MedicalCenter {
   id: string;
@@ -99,14 +103,33 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'pricing' | 'contracts' | 'studies'>('overview');
   const [verifying, setVerifying] = useState(false);
+  const [agentKeyConfigured, setAgentKeyConfigured] = useState<boolean | null>(null);
+  const [agentKeyInput, setAgentKeyInput] = useState('');
+  const [savingAgentKey, setSavingAgentKey] = useState(false);
 
   const effectiveId = centerId || id;
 
   useEffect(() => {
     if (effectiveId) {
       fetchCenterDetails();
+      getAgentKeyStatus(effectiveId).then((res) => setAgentKeyConfigured(res.configured)).catch(() => {});
     }
   }, [effectiveId]);
+
+  const handleSaveAgentKey = async () => {
+    if (!effectiveId || !agentKeyInput.trim()) return;
+    setSavingAgentKey(true);
+    try {
+      await setAgentKeyApi(effectiveId, agentKeyInput.trim());
+      setAgentKeyConfigured(true);
+      setAgentKeyInput('');
+      toast.success('Agent key saved');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to save agent key');
+    } finally {
+      setSavingAgentKey(false);
+    }
+  };
 
   const fetchCenterDetails = async () => {
     setLoading(true);
@@ -480,6 +503,43 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     </div>
                   )}
                 </div>
+              </div>
+            </div>
+
+            {/* Agent Key (support system) */}
+            <div className="card p-6">
+              <h3 className="font-semibold text-secondary-900 mb-1 flex items-center gap-2">
+                <Key size={18} className="text-amber-600" />
+                Agent Key
+              </h3>
+              <p className="text-sm text-secondary-500 mb-4">
+                Paste the key the sudarad-agent installer displayed at this center to enable scanner-agent health reporting.
+              </p>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-sm text-secondary-600">Status:</span>
+                {agentKeyConfigured === null ? (
+                  <span className="text-sm text-secondary-400">Checking…</span>
+                ) : agentKeyConfigured ? (
+                  <span className="badge-success flex items-center gap-1"><Check size={12} /> Configured</span>
+                ) : (
+                  <span className="badge-warning">Not set</span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={agentKeyInput}
+                  onChange={(e) => setAgentKeyInput(e.target.value)}
+                  placeholder="Paste agent key…"
+                  className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  onClick={handleSaveAgentKey}
+                  disabled={savingAgentKey || !agentKeyInput.trim()}
+                  className="btn-primary disabled:opacity-50"
+                >
+                  {savingAgentKey ? 'Saving…' : agentKeyConfigured ? 'Replace' : 'Save'}
+                </button>
               </div>
             </div>
           </motion.div>

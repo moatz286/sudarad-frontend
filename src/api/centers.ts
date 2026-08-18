@@ -36,3 +36,13 @@ export const updateCenter = async (centerId: string, data: Partial<MedicalCenter
   const response = await api.patch(`/centers/${centerId}`, data);
   return extractData<MedicalCenter>(response);
 };
+
+export const getAgentKeyStatus = async (centerId: string): Promise<{ configured: boolean }> => {
+  const response = await api.get(`/centers/${centerId}/agent-key/status`);
+  return extractData<{ configured: boolean }>(response);
+};
+
+export const setAgentKey = async (centerId: string, agentKey: string): Promise<{ configured: boolean }> => {
+  const response = await api.put(`/centers/${centerId}/agent-key`, { agentKey });
+  return extractData<{ configured: boolean }>(response);
+};
