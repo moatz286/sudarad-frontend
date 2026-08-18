@@ -149,12 +149,12 @@ const Login: React.FC = () => {
     try {
       await login(email, password);
     } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.response?.data?.data?.message ||
-        err.message ||
-        'Invalid email or password';
-      setError(errorMessage);
+      const status = err?.response?.status;
+      setError(
+        status === 401
+          ? 'Invalid email or password.'
+          : 'Something went wrong. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
