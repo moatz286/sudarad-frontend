@@ -31,9 +31,14 @@
   --color-blue-50: #164246;
   --color-blue-100: #174a4f;
   --color-blue-200: #196066;
+  --color-blue-300: #84d4db;
+  --color-blue-400: #59bcc5;
   --color-blue-500: #32a4ae;
   --color-blue-600: #1b7b83;
   --color-blue-700: #196066;
+  --color-blue-800: #174a4f;
+  --color-blue-900: #164246;
+  --color-blue-950: #0f2b2e;
 
   --color-indigo-50: rgb(99 102 241 / 0.10);
   --color-indigo-100: rgb(99 102 241 / 0.16);
@@ -130,9 +135,14 @@
   --color-blue-50:  #ebf8f9;
   --color-blue-100: #d3f0f3;
   --color-blue-200: #aee5ea;
+  --color-blue-300: #84d4db;
+  --color-blue-400: #59bcc5;
   --color-blue-500: #32a4ae;
   --color-blue-600: #1b7b83;
   --color-blue-700: #196066;
+  --color-blue-800: #174a4f;
+  --color-blue-900: #164246;
+  --color-blue-950: #0f2b2e;
 
   --color-indigo-50:  rgb(238 242 255);
   --color-indigo-100: rgb(224 231 255);
