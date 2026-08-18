@@ -124,6 +124,7 @@ const ResetPasswordPage: React.FC = () => {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
                   type={showNew ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
@@ -150,6 +151,7 @@ const ResetPasswordPage: React.FC = () => {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
                   type={showConfirm ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
