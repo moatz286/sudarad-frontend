@@ -263,7 +263,7 @@ const Login: React.FC = () => {
               className={cn(
                 'w-full py-3 px-4 rounded-xl font-semibold text-white',
                 'bg-gradient-to-r from-blue-600 to-blue-500',
-                'hover:from-blue-500 hover:to-blue-400 transition-all duration-200',
+                'hover:from-blue-700 hover:to-blue-600 transition-all duration-200',
                 'shadow-lg shadow-blue-500/20',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
                 'flex items-center justify-center gap-2'
