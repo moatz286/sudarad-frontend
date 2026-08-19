@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquareWarning, X, Send, CheckCircle } from 'lucide-react';
 import api from '../../api/axios';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 const CATEGORIES = ['Bug', 'UI/UX Issue', 'Performance', 'Data Error', 'Missing Feature', 'Other'];
 
@@ -24,6 +25,7 @@ const ReportIssueModal: React.FC = () => {
 
   const handleOpen = () => { reset(); setOpen(true); };
   const handleClose = () => setOpen(false);
+  const modalRef = useModalA11y<HTMLDivElement>(open, handleClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +48,7 @@ const ReportIssueModal: React.FC = () => {
       <button
         onClick={handleOpen}
         title="Report a problem"
+        aria-label="Report a problem"
         className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 flex items-center justify-center transition-all hover:scale-110"
       >
         <MessageSquareWarning size={20} />
@@ -65,10 +68,15 @@ const ReportIssueModal: React.FC = () => {
             />
             <motion.div
               key="modal"
+              ref={modalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Report a Problem"
+              tabIndex={-1}
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              className="fixed bottom-20 right-6 z-50 w-full max-w-sm bg-slate-100 rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+              className="fixed bottom-20 right-6 z-50 w-full max-w-sm bg-slate-100 rounded-2xl shadow-2xl border border-slate-100 overflow-hidden focus:outline-none"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
@@ -76,7 +84,7 @@ const ReportIssueModal: React.FC = () => {
                   <MessageSquareWarning size={18} className="text-rose-500" />
                   <span className="font-semibold text-slate-800 text-sm">Report a Problem</span>
                 </div>
-                <button onClick={handleClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+                <button onClick={handleClose} aria-label="Close" className="text-slate-400 hover:text-slate-600 transition-colors">
                   <X size={18} />
                 </button>
               </div>
