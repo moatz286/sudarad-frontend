@@ -72,7 +72,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardVisible, setCardVisible] = useState(false);
-  const rafRef  = useRef<number>();
+  const rafRef  = useRef<number>(undefined);
   const activeRef = useRef(false); // used inside rAF to stop self-scheduling immediately
   const storageKey = `tour_done_${tourKey}`;
 
@@ -86,12 +86,14 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   // Keep activeRef in sync so the rAF callback can stop itself without a stale closure
   useEffect(() => { activeRef.current = active; }, [active]);
 
+  const trackRectRef = useRef<() => void>(undefined);
   const trackRect = useCallback(() => {
     if (!activeRef.current) return; // stop self-scheduling once tour finishes
     const r = getRect(steps[step]?.target);
     setRect(r);
-    rafRef.current = requestAnimationFrame(trackRect);
+    rafRef.current = requestAnimationFrame(() => trackRectRef.current?.());
   }, [step, steps]);
+  useEffect(() => { trackRectRef.current = trackRect; }, [trackRect]);
 
   useEffect(() => {
     if (!active) {

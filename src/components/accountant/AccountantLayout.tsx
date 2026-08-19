@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
@@ -17,6 +17,92 @@ const NAV = [
   { to: '/accountant/messages',  label: 'Messages',   icon: MessageSquare },
 ];
 
+interface SidebarContentProps {
+  mobile?: boolean;
+  collapsed: boolean;
+  initials: string;
+  firstName?: string;
+  lastName?: string;
+  onCloseMobile: () => void;
+  onToggleCollapsed: () => void;
+  onLogout: () => void;
+}
+
+const SidebarContent = ({
+  mobile = false,
+  collapsed,
+  initials,
+  firstName,
+  lastName,
+  onCloseMobile,
+  onToggleCollapsed,
+  onLogout,
+}: SidebarContentProps) => (
+  <div className="flex h-full min-h-0 flex-col">
+    {/* Header */}
+    <div className={cn('flex h-20 shrink-0 items-center border-b border-slate-200 px-4', collapsed && !mobile ? 'justify-center' : 'justify-between')}>
+      {(!collapsed || mobile) && (
+        <div>
+          <p className="text-lg font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Sudarad</p>
+          <p className="text-xs text-slate-500">Finance Portal</p>
+        </div>
+      )}
+      {mobile ? (
+        <button onClick={onCloseMobile} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+      ) : (
+        <button onClick={onToggleCollapsed} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100">
+          {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+        </button>
+      )}
+    </div>
+
+    {/* Profile */}
+    <div className="shrink-0 border-b border-slate-200 px-4 py-4">
+      <div className={cn('flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3', (collapsed && !mobile) && 'justify-center')}>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
+          {initials}
+        </div>
+        {(!collapsed || mobile) && (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-900">{firstName} {lastName}</p>
+            <p className="truncate text-xs text-slate-500">Accountant</p>
+          </div>
+        )}
+      </div>
+    </div>
+
+    {/* Nav */}
+    <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {NAV.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          onClick={() => mobile && onCloseMobile()}
+          className={({ isActive }) => cn(
+            'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+            isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+            (collapsed && !mobile) && 'justify-center',
+          )}
+        >
+          <Icon size={18} className="shrink-0" />
+          {(!collapsed || mobile) && <span>{label}</span>}
+        </NavLink>
+      ))}
+    </nav>
+
+    {/* Logout */}
+    <div className="shrink-0 border-t border-slate-200 p-3">
+      <button
+        onClick={onLogout}
+        className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors', (collapsed && !mobile) && 'justify-center')}
+      >
+        <LogOut size={18} />
+        {(!collapsed || mobile) && <span>Logout</span>}
+      </button>
+    </div>
+  </div>
+);
+
 export default function AccountantLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -28,71 +114,15 @@ export default function AccountantLayout() {
 
   const handleLogout = async () => { await logout(); navigate('/login'); };
 
-  const SidebarContent = ({ mobile = false }) => (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Header */}
-      <div className={cn('flex h-20 shrink-0 items-center border-b border-slate-200 px-4', collapsed && !mobile ? 'justify-center' : 'justify-between')}>
-        {(!collapsed || mobile) && (
-          <div>
-            <p className="text-lg font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Sudarad</p>
-            <p className="text-xs text-slate-500">Finance Portal</p>
-          </div>
-        )}
-        {mobile ? (
-          <button onClick={() => setMobileOpen(false)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
-        ) : (
-          <button onClick={() => setCollapsed(c => !c)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100">
-            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-          </button>
-        )}
-      </div>
-
-      {/* Profile */}
-      <div className="shrink-0 border-b border-slate-200 px-4 py-4">
-        <div className={cn('flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3', (collapsed && !mobile) && 'justify-center')}>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
-            {initials}
-          </div>
-          {(!collapsed || mobile) && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900">{user?.firstName} {user?.lastName}</p>
-              <p className="truncate text-xs text-slate-500">Accountant</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Nav */}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={() => mobile && setMobileOpen(false)}
-            className={({ isActive }) => cn(
-              'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
-              isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-              (collapsed && !mobile) && 'justify-center',
-            )}
-          >
-            <Icon size={18} className="shrink-0" />
-            {(!collapsed || mobile) && <span>{label}</span>}
-          </NavLink>
-        ))}
-      </nav>
-
-      {/* Logout */}
-      <div className="shrink-0 border-t border-slate-200 p-3">
-        <button
-          onClick={handleLogout}
-          className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors', (collapsed && !mobile) && 'justify-center')}
-        >
-          <LogOut size={18} />
-          {(!collapsed || mobile) && <span>Logout</span>}
-        </button>
-      </div>
-    </div>
-  );
+  const sidebarProps = {
+    collapsed,
+    initials,
+    firstName: user?.firstName,
+    lastName: user?.lastName,
+    onCloseMobile: () => setMobileOpen(false),
+    onToggleCollapsed: () => setCollapsed(c => !c),
+    onLogout: handleLogout,
+  };
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -101,7 +131,7 @@ export default function AccountantLayout() {
         animate={{ width: collapsed ? 80 : 260 }}
         className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
-        <SidebarContent />
+        <SidebarContent {...sidebarProps} />
       </motion.aside>
 
       {/* Mobile sidebar */}
@@ -112,7 +142,7 @@ export default function AccountantLayout() {
               className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
             <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
               className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
-              <SidebarContent mobile />
+              <SidebarContent mobile {...sidebarProps} />
             </motion.aside>
           </>
         )}
