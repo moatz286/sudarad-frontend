@@ -624,7 +624,7 @@ const StudyUpload: React.FC = () => {
         }
       }
 
-      await completeChunkedUpload(uploadId);
+      const study = await completeChunkedUpload(uploadId);
       onProgress(100);
       return { studyId: study.id };
     });

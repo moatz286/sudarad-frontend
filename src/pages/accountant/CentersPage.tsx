@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Pencil, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';

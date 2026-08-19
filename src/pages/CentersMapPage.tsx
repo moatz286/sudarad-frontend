@@ -122,7 +122,7 @@ const CentersMapPage: React.FC = () => {
   const [centers, setCenters] = useState<CenterMapData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<CenterMapData | null>(null);
-  const [map, setMap] = useState<any>(null);
+  const [, setMap] = useState<any>(null);
 
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_API_KEY });
 

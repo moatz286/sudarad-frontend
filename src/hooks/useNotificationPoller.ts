@@ -19,8 +19,8 @@ function showNative(title: string, body: string) {
 
 export function useNotificationPoller(userId: string | undefined) {
   const lastSeenRef  = useRef<string>(localStorage.getItem(SEEN_KEY) ?? new Date(0).toISOString());
-  const intervalRef  = useRef<ReturnType<typeof setInterval>>();
-  const startRef     = useRef<ReturnType<typeof setTimeout>>();
+  const intervalRef  = useRef<ReturnType<typeof setInterval>>(undefined);
+  const startRef     = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     if (!userId) return;

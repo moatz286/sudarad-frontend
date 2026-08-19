@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Send, ChevronDown, ChevronUp, User, Clock, Paperclip, FileText, ImageIcon, X, LoaderCircle } from 'lucide-react';
+import { MessageSquare, Send, ChevronDown, ChevronUp, User, Clock, Paperclip, FileText, LoaderCircle } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '../../lib/utils';
 import api from '../../api/axios';

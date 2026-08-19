@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, RefreshCw } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';

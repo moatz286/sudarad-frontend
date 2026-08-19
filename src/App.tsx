@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -196,10 +196,6 @@ const LoadingScreen: React.FC = () => (
       Loading...
     </Typography>
   </Box>
-);
-
-const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
-  <Typography variant="h5">{title} (Coming Soon)</Typography>
 );
 
 const UnauthorizedPage: React.FC = () => {

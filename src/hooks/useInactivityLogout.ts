@@ -13,7 +13,7 @@ export function useInactivityLogout(
   timeoutMs = 30 * 60 * 1000, // 30 minutes
   active = true,
 ) {
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const reset = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
