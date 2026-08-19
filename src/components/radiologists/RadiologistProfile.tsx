@@ -582,31 +582,31 @@ const RadiologistProfile: React.FC = () => {
               </dl>
             </div>
 
-            <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+            <div className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
               <div className="mb-4 flex items-center gap-3">
                 <div className="rounded-2xl bg-white/10 p-3 text-blue-300">
                   <Building2 size={20} />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold">Reporting Readiness</h3>
-                  <p className="text-sm text-slate-300">Signals used to support case assignment quality.</p>
+                  <p className="text-sm text-[#cbd5e1]">Signals used to support case assignment quality.</p>
                 </div>
               </div>
               <div className="space-y-4 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Verification</span>
+                  <span className="text-[#cbd5e1]">Verification</span>
                   <span className={profile?.isVerified ? 'text-green-400' : 'text-amber-400'}>
                     {profile?.isVerified ? 'Approved' : 'Pending'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Certificate</span>
+                  <span className="text-[#cbd5e1]">Certificate</span>
                   <span className={profile?.certificate ? 'text-green-400' : 'text-amber-400'}>
                     {profile?.certificate ? 'Uploaded' : 'Missing'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Profile completeness</span>
+                  <span className="text-[#cbd5e1]">Profile completeness</span>
                   <span className="text-blue-300">
                     {Math.round(
                       [
@@ -624,8 +624,9 @@ const RadiologistProfile: React.FC = () => {
             </div>
           </div>
         </div>
-        <AccountDeletionSection />
       </div>
+
+      <AccountDeletionSection />
     </motion.div>
   );
 };
