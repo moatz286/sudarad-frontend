@@ -293,7 +293,7 @@
   }
 
   .btn-primary {
-    background-color: #3b82f6;
+    background-color: #1b7b83;
     color: white;
     font-weight: 500;
     padding: 0.5rem 1rem;
@@ -304,8 +304,8 @@
   }
 
   .btn-primary:hover {
-    background-color: #2563eb;
-    box-shadow: 0 10px 15px -3px rgb(59 130 246 / 0.35), 0 4px 6px -4px rgb(59 130 246 / 0.35);
+    background-color: #196066;
+    box-shadow: 0 10px 15px -3px rgb(27 123 131 / 0.35), 0 4px 6px -4px rgb(27 123 131 / 0.35);
   }
 
   .btn-secondary {
