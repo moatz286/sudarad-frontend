@@ -367,7 +367,7 @@ const CenterDashboard: React.FC = () => {
           </div>
 
           {/* Quick Actions */}
-          <div data-tour="upload" className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+          <div data-tour="upload" className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
             <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
             <div className="space-y-3">
               {quickActions.map((action) => {
@@ -407,7 +407,7 @@ const CenterDashboard: React.FC = () => {
                         <p
                           className={cn(
                             'text-sm mt-1',
-                            isDisabled ? 'text-slate-500' : 'text-slate-300'
+                            isDisabled ? 'text-slate-500' : 'text-[#cbd5e1]'
                           )}
                         >
                           {action.description}
@@ -419,19 +419,19 @@ const CenterDashboard: React.FC = () => {
               })}
             </div>
 
-            <div className="pt-4 mt-4 border-t border-slate-700 space-y-3">
+            <div className="pt-4 mt-4 border-t border-[#334155] space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-300">Center Status</span>
+                <span className="text-[#cbd5e1]">Center Status</span>
                 <span className={status?.isVerified ? 'text-green-400' : 'text-amber-400'}>
                   {status?.isVerified ? 'Verified' : 'Pending Verification'}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-300">Pending Queue</span>
+                <span className="text-[#cbd5e1]">Pending Queue</span>
                 <span className="text-amber-400">{stats.pendingStudies} studies</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-300">Completed Queue</span>
+                <span className="text-[#cbd5e1]">Completed Queue</span>
                 <span className="text-green-400">{stats.completedStudies} reports</span>
               </div>
             </div>

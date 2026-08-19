@@ -232,27 +232,27 @@ const SystemAdminProfile: React.FC = () => {
           </form>
 
           {/* Profile Summary Card */}
-          <div className="mt-6 card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+          <div className="mt-6 card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
             <div className="flex items-center gap-3 mb-4">
               <div className="rounded-2xl bg-white/10 p-3 text-purple-300">
                 <UserCircle2 size={20} />
               </div>
               <div>
                 <h3 className="text-lg font-semibold">Admin Status</h3>
-                <p className="text-sm text-slate-300">Your account has full system access</p>
+                <p className="text-sm text-[#cbd5e1]">Your account has full system access</p>
               </div>
             </div>
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-slate-300">Account Type</span>
+                <span className="text-[#cbd5e1]">Account Type</span>
                 <span className="text-purple-300">System Administrator</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-300">Permissions</span>
+                <span className="text-[#cbd5e1]">Permissions</span>
                 <span className="text-green-400">Full Access</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-300">Profile Status</span>
+                <span className="text-[#cbd5e1]">Profile Status</span>
                 <span className="text-blue-300">Active</span>
               </div>
             </div>

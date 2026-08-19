@@ -1129,23 +1129,23 @@ const StudyDetails: React.FC = () => {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Quick info */}
-          <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+          <div className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
             <h2 className="text-lg font-semibold">Quick info</h2>
             <div className="mt-5 space-y-4">
               <div>
-                <p className="text-sm text-slate-300">Center</p>
+                <p className="text-sm text-[#cbd5e1]">Center</p>
                 <p className="mt-1 font-medium text-white">{study.center.name}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Price</p>
+                <p className="text-sm text-[#cbd5e1]">Price</p>
                 <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Reports</p>
+                <p className="text-sm text-[#cbd5e1]">Reports</p>
                 <p className="mt-1 font-medium text-white">{reports.length}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Assigned workflow</p>
+                <p className="text-sm text-[#cbd5e1]">Assigned workflow</p>
                 <p className="mt-1 font-medium text-white">
                   {isRadiologist ? 'Radiologist view' : 'Center tracking'}
                 </p>

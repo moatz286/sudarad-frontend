@@ -474,7 +474,7 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Infrastructure Monitor */}
-        <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
+        <div className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <Zap className="text-yellow-400" size={20} />
             Infrastructure Health
@@ -482,38 +482,38 @@ const AdminDashboard: React.FC = () => {
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-slate-300">Database</span>
+                <span className="text-sm text-[#cbd5e1]">Database</span>
                 <span className="text-xs text-green-400">● Operational</span>
               </div>
-              <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-2 bg-[#334155] rounded-full overflow-hidden">
                 <div className="h-full w-3/4 bg-green-500 rounded-full"></div>
               </div>
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-slate-300">Redis Cache</span>
+                <span className="text-sm text-[#cbd5e1]">Redis Cache</span>
                 <span className="text-xs text-green-400">● Operational</span>
               </div>
-              <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-2 bg-[#334155] rounded-full overflow-hidden">
                 <div className="h-full w-4/5 bg-green-500 rounded-full"></div>
               </div>
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-slate-300">Storage</span>
+                <span className="text-sm text-[#cbd5e1]">Storage</span>
                 <span className="text-xs text-amber-400">● 78% used</span>
               </div>
-              <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-2 bg-[#334155] rounded-full overflow-hidden">
                 <div className="h-full w-[78%] bg-amber-500 rounded-full"></div>
               </div>
             </div>
-            <div className="pt-4 mt-2 border-t border-slate-700">
+            <div className="pt-4 mt-2 border-t border-[#334155]">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-300">Response Time</span>
+                <span className="text-[#cbd5e1]">Response Time</span>
                 <span className="text-green-400 font-mono">124ms</span>
               </div>
               <div className="flex items-center justify-between text-sm mt-2">
-                <span className="text-slate-300">Uptime</span>
+                <span className="text-[#cbd5e1]">Uptime</span>
                 <span className="text-green-400">99.98%</span>
               </div>
             </div>
