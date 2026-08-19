@@ -144,9 +144,15 @@ const NewTicketForm: React.FC = () => {
           name="title" control={control}
           render={({ field }) => (
             <div>
-              <label className="text-sm text-secondary-400 mb-1 block">Title</label>
-              <input {...field} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="Brief summary" />
-              {errors.title && <p className="text-xs text-rose-400 mt-1">{errors.title.message}</p>}
+              <label htmlFor="ticket-title" className="text-sm text-secondary-400 mb-1 block">Title</label>
+              <input
+                {...field}
+                id="ticket-title"
+                aria-describedby={errors.title ? 'ticket-title-error' : undefined}
+                className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Brief summary"
+              />
+              {errors.title && <p id="ticket-title-error" className="text-xs text-rose-400 mt-1">{errors.title.message}</p>}
             </div>
           )}
         />
@@ -155,9 +161,16 @@ const NewTicketForm: React.FC = () => {
           name="description" control={control}
           render={({ field }) => (
             <div>
-              <label className="text-sm text-secondary-400 mb-1 block">Description</label>
-              <textarea {...field} rows={5} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none" placeholder="What happened? What did you expect?" />
-              {errors.description && <p className="text-xs text-rose-400 mt-1">{errors.description.message}</p>}
+              <label htmlFor="ticket-description" className="text-sm text-secondary-400 mb-1 block">Description</label>
+              <textarea
+                {...field}
+                id="ticket-description"
+                rows={5}
+                aria-describedby={errors.description ? 'ticket-description-error' : undefined}
+                className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                placeholder="What happened? What did you expect?"
+              />
+              {errors.description && <p id="ticket-description-error" className="text-xs text-rose-400 mt-1">{errors.description.message}</p>}
             </div>
           )}
         />

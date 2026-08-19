@@ -522,8 +522,9 @@ const CenterRadiologists: React.FC = () => {
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium mb-1">Contract Type</label>
+                      <label htmlFor="contract-type" className="block text-sm font-medium mb-1">Contract Type</label>
                       <select
+                        id="contract-type"
                         value={contractTerms.type}
                         onChange={(e) =>
                           setContractTerms({ ...contractTerms, type: e.target.value })
@@ -535,8 +536,9 @@ const CenterRadiologists: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1">Rate (USD)</label>
+                      <label htmlFor="contract-rate" className="block text-sm font-medium mb-1">Rate (USD)</label>
                       <input
+                        id="contract-rate"
                         type="number"
                         value={contractTerms.rate}
                         onChange={(e) =>
@@ -548,10 +550,11 @@ const CenterRadiologists: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1">
+                      <label htmlFor="contract-duration" className="block text-sm font-medium mb-1">
                         Contract Duration (months)
                       </label>
                       <select
+                        id="contract-duration"
                         value={contractTerms.duration}
                         onChange={(e) =>
                           setContractTerms({

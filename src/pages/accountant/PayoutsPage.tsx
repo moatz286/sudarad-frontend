@@ -124,26 +124,26 @@ export default function PayoutsPage() {
               <h2 className="font-semibold text-lg mb-4">Create Payout</h2>
               <form onSubmit={create} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Radiologist *</label>
-                  <select value={form.radiologistId} onChange={e => setForm(f => ({ ...f, radiologistId: e.target.value }))} required
+                  <label htmlFor="payout-radiologist" className="block text-xs font-medium text-slate-600 mb-1">Radiologist *</label>
+                  <select id="payout-radiologist" value={form.radiologistId} onChange={e => setForm(f => ({ ...f, radiologistId: e.target.value }))} required
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300">
                     <option value="">Select radiologist…</option>
                     {radiologists.map(r => <option key={r.id} value={r.id}>{r.user?.firstName} {r.user?.lastName}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Amount (SDG) *</label>
-                  <input type="number" step="0.01" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} required
+                  <label htmlFor="payout-amount" className="block text-xs font-medium text-slate-600 mb-1">Amount (SDG) *</label>
+                  <input id="payout-amount" type="number" step="0.01" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} required
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" placeholder="0.00" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Reference ID</label>
-                  <input value={form.referenceId} onChange={e => setForm(f => ({ ...f, referenceId: e.target.value }))}
+                  <label htmlFor="payout-reference-id" className="block text-xs font-medium text-slate-600 mb-1">Reference ID</label>
+                  <input id="payout-reference-id" value={form.referenceId} onChange={e => setForm(f => ({ ...f, referenceId: e.target.value }))}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" placeholder="Bank ref / transaction ID" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Notes</label>
-                  <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                  <label htmlFor="payout-notes" className="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+                  <textarea id="payout-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none" />
                 </div>
                 <div className="flex gap-2 pt-1">

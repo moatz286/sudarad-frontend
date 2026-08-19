@@ -341,10 +341,11 @@ const PricingApproval: React.FC = () => {
 
                   {/* Comments */}
                   <div>
-                    <label className="block text-sm font-medium text-secondary-700 mb-2">
+                    <label htmlFor="pricing-approval-comments" className="block text-sm font-medium text-secondary-700 mb-2">
                       Approval Comments
                     </label>
                     <textarea
+                      id="pricing-approval-comments"
                       value={approvalComment}
                       onChange={(e) => setApprovalComment(e.target.value)}
                       rows={4}

@@ -43,13 +43,13 @@ export default function AccountantDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">From</label>
-          <input type="date" value={from} onChange={e => setFrom(e.target.value)}
+          <label htmlFor="accountant-dashboard-from" className="block text-xs font-medium text-slate-600 mb-1">From</label>
+          <input id="accountant-dashboard-from" type="date" value={from} onChange={e => setFrom(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">To</label>
-          <input type="date" value={to} onChange={e => setTo(e.target.value)}
+          <label htmlFor="accountant-dashboard-to" className="block text-xs font-medium text-slate-600 mb-1">To</label>
+          <input id="accountant-dashboard-to" type="date" value={to} onChange={e => setTo(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
         <button onClick={load} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-700">

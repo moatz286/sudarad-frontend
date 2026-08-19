@@ -229,8 +229,9 @@ const CenterPricing: React.FC = () => {
                                     <h2 className="text-2xl font-bold text-secondary-900">Add Pricing</h2>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Modality</label>
+                                        <label htmlFor="center-pricing-new-modality" className="block text-sm font-medium text-secondary-700 mb-1">Modality</label>
                                         <select
+                                            id="center-pricing-new-modality"
                                             value={newModality}
                                             onChange={e => { setNewModality(e.target.value); setNewSubtype(''); }}
                                             className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
@@ -241,8 +242,9 @@ const CenterPricing: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Study Type</label>
+                                        <label htmlFor="center-pricing-new-subtype" className="block text-sm font-medium text-secondary-700 mb-1">Study Type</label>
                                         <select
+                                            id="center-pricing-new-subtype"
                                             value={newSubtype}
                                             onChange={e => setNewSubtype(e.target.value)}
                                             disabled={!newModality}
@@ -256,8 +258,9 @@ const CenterPricing: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Price (SDG)</label>
+                                        <label htmlFor="center-pricing-new-price" className="block text-sm font-medium text-secondary-700 mb-1">Price (SDG)</label>
                                         <input
+                                            id="center-pricing-new-price"
                                             type="number"
                                             min={0}
                                             value={newPrice || ''}

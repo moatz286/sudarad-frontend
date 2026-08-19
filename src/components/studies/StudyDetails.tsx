@@ -751,10 +751,11 @@ const StudyDetails: React.FC = () => {
                   <X size={16} />
                 </button>
               </div>
-              <label className="block text-xs font-medium text-secondary-600 mb-1.5">
+              <label htmlFor="bookmark-teaching-notes" className="block text-xs font-medium text-secondary-600 mb-1.5">
                 Teaching notes <span className="text-secondary-400">(optional)</span>
               </label>
               <textarea
+                id="bookmark-teaching-notes"
                 value={bookmarkNotes}
                 onChange={e => setBookmarkNotes(e.target.value)}
                 placeholder="Key findings, learning points, rare diagnosis…"
@@ -890,10 +891,11 @@ const StudyDetails: React.FC = () => {
                 </div>
                 {/* Template selector */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="text-sm font-medium text-secondary-700 whitespace-nowrap">
+                  <label htmlFor="report-template" className="text-sm font-medium text-secondary-700 whitespace-nowrap">
                     Template
                   </label>
                   <select
+                    id="report-template"
                     value={selectedTemplateId}
                     onChange={(e) => handleTemplateChange(e.target.value)}
                     className="rounded-xl border border-secondary-200 bg-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -992,7 +994,7 @@ const StudyDetails: React.FC = () => {
               {/* Report Content */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-secondary-700">
+                  <label htmlFor="report-content" className="block text-sm font-medium text-secondary-700">
                     Report Content
                   </label>
                   {draftSaved === 'saving' && (
@@ -1005,21 +1007,24 @@ const StudyDetails: React.FC = () => {
                   )}
                 </div>
                 <textarea
+                  id="report-content"
                   rows={10}
                   value={reportContent}
                   onChange={(e) => setReportContent(e.target.value)}
                   placeholder="Enter report content…"
+                  aria-describedby="report-content-hint"
                   className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                 />
-                <p className="text-xs text-secondary-400">
+                <p id="report-content-hint" className="text-xs text-secondary-400">
                   The selected template pre-fills a structured report that you can edit before submission.
                 </p>
               </div>
 
               {/* Impression */}
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-secondary-700">Impression</label>
+                <label htmlFor="report-impression" className="block text-sm font-medium text-secondary-700">Impression</label>
                 <textarea
+                  id="report-impression"
                   rows={3}
                   value={reportImpression}
                   onChange={(e) => setReportImpression(e.target.value)}

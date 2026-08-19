@@ -643,9 +643,10 @@ LISTEN_PORT=11112`}
         <div className="card p-6">
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-1">Theme</label>
-              <select 
-                value={preferences.theme} 
+              <label htmlFor="center-pref-theme" className="block text-sm font-medium text-secondary-700 mb-1">Theme</label>
+              <select
+                id="center-pref-theme"
+                value={preferences.theme}
                 onChange={(e) => setPreferences({ ...preferences, theme: e.target.value as any })} 
                 className="w-full md:w-64 px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >
@@ -655,9 +656,10 @@ LISTEN_PORT=11112`}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-1">Time Zone</label>
-              <select 
-                value={preferences.timezone} 
+              <label htmlFor="center-pref-timezone" className="block text-sm font-medium text-secondary-700 mb-1">Time Zone</label>
+              <select
+                id="center-pref-timezone"
+                value={preferences.timezone}
                 onChange={(e) => setPreferences({ ...preferences, timezone: e.target.value })} 
                 className="w-full md:w-64 px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >
@@ -669,9 +671,10 @@ LISTEN_PORT=11112`}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-1">Date Format</label>
-              <select 
-                value={preferences.dateFormat} 
+              <label htmlFor="center-pref-date-format" className="block text-sm font-medium text-secondary-700 mb-1">Date Format</label>
+              <select
+                id="center-pref-date-format"
+                value={preferences.dateFormat}
                 onChange={(e) => setPreferences({ ...preferences, dateFormat: e.target.value })} 
                 className="w-full md:w-64 px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >

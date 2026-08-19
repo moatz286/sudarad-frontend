@@ -111,14 +111,14 @@ export default function CentersPage() {
               <h2 className="font-semibold text-lg mb-4">Update Price</h2>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">New Price (SDG)</label>
-                  <input type="number" step="0.01" value={editPricing.price}
+                  <label htmlFor="center-pricing-price" className="block text-xs font-medium text-slate-600 mb-1">New Price (SDG)</label>
+                  <input id="center-pricing-price" type="number" step="0.01" value={editPricing.price}
                     onChange={e => setEditPricing(p => p ? { ...p, price: parseFloat(e.target.value) } : p)}
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
-                  <input value={editPricing.reason}
+                  <label htmlFor="center-pricing-reason" className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
+                  <input id="center-pricing-reason" value={editPricing.reason}
                     onChange={e => setEditPricing(p => p ? { ...p, reason: e.target.value } : p)}
                     placeholder="e.g. Market rate adjustment"
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />

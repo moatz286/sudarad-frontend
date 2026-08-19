@@ -149,8 +149,9 @@ const SupportTicketDetail: React.FC = () => {
         <div className="space-y-4">
           <div className="card p-4 space-y-3">
             <div>
-              <label className="text-xs text-secondary-500">Status</label>
+              <label htmlFor="ticket-status" className="text-xs text-secondary-500">Status</label>
               <select
+                id="ticket-status"
                 value={ticket.status}
                 onChange={(e) => handleUpdate({ status: e.target.value as TicketStatus })}
                 className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
@@ -159,8 +160,9 @@ const SupportTicketDetail: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="text-xs text-secondary-500">Priority</label>
+              <label htmlFor="ticket-priority" className="text-xs text-secondary-500">Priority</label>
               <select
+                id="ticket-priority"
                 value={ticket.priority}
                 onChange={(e) => handleUpdate({ priority: e.target.value as TicketPriority })}
                 className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"

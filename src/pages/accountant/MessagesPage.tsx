@@ -42,8 +42,8 @@ export default function MessagesPage() {
         <h2 className="font-semibold text-slate-800 mb-5">Send Message</h2>
         <form onSubmit={send} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Recipient *</label>
-            <select value={targetId} onChange={e => setTargetId(e.target.value)} required
+            <label htmlFor="message-recipient" className="block text-xs font-medium text-slate-600 mb-1">Recipient *</label>
+            <select id="message-recipient" value={targetId} onChange={e => setTargetId(e.target.value)} required
               disabled={loading}
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300 disabled:opacity-50">
               <option value="">{loading ? 'Loading recipients…' : 'Select recipient…'}</option>
@@ -57,14 +57,14 @@ export default function MessagesPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Subject *</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} required
+            <label htmlFor="message-subject" className="block text-xs font-medium text-slate-600 mb-1">Subject *</label>
+            <input id="message-subject" value={title} onChange={e => setTitle(e.target.value)} required
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300"
               placeholder="e.g. Payment notification" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Message *</label>
-            <textarea value={message} onChange={e => setMessage(e.target.value)} required rows={5}
+            <label htmlFor="message-body" className="block text-xs font-medium text-slate-600 mb-1">Message *</label>
+            <textarea id="message-body" value={message} onChange={e => setMessage(e.target.value)} required rows={5}
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none"
               placeholder="Write your message here…" />
           </div>

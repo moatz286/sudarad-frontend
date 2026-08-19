@@ -366,12 +366,13 @@ const DoctorConsultPage: React.FC = () => {
 
             <form onSubmit={handleStart} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-name" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
+                    id="doctor-consult-name"
                     type="text"
                     value={doctorName}
                     onChange={(e) => setDoctorName(e.target.value)}
@@ -383,12 +384,13 @@ const DoctorConsultPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-email" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Email <span className="text-secondary-400 font-normal">(optional)</span>
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
+                    id="doctor-consult-email"
                     type="email"
                     value={doctorEmail}
                     onChange={(e) => setDoctorEmail(e.target.value)}
@@ -399,12 +401,13 @@ const DoctorConsultPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-question" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Question <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <MessageSquare className="absolute left-3 top-3 text-secondary-400" size={18} />
                   <textarea
+                    id="doctor-consult-question"
                     rows={3}
                     value={firstMessage}
                     onChange={(e) => setFirstMessage(e.target.value)}
