@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { Lock, Activity, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -36,8 +37,8 @@ const ResetPasswordPage: React.FC = () => {
       await resetPassword(token, newPassword);
       toast.success('Password updated — please log in.');
       navigate('/login', { replace: true });
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       setError(
         status === 400
           ? 'This reset link is invalid or has expired. Request a new one.'
@@ -103,7 +104,7 @@ const ResetPasswordPage: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
             >
-              <p className="text-red-600 text-sm">{error}</p>
+              <p id="reset-password-error" className="text-red-600 text-sm">{error}</p>
               {error.includes('invalid or has expired') && (
                 <Link
                   to="/forgot-password"
@@ -117,16 +118,18 @@ const ResetPasswordPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
+              <label htmlFor="reset-new-password" className="block text-sm font-medium text-secondary-700 mb-2">
                 New Password
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="reset-new-password"
                   type={showNew ? 'text' : 'password'}
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  aria-describedby={error ? 'reset-password-error' : undefined}
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Min 8 characters"
                   required
@@ -144,16 +147,18 @@ const ResetPasswordPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">
+              <label htmlFor="reset-confirm-password" className="block text-sm font-medium text-secondary-700 mb-2">
                 Confirm Password
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="reset-confirm-password"
                   type={showConfirm ? 'text' : 'password'}
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  aria-describedby={confirmPassword.length > 0 ? 'reset-confirm-password-hint' : undefined}
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Repeat password"
                   required
@@ -169,10 +174,13 @@ const ResetPasswordPage: React.FC = () => {
               </div>
               {/* Inline match indicator */}
               {confirmPassword.length > 0 && (
-                <p className={cn(
-                  'text-xs mt-1',
-                  newPassword === confirmPassword ? 'text-green-600' : 'text-red-500'
-                )}>
+                <p
+                  id="reset-confirm-password-hint"
+                  className={cn(
+                    'text-xs mt-1',
+                    newPassword === confirmPassword ? 'text-green-600' : 'text-red-500'
+                  )}
+                >
                   {newPassword === confirmPassword ? '✓ Passwords match' : 'Passwords do not match'}
                 </p>
               )}

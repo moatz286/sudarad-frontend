@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail, Lock, User, Building2, Stethoscope, GraduationCap,
@@ -231,13 +232,11 @@ const Register: React.FC = () => {
 
       await register(payload);
       navigate(roleRedirects[formData.role] ?? '/login');
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.response?.data?.data?.message ||
-        err.message ||
-        'Registration failed. Please try again.';
-      setError(errorMessage);
+    } catch (err) {
+      const backendMessage = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.response?.data?.data?.message || err.message
+        : undefined;
+      setError(backendMessage || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -436,35 +435,39 @@ const Register: React.FC = () => {
             className="space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Email Address</label>
+              <label htmlFor="register-email" className="block text-sm font-medium text-secondary-700 mb-2">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-email"
                   type="email"
                   name="email"
                   autoComplete="email"
                   inputMode="email"
                   value={formData.email}
                   onChange={handleChange}
+                  aria-describedby={error ? 'register-email-hint register-error' : 'register-email-hint'}
                   className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="you@example.com"
                 />
               </div>
-              <p className="mt-1 text-xs text-secondary-500">
+              <p id="register-email-hint" className="mt-1 text-xs text-secondary-500">
                 You'll use this to sign in and receive notifications.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Password</label>
+              <label htmlFor="register-password" className="block text-sm font-medium text-secondary-700 mb-2">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   autoComplete="new-password"
                   value={formData.password}
                   onChange={handleChange}
+                  aria-describedby="register-password-hint"
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Create a strong password"
                 />
@@ -477,7 +480,7 @@ const Register: React.FC = () => {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              <p className={cn(
+              <p id="register-password-hint" className={cn(
                 'mt-1 text-xs',
                 formData.password.length > 0 && formData.password.length < 8
                   ? 'text-red-500'
@@ -491,15 +494,19 @@ const Register: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Confirm Password</label>
+              <label htmlFor="register-confirm-password" className="block text-sm font-medium text-secondary-700 mb-2">Confirm Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-confirm-password"
                   type={showConfirm ? 'text' : 'password'}
                   name="confirmPassword"
                   autoComplete="new-password"
                   value={formData.confirmPassword}
                   onChange={handleChange}
+                  aria-describedby={
+                    passwordsMismatch || passwordsMatch ? 'register-confirm-password-hint' : undefined
+                  }
                   className={cn(
                     'w-full pl-10 pr-10 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-blue-500',
                     passwordsMismatch
@@ -520,10 +527,10 @@ const Register: React.FC = () => {
                 </button>
               </div>
               {passwordsMismatch && (
-                <p className="mt-1 text-xs text-red-500">Passwords do not match.</p>
+                <p id="register-confirm-password-hint" className="mt-1 text-xs text-red-500">Passwords do not match.</p>
               )}
               {passwordsMatch && (
-                <p className="mt-1 text-xs text-green-600">Passwords match ✓</p>
+                <p id="register-confirm-password-hint" className="mt-1 text-xs text-green-600">Passwords match ✓</p>
               )}
             </div>
           </motion.div>
@@ -598,7 +605,7 @@ const Register: React.FC = () => {
               className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
             >
               <AlertCircle size={16} className="shrink-0 text-red-500" />
-              <p className="text-red-600 text-sm">{error}</p>
+              <p id="register-error" className="text-red-600 text-sm">{error}</p>
             </motion.div>
           )}
 

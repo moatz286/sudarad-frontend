@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -148,8 +149,8 @@ const Login: React.FC = () => {
     setLoading(true);
     try {
       await login(email, password);
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       setError(
         status === 401
           ? 'Invalid email or password.'
@@ -198,21 +199,23 @@ const Login: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6"
             >
-              <p className="text-red-400 text-sm">{error}</p>
+              <p id="login-error" className="text-red-400 text-sm">{error}</p>
             </motion.div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+              <label htmlFor="login-email" className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
+                  id="login-email"
                   type="email"
                   autoComplete="email"
                   inputMode="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
                   placeholder="Enter your email"
                   required
@@ -221,14 +224,16 @@ const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-gray-300 mb-2">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   className="w-full pl-10 pr-10 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
                   placeholder="Enter your password"
                   required

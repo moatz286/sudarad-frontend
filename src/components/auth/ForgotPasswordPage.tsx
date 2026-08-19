@@ -86,23 +86,25 @@ const ForgotPasswordPage: React.FC = () => {
                   animate={{ opacity: 1, x: 0 }}
                   className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
                 >
-                  <p className="text-red-600 text-sm">{error}</p>
+                  <p id="forgot-password-error" className="text-red-600 text-sm">{error}</p>
                 </motion.div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">
+                  <label htmlFor="forgot-password-email" className="block text-sm font-medium text-secondary-700 mb-2">
                     Email Address
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                     <input
+                      id="forgot-password-email"
                       type="email"
                       autoComplete="email"
                       inputMode="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      aria-describedby={error ? 'forgot-password-error' : undefined}
                       className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       placeholder="Enter your email"
                       required
