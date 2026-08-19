@@ -473,27 +473,29 @@ const ReportsPage: React.FC = () => {
   const isAdmin = role === 'SYSTEM_ADMIN';
   const isCenter = role === 'MEDICAL_CENTER_ADMIN';
 
-  useEffect(() => {
-    const fetchReports = async () => {
-      try {
-        setLoading(true);
-        const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports/my' : '/reports/center';
-        const response = await api.get(endpoint);
-        const data = response.data?.data || response.data || [];
-        const list: Report[] = Array.isArray(data) ? data : [];
-        setReports(list);
-        const alreadyApproved = new Set(
-          list.filter((r) => (r.metadata as any)?.approvedAt).map((r) => r.id)
-        );
-        setApprovedIds(alreadyApproved);
-      } catch (err: any) {
-        setError(err?.response?.data?.message || 'Failed to load reports.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchReports();
+  const fetchReports = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports/my' : '/reports/center';
+      const response = await api.get(endpoint);
+      const data = response.data?.data || response.data || [];
+      const list: Report[] = Array.isArray(data) ? data : [];
+      setReports(list);
+      const alreadyApproved = new Set(
+        list.filter((r) => (r.metadata as any)?.approvedAt).map((r) => r.id)
+      );
+      setApprovedIds(alreadyApproved);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Failed to load reports.');
+    } finally {
+      setLoading(false);
+    }
   }, [isAdmin, isRadiologist]);
+
+  useEffect(() => {
+    fetchReports();
+  }, [fetchReports]);
 
   const handleApprove = async (report: Report) => {
     setApprovingId(report.id);
@@ -573,7 +575,10 @@ const ReportsPage: React.FC = () => {
       {error && (
         <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle size={16} className="shrink-0" />
-          {error}
+          <span className="flex-1">{error}</span>
+          <button onClick={fetchReports} className="shrink-0 text-sm font-medium text-red-700 underline hover:text-red-800">
+            Retry
+          </button>
         </div>
       )}
 

@@ -12,6 +12,7 @@ import {
   TextField,
 } from '@mui/material';
 import {
+  AlertCircle,
   CheckCircle2,
   Edit,
   FilePlus2,
@@ -51,6 +52,7 @@ const StudyList: React.FC = () => {
   const location = useLocation();
   const [studies, setStudies] = useState<Study[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
@@ -108,6 +110,7 @@ const StudyList: React.FC = () => {
 
   const fetchStudies = async () => {
     setLoading(true);
+    setError(null);
     try {
       let data;
       if (user?.role === 'MEDICAL_CENTER_ADMIN' && centerId) {
@@ -122,9 +125,10 @@ const StudyList: React.FC = () => {
         data = await studiesApi.getStudies(filters);
       }
       setStudies(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to fetch studies:', error);
+    } catch (err) {
+      console.error('Failed to fetch studies:', err);
       setStudies([]);
+      setError('Failed to load studies. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -377,6 +381,14 @@ const StudyList: React.FC = () => {
           <div className="flex items-center justify-center px-6 py-16">
             <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
           </div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <AlertCircle size={28} className="text-red-500" />
+            <p className="text-secondary-700">{error}</p>
+            <button onClick={fetchStudies} className="btn-secondary">
+              Retry
+            </button>
+          </div>
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -436,8 +448,31 @@ const StudyList: React.FC = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-secondary-500">
-                        No studies found for the selected filters.
+                      <td colSpan={7} className="px-4 py-12 text-center">
+                        {studies.length === 0 ? (
+                          <div className="flex flex-col items-center gap-3">
+                            <p className="text-secondary-500">No studies yet.</p>
+                            {isCenterAdmin && (
+                              <button
+                                onClick={() => navigate('/center/upload')}
+                                className="btn-primary inline-flex items-center gap-2"
+                              >
+                                <FilePlus2 size={16} />
+                                Upload your first study
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-2">
+                            <p className="text-secondary-500">No studies match your current filters.</p>
+                            <button
+                              onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
+                              className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                            >
+                              Clear filters
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
