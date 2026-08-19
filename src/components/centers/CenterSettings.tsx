@@ -241,10 +241,11 @@ const CenterSettings: React.FC = () => {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Center Name */}
-              <FormField label="Center Name" required hint="This is the official name displayed to radiologists and on reports.">
+              <FormField id="center-name" label="Center Name" required hint="This is the official name displayed to radiologists and on reports.">
                 <div className="relative">
                   <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
+                    id="center-name"
                     value={center.name}
                     onChange={(e) => setCenter({ ...center, name: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
@@ -254,12 +255,14 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* Phone */}
-              <FormField label="Phone" hint="Include country code. This appears on the public map so patients can contact you." helper="Format: +249 9X XXX XXXX">
+              <FormField id="center-phone" label="Phone" hint="Include country code. This appears on the public map so patients can contact you." helper="Format: +249 9X XXX XXXX">
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
+                    id="center-phone"
                     value={center.phone}
                     onChange={(e) => setCenter({ ...center, phone: e.target.value })}
+                    aria-describedby="center-phone-description"
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                     placeholder="+249 9X XXX XXXX"
                   />
@@ -267,10 +270,11 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* City */}
-              <FormField label="City" hint="Your city helps radiologists and patients find you on the interactive map.">
+              <FormField id="center-city" label="City" hint="Your city helps radiologists and patients find you on the interactive map.">
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <select
+                    id="center-city"
                     value={center.city || ''}
                     onChange={(e) => setCenter({ ...center, city: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-slate-100"
@@ -282,10 +286,11 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* Street Address */}
-              <FormField label="Street Address" hint="Full street address used in formal documents and reports.">
+              <FormField id="center-address" label="Street Address" hint="Full street address used in formal documents and reports.">
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
+                    id="center-address"
                     value={center.address}
                     onChange={(e) => setCenter({ ...center, address: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
@@ -296,10 +301,12 @@ const CenterSettings: React.FC = () => {
 
               {/* Coordinates */}
               <FormField
+                id="center-latitude"
                 label="Latitude"
                 hint="GPS latitude for precise map placement. Find it on Google Maps by right-clicking your location."
               >
                 <input
+                  id="center-latitude"
                   type="number"
                   step="any"
                   value={center.latitude ?? ''}
@@ -309,10 +316,12 @@ const CenterSettings: React.FC = () => {
                 />
               </FormField>
               <FormField
+                id="center-longitude"
                 label="Longitude"
                 hint="GPS longitude for precise map placement. Find it on Google Maps by right-clicking your location."
               >
                 <input
+                  id="center-longitude"
                   type="number"
                   step="any"
                   value={center.longitude ?? ''}
@@ -323,10 +332,11 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* Email */}
-              <FormField label="Email" hint="Login email — cannot be changed here. Contact support to update it.">
+              <FormField id="center-email" label="Email" hint="Login email — cannot be changed here. Contact support to update it.">
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
+                    id="center-email"
                     value={center.email}
                     disabled
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl bg-slate-50 text-slate-400 text-sm cursor-not-allowed"
@@ -335,10 +345,11 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* Website */}
-              <FormField label="Website" hint="Your center's website URL. Include https:// prefix.">
+              <FormField id="center-website" label="Website" hint="Your center's website URL. Include https:// prefix.">
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
+                    id="center-website"
                     value={center.website || ''}
                     onChange={(e) => setCenter({ ...center, website: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
@@ -353,10 +364,11 @@ const CenterSettings: React.FC = () => {
                   <CreditCard size={16} className="text-blue-500" /> Payment Details
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <FormField label="Account Number" hint="Bank account used to receive payments from Sudarad for completed studies.">
+                  <FormField id="center-account-number" label="Account Number" hint="Bank account used to receive payments from Sudarad for completed studies.">
                     <div className="relative">
                       <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
+                        id="center-account-number"
                         value={center.accountNumber || ''}
                         onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
@@ -364,10 +376,11 @@ const CenterSettings: React.FC = () => {
                       />
                     </div>
                   </FormField>
-                  <FormField label="Bank Name" hint="Name of the bank where your account is held.">
+                  <FormField id="center-bank-name" label="Bank Name" hint="Name of the bank where your account is held.">
                     <div className="relative">
                       <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
+                        id="center-bank-name"
                         value={center.bankName || ''}
                         onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
@@ -375,12 +388,14 @@ const CenterSettings: React.FC = () => {
                       />
                     </div>
                   </FormField>
-                  <FormField label="IBAN" className="md:col-span-2" hint="International Bank Account Number — required for international transfers. Format: SD followed by 22 digits." helper="Format: SD00 0000 0000 0000 0000 0000">
+                  <FormField id="center-iban" label="IBAN" className="md:col-span-2" hint="International Bank Account Number — required for international transfers. Format: SD followed by 22 digits." helper="Format: SD00 0000 0000 0000 0000 0000">
                     <div className="relative">
                       <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
+                        id="center-iban"
                         value={center.iban || ''}
                         onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
+                        aria-describedby="center-iban-description"
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono tracking-wider"
                         placeholder="SD00 0000 0000 0000 0000 0000"
                       />

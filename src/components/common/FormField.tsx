@@ -5,6 +5,7 @@ import Tooltip from './Tooltip';
 import { cn } from '../../lib/utils';
 
 interface FormFieldProps {
+  id: string;                  // shared with the input via htmlFor/id/aria-describedby
   label: string;
   hint?: string;               // tooltip shown on ? icon
   helper?: string;             // static helper text below input
@@ -16,6 +17,7 @@ interface FormFieldProps {
 }
 
 const FormField: React.FC<FormFieldProps> = ({
+  id,
   label,
   hint,
   helper,
@@ -24,10 +26,13 @@ const FormField: React.FC<FormFieldProps> = ({
   required,
   className,
   children,
-}) => (
+}) => {
+  const descriptionId = error || success || helper ? `${id}-description` : undefined;
+
+  return (
   <div className={cn('space-y-1', className)}>
     <div className="flex items-center gap-1.5">
-      <label className="block text-sm font-medium text-secondary-700">
+      <label htmlFor={id} className="block text-sm font-medium text-secondary-700">
         {label}
         {required && <span className="text-rose-500 ml-0.5">*</span>}
       </label>
@@ -46,6 +51,7 @@ const FormField: React.FC<FormFieldProps> = ({
       {error ? (
         <motion.p
           key="error"
+          id={descriptionId}
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
@@ -57,6 +63,7 @@ const FormField: React.FC<FormFieldProps> = ({
       ) : success ? (
         <motion.p
           key="success"
+          id={descriptionId}
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
@@ -68,6 +75,7 @@ const FormField: React.FC<FormFieldProps> = ({
       ) : helper ? (
         <motion.p
           key="helper"
+          id={descriptionId}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           className="text-xs text-secondary-400"
@@ -77,6 +85,7 @@ const FormField: React.FC<FormFieldProps> = ({
       ) : null}
     </AnimatePresence>
   </div>
-);
+  );
+};
 
 export default FormField;
