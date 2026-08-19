@@ -105,8 +105,9 @@ const ReportIssueModal: React.FC = () => {
                 <form onSubmit={handleSubmit} className="p-5 space-y-4">
                   {/* Category */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Category</label>
+                    <label htmlFor="report-issue-category" className="block text-xs font-medium text-slate-600 mb-1">Category</label>
                     <select
+                      id="report-issue-category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400"
@@ -117,8 +118,9 @@ const ReportIssueModal: React.FC = () => {
 
                   {/* Title */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Title <span className="text-rose-500">*</span></label>
+                    <label htmlFor="report-issue-title" className="block text-xs font-medium text-slate-600 mb-1">Title <span className="text-rose-500">*</span></label>
                     <input
+                      id="report-issue-title"
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
@@ -131,8 +133,9 @@ const ReportIssueModal: React.FC = () => {
 
                   {/* Description */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Details <span className="text-rose-500">*</span></label>
+                    <label htmlFor="report-issue-details" className="block text-xs font-medium text-slate-600 mb-1">Details <span className="text-rose-500">*</span></label>
                     <textarea
+                      id="report-issue-details"
                       rows={4}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
