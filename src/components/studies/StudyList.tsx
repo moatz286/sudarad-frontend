@@ -38,12 +38,12 @@ import { cn } from '../../lib/utils';
 const inputSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '0.9rem',
-    backgroundColor: '#111827',
-    color: '#e2e8f0',
-    '& fieldset': { borderColor: '#1e2d45' },
-    '&:hover fieldset': { borderColor: '#243247' },
+    backgroundColor: 'var(--color-slate-100, #111827)',
+    color: 'var(--color-slate-700, #e2e8f0)',
+    '& fieldset': { borderColor: 'var(--color-slate-200, #1e2d45)' },
+    '&:hover fieldset': { borderColor: 'var(--color-slate-300, #243247)' },
   },
-  '& .MuiInputLabel-root': { color: '#94a3b8' },
+  '& .MuiInputLabel-root': { color: 'var(--color-slate-400, #94a3b8)' },
 };
 
 const StudyList: React.FC = () => {

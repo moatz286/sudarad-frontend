@@ -303,10 +303,10 @@ const SystemReport: React.FC = () => {
           <div className="flex flex-col items-center justify-center h-32 gap-2">
             <div className="relative h-24 w-24">
               <svg viewBox="0 0 36 36" className="rotate-[-90deg]">
-                <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#e2e8f0" strokeWidth="3" />
+                <circle cx="18" cy="18" r="15.9155" fill="none" stroke="var(--color-slate-200, #e2e8f0)" strokeWidth="3" />
                 <circle
                   cx="18" cy="18" r="15.9155" fill="none"
-                  stroke="#10b981" strokeWidth="3"
+                  stroke="var(--color-emerald-500, #10b981)" strokeWidth="3"
                   strokeDasharray={`${verificationRate} ${100 - parseFloat(verificationRate)}`}
                   strokeLinecap="round"
                 />

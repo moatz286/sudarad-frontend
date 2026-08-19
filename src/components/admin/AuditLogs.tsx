@@ -403,7 +403,7 @@ const AuditLogs: React.FC = () => {
                           {selectedLog.oldValues && (
                             <Grid size={{ xs: 6 }}>
                               <Typography variant="body2" color="textSecondary">Previous Values</Typography>
-                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: '#f5f5f5' }}>
+                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: 'var(--color-slate-100, #f5f5f5)' }}>
                                 <pre style={{ margin: 0, fontSize: '0.8rem' }}>
                                   {JSON.stringify(selectedLog.oldValues, null, 2)}
                                 </pre>
@@ -413,7 +413,7 @@ const AuditLogs: React.FC = () => {
                           {selectedLog.newValues && (
                             <Grid size={{ xs: 6 }}>
                               <Typography variant="body2" color="textSecondary">New Values</Typography>
-                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: '#e8f5e8' }}>
+                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: 'var(--color-green-100, #e8f5e8)' }}>
                                 <pre style={{ margin: 0, fontSize: '0.8rem' }}>
                                   {JSON.stringify(selectedLog.newValues, null, 2)}
                                 </pre>

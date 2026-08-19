@@ -116,13 +116,13 @@ const CentersMap: React.FC = () => {
           ) : (
             <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full h-full max-h-[480px]">
               {/* Sudan base shape */}
-              <path d={SUDAN_OUTLINE} fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" strokeLinejoin="round" />
+              <path d={SUDAN_OUTLINE} fill="var(--color-slate-200, #e2e8f0)" stroke="var(--color-slate-400, #94a3b8)" strokeWidth="2" strokeLinejoin="round" />
 
               {/* City labels */}
               {Object.entries(SUDAN_CITIES).map(([city, [lat, lng]]) => {
                 const { x, y } = geoToSVG(lat, lng, W, H);
                 return (
-                  <text key={city} x={x} y={y + 14} fontSize="8" fill="#94a3b8" textAnchor="middle" className="pointer-events-none select-none">
+                  <text key={city} x={x} y={y + 14} fontSize="8" fill="var(--color-slate-400, #94a3b8)" textAnchor="middle" className="pointer-events-none select-none">
                     {city}
                   </text>
                 );
@@ -135,20 +135,20 @@ const CentersMap: React.FC = () => {
                 return (
                   <g key={c.id} onClick={() => setSelected(c)} className="cursor-pointer">
                     {active && (
-                      <circle cx={x} cy={y} r="14" fill="#10b981" opacity="0.15">
+                      <circle cx={x} cy={y} r="14" fill="var(--color-emerald-500, #10b981)" opacity="0.15">
                         <animate attributeName="r" values="10;18;10" dur="2s" repeatCount="indefinite" />
                         <animate attributeName="opacity" values="0.2;0;0.2" dur="2s" repeatCount="indefinite" />
                       </circle>
                     )}
                     <circle
                       cx={x} cy={y} r="7"
-                      fill={active ? '#10b981' : '#94a3b8'}
+                      fill={active ? 'var(--color-emerald-500, #10b981)' : 'var(--color-slate-400, #94a3b8)'}
                       stroke="white"
                       strokeWidth="2"
                       className="drop-shadow-sm"
                     />
                     {selected?.id === c.id && (
-                      <circle cx={x} cy={y} r="10" fill="none" stroke={active ? '#10b981' : '#64748b'} strokeWidth="2" opacity="0.7" />
+                      <circle cx={x} cy={y} r="10" fill="none" stroke={active ? 'var(--color-emerald-500, #10b981)' : 'var(--color-slate-500, #64748b)'} strokeWidth="2" opacity="0.7" />
                     )}
                   </g>
                 );

@@ -140,10 +140,10 @@ const SupportDashboard: React.FC = () => {
           <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">Tickets (last 14 days)</h2>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={stats.ticketsTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e2d45" />
-              <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-              <Tooltip contentStyle={{ background: '#111827', border: '1px solid #1e2d45', borderRadius: 12 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #1e2d45)" />
+              <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />
+              <Tooltip contentStyle={{ background: 'var(--color-slate-100, #111827)', border: '1px solid var(--color-slate-200, #1e2d45)', borderRadius: 12 }} />
               <Line type="monotone" dataKey="count" stroke={CHART_COLORS.primary} strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -153,10 +153,10 @@ const SupportDashboard: React.FC = () => {
           <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">Top Categories</h2>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={stats.topCategories} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e2d45" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-              <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11, fill: '#64748b' }} />
-              <Tooltip contentStyle={{ background: '#111827', border: '1px solid #1e2d45', borderRadius: 12 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #1e2d45)" horizontal={false} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />
+              <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />
+              <Tooltip contentStyle={{ background: 'var(--color-slate-100, #111827)', border: '1px solid var(--color-slate-200, #1e2d45)', borderRadius: 12 }} />
               <Bar dataKey="count" fill={CHART_COLORS.primary} radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>

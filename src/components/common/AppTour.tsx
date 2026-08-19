@@ -215,7 +215,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
                   {steps.map((_, i) => (
                     <motion.div
                       key={i}
-                      animate={{ width: i === step ? 20 : 6, backgroundColor: i === step ? '#3b82f6' : '#e2e8f0' }}
+                      animate={{ width: i === step ? 20 : 6, backgroundColor: i === step ? 'var(--color-blue-500, #3b82f6)' : 'var(--color-slate-200, #e2e8f0)' }}
                       transition={{ duration: 0.22 }}
                       className="h-1.5 rounded-full"
                     />
