@@ -89,20 +89,20 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
       <h2 className="text-2xl font-bold text-white">Where is your center located?</h2>
       <p className="text-white/60 text-sm">This helps radiologists and patients find you on the map.</p>
       <div>
-        <label className={labelCls}>City</label>
-        <select value={form.city} onChange={set('city')} className={inputCls}>
+        <label htmlFor="onboarding-city" className={labelCls}>City</label>
+        <select id="onboarding-city" value={form.city} onChange={set('city')} className={inputCls}>
           <option value="" className="text-black">Select city…</option>
           {SUDAN_CITIES.map(c => <option key={c} value={c} className="text-black">{c}</option>)}
         </select>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={labelCls}>Latitude (optional)</label>
-          <input type="number" step="any" value={form.latitude} onChange={set('latitude')} className={inputCls} placeholder="e.g. 15.5007" />
+          <label htmlFor="onboarding-latitude" className={labelCls}>Latitude (optional)</label>
+          <input id="onboarding-latitude" type="number" step="any" value={form.latitude} onChange={set('latitude')} className={inputCls} placeholder="e.g. 15.5007" />
         </div>
         <div>
-          <label className={labelCls}>Longitude (optional)</label>
-          <input type="number" step="any" value={form.longitude} onChange={set('longitude')} className={inputCls} placeholder="e.g. 32.5599" />
+          <label htmlFor="onboarding-longitude" className={labelCls}>Longitude (optional)</label>
+          <input id="onboarding-longitude" type="number" step="any" value={form.longitude} onChange={set('longitude')} className={inputCls} placeholder="e.g. 32.5599" />
         </div>
       </div>
       <div className="flex gap-3 pt-2">
@@ -117,16 +117,16 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     <motion.div key="contact" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
       <h2 className="text-2xl font-bold text-white">Contact & About</h2>
       <div>
-        <label className={labelCls}><Phone size={14} className="inline mr-1" />Phone Number</label>
-        <input type="tel" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
+        <label htmlFor="onboarding-center-phone" className={labelCls}><Phone size={14} className="inline mr-1" />Phone Number</label>
+        <input id="onboarding-center-phone" type="tel" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
       </div>
       <div>
-        <label className={labelCls}><Globe size={14} className="inline mr-1" />Website (optional)</label>
-        <input type="url" value={form.website} onChange={set('website')} className={inputCls} placeholder="https://yourcenter.sd" />
+        <label htmlFor="onboarding-center-website" className={labelCls}><Globe size={14} className="inline mr-1" />Website (optional)</label>
+        <input id="onboarding-center-website" type="url" value={form.website} onChange={set('website')} className={inputCls} placeholder="https://yourcenter.sd" />
       </div>
       <div>
-        <label className={labelCls}><FileText size={14} className="inline mr-1" />Description</label>
-        <textarea value={form.description} onChange={set('description')} rows={3} className={`${inputCls} resize-none`} placeholder="Tell radiologists about your center's services and specialties…" />
+        <label htmlFor="onboarding-center-description" className={labelCls}><FileText size={14} className="inline mr-1" />Description</label>
+        <textarea id="onboarding-center-description" value={form.description} onChange={set('description')} rows={3} className={`${inputCls} resize-none`} placeholder="Tell radiologists about your center's services and specialties…" />
       </div>
       <div className="flex gap-3 pt-2">
         <button onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>

@@ -101,8 +101,9 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
 
           {accept && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Counter-offer price (SDG, optional)</label>
+              <label htmlFor="so-counter-offer" className="block text-xs font-medium text-slate-600 mb-1">Counter-offer price (SDG, optional)</label>
               <input
+                id="so-counter-offer"
                 type="number" min="0" value={counterOffer}
                 onChange={(e) => setCounterOffer(e.target.value)}
                 placeholder={so.price ? String(so.price) : '0'}
@@ -112,8 +113,9 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">{accept ? 'Note (optional)' : 'Reason for rejection (optional)'}</label>
+            <label htmlFor="so-message" className="block text-xs font-medium text-slate-600 mb-1">{accept ? 'Note (optional)' : 'Reason for rejection (optional)'}</label>
             <textarea
+              id="so-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={3}
@@ -190,8 +192,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Report Content <span className="text-red-500">*</span></label>
+            <label htmlFor="so-report-content" className="block text-xs font-medium text-slate-600 mb-1">Report Content <span className="text-red-500">*</span></label>
             <textarea
+              id="so-report-content"
               value={content} onChange={(e) => setContent(e.target.value)} rows={6} required
               placeholder="Detailed findings and analysis…"
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
@@ -199,8 +202,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Impression (optional)</label>
+            <label htmlFor="so-impression" className="block text-xs font-medium text-slate-600 mb-1">Impression (optional)</label>
             <textarea
+              id="so-impression"
               value={impression} onChange={(e) => setImpression(e.target.value)} rows={2}
               placeholder="Summary impression…"
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
@@ -209,8 +213,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Agreement with original report</label>
+              <label htmlFor="so-agreement" className="block text-xs font-medium text-slate-600 mb-1">Agreement with original report</label>
               <select
+                id="so-agreement"
                 value={agreement} onChange={(e) => setAgreement(e.target.value as typeof agreement)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
               >
@@ -220,8 +225,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Confidence level ({confidence}/5)</label>
+              <label htmlFor="so-confidence" className="block text-xs font-medium text-slate-600 mb-1">Confidence level ({confidence}/5)</label>
               <input
+                id="so-confidence"
                 type="range" min={1} max={5} value={confidence}
                 onChange={(e) => setConfidence(Number(e.target.value))}
                 className="w-full mt-2 accent-blue-600"
@@ -230,8 +236,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Recommendations (optional)</label>
+            <label htmlFor="so-recommendations" className="block text-xs font-medium text-slate-600 mb-1">Recommendations (optional)</label>
             <textarea
+              id="so-recommendations"
               value={recommendations} onChange={(e) => setRecommendations(e.target.value)} rows={2}
               placeholder="Follow-up recommendations…"
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
@@ -306,8 +313,9 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Feedback (optional)</label>
+            <label htmlFor="so-feedback" className="block text-xs font-medium text-slate-600 mb-1">Feedback (optional)</label>
             <textarea
+              id="so-feedback"
               value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />

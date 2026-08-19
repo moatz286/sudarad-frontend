@@ -126,35 +126,35 @@ const StudyRequestForm: React.FC = () => {
           <h2 className="font-semibold text-secondary-800">Patient Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Patient Name <span className="text-red-500">*</span></label>
-              <input className={inputCls} value={form.patientName} onChange={set('patientName')} placeholder="Full name" />
+              <label htmlFor="request-patient-name" className={labelCls}>Patient Name <span className="text-red-500">*</span></label>
+              <input id="request-patient-name" className={inputCls} value={form.patientName} onChange={set('patientName')} placeholder="Full name" />
             </div>
             <div>
-              <label className={labelCls}>Patient ID</label>
-              <input className={inputCls} value={form.patientId} onChange={set('patientId')} placeholder="MRN / National ID" />
+              <label htmlFor="request-patient-id" className={labelCls}>Patient ID</label>
+              <input id="request-patient-id" className={inputCls} value={form.patientId} onChange={set('patientId')} placeholder="MRN / National ID" />
             </div>
             <div>
-              <label className={labelCls}>Age</label>
-              <input type="number" min={0} max={150} className={inputCls} value={form.patientAge} onChange={set('patientAge')} placeholder="Years" />
+              <label htmlFor="request-patient-age" className={labelCls}>Age</label>
+              <input id="request-patient-age" type="number" min={0} max={150} className={inputCls} value={form.patientAge} onChange={set('patientAge')} placeholder="Years" />
             </div>
             <div>
-              <label className={labelCls}>Gender</label>
-              <select className={inputCls} value={form.patientGender} onChange={set('patientGender')}>
+              <label htmlFor="request-patient-gender" className={labelCls}>Gender</label>
+              <select id="request-patient-gender" className={inputCls} value={form.patientGender} onChange={set('patientGender')}>
                 <option value="">Select gender</option>
                 {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Modality <span className="text-red-500">*</span></label>
-              <select className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>
+              <label htmlFor="request-modality" className={labelCls}>Modality <span className="text-red-500">*</span></label>
+              <select id="request-modality" className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>
                 <option value="">Select modality</option>
                 {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
             {form.modality && (
               <div>
-                <label className={labelCls}>Study Type</label>
-                <select className={inputCls} value={form.modalitySubtype} onChange={set('modalitySubtype')}>
+                <label htmlFor="request-study-type" className={labelCls}>Study Type</label>
+                <select id="request-study-type" className={inputCls} value={form.modalitySubtype} onChange={set('modalitySubtype')}>
                   <option value="">Select study type</option>
                   {(MODALITY_SUBTYPES[form.modality] ?? []).map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
@@ -167,8 +167,9 @@ const StudyRequestForm: React.FC = () => {
         <div className="card p-6 space-y-4">
           <h2 className="font-semibold text-secondary-800">Clinical Details</h2>
           <div>
-            <label className={labelCls}>Clinical Data <span className="text-red-500">*</span></label>
+            <label htmlFor="request-clinical-data" className={labelCls}>Clinical Data <span className="text-red-500">*</span></label>
             <textarea
+              id="request-clinical-data"
               rows={4}
               className={cn(inputCls, 'resize-none')}
               value={form.clinicalData}
@@ -177,8 +178,9 @@ const StudyRequestForm: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Clinical Question <span className="text-red-500">*</span></label>
+            <label htmlFor="request-clinical-question" className={labelCls}>Clinical Question <span className="text-red-500">*</span></label>
             <textarea
+              id="request-clinical-question"
               rows={3}
               className={cn(inputCls, 'resize-none')}
               value={form.clinicalQuestion}
@@ -187,8 +189,9 @@ const StudyRequestForm: React.FC = () => {
             />
           </div>
           <div>
-            <label className={labelCls}>Additional Notes</label>
+            <label htmlFor="request-notes" className={labelCls}>Additional Notes</label>
             <textarea
+              id="request-notes"
               rows={2}
               className={cn(inputCls, 'resize-none')}
               value={form.notes}

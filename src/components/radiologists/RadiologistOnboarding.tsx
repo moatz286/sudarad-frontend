@@ -89,20 +89,20 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     <motion.div key="basic" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
       <h2 className="text-2xl font-bold text-white">Basic Information</h2>
       <div>
-        <label className={labelCls}><Phone size={14} className="inline mr-1" />Phone Number</label>
-        <input type="tel" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
+        <label htmlFor="onboarding-phone" className={labelCls}><Phone size={14} className="inline mr-1" />Phone Number</label>
+        <input id="onboarding-phone" type="tel" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
       </div>
       <div>
-        <label className={labelCls}><CreditCard size={14} className="inline mr-1" />National ID</label>
-        <input value={form.nationalId} onChange={set('nationalId')} className={inputCls} placeholder="Your national ID number" />
+        <label htmlFor="onboarding-national-id" className={labelCls}><CreditCard size={14} className="inline mr-1" />National ID</label>
+        <input id="onboarding-national-id" value={form.nationalId} onChange={set('nationalId')} className={inputCls} placeholder="Your national ID number" />
       </div>
       <div>
-        <label className={labelCls}>Bank Account Number</label>
-        <input value={form.accountNumber} onChange={set('accountNumber')} className={inputCls} placeholder="For payment deposits" />
+        <label htmlFor="onboarding-account-number" className={labelCls}>Bank Account Number</label>
+        <input id="onboarding-account-number" value={form.accountNumber} onChange={set('accountNumber')} className={inputCls} placeholder="For payment deposits" />
       </div>
       <div>
-        <label className={labelCls}>Professional Bio</label>
-        <textarea value={form.bio} onChange={set('bio')} rows={3} className={`${inputCls} resize-none`} placeholder="Brief professional summary…" />
+        <label htmlFor="onboarding-bio" className={labelCls}>Professional Bio</label>
+        <textarea id="onboarding-bio" value={form.bio} onChange={set('bio')} rows={3} className={`${inputCls} resize-none`} placeholder="Brief professional summary…" />
       </div>
       <div className="flex gap-3 pt-2">
         <button onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>

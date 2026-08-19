@@ -174,8 +174,9 @@ const SystemAdminProfile: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
+                <label htmlFor="sysadmin-first-name" className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
                 <input
+                  id="sysadmin-first-name"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleChange}
@@ -185,8 +186,9 @@ const SystemAdminProfile: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
+                <label htmlFor="sysadmin-last-name" className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
                 <input
+                  id="sysadmin-last-name"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleChange}
@@ -196,16 +198,18 @@ const SystemAdminProfile: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
+                <label htmlFor="sysadmin-email" className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
                 <input
+                  id="sysadmin-email"
                   value={formData.email}
                   disabled
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500"
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
+                <label htmlFor="sysadmin-phone" className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
                 <input
+                  id="sysadmin-phone"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
@@ -214,8 +218,9 @@ const SystemAdminProfile: React.FC = () => {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700">Department</label>
+                <label htmlFor="sysadmin-department" className="mb-2 block text-sm font-medium text-slate-700">Department</label>
                 <input
+                  id="sysadmin-department"
                   name="department"
                   value={formData.department}
                   onChange={handleChange}

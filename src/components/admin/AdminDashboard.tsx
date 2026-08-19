@@ -633,8 +633,9 @@ const AdminDashboard: React.FC = () => {
                   <form onSubmit={handleAddAdmin} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
+                        <label htmlFor="admin-first-name" className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
                         <input
+                          id="admin-first-name"
                           required
                           value={adminForm.firstName}
                           onChange={(e) => setAdminForm((f) => ({ ...f, firstName: e.target.value }))}
@@ -642,8 +643,9 @@ const AdminDashboard: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
+                        <label htmlFor="admin-last-name" className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
                         <input
+                          id="admin-last-name"
                           required
                           value={adminForm.lastName}
                           onChange={(e) => setAdminForm((f) => ({ ...f, lastName: e.target.value }))}
@@ -652,8 +654,9 @@ const AdminDashboard: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
+                      <label htmlFor="admin-email" className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
                       <input
+                        id="admin-email"
                         type="email"
                         required
                         value={adminForm.email}
@@ -662,9 +665,10 @@ const AdminDashboard: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
+                      <label htmlFor="admin-password" className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
                       <div className="relative">
                         <input
+                          id="admin-password"
                           type={showPassword ? 'text' : 'password'}
                           required
                           minLength={8}
@@ -672,14 +676,15 @@ const AdminDashboard: React.FC = () => {
                           onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
                           className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
                         />
-                        <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
+                        <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-secondary-600 mb-1">Role</label>
+                      <label htmlFor="admin-role" className="block text-xs font-medium text-secondary-600 mb-1">Role</label>
                       <select
+                        id="admin-role"
                         value={adminForm.adminRole}
                         onChange={(e) => setAdminForm((f) => ({ ...f, adminRole: e.target.value }))}
                         className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
@@ -740,32 +745,32 @@ const AdminDashboard: React.FC = () => {
                       <Calculator size={18} className="text-emerald-600" />
                       <h3 className="font-semibold text-secondary-900">Create Accountant</h3>
                     </div>
-                    <button onClick={() => setShowAddAccountant(false)} className="text-secondary-400 hover:text-secondary-600"><X size={18} /></button>
+                    <button onClick={() => setShowAddAccountant(false)} aria-label="Close" className="text-secondary-400 hover:text-secondary-600"><X size={18} /></button>
                   </div>
                   <form onSubmit={handleAddAccountant} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
-                        <input required value={accountantForm.firstName}
+                        <label htmlFor="accountant-first-name" className="block text-xs font-medium text-secondary-600 mb-1">First Name</label>
+                        <input id="accountant-first-name" required value={accountantForm.firstName}
                           onChange={e => setAccountantForm(f => ({ ...f, firstName: e.target.value }))}
                           className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
-                        <input required value={accountantForm.lastName}
+                        <label htmlFor="accountant-last-name" className="block text-xs font-medium text-secondary-600 mb-1">Last Name</label>
+                        <input id="accountant-last-name" required value={accountantForm.lastName}
                           onChange={e => setAccountantForm(f => ({ ...f, lastName: e.target.value }))}
                           className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
-                      <input type="email" required value={accountantForm.email}
+                      <label htmlFor="accountant-email" className="block text-xs font-medium text-secondary-600 mb-1">Email</label>
+                      <input id="accountant-email" type="email" required value={accountantForm.email}
                         onChange={e => setAccountantForm(f => ({ ...f, email: e.target.value }))}
                         className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
-                      <input type="password" required minLength={8} value={accountantForm.password}
+                      <label htmlFor="accountant-password" className="block text-xs font-medium text-secondary-600 mb-1">Password</label>
+                      <input id="accountant-password" type="password" required minLength={8} value={accountantForm.password}
                         onChange={e => setAccountantForm(f => ({ ...f, password: e.target.value }))}
                         className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400" />
                     </div>
