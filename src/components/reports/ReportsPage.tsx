@@ -75,8 +75,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
         )}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
+            <label htmlFor="second-opinion-reason" className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
             <textarea
+              id="second-opinion-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
@@ -85,8 +86,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Specific Questions (optional)</label>
+            <label htmlFor="second-opinion-questions" className="block text-xs font-medium text-slate-600 mb-1">Specific Questions (optional)</label>
             <textarea
+              id="second-opinion-questions"
               value={specificQuestions}
               onChange={(e) => setSpecificQuestions(e.target.value)}
               rows={2}
@@ -96,8 +98,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
           </div>
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Priority</label>
+              <label htmlFor="second-opinion-priority" className="block text-xs font-medium text-slate-600 mb-1">Priority</label>
               <select
+                id="second-opinion-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as 'NORMAL' | 'URGENT')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -107,8 +110,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Offered Price (SDG, optional)</label>
+              <label htmlFor="second-opinion-price" className="block text-xs font-medium text-slate-600 mb-1">Offered Price (SDG, optional)</label>
               <input
+                id="second-opinion-price"
                 type="number"
                 min="0"
                 value={offeredPrice}
@@ -200,8 +204,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Title *</label>
+            <label htmlFor="template-title" className="block text-xs font-medium text-slate-600 mb-1">Title *</label>
             <input
+              id="template-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Chest CT - Normal"
@@ -211,8 +216,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
 
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Modality *</label>
+              <label htmlFor="template-modality" className="block text-xs font-medium text-slate-600 mb-1">Modality *</label>
               <select
+                id="template-modality"
                 value={modality}
                 onChange={(e) => setModality(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -222,8 +228,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Subtype / Region</label>
+              <label htmlFor="template-subtype" className="block text-xs font-medium text-slate-600 mb-1">Subtype / Region</label>
               <input
+                id="template-subtype"
                 value={modalitySubtype}
                 onChange={(e) => setModalitySubtype(e.target.value)}
                 placeholder="e.g. Chest, Abdomen, Brain"
@@ -233,8 +240,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Findings / Content</label>
+            <label htmlFor="template-content" className="block text-xs font-medium text-slate-600 mb-1">Findings / Content</label>
             <textarea
+              id="template-content"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={6}
@@ -244,8 +252,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Impression</label>
+            <label htmlFor="template-impression" className="block text-xs font-medium text-slate-600 mb-1">Impression</label>
             <textarea
+              id="template-impression"
               value={impression}
               onChange={(e) => setImpression(e.target.value)}
               rows={3}
@@ -639,8 +648,9 @@ const ReportsPage: React.FC = () => {
               >
                 <div className="card p-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">Status</label>
+                    <label htmlFor="reports-filter-status" className="block text-xs font-medium text-slate-500 mb-1">Status</label>
                     <select
+                      id="reports-filter-status"
                       value={filters.status}
                       onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}
                       className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
@@ -652,8 +662,9 @@ const ReportsPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">Modality</label>
+                    <label htmlFor="reports-filter-modality" className="block text-xs font-medium text-slate-500 mb-1">Modality</label>
                     <input
+                      id="reports-filter-modality"
                       value={filters.modality}
                       onChange={e => setFilters(f => ({ ...f, modality: e.target.value }))}
                       placeholder="e.g. CT"
@@ -661,8 +672,9 @@ const ReportsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <label htmlFor="reports-filter-from" className="block text-xs font-medium text-slate-500 mb-1">From</label>
                     <input
+                      id="reports-filter-from"
                       type="date"
                       value={filters.dateFrom}
                       onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value }))}
@@ -670,8 +682,9 @@ const ReportsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <label htmlFor="reports-filter-to" className="block text-xs font-medium text-slate-500 mb-1">To</label>
                     <input
+                      id="reports-filter-to"
                       type="date"
                       value={filters.dateTo}
                       onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value }))}

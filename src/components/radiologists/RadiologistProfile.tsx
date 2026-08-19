@@ -364,28 +364,33 @@ const RadiologistProfile: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
+                <label htmlFor="radiologist-first-name" className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
                 <input
+                  id="radiologist-first-name"
                   {...register('firstName', { required: 'First name is required' })}
+                  aria-describedby={errors.firstName ? 'radiologist-first-name-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="Enter first name"
                 />
-                {errors.firstName ? <p className="mt-1 text-sm text-red-600">{errors.firstName.message}</p> : null}
+                {errors.firstName ? <p id="radiologist-first-name-error" className="mt-1 text-sm text-red-600">{errors.firstName.message}</p> : null}
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
+                <label htmlFor="radiologist-last-name" className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
                 <input
+                  id="radiologist-last-name"
                   {...register('lastName', { required: 'Last name is required' })}
+                  aria-describedby={errors.lastName ? 'radiologist-last-name-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="Enter last name"
                 />
-                {errors.lastName ? <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p> : null}
+                {errors.lastName ? <p id="radiologist-last-name-error" className="mt-1 text-sm text-red-600">{errors.lastName.message}</p> : null}
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Professional Title</label>
+                <label htmlFor="radiologist-title" className="mb-2 block text-sm font-medium text-slate-700">Professional Title</label>
                 <input
+                  id="radiologist-title"
                   {...register('title')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="Consultant Radiologist"
@@ -393,8 +398,9 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
+                <label htmlFor="radiologist-phone" className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
                 <input
+                  id="radiologist-phone"
                   {...register('phone')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="+20 100 000 0000"
@@ -402,8 +408,9 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
+                <label htmlFor="radiologist-email" className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
                 <input
+                  id="radiologist-email"
                   value={profile?.email || user?.email || ''}
                   disabled
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500"
@@ -411,18 +418,21 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">License Number</label>
+                <label htmlFor="radiologist-license-number" className="mb-2 block text-sm font-medium text-slate-700">License Number</label>
                 <input
+                  id="radiologist-license-number"
                   {...register('licenseNumber', { required: 'License number is required' })}
+                  aria-describedby={errors.licenseNumber ? 'radiologist-license-number-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="License number"
                 />
-                {errors.licenseNumber ? <p className="mt-1 text-sm text-red-600">{errors.licenseNumber.message}</p> : null}
+                {errors.licenseNumber ? <p id="radiologist-license-number-error" className="mt-1 text-sm text-red-600">{errors.licenseNumber.message}</p> : null}
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">National ID</label>
+                <label htmlFor="radiologist-national-id" className="mb-2 block text-sm font-medium text-slate-700">National ID</label>
                 <input
+                  id="radiologist-national-id"
                   {...register('nationalId')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="National ID number"
@@ -430,8 +440,9 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Work Preference</label>
+                <label htmlFor="radiologist-work-preference" className="mb-2 block text-sm font-medium text-slate-700">Work Preference</label>
                 <select
+                  id="radiologist-work-preference"
                   {...register('workPreference')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                 >
@@ -444,8 +455,9 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Avatar URL</label>
+                <label htmlFor="radiologist-avatar-url" className="mb-2 block text-sm font-medium text-slate-700">Avatar URL</label>
                 <input
+                  id="radiologist-avatar-url"
                   {...register('avatarUrl')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="https://..."
@@ -490,18 +502,21 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700">Special Interests</label>
+                <label htmlFor="radiologist-special-interests" className="mb-2 block text-sm font-medium text-slate-700">Special Interests</label>
                 <input
+                  id="radiologist-special-interests"
                   {...register('specialInterestsInput')}
+                  aria-describedby="radiologist-special-interests-hint"
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="Brain tumors, trauma, stroke imaging"
                 />
-                <p className="mt-1 text-xs text-slate-500">Separate topics with commas.</p>
+                <p id="radiologist-special-interests-hint" className="mt-1 text-xs text-slate-500">Separate topics with commas.</p>
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700">Bio</label>
+                <label htmlFor="radiologist-bio" className="mb-2 block text-sm font-medium text-slate-700">Bio</label>
                 <textarea
+                  id="radiologist-bio"
                   {...register('bio')}
                   rows={5}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
@@ -510,8 +525,9 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700">Signature URL</label>
+                <label htmlFor="radiologist-signature-url" className="mb-2 block text-sm font-medium text-slate-700">Signature URL</label>
                 <input
+                  id="radiologist-signature-url"
                   {...register('signatureUrl')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="https://..."
@@ -519,11 +535,12 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+                <label htmlFor="radiologist-account-number" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
                   <CreditCard size={14} />
                   Account Number
                 </label>
                 <input
+                  id="radiologist-account-number"
                   {...register('accountNumber')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder="Bank account number for receiving payments"
