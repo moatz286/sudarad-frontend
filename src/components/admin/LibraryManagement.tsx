@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain, Eye, X as XIcon } from 'lucide-react';
 import { libraryApi } from '../../api/library';
-import type { LibraryPost, LibraryQuestion, LibraryMindMap } from '../../api/library';
+import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibraryPostInput, LibraryQuestionInput, LibraryMindMapInput } from '../../api/library';
 import { toast } from 'react-toastify';
 import MindMapBuilder, { type MindMapNode } from '../common/MindMapBuilder';
 import MindMapViewer from '../common/MindMapViewer';
@@ -62,7 +62,7 @@ const ImageUploadField: React.FC<{ value: string; onChange: (url: string) => voi
 const PostModal: React.FC<{
   post: Partial<LibraryPost> | null;
   onClose: () => void;
-  onSave: (data: any) => Promise<void>;
+  onSave: (data: LibraryPostInput) => Promise<void>;
 }> = ({ post, onClose, onSave }) => {
   const [form, setForm] = useState({
     title: post?.title ?? '',
@@ -153,7 +153,7 @@ interface QuestionFormOption { text: string; isCorrect: boolean }
 const QuestionModal: React.FC<{
   question: Partial<LibraryQuestion> | null;
   onClose: () => void;
-  onSave: (data: any) => Promise<void>;
+  onSave: (data: LibraryQuestionInput) => Promise<void>;
 }> = ({ question, onClose, onSave }) => {
   const [form, setForm] = useState({
     question: question?.question ?? '',
@@ -356,7 +356,7 @@ const DEFAULT_MIND_MAP: MindMapNode = {
 const MindMapModal: React.FC<{
   mindmap: Partial<LibraryMindMap> | null;
   onClose: () => void;
-  onSave: (data: any) => Promise<void>;
+  onSave: (data: LibraryMindMapInput) => Promise<void>;
 }> = ({ mindmap, onClose, onSave }) => {
   const [form, setForm] = useState({
     title: mindmap?.title ?? '',
