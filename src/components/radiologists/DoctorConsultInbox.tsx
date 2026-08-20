@@ -30,9 +30,9 @@ interface SessionDetail extends ConsultSession {
   messages: ConsultMessage[];
 }
 
-const unwrap = (res: any): any => {
+const unwrap = <T,>(res: { data: unknown }): T => {
   const d = res?.data;
-  return d !== null && typeof d === 'object' && 'statusCode' in d && 'data' in d ? d.data : d;
+  return (d !== null && typeof d === 'object' && 'statusCode' in d && 'data' in d ? (d as { data: T }).data : d) as T;
 };
 
 const isImage = (mime?: string) => mime?.startsWith('image/') ?? false;
@@ -61,7 +61,7 @@ const DoctorConsultInbox: React.FC = () => {
     setLoading(true);
     try {
       const res = await api.get('/doctor-consult/my-sessions');
-      const data = unwrap(res);
+      const data = unwrap<ConsultSession[]>(res);
       setSessions(Array.isArray(data) ? data : []);
     } catch {
       setSessions([]);
@@ -81,7 +81,7 @@ const DoctorConsultInbox: React.FC = () => {
     setDetailLoading(true);
     try {
       const res = await api.get(`/doctor-consult/session/${session.id}`);
-      const data = unwrap(res);
+      const data = unwrap<SessionDetail>(res);
       setDetail(data);
     } catch {
       setDetail(null);
@@ -97,7 +97,7 @@ const DoctorConsultInbox: React.FC = () => {
     setSending(true);
     try {
       const res = await api.post(`/doctor-consult/session/${expandedId}/reply`, { text });
-      const msg = unwrap(res);
+      const msg = unwrap<ConsultMessage>(res);
       setDetail((prev) => prev ? { ...prev, messages: [...prev.messages, msg] } : prev);
     } catch {
       setReplyText(text); // restore on error
@@ -117,7 +117,7 @@ const DoctorConsultInbox: React.FC = () => {
       const res = await api.post(`/doctor-consult/session/${expandedId}/upload-reply`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const msg = unwrap(res);
+      const msg = unwrap<ConsultMessage>(res);
       setDetail((prev) => prev ? { ...prev, messages: [...prev.messages, msg] } : prev);
     } catch {
       // silently ignore

@@ -49,6 +49,49 @@ interface AvailableRadiologist {
   perCaseRate?: number;
 }
 
+// Raw shapes as the backend actually returns them — several fields are
+// defensively read from more than one possible location/name below.
+interface RawContract {
+  id?: string;
+  radiologistId?: string;
+  radiologistName?: string;
+  radiologistEmail?: string;
+  radiologistPhone?: string;
+  name?: string;
+  specialization?: string[];
+  rating?: number;
+  totalReviews?: number;
+  completedCases?: number;
+  avgTurnaround?: number;
+  startDate?: string;
+  contractStart?: string;
+  endDate?: string;
+  contractEnd?: string;
+  status?: 'active' | 'expiring' | 'expired';
+  radiologist?: {
+    id?: string;
+    user?: { firstName?: string; lastName?: string; email?: string };
+    specialization?: string[];
+    rating?: number;
+    totalReviews?: number;
+  };
+}
+
+interface RawRadiologist {
+  id?: string;
+  name?: string;
+  email?: string;
+  specialization?: string[];
+  rating?: number;
+  totalReviews?: number;
+  slots?: number;
+  availableSlots?: number;
+  workPreference?: 'PER_CASE' | 'CONTRACTED';
+  perCaseRate?: number;
+  hourlyRate?: number;
+  user?: { firstName?: string; lastName?: string; email?: string };
+}
+
 const CenterRadiologists: React.FC = () => {
   const { user } = useAuth();
   const [contractedRadiologists, setContractedRadiologists] = useState<ContractedRadiologist[]>([]);
@@ -82,7 +125,7 @@ const CenterRadiologists: React.FC = () => {
       const contracts = contractsRes.data?.data || contractsRes.data || [];
 
       const contractedData: ContractedRadiologist[] = Array.isArray(contracts)
-        ? contracts.map((contract: any) => ({
+        ? contracts.map((contract: RawContract) => ({
             id: contract.id || '',
             radiologistId: contract.radiologistId || contract.radiologist?.id || '',
             name:
@@ -111,7 +154,7 @@ const CenterRadiologists: React.FC = () => {
       const available = availableRes.data?.data || availableRes.data || [];
 
       const availableData: AvailableRadiologist[] = Array.isArray(available)
-        ? available.map((rad: any) => ({
+        ? available.map((rad: RawRadiologist) => ({
             id: rad.id || '',
             name:
               rad.user?.firstName && rad.user?.lastName
