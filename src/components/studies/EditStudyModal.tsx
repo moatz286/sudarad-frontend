@@ -13,12 +13,13 @@ import {
 } from '@mui/material';
 import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import type { Study } from '../../types';
 
 interface EditStudyModalProps {
   open: boolean;
-  study: any;
+  study: Study | null;
   onClose: () => void;
-  onSave: (data: any) => void;
+  onSave: (data: Partial<Study>) => void;
   isSaving?: boolean;
 }
 
@@ -30,7 +31,7 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
   isSaving = false 
 }) => {
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
-    defaultValues: study
+    defaultValues: study ?? undefined
   });
 
   React.useEffect(() => {

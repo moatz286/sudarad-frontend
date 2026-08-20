@@ -101,7 +101,8 @@ const StudyList: React.FC = () => {
 
   // Re-fetch when navigated here after an upload
   useEffect(() => {
-    if ((location.state as any)?.refresh && !isLoadingId) {
+    const state = location.state as { refresh?: boolean } | null;
+    if (state?.refresh && !isLoadingId) {
       fetchStudies();
       // Clear the state so a back-navigation doesn't re-trigger
       window.history.replaceState({}, '');
@@ -254,7 +255,7 @@ const StudyList: React.FC = () => {
     }
   };
 
-  const handleConfirmEdit = async (data: any) => {
+  const handleConfirmEdit = async (data: Partial<Study>) => {
     if (!selectedStudyForAction) return;
     
     setIsSaving(true);
