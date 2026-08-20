@@ -239,6 +239,7 @@ export interface StudyRequest {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   clinicalData: string;
   clinicalQuestion: string;
   requestImageUrl?: string;

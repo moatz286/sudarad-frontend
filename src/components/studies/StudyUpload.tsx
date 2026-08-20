@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { ArrowLeft, Banknote, FolderOpen, UploadCloud, CheckCircle, AlertCircle, ClipboardList, Plus, RefreshCw } from 'lucide-react';
 import JSZip from 'jszip';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { motion } from 'framer-motion';
@@ -86,12 +86,12 @@ const schema = yup.object({
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '0.9rem',
-    backgroundColor: '#111827',
-    color: '#e2e8f0',
-    '& fieldset': { borderColor: '#1e2d45' },
-    '&:hover fieldset': { borderColor: '#243247' },
+    backgroundColor: 'var(--color-slate-100, #111827)',
+    color: 'var(--color-slate-700, #e2e8f0)',
+    '& fieldset': { borderColor: 'var(--color-slate-200, #1e2d45)' },
+    '&:hover fieldset': { borderColor: 'var(--color-slate-300, #243247)' },
   },
-  '& .MuiInputLabel-root': { color: '#94a3b8' },
+  '& .MuiInputLabel-root': { color: 'var(--color-slate-400, #94a3b8)' },
   '& .MuiFormHelperText-root': { marginLeft: 0 },
 };
 
@@ -133,7 +133,7 @@ const StudyUpload: React.FC = () => {
   const [loadingRequests, setLoadingRequests] = useState(false);
 
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
-    resolver: yupResolver(schema) as any,
+    resolver: yupResolver(schema) as unknown as Resolver<StudyFormData>,
     defaultValues: {
       centerId: user?.medicalCenter?.id,
       isTumorCase: false,
@@ -187,7 +187,7 @@ const StudyUpload: React.FC = () => {
 
   const fetchPendingRequests = () => {
     setLoadingRequests(true);
-    getStudyRequests('PENDING' as any)
+    getStudyRequests('PENDING')
       .then(reqs => setPendingRequests(reqs))
       .catch(() => {})
       .finally(() => setLoadingRequests(false));
@@ -198,7 +198,7 @@ const StudyUpload: React.FC = () => {
     setValue('patientName', req.patientName);
     if (req.patientId) setValue('patientId', req.patientId);
     if (req.patientAge) setValue('patientAge', req.patientAge);
-    if ((req as any).patientGender) setValue('patientGender', (req as any).patientGender as any);
+    if (req.patientGender) setValue('patientGender', req.patientGender);
     setValue('modality', req.modality);
   };
 
@@ -244,7 +244,7 @@ const StudyUpload: React.FC = () => {
     setLoadingPricing(true);
     try {
       const data = await getCenterPricing(centerId);
-      const mappedPricing = (data || []).map((item: any) => ({
+      const mappedPricing = (data || []).map((item) => ({
         id: item.id,
         modality: item.modality,
         modalitySubtype: item.modalitySubtype ?? '',
@@ -375,10 +375,10 @@ const StudyUpload: React.FC = () => {
 
       const metadata = await extractDicomMetadata(uploadFile.file);
       if (metadata) {
-        Object.keys(metadata).forEach((key) => {
-          const value = metadata[key as keyof DicomMetadata];
-          if (value && !mergedMetadata[key as keyof DicomMetadata]) {
-            mergedMetadata[key as keyof DicomMetadata] = value as any;
+        (Object.keys(metadata) as (keyof DicomMetadata)[]).forEach((key) => {
+          const value: string | undefined = metadata[key];
+          if (value && !mergedMetadata[key]) {
+            mergedMetadata[key] = value;
           }
         });
       }
@@ -765,9 +765,9 @@ const StudyUpload: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-secondary-900 group-hover:text-blue-700">{req.patientName}</p>
                         <p className="text-sm text-secondary-500 mt-0.5">
-                          {req.modality}{(req as any).modalitySubtype ? ` · ${(req as any).modalitySubtype}` : ''}
+                          {req.modality}{req.modalitySubtype ? ` · ${req.modalitySubtype}` : ''}
                           {req.patientAge ? ` · ${req.patientAge}y` : ''}
-                          {(req as any).patientGender ? ` · ${(req as any).patientGender}` : ''}
+                          {req.patientGender ? ` · ${req.patientGender}` : ''}
                         </p>
                         {req.clinicalQuestion && (
                           <p className="text-xs text-secondary-400 mt-1 line-clamp-1">{req.clinicalQuestion}</p>
@@ -975,7 +975,7 @@ const StudyUpload: React.FC = () => {
 
                   {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>
-                    <InputLabel shrink={hasValue('modality')}>Modality</InputLabel>
+                    <InputLabel id="modality-label" shrink={hasValue('modality')}>Modality</InputLabel>
                     <Controller
                       name="modality"
                       control={control}
@@ -993,7 +993,7 @@ const StudyUpload: React.FC = () => {
                   {/* Modality subtype — shown once modality is selected */}
                   {watchedModality && (
                     <FormControl fullWidth sx={fieldSx}>
-                      <InputLabel shrink={hasValue('modalitySubtype')}>Study Type</InputLabel>
+                      <InputLabel id="subtype-label" shrink={hasValue('modalitySubtype')}>Study Type</InputLabel>
                       <Controller
                         name="modalitySubtype"
                         control={control}
