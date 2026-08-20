@@ -2,35 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import * as authApi from '../api/auth';
 import api from '../api/axios';
-
-interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'REGISTRAR' | 'ACCOUNTANT';
-  isActive: boolean;
-  createdAt: string;
-  lastLogin?: string;
-  emailVerified?: boolean;
-  adminRole?: string | null;
-  medicalCenter?: {
-    id: string;
-    name: string;
-  };
-}
-
-interface RegisterData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  centerName?: string;
-  licenseNumber?: string;
-  institution?: string;
-  graduationYear?: number;
-}
+import type { User, RegisterData } from '../types';
 
 interface AuthContextType {
   user: User | null;

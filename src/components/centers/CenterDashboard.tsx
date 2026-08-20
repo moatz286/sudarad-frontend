@@ -444,7 +444,7 @@ const CenterDashboard: React.FC = () => {
         steps={CENTER_TOUR_STEPS}
         tourKey="center-dashboard"
         autoStart={
-          !!(user as any)?.onboardingComplete ||
+          !!user?.onboardingComplete ||
           !!sessionStorage.getItem(`onboarding_dismissed_${user?.id}`)
         }
       />

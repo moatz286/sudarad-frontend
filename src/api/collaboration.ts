@@ -3,6 +3,7 @@ import type { Radiologist } from '../types';
 
 interface ConsultationParty {
   id: string;
+  specialization?: string[];
   user?: { id?: string; email?: string; firstName?: string; lastName?: string };
 }
 

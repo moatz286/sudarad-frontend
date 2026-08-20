@@ -17,6 +17,7 @@ import { getMyConsultations, respondToConsultation } from '../../api/collaborati
 import { useAuth } from '../../contexts/AuthContext';
 import * as radiologistsApi from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
+import type { SlotUtilization } from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import AppTour from '../common/AppTour';
@@ -30,6 +31,16 @@ const RAD_TOUR_STEPS: TourStep[] = [
   { target: '[data-tour="rad-consult"]', title: 'Doctor Consultations', content: 'Doctors may request your opinion on cases here. Respond within the deadline to maintain your rating.', placement: 'top' },
 ];
 import DoctorConsultInbox from './DoctorConsultInbox';
+import type { Consultation } from '../../api/collaboration';
+
+interface Payout {
+  id: string;
+  createdAt: string;
+  amount: number;
+  status: string;
+  referenceId?: string | null;
+  study?: { modality?: string };
+}
 
 interface PerformanceMetrics {
   totalReports: number;
@@ -39,16 +50,6 @@ interface PerformanceMetrics {
   totalEarnings: number;
   currentTier: string;
   availableSlots: number;
-}
-
-interface SlotUtilization {
-  totalSlots: number;
-  usedSlots: number;
-  availableSlots: number;
-  utilizationRate: number;
-  activeStudies: any[];
-  completedToday: number;
-  tier: string;
 }
 
 const DEFAULT_METRICS: PerformanceMetrics = {
@@ -77,9 +78,9 @@ const RadiologistDashboard: React.FC = () => {
   const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
   const [utilization, setUtilization] = useState<SlotUtilization | null>(null);
   const [loading, setLoading] = useState(true);
-  const [myConsultations, setMyConsultations] = useState<any[]>([]);
+  const [myConsultations, setMyConsultations] = useState<Consultation[]>([]);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
-  const [payouts, setPayouts] = useState<any[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const { status, loading: statusLoading } = useVerificationStatus();
 
   useEffect(() => {
@@ -91,7 +92,7 @@ const RadiologistDashboard: React.FC = () => {
     try {
       const data = await getMyConsultations({ as: 'consultant' });
       // Show all non-resolved consultations (pending and active)
-      const active = (Array.isArray(data) ? data : []).filter((c: any) => !c.isResolved);
+      const active = (Array.isArray(data) ? data : []).filter((c) => !c.isResolved);
       setMyConsultations(active);
     } catch (err) {
       console.error('Failed to load consultations:', err);
@@ -274,7 +275,7 @@ const RadiologistDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              {activeStudies.map((claim: any) => (
+              {activeStudies.map((claim) => (
                 <div key={claim.id} className="p-4 bg-secondary-50 rounded-xl">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
@@ -508,7 +509,7 @@ const RadiologistDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondary-50">
-                {payouts.slice(0, 10).map((p: any) => (
+                {payouts.slice(0, 10).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/50">
                     <td className="py-2 pr-4 text-secondary-500">
                       {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -535,7 +536,7 @@ const RadiologistDashboard: React.FC = () => {
         steps={RAD_TOUR_STEPS}
         tourKey="rad-dashboard"
         autoStart={
-          !!(user as any)?.onboardingComplete ||
+          !!user?.onboardingComplete ||
           !!sessionStorage.getItem(`onboarding_dismissed_${user?.id}`)
         }
       />

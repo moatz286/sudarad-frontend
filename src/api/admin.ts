@@ -1,5 +1,22 @@
 import axios from './axios';
-import { type AuditLog, type MedicalCenter, type Radiologist, type SystemMetrics, type User } from '../types';
+import { type AuditLog, type MedicalCenter, type Radiologist, type SystemMetrics, type User, type CenterPricing } from '../types';
+
+export interface AppStats {
+  studies: { total: number; completed: number; pending: number };
+  radiologists: { total: number; verified: number };
+  centers: { total: number };
+  revenue: { total: number };
+  studiesByModality: { modality: string; count: number }[];
+}
+
+export interface CenterStat {
+  id: string;
+  name: string;
+  totalStudies: number;
+  completedStudies: number;
+  pendingStudies: number;
+  totalRevenue?: number;
+}
 
 export const getAdminDashboard = async (): Promise<User> => {
     const response = await axios.get('/admin/dashboard');
@@ -55,12 +72,12 @@ export const getSystemMetrics = async (): Promise<SystemMetrics> => {
     return response.data;
 };
 
-export const approvePricing = async (centerId: string, pricingData: any): Promise<any> => {
+export const approvePricing = async (centerId: string, pricingData: Partial<CenterPricing>): Promise<CenterPricing> => {
     const response = await axios.put(`/admin/centers/${centerId}/pricing/approve`, pricingData);
     return response.data;
 };
 
-export const getAppStats = async (fromDate?: string, toDate?: string): Promise<any> => {
+export const getAppStats = async (fromDate?: string, toDate?: string): Promise<AppStats> => {
     const params = new URLSearchParams();
     if (fromDate) params.set('fromDate', fromDate);
     if (toDate) params.set('toDate', toDate);
@@ -68,7 +85,7 @@ export const getAppStats = async (fromDate?: string, toDate?: string): Promise<a
     return response.data?.data ?? response.data;
 };
 
-export const getCentersReport = async (): Promise<any> => {
+export const getCentersReport = async (): Promise<CenterStat[] | { centers: CenterStat[] }> => {
     const response = await axios.get('/admin/reports/centers');
     return response.data?.data ?? response.data;
 };

@@ -2,15 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import * as slotsApi from '../../api/slots';
 import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import type { Study } from '../../types';
+import type { AvailableStudiesResponse } from '../../api/slots';
 import { format } from 'date-fns';
 
 const AvailableStudies: React.FC = () => {
-  const [studies, setStudies] = useState<any>(null);
+  const [studies, setStudies] = useState<AvailableStudiesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -30,8 +32,8 @@ const AvailableStudies: React.FC = () => {
       setError('');
       const data = await slotsApi.getAvailableStudies();
       setStudies(data);
-    } catch (err: any) {
-      if (err?.code !== 'ERR_CANCELED') setError('Failed to load available studies.');
+    } catch (err) {
+      if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') setError('Failed to load available studies.');
     } finally {
       setLoading(false);
     }

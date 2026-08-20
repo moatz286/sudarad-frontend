@@ -20,9 +20,9 @@ const OnboardingGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     if (isPublicPage || !isAuthenticated || !user) { setChecked(true); return; }
     const dismissed = sessionStorage.getItem(`onboarding_dismissed_${user.id}`);
     if (dismissed) { setChecked(true); return; }
-    const role = (user as any).role;
+    const role = user.role;
     if (role === 'MEDICAL_CENTER_ADMIN' || role === 'RADIOLOGIST') {
-      setNeedsOnboarding(!(user as any).onboardingComplete);
+      setNeedsOnboarding(!user?.onboardingComplete);
     }
     setChecked(true);
   }, [isAuthenticated, user, isPublicPage]);
@@ -45,10 +45,10 @@ const OnboardingGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            {(user as any).role === 'MEDICAL_CENTER_ADMIN' && (
+            {user.role === 'MEDICAL_CENTER_ADMIN' && (
               <CenterOnboarding onComplete={dismiss} onSkip={dismiss} />
             )}
-            {(user as any).role === 'RADIOLOGIST' && (
+            {user.role === 'RADIOLOGIST' && (
               <RadiologistOnboarding onComplete={dismiss} onSkip={dismiss} />
             )}
           </motion.div>

@@ -16,25 +16,8 @@ import {
   Activity,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { getAppStats, getCentersReport } from '../../api/admin';
+import { getAppStats, getCentersReport, type AppStats, type CenterStat } from '../../api/admin';
 import { format } from 'date-fns';
-
-interface AppStats {
-  studies: { total: number; completed: number; pending: number };
-  radiologists: { total: number; verified: number };
-  centers: { total: number };
-  revenue: { total: number };
-  studiesByModality: { modality: string; count: number }[];
-}
-
-interface CenterStat {
-  id: string;
-  name: string;
-  totalStudies: number;
-  completedStudies: number;
-  pendingStudies: number;
-  totalRevenue?: number;
-}
 
 const StatCard: React.FC<{
   icon: React.ElementType;

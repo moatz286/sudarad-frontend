@@ -1,5 +1,5 @@
 // src/types/index.ts
-export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN';
+export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT';
 export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
 export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
@@ -11,10 +11,13 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST';
+  role: UserRole;
   isActive: boolean;
   createdAt: string;
   lastLogin?: string;
+  onboardingComplete?: boolean;
+  emailVerified?: boolean;
+  adminRole?: string | null;
   medicalCenter?: {
     id: string;
     name: string;
@@ -358,6 +361,8 @@ export interface RegisterData {
   role: string;
   centerName?: string;
   licenseNumber?: string;
+  institution?: string;
+  graduationYear?: number;
 }
 
 // Add Notification interface
