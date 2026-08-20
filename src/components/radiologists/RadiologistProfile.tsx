@@ -57,13 +57,23 @@ const getInitials = (firstName?: string, lastName?: string, email?: string) =>
 const isValidUrl = (val: unknown): val is string =>
   typeof val === 'string' && val.startsWith('http');
 
-const normalizeProfile = (raw: any): RadiologistProfileData => ({
+type RawRadiologistProfile = Partial<RadiologistProfileData> & {
+  user?: { firstName?: string; lastName?: string; email?: string; phone?: string; title?: string };
+  profileImage?: string;
+};
+
+const normalizeProfile = (raw: RawRadiologistProfile): RadiologistProfileData => ({
   ...raw,
+  role: 'RADIOLOGIST',
   firstName: raw.firstName || raw.user?.firstName || '',
   lastName: raw.lastName || raw.user?.lastName || '',
   email: raw.email || raw.user?.email || '',
   phone: raw.phone || raw.user?.phone || '',
   title: raw.title || raw.user?.title || '',
+  licenseNumber: raw.licenseNumber || '',
+  specialization: raw.specialization || [],
+  workPreference: raw.workPreference || 'PER_CASE',
+  specialInterests: raw.specialInterests || [],
   certificate: isValidUrl(raw.certificate) ? raw.certificate : undefined,
   avatarUrl: isValidUrl(raw.avatarUrl) ? raw.avatarUrl : (isValidUrl(raw.profileImage) ? raw.profileImage : undefined),
 });
@@ -105,7 +115,7 @@ const RadiologistProfile: React.FC = () => {
 
   const selectedSpecializations = watch('specialization') || [];
 
-  const applyProfile = (raw: any) => {
+  const applyProfile = (raw: RawRadiologistProfile) => {
     const data = normalizeProfile(raw);
     setProfile(data);
     reset({
