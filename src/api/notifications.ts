@@ -1,15 +1,6 @@
 // src/api/notifications.ts
 import api from './axios';
-
-interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  data?: any;
-  createdAt: string;
-}
+import type { Notification } from '../types';
 
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;

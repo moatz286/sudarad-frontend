@@ -1,9 +1,9 @@
 import api from './axios';
 import type { StudyRequest, StudyRequestStatus } from '../types';
 
-const extract = <T>(res: any): T => {
+const extract = <T>(res: { data: unknown }): T => {
   const d = res.data;
-  return (d && typeof d === 'object' && 'data' in d ? d.data : d) as T;
+  return (d && typeof d === 'object' && 'data' in d ? (d as { data: T }).data : d) as T;
 };
 
 export const createStudyRequest = async (

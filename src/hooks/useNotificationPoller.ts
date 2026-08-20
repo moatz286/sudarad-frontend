@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api from '../api/axios';
+import type { Notification as SudaradNotification } from '../types';
 
 const POLL_MS        = 30_000;
 const START_DELAY_MS = 3_000; // let auth header settle before first poll
@@ -31,7 +32,7 @@ export function useNotificationPoller(userId: string | undefined) {
 
       try {
         const res = await api.get('/notifications', { params: { unreadOnly: 'true' } });
-        const notifications: any[] = res.data?.data ?? res.data ?? [];
+        const notifications: SudaradNotification[] = res.data?.data ?? res.data ?? [];
 
         const newOnes = notifications.filter(
           (n) => new Date(n.createdAt) > new Date(lastSeenRef.current),

@@ -43,7 +43,7 @@ export const useVerificationStatus = () => {
             const response = await api.get('/centers/my-center');
             const center = response.data?.data || response.data;
             isVerified = center?.isVerified === true;
-          } catch (apiError: any) {
+          } catch (apiError) {
             console.error('Failed to fetch center verification status:', apiError);
           }
 
@@ -66,7 +66,7 @@ export const useVerificationStatus = () => {
             const response = await api.get('/radiologists/my-profile');
             const radiologist = response.data?.data || response.data;
             isVerified = radiologist?.isVerified === true;
-          } catch (apiError: any) {
+          } catch (apiError) {
             console.error('Failed to fetch radiologist verification status:', apiError);
           }
           

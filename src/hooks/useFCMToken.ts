@@ -69,7 +69,7 @@ export function useFCMToken(userId: string | undefined) {
     const unsub = onMessage(messaging, (payload) => {
       const title = payload.notification?.title ?? 'Sudarad';
       const body  = payload.notification?.body  ?? '';
-      const url   = (payload.data as any)?.url;
+      const url   = payload.data?.url;
       showAlert(title, body, url);
     });
     return unsub;
