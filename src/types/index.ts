@@ -33,7 +33,9 @@ export interface MedicalCenter {
   licenseNumber: string;
   address: string;
   phone: string;
+  city?: string;
   isVerified: boolean;
+  isSuspended?: boolean;
   logo?: string;
   adminId: string;
   email?: string;
@@ -100,6 +102,7 @@ export interface Radiologist {
   createdAt: string;
   updatedAt: string;
   user?: {
+    id?: string;
     firstName: string;
     lastName: string;
     email: string;

@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { accountantApi } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { Send } from 'lucide-react';
+import type { MedicalCenter, Radiologist } from '../../types';
 
 export default function MessagesPage() {
-  const [centers, setCenters]   = useState<any[]>([]);
-  const [rads, setRads]         = useState<any[]>([]);
+  const [centers, setCenters]   = useState<MedicalCenter[]>([]);
+  const [rads, setRads]         = useState<Radiologist[]>([]);
   const [targetId, setTargetId] = useState('');
   const [title, setTitle]       = useState('');
   const [message, setMessage]   = useState('');

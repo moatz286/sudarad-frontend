@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, CheckCircle2, XCircle, Filter } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
+import type { AccountantPayout } from '../../api/accountant';
+import type { Radiologist } from '../../types';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 
@@ -12,8 +14,8 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function PayoutsPage() {
-  const [payouts, setPayouts]     = useState<any[]>([]);
-  const [radiologists, setRads]   = useState<any[]>([]);
+  const [payouts, setPayouts]     = useState<AccountantPayout[]>([]);
+  const [radiologists, setRads]   = useState<Radiologist[]>([]);
   const [loading, setLoading]     = useState(true);
   const [filter, setFilter]       = useState('');
   const [showCreate, setShowCreate] = useState(false);

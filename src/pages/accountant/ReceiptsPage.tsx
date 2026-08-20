@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, Eye, Filter } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
+import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 
@@ -12,9 +13,9 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function ReceiptsPage() {
-  const [receipts, setReceipts] = useState<any[]>([]);
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading]   = useState(true);
-  const [selected, setSelected] = useState<any>(null);
+  const [selected, setSelected] = useState<Receipt | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [reason, setReason]     = useState('');
   const [filter, setFilter]     = useState('');

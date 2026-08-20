@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { accountantApi } from '../../api/accountant';
+import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { Filter } from 'lucide-react';
@@ -16,7 +17,7 @@ const ACTION_COLORS: Record<string, string> = {
 };
 
 export default function AuditLogPage() {
-  const [logs, setLogs]   = useState<any[]>([]);
+  const [logs, setLogs]   = useState<AccountantAuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [entityType, setEntityType] = useState('');
   const [from, setFrom] = useState('');
@@ -85,7 +86,7 @@ export default function AuditLogPage() {
                   </td>
                   <td className="px-4 py-3 text-slate-700">{log.performedBy?.firstName} {log.performedBy?.lastName}</td>
                   <td className="px-4 py-3">
-                    {log.oldValue && log.newValue && (
+                    {!!log.oldValue && !!log.newValue && (
                       <span className="text-xs text-slate-500">
                         {JSON.stringify(log.oldValue).slice(0, 30)} → {JSON.stringify(log.newValue).slice(0, 30)}
                       </span>

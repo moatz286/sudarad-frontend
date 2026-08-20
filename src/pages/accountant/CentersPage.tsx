@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Pencil, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
+import type { MedicalCenter } from '../../types';
 import { toast } from 'react-toastify';
 
 export default function CentersPage() {
-  const [centers, setCenters] = useState<any[]>([]);
+  const [centers, setCenters] = useState<MedicalCenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editPricing, setEditPricing] = useState<{ id: string; price: number; reason: string } | null>(null);
@@ -62,7 +63,7 @@ export default function CentersPage() {
           </div>
 
           <AnimatePresence>
-            {expanded === c.id && c.pricing?.length > 0 && (
+            {expanded === c.id && (c.pricing?.length ?? 0) > 0 && (
               <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
                 <div className="border-t border-slate-100 px-5 pb-4">
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-3 mb-2">Service Pricing</p>
@@ -77,7 +78,7 @@ export default function CentersPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
-                      {c.pricing.map((p: any) => (
+                      {c.pricing?.map((p) => (
                         <tr key={p.id} className="hover:bg-slate-50/60">
                           <td className="py-2 text-slate-700 font-medium">{p.modality}</td>
                           <td className="py-2 text-slate-500">{p.modalitySubtype}</td>

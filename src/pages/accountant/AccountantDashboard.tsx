@@ -2,19 +2,13 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, RefreshCw } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
+import type { AccountantDashboardStats } from '../../api/accountant';
 import { toast } from 'react-toastify';
-
-interface Stats {
-  totalRevenue: number; platformShare: number; doctorsShare: number;
-  platformPercent: number; totalPaidOut: number; pendingPayouts: number;
-  completedStudies: number;
-  receiptStats: { total: number; pending: number; approved: number; rejected: number };
-}
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AccountantDashboard() {
-  const [stats, setStats]   = useState<Stats | null>(null);
+  const [stats, setStats]   = useState<AccountantDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState('');
   const [to, setTo]     = useState('');
