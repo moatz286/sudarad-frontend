@@ -222,13 +222,7 @@ export interface Report {
   submittedAt?: string;
   createdAt: string;
   updatedAt: string;
-  radiologist?: {
-    user: {
-      id?: string;
-      firstName: string;
-      lastName: string;
-    };
-  };
+  radiologist?: Radiologist;
 }
 
 export type StudyRequestStatus = 'PENDING' | 'UPLOADED' | 'CANCELLED';

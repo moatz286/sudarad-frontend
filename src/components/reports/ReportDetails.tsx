@@ -74,8 +74,8 @@ const ReportDetails: React.FC = () => {
     );
   }
 
-  const rad = (report as any).radiologist;
-  const claimRad = study.claims?.[0] && (study.claims[0] as any).radiologist;
+  const rad = report.radiologist;
+  const claimRad = study.claims?.[0]?.radiologist;
   const radiologist = {
     firstName: rad?.user?.firstName ?? claimRad?.user?.firstName ?? user?.firstName ?? '',
     lastName: rad?.user?.lastName ?? claimRad?.user?.lastName ?? user?.lastName ?? '',
