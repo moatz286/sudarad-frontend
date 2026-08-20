@@ -13,7 +13,7 @@ const AgentHealthMonitor: React.FC = () => {
   const navigate = useNavigate();
   const [centers, setCenters] = useState<CenterHealth[]>([]);
   const [loading, setLoading] = useState(true);
-  const [detail, setDetail] = useState<{ logs: any[]; uptimePercentage: number } | null>(null);
+  const [detail, setDetail] = useState<Awaited<ReturnType<typeof supportApi.getCenterHealth>> | null>(null);
 
   useEffect(() => {
     setLoading(true);

@@ -16,12 +16,14 @@ const CHART_COLORS = {
   danger: 'var(--color-rose-500, #f43f5e)',
 };
 
+type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[number];
+
 const SupportDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<any>(null);
-  const [alerts, setAlerts] = useState<any[]>([]);
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [health, setHealth] = useState<any[]>([]);
+  const [stats, setStats] = useState<supportApi.SupportStats | null>(null);
+  const [alerts, setAlerts] = useState<supportApi.SystemAlert[]>([]);
+  const [tickets, setTickets] = useState<supportApi.SupportTicket[]>([]);
+  const [health, setHealth] = useState<CenterHealth[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

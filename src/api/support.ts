@@ -20,6 +20,26 @@ export interface TicketMessage {
   createdAt: string;
 }
 
+export interface TicketDeviceInfo {
+  userAgent?: string;
+  [key: string]: unknown;
+}
+
+export interface AgentQueueStatus {
+  pending: number;
+  uploading: number;
+  done: number;
+  failed: number;
+}
+
+export interface SupportStats {
+  tickets: { open: number; inProgress: number; slaBreached: number; [key: string]: number };
+  slaComplianceRate: number;
+  avgResponseTimeHours: number;
+  ticketsTrend: { date: string; count: number }[];
+  topCategories: { category: string; count: number }[];
+}
+
 export interface SupportTicket {
   id: string;
   ticketNumber: string;
@@ -34,7 +54,7 @@ export interface SupportTicket {
   status: TicketStatus;
   title: string;
   description: string;
-  deviceInfo?: Record<string, any> | null;
+  deviceInfo?: TicketDeviceInfo | null;
   appLogs?: string | null;
   attachments: string[];
   resolution?: string | null;
@@ -76,8 +96,8 @@ export interface AgentHealthLog {
   centerId: string;
   agentVersion: string;
   status: 'ONLINE' | 'OFFLINE' | 'DEGRADED';
-  methods: Record<string, any>;
-  queue: { pending: number; uploading: number; done: number; failed: number };
+  methods: Record<string, unknown>;
+  queue: AgentQueueStatus;
   unlinked: number;
   lastUploadAt?: string | null;
   checkedAt: string;
@@ -91,7 +111,7 @@ export interface SystemAlert {
   severity: 'INFO' | 'WARNING' | 'CRITICAL';
   title: string;
   message: string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
   acknowledged: boolean;
   acknowledgedById?: string | null;
   acknowledgedAt?: string | null;
@@ -128,7 +148,7 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
 
 export const createTicket = async (dto: {
   category: TicketCategory; priority?: TicketPriority; title: string; description: string;
-  deviceInfo?: Record<string, any>; appLogs?: string; attachments?: string[];
+  deviceInfo?: TicketDeviceInfo; appLogs?: string; attachments?: string[];
 }): Promise<SupportTicket> => {
   const response = await api.post('/support/tickets', dto);
   return extractData<SupportTicket>(response);
@@ -173,14 +193,14 @@ export const uploadAttachment = async (ticketId: string, file: File): Promise<{ 
   return extractData<{ url: string }>(response);
 };
 
-export const getSlaReport = async (): Promise<any> => {
+export const getSlaReport = async (): Promise<Record<string, unknown>> => {
   const response = await api.get('/support/sla-report');
-  return extractData<any>(response);
+  return extractData<Record<string, unknown>>(response);
 };
 
-export const getStats = async (): Promise<any> => {
+export const getStats = async (): Promise<SupportStats> => {
   const response = await api.get('/support/stats');
-  return extractData<any>(response);
+  return extractData<SupportStats>(response);
 };
 
 // ==================== Knowledge base ====================
@@ -217,7 +237,7 @@ export const deleteKbArticle = async (id: string): Promise<void> => {
 
 export const getAllCentersHealth = async (): Promise<Array<{
   centerId: string; centerName: string; status: 'ONLINE' | 'OFFLINE' | 'DEGRADED' | null;
-  lastSeen: string | null; queue: any; unlinked: number;
+  lastSeen: string | null; queue: AgentQueueStatus; unlinked: number;
 }>> => {
   const response = await api.get('/support/agent-health');
   return extractData(response);

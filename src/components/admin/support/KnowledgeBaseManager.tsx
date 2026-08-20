@@ -19,7 +19,7 @@ const KnowledgeBaseManager: React.FC = () => {
 
   const load = () => {
     setLoading(true);
-    supportApi.listKbArticles({ published: undefined as any }).then(setArticles).finally(() => setLoading(false));
+    supportApi.listKbArticles().then(setArticles).finally(() => setLoading(false));
   };
 
   useEffect(load, []);
@@ -56,7 +56,7 @@ const KnowledgeBaseManager: React.FC = () => {
 
         <div className="card p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <input placeholder="Slug" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-          <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value as any })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+          <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
             {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
           </select>
           <input placeholder="Title (English)" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />

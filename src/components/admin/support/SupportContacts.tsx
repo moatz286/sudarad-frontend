@@ -77,12 +77,12 @@ const SupportContacts: React.FC = () => {
             <input placeholder="WhatsApp number" value={editing.whatsappNumber ?? ''} onChange={(e) => setEditing({ ...editing, whatsappNumber: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
             <input placeholder="Primary phone" value={editing.primaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, primaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
             <input placeholder="Secondary phone" value={editing.secondaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, secondaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-            <select value={editing.preferredChannel} onChange={(e) => setEditing({ ...editing, preferredChannel: e.target.value as any })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+            <select value={editing.preferredChannel} onChange={(e) => setEditing({ ...editing, preferredChannel: e.target.value as 'WHATSAPP' | 'PHONE' | 'EMAIL' })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
               <option value="WHATSAPP">WhatsApp</option>
               <option value="PHONE">Phone</option>
               <option value="EMAIL">Email</option>
             </select>
-            <select value={editing.language} onChange={(e) => setEditing({ ...editing, language: e.target.value as any })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+            <select value={editing.language} onChange={(e) => setEditing({ ...editing, language: e.target.value as 'AR' | 'EN' })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
               <option value="AR">Arabic</option>
               <option value="EN">English</option>
             </select>
