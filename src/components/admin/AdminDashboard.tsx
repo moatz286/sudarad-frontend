@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import axios from 'axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import {
   Users,
@@ -27,6 +28,7 @@ import { useNavigate } from 'react-router-dom';
 import * as authApi from '../../api/auth';
 import { useAuth } from '../../contexts/AuthContext';
 import { isFullAdmin } from '../../lib/adminPermissions';
+import type { MedicalCenter, Radiologist } from '../../types';
 
 interface DashboardStats {
   totalUsers: number;
@@ -82,7 +84,7 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?:
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const adminRole = (user as any)?.adminRole ?? null;
+  const adminRole = user?.adminRole ?? null;
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -146,7 +148,7 @@ const AdminDashboard: React.FC = () => {
     setAccountantError('');
     setAccountantLoading(true);
     try {
-      await authApi.register({ ...accountantForm, role: 'ACCOUNTANT' } as any);
+      await authApi.register({ ...accountantForm, role: 'ACCOUNTANT' });
       setShowAddAccountant(false);
       setAccountantForm({ firstName: '', lastName: '', email: '', password: '' });
     } catch (err) {
@@ -165,8 +167,8 @@ const AdminDashboard: React.FC = () => {
         await fetchAlarms(controller.signal);
         fetchSubAdmins();
         fetchIssues();
-      } catch (err: any) {
-        if (err?.code !== 'ERR_CANCELED') setError('Failed to load dashboard data');
+      } catch (err) {
+        if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') setError('Failed to load dashboard data');
       }
     };
 
@@ -204,8 +206,8 @@ const AdminDashboard: React.FC = () => {
 
         setAlarms(watchdogAlarms);
       }
-    } catch (err: any) {
-      if (err?.code !== 'ERR_CANCELED') console.error('Failed to fetch alarms:', err);
+    } catch (err) {
+      if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') console.error('Failed to fetch alarms:', err);
     }
   };
 
@@ -221,16 +223,16 @@ const AdminDashboard: React.FC = () => {
       ]);
 
       const usersData = usersRes.data?.data || usersRes.data || [];
-      const centersData = centersRes.data?.data || centersRes.data || [];
-      const radiologistsData = radiologistsRes.data?.data || radiologistsRes.data || [];
+      const centersData: MedicalCenter[] = centersRes.data?.data || centersRes.data || [];
+      const radiologistsData: Radiologist[] = radiologistsRes.data?.data || radiologistsRes.data || [];
       const studiesData = studiesRes.data?.data || studiesRes.data || [];
 
       const pendingCenters = Array.isArray(centersData)
-        ? centersData.filter((c: any) => !c.isVerified).length
+        ? centersData.filter((c) => !c.isVerified).length
         : 0;
 
       const pendingRadiologists = Array.isArray(radiologistsData)
-        ? radiologistsData.filter((r: any) => !r.isVerified).length
+        ? radiologistsData.filter((r) => !r.isVerified).length
         : 0;
 
       let pendingPricing = 0;
@@ -238,8 +240,8 @@ const AdminDashboard: React.FC = () => {
         const pricingRes = await api.get('/centers/pending-pricing', { signal });
         const pricingData = pricingRes.data?.data || pricingRes.data || [];
         pendingPricing = Array.isArray(pricingData) ? pricingData.length : 0;
-      } catch (err: any) {
-        if (err?.code !== 'ERR_CANCELED') console.error('Failed to fetch pricing:', err);
+      } catch (err) {
+        if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') console.error('Failed to fetch pricing:', err);
       }
 
       setStats({
@@ -253,8 +255,8 @@ const AdminDashboard: React.FC = () => {
         systemHealth: 'healthy',
       });
 
-    } catch (err: any) {
-      if (err?.code !== 'ERR_CANCELED') {
+    } catch (err) {
+      if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') {
         console.error('Failed to fetch dashboard data:', err);
         setError('Failed to load dashboard data');
       }

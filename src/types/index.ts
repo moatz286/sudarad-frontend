@@ -17,7 +17,7 @@ export interface User {
   lastLogin?: string;
   onboardingComplete?: boolean;
   emailVerified?: boolean;
-  adminRole?: string | null;
+  adminRole?: 'SUPER_ADMIN' | 'RAD_MANAGER' | 'LIBRARY_MANAGER' | 'REPORTS_VIEWER' | null;
   medicalCenter?: {
     id: string;
     name: string;
