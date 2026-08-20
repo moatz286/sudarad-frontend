@@ -107,7 +107,7 @@ const CenterPopup: React.FC<{ center: CenterMapData }> = ({ center }) => (
           {Object.entries(center.openingHours).map(([day, h]) => (
             <div key={day} className="flex justify-between text-xs text-slate-600">
               <span className="font-medium w-8">{DAY_LABELS[day] ?? day}</span>
-              <span>{(h as any).closed ? 'Closed' : `${(h as any).open} – ${(h as any).close}`}</span>
+              <span>{h.closed ? 'Closed' : `${h.open} – ${h.close}`}</span>
             </div>
           ))}
         </div>
@@ -122,7 +122,7 @@ const CentersMapPage: React.FC = () => {
   const [centers, setCenters] = useState<CenterMapData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<CenterMapData | null>(null);
-  const [, setMap] = useState<any>(null);
+  const [, setMap] = useState<google.maps.Map | null>(null);
 
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_API_KEY });
 
@@ -133,7 +133,7 @@ const CentersMapPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const onLoad = useCallback((m: any) => setMap(m), []);
+  const onLoad = useCallback((m: google.maps.Map) => setMap(m), []);
   const onUnmount = useCallback(() => setMap(null), []);
 
   return (
