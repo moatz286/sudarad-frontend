@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import * as slotsApi from '../../api/slots';
 import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
@@ -44,8 +44,8 @@ const AvailableStudies: React.FC = () => {
     try {
       await studiesApi.claimStudy(studyId);
       navigate(`/radiologist/studies/${studyId}`);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to claim study. Please try again.';
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to claim study. Please try again.');
       setClaimErrors(prev => ({ ...prev, [studyId]: msg }));
       setClaiming(null);
     }

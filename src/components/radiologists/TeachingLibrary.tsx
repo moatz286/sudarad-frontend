@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import api from '../../api/axios';
+import { getErrorMessage } from '../../lib/utils';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
@@ -73,10 +74,10 @@ const TeachingLibrary: React.FC = () => {
       await api.post('/teaching-library/favorites', { studyId });
       setBookmarkedIds((prev) => new Set(prev).add(studyId));
       showToast('Case saved to your bookmarks', 'success');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to add to favorites:', error);
       showToast(
-        error.response?.data?.message || 'Failed to save bookmark. Please try again.',
+        getErrorMessage(error, 'Failed to save bookmark. Please try again.'),
         'error'
       );
     }

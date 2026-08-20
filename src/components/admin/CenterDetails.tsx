@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import {
   Building2,
   MapPin,
@@ -124,8 +124,8 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       setAgentKeyConfigured(true);
       setAgentKeyInput('');
       toast.success('Agent key saved');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to save agent key');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to save agent key'));
     } finally {
       setSavingAgentKey(false);
     }

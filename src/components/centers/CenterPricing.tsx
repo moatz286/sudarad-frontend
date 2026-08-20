@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import VerificationGuard from '../common/VerificationGuard';
@@ -66,8 +66,8 @@ const CenterPricing: React.FC = () => {
             setEditingId(null);
             setSuccess('Pricing updated. Waiting for admin approval.');
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to update pricing');
+        } catch (err) {
+            setError(getErrorMessage(err, 'Failed to update pricing'));
         } finally {
             setSaving(false);
         }
@@ -94,8 +94,8 @@ const CenterPricing: React.FC = () => {
             setShowAddForm(false);
             setSuccess('Pricing added. Waiting for admin approval.');
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to add pricing');
+        } catch (err) {
+            setError(getErrorMessage(err, 'Failed to add pricing'));
         } finally {
             setSaving(false);
         }

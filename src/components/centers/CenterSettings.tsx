@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import api from '../../api/axios';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 
 const ALL_SCAN_TYPES = [
@@ -123,9 +123,9 @@ const CenterSettings: React.FC = () => {
       await api.patch(`/centers/${center.id}`, updateData);
       setSuccess('Settings saved successfully');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to save settings:', err);
-      setError(err.response?.data?.message || 'Failed to save settings');
+      setError(getErrorMessage(err, 'Failed to save settings'));
     } finally {
       setSaving(false);
     }

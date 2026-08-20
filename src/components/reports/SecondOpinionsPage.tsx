@@ -5,6 +5,7 @@ import {
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { getErrorMessage } from '../../lib/utils';
 import {
   getAvailableSecondOpinions,
   getMySecondOpinions,
@@ -54,8 +55,8 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
         counterOffer: counterOffer ? parseFloat(counterOffer) : undefined,
       });
       onDone();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to respond.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to respond.'));
     } finally {
       setSubmitting(false);
     }
@@ -163,8 +164,8 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         recommendations: recommendations.trim() || undefined,
       });
       onDone();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to submit.'));
     } finally {
       setSubmitting(false);
     }
@@ -275,8 +276,8 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
     try {
       await provideSecondOpinionFeedback(so.id, { rating, feedback: feedback.trim() || undefined });
       onDone();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit feedback.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to submit feedback.'));
     } finally {
       setSubmitting(false);
     }
@@ -509,8 +510,8 @@ const SecondOpinionsPage: React.FC = () => {
         data = (await getCenterSecondOpinions()) as SO[];
       }
       setItems(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load second opinions.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load second opinions.'));
     } finally {
       setLoading(false);
     }

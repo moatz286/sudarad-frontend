@@ -3,6 +3,7 @@ import { Users, Plus, Trash2, CheckCircle, XCircle, Search, Stethoscope } from '
 import { registrarApi } from '../../api/registrars';
 import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile } from '../../api/registrars';
 import { toast } from 'react-toastify';
+import { getErrorMessage } from '../../lib/utils';
 
 type Tab = 'registrars' | 'cases' | 'approvals';
 
@@ -63,8 +64,8 @@ const TeachingPanel: React.FC = () => {
       setSearchQ('');
       setAddRevenue('');
       load();
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message ?? 'Failed to add registrar');
+    } catch (e) {
+      toast.error(getErrorMessage(e, 'Failed to add registrar'));
     }
   };
 
@@ -87,8 +88,8 @@ const TeachingPanel: React.FC = () => {
       setStudyIdInput('');
       setAssignRegistrarId('');
       load();
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message ?? 'Failed to assign case');
+    } catch (e) {
+      toast.error(getErrorMessage(e, 'Failed to assign case'));
     }
   };
 

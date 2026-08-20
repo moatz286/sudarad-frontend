@@ -20,6 +20,7 @@ import {
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../contexts/AuthContext';
 import * as radiologistsApi from '../../api/radiologists';
+import { getErrorMessage } from '../../lib/utils';
 import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../../types';
 
 const specializationOptions = [
@@ -131,9 +132,9 @@ const RadiologistProfile: React.FC = () => {
       setError('');
       const raw = await radiologistsApi.getMyProfile();
       applyProfile(raw);
-    } catch (fetchError: any) {
+    } catch (fetchError) {
       console.error('Failed to fetch radiologist profile:', fetchError);
-      setError(fetchError?.response?.data?.message || 'Failed to load profile data.');
+      setError(getErrorMessage(fetchError, 'Failed to load profile data.'));
     } finally {
       setLoading(false);
     }
@@ -172,9 +173,9 @@ const RadiologistProfile: React.FC = () => {
       const updated = await radiologistsApi.updateProfile(payload);
       applyProfile(updated);
       setSuccess('Profile updated successfully.');
-    } catch (submitError: any) {
+    } catch (submitError) {
       console.error('Failed to update radiologist profile:', submitError);
-      setError(submitError?.response?.data?.message || 'Failed to update profile.');
+      setError(getErrorMessage(submitError, 'Failed to update profile.'));
     } finally {
       setSaving(false);
     }
@@ -193,9 +194,9 @@ const RadiologistProfile: React.FC = () => {
       await radiologistsApi.uploadCertificate(file);
       setSuccess('Certificate uploaded successfully.');
       await fetchProfile();
-    } catch (uploadError: any) {
+    } catch (uploadError) {
       console.error('Certificate upload failed:', uploadError);
-      setError(uploadError?.response?.data?.message || 'Failed to upload certificate.');
+      setError(getErrorMessage(uploadError, 'Failed to upload certificate.'));
     } finally {
       setUploading(false);
       event.target.value = '';

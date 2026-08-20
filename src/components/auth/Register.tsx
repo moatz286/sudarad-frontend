@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail, Lock, User, Building2, Stethoscope, GraduationCap,
@@ -7,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 
 const steps = [
   { id: 'account', title: 'Account Type', icon: User },
@@ -233,10 +232,7 @@ const Register: React.FC = () => {
       await register(payload);
       navigate(roleRedirects[formData.role] ?? '/login');
     } catch (err) {
-      const backendMessage = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.response?.data?.data?.message || err.message
-        : undefined;
-      setError(backendMessage || 'Registration failed. Please try again.');
+      setError(getErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
       setLoading(false);
     }

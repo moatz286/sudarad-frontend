@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import {
   Users,
   Building2,
@@ -134,8 +134,8 @@ const AdminDashboard: React.FC = () => {
       setShowAddAdmin(false);
       setAdminForm({ firstName: '', lastName: '', email: '', password: '', adminRole: 'RAD_MANAGER' });
       fetchSubAdmins();
-    } catch (err: any) {
-      setAdminFormError(err?.response?.data?.message || 'Failed to create admin');
+    } catch (err) {
+      setAdminFormError(getErrorMessage(err, 'Failed to create admin'));
     } finally {
       setAdminFormLoading(false);
     }
@@ -149,8 +149,8 @@ const AdminDashboard: React.FC = () => {
       await authApi.register({ ...accountantForm, role: 'ACCOUNTANT' } as any);
       setShowAddAccountant(false);
       setAccountantForm({ firstName: '', lastName: '', email: '', password: '' });
-    } catch (err: any) {
-      setAccountantError(err?.response?.data?.message || 'Failed to create accountant');
+    } catch (err) {
+      setAccountantError(getErrorMessage(err, 'Failed to create accountant'));
     } finally {
       setAccountantLoading(false);
     }

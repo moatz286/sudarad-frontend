@@ -32,7 +32,7 @@ import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
 import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../contexts/AuthContext';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
@@ -260,9 +260,8 @@ const StudyDetails: React.FC = () => {
       const created = res.data?.data ?? res.data;
       setBookmarkId(created.id);
       setShowBookmarkModal(false);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to save bookmark. Please try again.';
-      toast.error(msg, { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to save bookmark. Please try again.'), { position: 'top-center' });
     } finally {
       setBookmarking(false);
     }
@@ -357,9 +356,8 @@ const StudyDetails: React.FC = () => {
       await studiesApi.claimStudy(id!);
       showClaimMotivation();
       fetchStudyDetails();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? 'Failed to claim study';
-      toast.error(msg, { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to claim study'), { position: 'top-center' });
       console.error('Failed to claim study:', err);
     }
   };
@@ -553,9 +551,9 @@ const StudyDetails: React.FC = () => {
       showReportMotivation();
 
       fetchStudyDetails();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to submit report:', err);
-      toast.error(err?.response?.data?.message || 'Failed to submit report. Please try again.', { position: 'top-center' });
+      toast.error(getErrorMessage(err, 'Failed to submit report. Please try again.'), { position: 'top-center' });
     } finally {
       setSubmitting(false);
     }

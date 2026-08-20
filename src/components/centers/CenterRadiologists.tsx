@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import {
   Search,
   Stethoscope,
@@ -207,9 +207,9 @@ const CenterRadiologists: React.FC = () => {
         setInviteSuccess('');
         fetchRadiologists();
       }, 1500);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to send invitation:', error);
-      setInviteError(error.response?.data?.message || 'Failed to send invitation. Please try again.');
+      setInviteError(getErrorMessage(error, 'Failed to send invitation. Please try again.'));
     } finally {
       setInviteSending(false);
     }

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 
@@ -81,8 +81,8 @@ const StudyRequestForm: React.FC = () => {
       );
       setDone(true);
       setTimeout(() => navigate('/center/study-requests'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit study request.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to submit study request.'));
     } finally {
       setSaving(false);
     }

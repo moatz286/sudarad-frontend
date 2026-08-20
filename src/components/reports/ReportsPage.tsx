@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
+import { getErrorMessage } from '../../lib/utils';
 import {
   approveReport, requestSecondOpinion, type RequestSecondOpinionData,
   listMyTemplates, createMyTemplate, updateMyTemplate, deleteMyTemplate,
@@ -45,8 +46,8 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
       };
       await requestSecondOpinion(payload);
       onSubmitted();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit request.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to submit request.'));
     } finally {
       setSubmitting(false);
     }
@@ -175,8 +176,8 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
         ? await updateMyTemplate(initial.id, payload)
         : await createMyTemplate(payload);
       onSaved(saved);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to save template.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to save template.'));
     } finally {
       setSaving(false);
     }
@@ -495,8 +496,8 @@ const ReportsPage: React.FC = () => {
         list.filter((r) => (r.metadata as any)?.approvedAt).map((r) => r.id)
       );
       setApprovedIds(alreadyApproved);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load reports.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load reports.'));
     } finally {
       setLoading(false);
     }
@@ -512,8 +513,8 @@ const ReportsPage: React.FC = () => {
       await approveReport(report.id);
       setApprovedIds((prev) => new Set(prev).add(report.id));
       showSuccess('Report approved successfully.');
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to approve report.');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to approve report.'));
     } finally {
       setApprovingId(null);
     }

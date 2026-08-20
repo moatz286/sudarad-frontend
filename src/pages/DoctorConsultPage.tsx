@@ -4,7 +4,7 @@ import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, getErrorMessage } from '../lib/utils';
 import { format } from 'date-fns';
 
 // Public axios instance — no auth interceptor, no token injection.
@@ -252,8 +252,8 @@ const DoctorConsultPage: React.FC = () => {
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message || 'Failed to upload file.');
+    } catch (err) {
+      setUploadError(getErrorMessage(err, 'Failed to upload file.'));
       setTimeout(() => setUploadError(''), 5000);
     } finally {
       setUploading(false);
@@ -283,8 +283,8 @@ const DoctorConsultPage: React.FC = () => {
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message || 'Failed to upload pasted image.');
+    } catch (err) {
+      setUploadError(getErrorMessage(err, 'Failed to upload pasted image.'));
       setTimeout(() => setUploadError(''), 5000);
     } finally {
       setUploading(false);
