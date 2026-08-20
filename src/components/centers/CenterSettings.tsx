@@ -104,7 +104,7 @@ const CenterSettings: React.FC = () => {
     try {
       // Only send fields that the backend expects
       // Note: email might be handled by a different endpoint
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         name: center.name,
         address: center.address,
         phone: center.phone,
@@ -207,18 +207,18 @@ const CenterSettings: React.FC = () => {
       {/* Tabs */}
       <div className="border-b border-secondary-200 overflow-x-auto">
         <nav className="flex gap-6 whitespace-nowrap">
-          {[
+          {([
             { id: 'general', label: 'General', icon: Building2 },
             { id: 'services', label: 'Services', icon: Scan },
             { id: 'notifications', label: 'Notifications', icon: Bell },
             { id: 'preferences', label: 'Preferences', icon: Settings },
             { id: 'agent', label: 'DICOM Agent', icon: Bot },
-          ].map((tab) => {
+          ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative",
                   activeTab === tab.id ? "text-blue-600" : "text-secondary-500 hover:text-secondary-700"
@@ -647,7 +647,7 @@ LISTEN_PORT=11112`}
               <select
                 id="center-pref-theme"
                 value={preferences.theme}
-                onChange={(e) => setPreferences({ ...preferences, theme: e.target.value as any })} 
+                onChange={(e) => setPreferences({ ...preferences, theme: e.target.value as 'light' | 'dark' | 'system' })}
                 className="w-full md:w-64 px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >
                 <option value="light">Light</option>
