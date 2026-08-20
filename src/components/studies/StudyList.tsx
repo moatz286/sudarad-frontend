@@ -62,60 +62,49 @@ const StudyList: React.FC = () => {
   });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedStudy, setSelectedStudy] = useState<Study | null>(null);
-  const [centerId, setCenterId] = useState<string | null>(null);
-  const [isLoadingId, setIsLoadingId] = useState(true);
-  const { status: verificationStatus } = useVerificationStatus();
+  // centerId comes from useVerificationStatus rather than a separate fetch of
+  // /centers/my-center here — this component and that hook used to each fetch
+  // it independently, racing each other and occasionally leaving this page
+  // stuck on its loading spinner forever (see UI_AUDIT.md).
+  const { status: verificationStatus, loading: verificationLoading } = useVerificationStatus();
+  const centerId = verificationStatus.centerId;
    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedStudyForAction, setSelectedStudyForAction] = useState<Study | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-
-  // Fetch center ID or radiologist profile on mount
   useEffect(() => {
-    const fetchIds = async () => {
-      setIsLoadingId(true);
-      if (user?.role === 'MEDICAL_CENTER_ADMIN') {
-        try {
-          const response = await api.get('/centers/my-center');
-          const center = response.data?.data || response.data;
-          if (center?.id) {
-            setCenterId(center.id);
-          }
-        } catch (error) {
-          console.error('Failed to fetch center ID:', error);
-        }
-      }
-      setIsLoadingId(false);
-    };
-
-    fetchIds();
-  }, [user]);
-
-  useEffect(() => {
-    if (!isLoadingId) {
+    if (!verificationLoading) {
       fetchStudies();
     }
-  }, [filters, centerId, user?.role, isLoadingId]);
+  }, [filters, centerId, user?.role, verificationLoading]);
 
   // Re-fetch when navigated here after an upload
   useEffect(() => {
     const state = location.state as { refresh?: boolean } | null;
-    if (state?.refresh && !isLoadingId) {
+    if (state?.refresh && !verificationLoading) {
       fetchStudies();
       // Clear the state so a back-navigation doesn't re-trigger
       window.history.replaceState({}, '');
     }
-  }, [location.state, isLoadingId]);
+  }, [location.state, verificationLoading]);
 
   const fetchStudies = async () => {
     setLoading(true);
     setError(null);
     try {
       let data;
-      if (user?.role === 'MEDICAL_CENTER_ADMIN' && centerId) {
-        // Center admin: get studies by center ID
+      if (user?.role === 'MEDICAL_CENTER_ADMIN') {
+        if (!centerId) {
+          // Verification check already ran (verificationLoading is false by
+          // the time this fires) and came back without a center id — a real
+          // failure, not still-loading. Don't fall through to the
+          // all-studies endpoint, which isn't authorized for this role.
+          setStudies([]);
+          setError('Unable to load your center. Please refresh or contact support.');
+          return;
+        }
         data = await studiesApi.getCenterStudies(centerId, filters);
       } else if (user?.role === 'RADIOLOGIST') {
         // Radiologist: use the my-studies endpoint (no ID parameter needed)
@@ -272,7 +261,7 @@ const StudyList: React.FC = () => {
     }
   };
 
-  if (isLoadingId || (isCenterAdmin && !centerId && !loading)) {
+  if (verificationLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
