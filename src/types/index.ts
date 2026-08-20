@@ -106,6 +106,7 @@ export interface Radiologist {
   };
   phone?: string;
   title?: string;
+  signatureUrl?: string;
 }
 
 export interface DicomViewerSeriesItem {
@@ -162,6 +163,7 @@ export interface StudyClaim {
   expiresAt: string;
   isActive: boolean;
   reboundAt?: string;
+  radiologist?: Radiologist;
 }
 
 export interface ReportTemplateSection {

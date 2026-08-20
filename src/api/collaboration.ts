@@ -16,6 +16,8 @@ export interface Consultation {
   response?: string;
   isResolved: boolean;
   consultationRating?: number | null;
+  resolvedAt?: string;
+  chatMessages?: { text: string; sentAt: string; userId: string }[];
   createdAt: string;
   [key: string]: unknown;
 }

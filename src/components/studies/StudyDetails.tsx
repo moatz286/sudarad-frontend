@@ -47,6 +47,7 @@ import {
   resolveConsultation,
   rateConsultation,
 } from '../../api/collaboration';
+import type { Consultation } from '../../api/collaboration';
 
 declare global {
   interface Window {
@@ -101,8 +102,8 @@ const StudyDetails: React.FC = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
-  const [consultations, setConsultations] = useState<any[]>([]);
-  const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
+  const [consultations, setConsultations] = useState<Consultation[]>([]);
+  const [activeConsultation, setActiveConsultation] = useState<Consultation | null>(null);
   const [availableConsultants, setAvailableConsultants] = useState<Radiologist[]>([]);
   const [selectedConsultantId, setSelectedConsultantId] = useState('');
   const [consultationMsg, setConsultationMsg] = useState('');
@@ -225,22 +226,22 @@ const StudyDetails: React.FC = () => {
 
   // Case timer — counts up from claimedAt when study is IN_PROGRESS
   useEffect(() => {
-    const claimedAt = (study?.claims as any)?.[0]?.claimedAt;
+    const claimedAt = study?.claims?.[0]?.claimedAt;
     if (!claimedAt || study?.status !== 'IN_PROGRESS') { setElapsed(0); return; }
     const start = new Date(claimedAt).getTime();
     const tick = () => setElapsed(Math.floor((Date.now() - start) / 1000));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [study?.status, (study?.claims as any)?.[0]?.claimedAt]);
+  }, [study?.status, study?.claims]);
 
   // Check if this study is already bookmarked
   useEffect(() => {
     if (!study?.id || !isRadiologist) return;
     api.get('/teaching-library/favorites')
       .then(res => {
-        const favs: any[] = res.data?.data ?? res.data ?? [];
-        const match = favs.find((f: any) => f.study?.id === study.id || f.studyId === study.id);
+        const favs: { id: string; study?: { id: string }; studyId?: string; notes?: string }[] = res.data?.data ?? res.data ?? [];
+        const match = favs.find((f) => f.study?.id === study.id || f.studyId === study.id);
         if (match) {
           setBookmarkId(match.id);
           setBookmarkNotes(match.notes ?? '');
@@ -595,11 +596,11 @@ const StudyDetails: React.FC = () => {
 
   // True only for the radiologist who actually claimed this study (not a consulting guest)
   const isClaimingRadiologist = isRadiologist && (
-    (study.claims as any)?.[0]?.radiologist?.user?.email === user?.email
+    study.claims?.[0]?.radiologist?.user?.email === user?.email
   );
   const showReportForm = (isClaimingRadiologist && study.status === 'IN_PROGRESS') || isRegistrar;
 
-  const claimRadiologist = (study.claims as any)?.[0]?.radiologist;
+  const claimRadiologist = study.claims?.[0]?.radiologist;
   const reportRadiologist = {
     firstName: user?.firstName ?? '',
     lastName: user?.lastName ?? '',
@@ -1460,8 +1461,8 @@ const StudyDetails: React.FC = () => {
                                 !isConsultantRole,
                               )}
                               {/* Persisted chat history from DB */}
-                              {((activeConsultation as any).chatMessages as any[] ?? []).map(
-                                (m: any, idx: number) =>
+                              {(activeConsultation.chatMessages ?? []).map(
+                                (m, idx) =>
                                   bubble(m.text, m.sentAt, m.userId === user?.id, 1000 + idx)
                               )}
                               {/* Live socket messages (new since page load) */}
@@ -1492,7 +1493,7 @@ const StudyDetails: React.FC = () => {
                                       <div className="flex gap-0.5">
                                         {[1,2,3,4,5].map((s) => (
                                           <Star key={s} size={16} className={
-                                            s <= activeConsultation.consultationRating
+                                            s <= (activeConsultation.consultationRating ?? 0)
                                               ? 'fill-amber-400 stroke-amber-400'
                                               : 'stroke-secondary-200'
                                           } />
