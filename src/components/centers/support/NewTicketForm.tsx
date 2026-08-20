@@ -88,8 +88,8 @@ const NewTicketForm: React.FC = () => {
       <h1 className="text-xl font-semibold text-secondary-900">New Support Request</h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <div>
-          <label className="text-sm text-secondary-400 mb-2 block">Category</label>
+        <fieldset className="border-0 p-0 m-0">
+          <legend className="text-sm text-secondary-400 mb-2 block">Category</legend>
           <Controller
             name="category"
             control={control}
@@ -98,6 +98,7 @@ const NewTicketForm: React.FC = () => {
                 {CATEGORIES.map((c) => (
                   <button
                     key={c.value} type="button"
+                    aria-pressed={field.value === c.value}
                     onClick={() => field.onChange(c.value)}
                     className={cn(
                       'flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-colors',
@@ -111,10 +112,10 @@ const NewTicketForm: React.FC = () => {
               </div>
             )}
           />
-        </div>
+        </fieldset>
 
-        <div>
-          <label className="text-sm text-secondary-400 mb-2 block">Priority</label>
+        <fieldset className="border-0 p-0 m-0">
+          <legend className="text-sm text-secondary-400 mb-2 block">Priority</legend>
           <Controller
             name="priority"
             control={control}
@@ -123,6 +124,7 @@ const NewTicketForm: React.FC = () => {
                 {PRIORITIES.map((p) => (
                   <button
                     key={p.value} type="button"
+                    aria-pressed={field.value === p.value}
                     onClick={() => field.onChange(p.value)}
                     className={cn(
                       'px-3 py-2 rounded-xl text-sm font-medium border transition-colors',
@@ -138,7 +140,7 @@ const NewTicketForm: React.FC = () => {
           {priority === 'URGENT' && (
             <p className="text-xs text-amber-400 mt-2">⚠ This will alert support immediately.</p>
           )}
-        </div>
+        </fieldset>
 
         <Controller
           name="title" control={control}

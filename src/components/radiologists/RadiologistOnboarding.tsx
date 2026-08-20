@@ -115,13 +115,14 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     // Step 2: Interests & Certificate
     <motion.div key="interests" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
       <h2 className="text-2xl font-bold text-white">Specialties & Certificate</h2>
-      <div>
-        <label className={labelCls}><Star size={14} className="inline mr-1" />Special Interests</label>
+      <fieldset className="border-0 p-0 m-0">
+        <legend className={labelCls}><Star size={14} className="inline mr-1" />Special Interests</legend>
         <div className="flex flex-wrap gap-2 mt-1">
           {SPECIALIZATIONS.map(s => (
             <button
               key={s}
               type="button"
+              aria-pressed={form.specialInterests.includes(s)}
               onClick={() => toggleInterest(s)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 form.specialInterests.includes(s)
@@ -133,7 +134,7 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
       <div>
         <label className={labelCls}>Medical Certificate / License Document</label>
         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/30 rounded-2xl cursor-pointer hover:border-white/50 hover:bg-white/5 transition-all">

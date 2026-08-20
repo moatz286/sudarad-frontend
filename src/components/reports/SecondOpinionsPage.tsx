@@ -303,16 +303,22 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-2">Rating</label>
+          <fieldset className="border-0 p-0 m-0">
+            <legend className="block text-xs font-medium text-slate-600 mb-2">Rating</legend>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button key={star} type="button" onClick={() => setRating(star)}>
+                <button
+                  key={star}
+                  type="button"
+                  aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                  aria-pressed={star <= rating}
+                  onClick={() => setRating(star)}
+                >
                   <Star size={24} className={star <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
           <div>
             <label htmlFor="so-feedback" className="block text-xs font-medium text-slate-600 mb-1">Feedback (optional)</label>
             <textarea

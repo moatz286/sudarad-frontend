@@ -140,13 +140,14 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     <motion.div key="scans" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
       <h2 className="text-2xl font-bold text-white">Available Scan Types</h2>
       <p className="text-white/60 text-sm">Select the imaging services your center offers. This will appear on the public map.</p>
-      <div>
-        <label className={labelCls}><Scan size={14} className="inline mr-1" />Services (select all that apply)</label>
+      <fieldset className="border-0 p-0 m-0">
+        <legend className={labelCls}><Scan size={14} className="inline mr-1" />Services (select all that apply)</legend>
         <div className="flex flex-wrap gap-2 mt-2">
           {SCAN_TYPES.map(s => (
             <button
               key={s}
               type="button"
+              aria-pressed={selectedScans.includes(s)}
               onClick={() => toggleScan(s)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 selectedScans.includes(s)
@@ -158,7 +159,7 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
       <div className="flex gap-3 pt-2">
         <button onClick={() => setStep(2)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
         <button
