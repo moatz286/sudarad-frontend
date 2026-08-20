@@ -162,7 +162,7 @@ const NodeEditModal: React.FC<NodeEditModalProps> = ({ node, onSave, onClose }) 
     try {
       const form = new FormData();
       form.append('file', file);
-      const res = await api.post('/upload/image', form);
+      const res = await api.post('/upload/library-image', form);
       const url = res.data?.url ?? res.data?.data?.url;
       if (url) setImageUrl(url);
     } catch {

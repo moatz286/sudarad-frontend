@@ -23,7 +23,7 @@ const ImageUploadField: React.FC<{ value: string; onChange: (url: string) => voi
     try {
       const form = new FormData();
       form.append('file', file);
-      const res = await api.post('/upload/image', form);
+      const res = await api.post('/upload/library-image', form);
       const url = res.data?.data?.url ?? res.data?.url;
       if (url) onChange(url);
     } catch {
