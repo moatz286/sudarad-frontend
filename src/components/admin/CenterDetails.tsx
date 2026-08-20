@@ -357,17 +357,17 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       {/* Tabs */}
       <div className="border-b border-secondary-200">
         <nav className="flex gap-6 overflow-x-auto pb-4">
-          {[
+          {([
             { id: 'overview', label: 'Overview', icon: Eye },
             { id: 'pricing', label: 'Pricing', icon: DollarSign },
             { id: 'contracts', label: 'Contracts', icon: Briefcase },
             { id: 'studies', label: 'Recent Studies', icon: FileText },
-          ].map((tab) => {
+          ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors relative",
                   activeTab === tab.id

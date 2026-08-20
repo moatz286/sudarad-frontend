@@ -339,6 +339,8 @@ export interface UpdateRadiologistProfilePayload {
   avatarUrl?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  certificate?: string;
+  onboardingComplete?: boolean;
 }
 
 export interface AuthResponse {

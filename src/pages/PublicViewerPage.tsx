@@ -6,7 +6,7 @@ const API_BASE =
   import.meta.env.VITE_API_URL ||
   'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
 
-function decodeJwtPayload(token: string): Record<string, any> | null {
+function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?: string } | null {
   try {
     const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(atob(b64 + '=='.slice((2 - b64.length % 4) % 4)));

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, XCircle, Activity, ArrowLeft, LoaderCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import axios from 'axios';
 import { verifyEmail } from '../../api/auth';
 
 type Status = 'verifying' | 'success' | 'error';
@@ -16,10 +17,10 @@ const VerifyEmailPage: React.FC = () => {
     if (!token) { setStatus('error'); setError('No verification token found.'); return; }
     verifyEmail(token)
       .then(() => setStatus('success'))
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         setStatus('error');
         setError(
-          err?.response?.status === 400
+          axios.isAxiosError(err) && err.response?.status === 400
             ? 'This verification link is invalid or has expired.'
             : 'Something went wrong. Please try again.'
         );

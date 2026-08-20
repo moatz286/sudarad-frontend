@@ -64,7 +64,7 @@ const AdminLayout: React.FC = () => {
     [location.pathname]
   );
 
-  const adminRole = (user as any)?.adminRole ?? null;
+  const adminRole = user?.adminRole ?? null;
   const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, adminRole));
   const canSeeSupport = canAccessPage('support', adminRole);
 

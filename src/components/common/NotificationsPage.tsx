@@ -14,16 +14,7 @@ import {
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import api from '../../api/axios';
 import { format } from 'date-fns';
-
-interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  data?: any;
-  createdAt: string;
-}
+import type { Notification } from '../../types';
 
 const NotificationsPage: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);

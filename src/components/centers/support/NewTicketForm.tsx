@@ -41,7 +41,7 @@ const NewTicketForm: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<{ ticketNumber: string; id: string } | null>(null);
   const { control, handleSubmit, watch, formState: { errors } } = useForm<FormData>({
-    resolver: yupResolver(schema) as any,
+    resolver: yupResolver(schema),
     defaultValues: { category: 'OTHER', priority: 'NORMAL', title: '', description: '' },
   });
   const priority = watch('priority');

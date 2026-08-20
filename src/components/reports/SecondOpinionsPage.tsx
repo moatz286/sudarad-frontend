@@ -17,7 +17,25 @@ import {
   cancelSecondOpinion,
 } from '../../api/reports';
 
-type SO = Record<string, any>;
+interface SO {
+  id: string;
+  status: string;
+  priority?: string;
+  reason?: string;
+  specificQuestions?: string;
+  expiresAt?: string;
+  price?: number;
+  requesterRating?: number;
+  offeredPrice?: number;
+  originalReportId?: string;
+  assignedRadiologist?: { id?: string; user?: { firstName?: string; lastName?: string } };
+  requestingCenter?: { id?: string; name?: string };
+  study?: { id?: string; modality?: string; patientName?: string };
+  secondOpinionReport?: { id?: string; content?: string };
+  user?: { firstName?: string; lastName?: string };
+  createdAt?: string;
+  [key: string]: unknown;
+}
 
 /* ── Status badge ─────────────────────────────────────────────────── */
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {

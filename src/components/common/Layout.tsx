@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../lib/utils';
+import type { Notification } from '../../types';
 import {
   Bell,
   Bookmark,
@@ -129,9 +130,9 @@ const Layout: React.FC = () => {
     const fetchUnread = async () => {
       try {
         const res = await api.get('/notifications');
-        const data = res.data?.data || res.data || [];
+        const data: Notification[] = res.data?.data || res.data || [];
         if (Array.isArray(data)) {
-          const count = data.filter((n: any) => !n.isRead).length;
+          const count = data.filter((n) => !n.isRead).length;
           // Play the chime only when unread count actually rises (a new
           // notification arrived), not on every poll tick or on first load.
           if (previousUnreadCount.current !== null && count > previousUnreadCount.current) {

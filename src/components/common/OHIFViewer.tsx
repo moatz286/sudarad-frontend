@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, ExternalLink } from 'lucide-react';
+import axios from 'axios';
 import { getStudyDicomToken } from '../../api/studies';
 
 interface OHIFViewerProps {
@@ -39,8 +40,8 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
         const { viewerUrl: freshUrl } = await getStudyDicomToken(studyId);
         setViewerUrl(freshUrl);
         scheduleRefresh();
-      } catch (err: any) {
-        if (err?.response?.status === 404) {
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
           setError('This study is no longer available.');
         } else {
           console.error('Failed to refresh viewer token:', err);

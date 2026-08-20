@@ -205,9 +205,9 @@ const DoctorConsultPage: React.FC = () => {
       );
       setMessages([firstMsg]);
       setStep('chatting');
-    } catch (err: any) {
+    } catch (err) {
       setFormError(
-        err?.response?.status === 401
+        axios.isAxiosError(err) && err.response?.status === 401
           ? 'This QR code link has expired or is invalid.'
           : 'Failed to start the consultation. Please try again.',
       );

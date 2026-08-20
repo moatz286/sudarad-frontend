@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, ChevronRight, CheckCircle2, X, Phone, CreditCard, Star } from 'lucide-react';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
+import type { UpdateRadiologistProfilePayload } from '../../types';
 
 interface Props {
   onComplete: () => void;
@@ -50,7 +51,7 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const handleComplete = async () => {
     setSaving(true);
     try {
-      const payload: any = {
+      const payload: UpdateRadiologistProfilePayload = {
         phone: form.phone || undefined,
         bio: form.bio || undefined,
         nationalId: form.nationalId || undefined,
