@@ -254,7 +254,7 @@ const CenterDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
+        <div className="bg-linear-to-r from-blue-50 to-blue-100 border-l-4 border-blue-500 rounded-2xl p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold text-blue-700">Performance Snapshot</p>

@@ -234,7 +234,7 @@ const AdminLayout: React.FC = () => {
           >
             {!sidebarCollapsed && (
               <div>
-                <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
                 <p className="text-xs text-slate-500">System Admin Portal</p>
@@ -259,7 +259,7 @@ const AdminLayout: React.FC = () => {
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
                 {initials}
               </div>
               {!sidebarCollapsed && (
@@ -310,7 +310,7 @@ const AdminLayout: React.FC = () => {
             <div className="flex h-screen min-h-0 flex-col overflow-hidden">
               <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-200 px-4">
                 <div>
-                  <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
                   <p className="text-xs text-slate-500">System Admin Portal</p>

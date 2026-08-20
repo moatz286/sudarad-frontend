@@ -187,7 +187,7 @@ const CenterAdminProfile: React.FC = () => {
         {/* Sidebar */}
         <div className="xl:col-span-1">
           <div className="card overflow-hidden">
-            <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-8 text-white">
+            <div className="bg-linear-to-r from-blue-600 to-blue-800 px-6 py-8 text-white">
               <div className="flex items-center gap-4">
                 <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 text-2xl font-bold">
                   {initials}

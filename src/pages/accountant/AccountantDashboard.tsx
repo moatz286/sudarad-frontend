@@ -31,7 +31,7 @@ export default function AccountantDashboard() {
   useEffect(() => { load(); }, []);
 
   const cards = stats ? [
-    { label: 'Total Revenue',    value: `SDG ${fmt(stats.totalRevenue)}`,   icon: DollarSign,    color: 'from-blue-500 to-indigo-600' },
+    { label: 'Total Revenue',    value: `SDG ${fmt(stats.totalRevenue)}`,   icon: DollarSign,    color: 'from-blue-500 to-blue-800' },
     { label: `Platform (${stats.platformPercent}%)`, value: `SDG ${fmt(stats.platformShare)}`, icon: TrendingUp, color: 'from-purple-500 to-violet-600' },
     { label: 'Doctor Share',     value: `SDG ${fmt(stats.doctorsShare)}`,   icon: TrendingDown,  color: 'from-emerald-500 to-teal-600' },
     { label: 'Total Paid Out',   value: `SDG ${fmt(stats.totalPaidOut)}`,   icon: CheckCircle2,  color: 'from-green-500 to-emerald-600' },

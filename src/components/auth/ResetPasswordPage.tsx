@@ -51,7 +51,7 @@ const ResetPasswordPage: React.FC = () => {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex items-center justify-center p-4">
         <div className="bg-slate-100 rounded-3xl shadow-xl p-8 max-w-md w-full text-center space-y-4">
           <p className="text-secondary-700 font-medium">No reset token found.</p>
           <p className="text-secondary-500 text-sm">
@@ -66,7 +66,7 @@ const ResetPasswordPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -79,7 +79,7 @@ const ResetPasswordPage: React.FC = () => {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-blue-600 to-indigo-600 rounded-3xl mb-4"
+            className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-blue-600 to-blue-800 rounded-3xl mb-4"
           >
             <Activity size={40} className="text-white" />
           </motion.div>
@@ -190,8 +190,8 @@ const ResetPasswordPage: React.FC = () => {
               type="submit"
               disabled={loading}
               className={cn(
-                'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
-                'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
+                'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl',
+                'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
                 'flex items-center justify-center gap-2'
               )}

@@ -90,10 +90,10 @@ const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, is
 };
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
+  <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex flex-col items-center p-4">
     <div className="w-full max-w-2xl">
       <div className="text-center py-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-blue-800 rounded-2xl mb-3">
           <Activity size={28} className="text-white" />
         </div>
         <p className="text-xl font-bold text-secondary-900">Sudarad</p>
@@ -327,7 +327,7 @@ const DoctorConsultPage: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-slate-100 rounded-3xl shadow-xl overflow-hidden"
         >
-          <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
+          <div className="bg-linear-to-r from-blue-600 to-blue-800 px-6 py-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
               {initials(consultInfo!.radiologistName)}
             </div>
@@ -422,8 +422,8 @@ const DoctorConsultPage: React.FC = () => {
                 type="submit"
                 disabled={formLoading || !doctorName.trim() || !firstMessage.trim()}
                 className={cn(
-                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
-                  'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
+                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl',
+                  'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
                   'disabled:opacity-50 disabled:cursor-not-allowed',
                   'flex items-center justify-center gap-2',
                 )}
@@ -454,7 +454,7 @@ const DoctorConsultPage: React.FC = () => {
         style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
       >
         {/* Header */}
-        <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-4 flex items-center gap-3 shrink-0">
+        <div className="bg-linear-to-r from-blue-600 to-blue-800 px-5 py-4 flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">
             {initials(consultInfo!.radiologistName)}
           </div>

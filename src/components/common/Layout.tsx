@@ -319,7 +319,7 @@ const Layout: React.FC = () => {
           >
             {!sidebarCollapsed && (
               <div>
-                <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
                 <p className="text-xs text-slate-500">{roleLabel}</p>
@@ -345,7 +345,7 @@ const Layout: React.FC = () => {
               )}
             >
               <div className="relative shrink-0">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
                   {initials}
                 </div>
                 {user?.role === 'MEDICAL_CENTER_ADMIN' && (
@@ -401,7 +401,7 @@ const Layout: React.FC = () => {
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
                 <div>
-                  <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
                   <p className="text-xs text-slate-500">{roleLabel}</p>
@@ -426,7 +426,7 @@ const Layout: React.FC = () => {
                   className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
                 >
                   <div className="relative shrink-0">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
                       {initials}
                     </div>
                     {user?.role === 'MEDICAL_CENTER_ADMIN' && (

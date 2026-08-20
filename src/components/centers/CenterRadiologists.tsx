@@ -331,7 +331,7 @@ const CenterRadiologists: React.FC = () => {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       {/* ✅ FIX: typo was bg-liner-to-br — should be bg-gradient-to-br */}
-                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xl">
+                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-bold text-xl">
                         {rad.name?.charAt(0) || '?'}
                       </div>
                       <div>

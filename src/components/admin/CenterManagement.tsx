@@ -247,7 +247,7 @@ const CenterManagement: React.FC = () => {
                 onClick={() => handleViewDetails(center.id)}
               >
                 {/* Header with image */}
-                <div className="h-32 bg-linear-to-r from-blue-600 to-indigo-600 relative">
+                <div className="h-32 bg-linear-to-r from-blue-600 to-blue-800 relative">
                   {center.logo && (
                     <img
                       src={center.logo}
@@ -356,7 +356,7 @@ const CenterManagement: React.FC = () => {
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold overflow-hidden">
+                          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-semibold overflow-hidden">
                             {center.logo ? (
                               <img src={center.logo} alt={center.name} className="w-full h-full object-cover" />
                             ) : (

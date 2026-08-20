@@ -271,7 +271,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       <div className="card p-6">
         <div className="flex flex-col md:flex-row md:items-center gap-6">
           {/* Logo */}
-          <div className="w-24 h-24 rounded-2xl bg-linear-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white overflow-hidden shrink-0">
+          <div className="w-24 h-24 rounded-2xl bg-linear-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white overflow-hidden shrink-0">
             {center.logo ? (
               <img src={center.logo} alt={center.name} className="w-full h-full object-cover" />
             ) : (

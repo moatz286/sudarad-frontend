@@ -206,7 +206,7 @@ const RadiologistManagement: React.FC = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg">
+                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-bold text-lg">
                     {rad.user.firstName[0]}{rad.user.lastName[0]}
                   </div>
                   <div>
@@ -319,7 +319,7 @@ const RadiologistManagement: React.FC = () => {
                 <div className="space-y-6">
                   {/* Header */}
                   <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white text-2xl font-bold">
                       {selectedRadiologist.user.firstName[0]}{selectedRadiologist.user.lastName[0]}
                     </div>
                     <div className="flex-1">

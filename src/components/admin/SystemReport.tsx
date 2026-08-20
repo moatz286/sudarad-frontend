@@ -379,7 +379,7 @@ const SystemReport: React.FC = () => {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
-        className="rounded-2xl bg-linear-to-r from-blue-600 to-indigo-600 p-5 text-white"
+        className="rounded-2xl bg-linear-to-r from-blue-600 to-blue-800 p-5 text-white"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">

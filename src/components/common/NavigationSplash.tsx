@@ -23,7 +23,7 @@ const NavigationSplash: React.FC = () => {
           transition={{ duration: 0.18 }}
         >
           <motion.p
-            className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-2xl font-bold text-transparent"
+            className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-2xl font-bold text-transparent"
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}

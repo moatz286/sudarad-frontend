@@ -20,7 +20,7 @@ const PrivacyPolicy: React.FC = () => {
             <ShieldCheck size={22} />
           </div>
           <div>
-            <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+            <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
               Sudarad
             </p>
             <p className="text-xs text-secondary-400">Privacy Policy</p>
