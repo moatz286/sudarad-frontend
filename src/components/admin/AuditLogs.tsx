@@ -51,8 +51,8 @@ interface AuditLog {
   action: string;
   entityType: string;
   entityId: string;
-  oldValues?: any;
-  newValues?: any;
+  oldValues?: Record<string, unknown>;
+  newValues?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
   createdAt: string;
@@ -112,7 +112,7 @@ const AuditLogs: React.FC = () => {
     setDetailsOpen(true);
   };
 
-  const getActionColor = (action: string) => {
+  const getActionColor = (action: string): 'success' | 'info' | 'error' | 'primary' | 'secondary' | 'default' => {
     switch (action) {
       case 'CREATE': return 'success';
       case 'UPDATE': return 'info';
@@ -220,7 +220,7 @@ const AuditLogs: React.FC = () => {
               <DatePicker
                 label="From Date"
                 value={filters.startDate}
-                onChange={(date: any) => setFilters({ ...filters, startDate: date })}
+                onChange={(date) => setFilters({ ...filters, startDate: date })}
                 slotProps={{ textField: { fullWidth: true, size: 'small' } }}
               />
             </Grid>
@@ -228,7 +228,7 @@ const AuditLogs: React.FC = () => {
               <DatePicker
                 label="To Date"
                 value={filters.endDate}
-                onChange={(date: any) => setFilters({ ...filters, endDate: date })}
+                onChange={(date) => setFilters({ ...filters, endDate: date })}
                 slotProps={{ textField: { fullWidth: true, size: 'small' } }}
               />
             </Grid>
@@ -285,7 +285,7 @@ const AuditLogs: React.FC = () => {
                         <Chip
                           label={log.action}
                           size="small"
-                          color={getActionColor(log.action) as any}
+                          color={getActionColor(log.action)}
                         />
                       </TableCell>
                       <TableCell>{log.entityType}</TableCell>
@@ -343,7 +343,7 @@ const AuditLogs: React.FC = () => {
                         </Grid>
                         <Grid size={{ xs: 6 }}>
                           <Typography variant="body2" color="textSecondary">Action</Typography>
-                          <Chip label={selectedLog.action} color={getActionColor(selectedLog.action) as any} />
+                          <Chip label={selectedLog.action} color={getActionColor(selectedLog.action)} />
                         </Grid>
                         <Grid size={{ xs: 6 }}>
                           <Typography variant="body2" color="textSecondary">Entity Type</Typography>
