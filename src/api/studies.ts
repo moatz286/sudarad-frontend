@@ -1,5 +1,12 @@
+import axios from 'axios';
 import api, { ensureFreshToken } from './axios';
 import type { Study } from '../types';
+
+export interface StudyFilters {
+  status?: string;
+  modality?: string;
+  [key: string]: string | undefined;
+}
 
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
@@ -95,7 +102,7 @@ export const initChunkedUpload = async (data: {
   totalChunks: number;
   totalSize: number;
   fileNames: string[];
-  metadata: any;
+  metadata: Record<string, unknown>;
 }): Promise<{ uploadId: string; chunkSize: number }> => {
   const response = await api.post('/studies/chunk/init', data, {
     timeout: 30000,
@@ -111,14 +118,16 @@ export const completeChunkedUpload = async (uploadId: string, maxRetries = 3): P
         timeout: 120000,
       });
       return extractData(response);
-    } catch (err: any) {
+    } catch (err) {
       lastError = err;
       // Backend returns 400 "Incomplete upload" when GCS listing hasn't caught up yet.
       // Retry a few times with increasing delay before giving up.
+      const message = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
       const isIncomplete =
-        err?.response?.status === 400 &&
-        typeof err?.response?.data?.message === 'string' &&
-        err.response.data.message.includes('Incomplete upload');
+        axios.isAxiosError(err) &&
+        err.response?.status === 400 &&
+        typeof message === 'string' &&
+        message.includes('Incomplete upload');
 
       if (isIncomplete && attempt < maxRetries) {
         await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
@@ -170,19 +179,20 @@ export const uploadChunk = async (
       const response = await api.post('/studies/chunk/upload', formData, { timeout: 90000 });
 
       return extractData(response);
-    } catch (err: any) {
+    } catch (err) {
       lastError = err;
 
-      if (err?.response?.status === 401 && attempt < maxRetries) {
+      if (axios.isAxiosError(err) && err.response?.status === 401 && attempt < maxRetries) {
         await ensureFreshToken();
         continue;
       }
 
       const isRetryable =
-        err?.message === 'Request aborted' ||
-        err?.code === 'ECONNABORTED' ||
-        err?.code === 'ERR_NETWORK' ||
-        (!err?.response && attempt < maxRetries);
+        axios.isAxiosError(err) &&
+        (err.message === 'Request aborted' ||
+          err.code === 'ECONNABORTED' ||
+          err.code === 'ERR_NETWORK' ||
+          (!err.response && attempt < maxRetries));
 
       if (isRetryable && attempt < maxRetries) {
         await new Promise((res) => setTimeout(res, 1000 * Math.pow(2, attempt)));
@@ -203,17 +213,17 @@ export const getUploadStatus = async (uploadId: string) => {
   return extractData(response);
 };
 
-export const getStudies = async (filters?: any): Promise<Study[]> => {
+export const getStudies = async (filters?: StudyFilters): Promise<Study[]> => {
   const response = await api.get('/studies', { params: filters });
   return extractData<Study[]>(response);
 };
 
-export const getCenterStudies = async (centerId: string, filters?: any): Promise<Study[]> => {
+export const getCenterStudies = async (centerId: string, filters?: StudyFilters): Promise<Study[]> => {
   const response = await api.get(`/studies/center/${centerId}`, { params: filters });
   return extractData<Study[]>(response);
 };
 
-export const getRadiologistStudies = async (radiologistId: string, filters?: any): Promise<Study[]> => {
+export const getRadiologistStudies = async (radiologistId: string, filters?: StudyFilters): Promise<Study[]> => {
   const response = await api.get(`/studies/radiologist/${radiologistId}`, { params: filters });
   return extractData<Study[]>(response);
 };
@@ -223,22 +233,22 @@ export const getStudyById = async (id: string): Promise<Study> => {
   return extractData<Study>(response);
 };
 
-export const claimStudy = async (studyId: string): Promise<any> => {
+export const claimStudy = async (studyId: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/claim`);
   return extractData(response);
 };
 
-export const cancelClaim = async (studyId: string, reason?: string): Promise<any> => {
+export const cancelClaim = async (studyId: string, reason?: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/cancel-claim`, { reason });
   return extractData(response);
 };
 
-export const startStudy = async (studyId: string): Promise<any> => {
+export const startStudy = async (studyId: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/start`);
   return extractData(response);
 };
 
-export const completeStudy = async (studyId: string): Promise<any> => {
+export const completeStudy = async (studyId: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/complete`);
   return extractData(response);
 };

@@ -44,7 +44,8 @@ export const useCollaboration = ({
     if (!consultationId) return;
     api.get(`/collaboration/consultations/${consultationId}/messages`)
       .then(res => {
-        const history: CollaborationMessage[] = (res.data ?? []).map((m: any) => ({
+        const raw: { text: string; sentAt: string; senderId: string }[] = res.data ?? [];
+        const history: CollaborationMessage[] = raw.map((m) => ({
           consultationId,
           message: { text: m.text, sentAt: m.sentAt },
           senderId: m.senderId,
@@ -92,7 +93,7 @@ export const useCollaboration = ({
           ? err
           : err instanceof Error
           ? err.message
-          : (err as any)?.message ?? 'Collaboration error';
+          : (err as { message?: string } | undefined)?.message ?? 'Collaboration error';
       setError(msg);
     });
 

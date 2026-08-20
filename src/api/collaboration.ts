@@ -1,34 +1,53 @@
 import api from './axios';
+import type { Radiologist } from '../types';
 
-const extract = <T>(res: any): T => {
+interface ConsultationParty {
+  id: string;
+  user?: { id?: string; email?: string; firstName?: string; lastName?: string };
+}
+
+export interface Consultation {
+  id: string;
+  studyId: string;
+  requestingRadiologist?: ConsultationParty;
+  consultingRadiologist?: ConsultationParty;
+  message?: string;
+  response?: string;
+  isResolved: boolean;
+  consultationRating?: number | null;
+  createdAt: string;
+  [key: string]: unknown;
+}
+
+const extract = <T>(res: { data: unknown }): T => {
   const d = res.data;
-  return (d && typeof d === 'object' && 'data' in d ? d.data : d) as T;
+  return (d && typeof d === 'object' && 'data' in d ? (d as { data: T }).data : d) as T;
 };
 
-export const getStudyConsultations = (studyId: string): Promise<any[]> =>
-  api.get(`/collaboration/consultations/study/${studyId}`).then(extract<any[]>);
+export const getStudyConsultations = (studyId: string): Promise<Consultation[]> =>
+  api.get(`/collaboration/consultations/study/${studyId}`).then(extract<Consultation[]>);
 
-export const getAvailableConsultants = (): Promise<any[]> =>
-  api.get('/collaboration/consultants/available').then(extract<any[]>);
+export const getAvailableConsultants = (): Promise<Radiologist[]> =>
+  api.get('/collaboration/consultants/available').then(extract<Radiologist[]>);
 
 export const requestConsultation = (data: {
   studyId: string;
   consultingRadiologistId: string;
   message: string;
-}): Promise<any> =>
-  api.post('/collaboration/consultations', data).then(extract<any>);
+}): Promise<Consultation> =>
+  api.post('/collaboration/consultations', data).then(extract<Consultation>);
 
 export const respondToConsultation = (
   consultationId: string,
   data: { response: string; isResolved?: boolean },
-): Promise<any> =>
-  api.patch(`/collaboration/consultations/${consultationId}/respond`, data).then(extract<any>);
+): Promise<Consultation> =>
+  api.patch(`/collaboration/consultations/${consultationId}/respond`, data).then(extract<Consultation>);
 
-export const getMyConsultations = (params?: { as?: 'requester' | 'consultant' }): Promise<any[]> =>
-  api.get('/collaboration/consultations', { params }).then(extract<any[]>);
+export const getMyConsultations = (params?: { as?: 'requester' | 'consultant' }): Promise<Consultation[]> =>
+  api.get('/collaboration/consultations', { params }).then(extract<Consultation[]>);
 
-export const resolveConsultation = (consultationId: string): Promise<any> =>
-  api.patch(`/collaboration/consultations/${consultationId}/resolve`).then(extract<any>);
+export const resolveConsultation = (consultationId: string): Promise<Consultation> =>
+  api.patch(`/collaboration/consultations/${consultationId}/resolve`).then(extract<Consultation>);
 
-export const rateConsultation = (consultationId: string, rating: number): Promise<any> =>
-  api.patch(`/collaboration/consultations/${consultationId}/rate`, { rating }).then(extract<any>);
+export const rateConsultation = (consultationId: string, rating: number): Promise<Consultation> =>
+  api.patch(`/collaboration/consultations/${consultationId}/rate`, { rating }).then(extract<Consultation>);

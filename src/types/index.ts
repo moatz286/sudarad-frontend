@@ -200,7 +200,7 @@ export interface Report {
   studyId: string;
   radiologistId: string;
   content: string;
-  findings?: any;
+  findings?: Record<string, unknown>;
   impression?: string;
   qrCode?: string;
   qrData?: ReportQrData;
@@ -266,7 +266,7 @@ export interface SystemAdminProfile extends BaseProfile {
 
 export interface CenterAdminProfile extends BaseProfile {
   position: string;
-  center: any;
+  center: MedicalCenter;
   role: 'MEDICAL_CENTER_ADMIN';
   centerName?: string;
   centerLicenseNumber?: string;
@@ -367,7 +367,7 @@ export interface Notification {
   type: string;
   title: string;
   message: string;
-  data?: any;
+  data?: Record<string, unknown>;
   isRead: boolean;
   readAt?: string;
   createdAt: string;
@@ -382,7 +382,7 @@ export interface AuditLog {
     role: UserRole;
   };
   timestamp: string;
-  details?: any;
+  details?: Record<string, unknown>;
 }
 
 export interface SystemMetrics {
