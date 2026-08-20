@@ -1,8 +1,8 @@
 import api from './axios';
 
-const unwrap = <T,>(r: { data: any }): T => {
+const unwrap = <T,>(r: { data: unknown }): T => {
   const d = r.data;
-  return (d && typeof d === 'object' && 'data' in d ? d.data : d) as T;
+  return (d && typeof d === 'object' && 'data' in d ? (d as { data: T }).data : d) as T;
 };
 
 export interface RegistrarProfile {
@@ -21,6 +21,13 @@ export interface SpecialistRegistrar {
   revenueSharePercent?: number;
   isActive: boolean;
   registrar: RegistrarProfile;
+}
+
+export interface PendingApprovalReport {
+  id: string;
+  content?: string;
+  study?: { patientName: string; modality: string };
+  registrar?: { user?: { firstName: string; lastName: string } };
 }
 
 export interface RegistrarCase {
@@ -59,7 +66,7 @@ export const registrarApi = {
     api.delete(`/registrars/teaching/case/${caseId}`).then(r => unwrap(r)),
   getSpecialistCases: (registrarUserId?: string) =>
     api.get('/registrars/teaching/cases', { params: { registrarUserId } }).then(r => unwrap<RegistrarCase[]>(r) ?? []),
-  getPendingApprovals: () => api.get('/registrars/teaching/pending-approvals').then(r => unwrap<any[]>(r) ?? []),
+  getPendingApprovals: () => api.get('/registrars/teaching/pending-approvals').then(r => unwrap<PendingApprovalReport[]>(r) ?? []),
   approveReport: (reportId: string, approve: boolean, note?: string) =>
     api.post(`/registrars/teaching/approve/${reportId}`, { approve, note }).then(r => unwrap(r)),
   searchRegistrars: (q: string) => api.get('/registrars/search', { params: { q } }).then(r => unwrap<RegistrarProfile[]>(r) ?? []),

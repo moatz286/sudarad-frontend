@@ -16,6 +16,7 @@ import {
 import { getMyConsultations, respondToConsultation } from '../../api/collaboration';
 import { useAuth } from '../../contexts/AuthContext';
 import * as radiologistsApi from '../../api/radiologists';
+import type { PerformanceMetrics } from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';
 import type { SlotUtilization } from '../../api/slots';
 import { useNavigate } from 'react-router-dom';
@@ -40,16 +41,6 @@ interface Payout {
   status: string;
   referenceId?: string | null;
   study?: { modality?: string };
-}
-
-interface PerformanceMetrics {
-  totalReports: number;
-  completedReports: number;
-  completionRate: number;
-  averageRating: number;
-  totalEarnings: number;
-  currentTier: string;
-  availableSlots: number;
 }
 
 const DEFAULT_METRICS: PerformanceMetrics = {

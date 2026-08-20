@@ -9,6 +9,16 @@ export interface CreateRadiologistData {
   bio?: string;
 }
 
+export interface PerformanceMetrics {
+  totalReports: number;
+  completedReports: number;
+  completionRate: number;
+  averageRating: number;
+  totalEarnings: number;
+  currentTier: string;
+  availableSlots: number;
+}
+
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
 
@@ -46,17 +56,17 @@ export const uploadCertificate = async (file: File): Promise<{ url: string }> =>
   return extractData<{ url: string }>(response);
 };
 
-export const getAvailableSlots = async (): Promise<any> => {
+export const getAvailableSlots = async (): Promise<Record<string, unknown>> => {
   const response = await api.get('/radiologists/slots');
   return extractData(response);
 };
 
-export const getPerformance = async (): Promise<any> => {
+export const getPerformance = async (): Promise<PerformanceMetrics> => {
   const response = await api.get('/radiologists/performance');
   return extractData(response);
 };
 
-export const searchRadiologists = async (params: any): Promise<Radiologist[]> => {
+export const searchRadiologists = async (params: Record<string, string | undefined>): Promise<Radiologist[]> => {
   const response = await api.get('/radiologists/search', { params });
   return extractData<Radiologist[]>(response);
 };

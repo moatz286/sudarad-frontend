@@ -1,5 +1,10 @@
 // src/api/axios.ts
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+  _networkRetry?: boolean;
+}
 
 const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
@@ -32,14 +37,14 @@ api.interceptors.request.use(
 );
 // src/api/axios.ts
 let isRefreshing = false;
-let failedQueue: any[] = [];
+let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
     } else {
-      prom.resolve(token);
+      prom.resolve(token as string);
     }
   });
   failedQueue = [];
@@ -47,8 +52,8 @@ const processQueue = (error: any, token: string | null = null) => {
 
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetryableRequestConfig;
 
     // Retry once on pure network errors (CORS null-status, connection reset during
     // Cloud Run instance replacement, etc.) for safe methods only.
@@ -64,7 +69,7 @@ api.interceptors.response.use(
     // Skip auth endpoints — a 401 on /auth/login means wrong credentials, not an expired session.
     const isAuthEndpoint = originalRequest.url?.includes('/auth/');
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
-      
+
       // If a refresh operation is already running, push this request to wait
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -73,7 +78,7 @@ api.interceptors.response.use(
               originalRequest.headers['Authorization'] = `Bearer ${token}`;
               resolve(api(originalRequest));
             },
-            reject: (err: any) => {
+            reject: (err: unknown) => {
               reject(err);
             }
           });

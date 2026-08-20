@@ -12,7 +12,7 @@ const unwrapData = <T,>(response: { data: T | { data: T } }): T => {
 export interface CreateReportData {
   studyId: string;
   content: string;
-  findings?: any;
+  findings?: Record<string, unknown>;
   impression?: string;
   templateId?: string;
   templateModality?: string;
@@ -240,5 +240,5 @@ export const uploadConsultFile = async (
   const response = await api.post(endpoint, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
-  return unwrapData<any>(response);
+  return unwrapData<{ fileUrl: string; fileName: string; fileMimeType: string }>(response);
 };

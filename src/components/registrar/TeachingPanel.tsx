@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Users, Plus, Trash2, CheckCircle, XCircle, Search, Stethoscope } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
-import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile } from '../../api/registrars';
+import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile, PendingApprovalReport } from '../../api/registrars';
 import { toast } from 'react-toastify';
 import { getErrorMessage } from '../../lib/utils';
 
@@ -11,7 +11,7 @@ const TeachingPanel: React.FC = () => {
   const [tab, setTab] = useState<Tab>('registrars');
   const [registrars, setRegistrars] = useState<SpecialistRegistrar[]>([]);
   const [cases, setCases] = useState<RegistrarCase[]>([]);
-  const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalReport[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Add registrar
@@ -37,7 +37,7 @@ const TeachingPanel: React.FC = () => {
     ]).then(([r, c, a]) => {
       setRegistrars(r as SpecialistRegistrar[]);
       setCases(c as RegistrarCase[]);
-      setPendingApprovals(a as any[]);
+      setPendingApprovals(a as PendingApprovalReport[]);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -346,7 +346,7 @@ const TeachingPanel: React.FC = () => {
                   <p>No pending approvals</p>
                 </div>
               ) : (
-                pendingApprovals.map((r: any) => (
+                pendingApprovals.map((r) => (
                   <div key={r.id} className="bg-slate-100 rounded-xl border border-slate-200 p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
