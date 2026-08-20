@@ -223,6 +223,7 @@ export interface Report {
   createdAt: string;
   updatedAt: string;
   radiologist?: Radiologist;
+  study?: Pick<Study, 'modality'>;
 }
 
 export type StudyRequestStatus = 'PENDING' | 'UPLOADED' | 'CANCELLED';

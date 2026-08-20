@@ -458,7 +458,7 @@ const applyFilters = (reports: Report[], f: ReportFilters): Report[] => {
       to.setDate(to.getDate() + 1);
       if (new Date(r.createdAt) >= to) return false;
     }
-    if (f.modality && !(r as any).study?.modality?.toLowerCase().includes(f.modality.toLowerCase())) return false;
+    if (f.modality && !r.study?.modality?.toLowerCase().includes(f.modality.toLowerCase())) return false;
     return true;
   });
 };
@@ -493,7 +493,7 @@ const ReportsPage: React.FC = () => {
       const list: Report[] = Array.isArray(data) ? data : [];
       setReports(list);
       const alreadyApproved = new Set(
-        list.filter((r) => (r.metadata as any)?.approvedAt).map((r) => r.id)
+        list.filter((r) => r.metadata?.approvedAt).map((r) => r.id)
       );
       setApprovedIds(alreadyApproved);
     } catch (err) {
