@@ -13,16 +13,6 @@ export interface MindMapNode {
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-const buildFlat = (node: MindMapNode, depth = 0): { node: MindMapNode; depth: number; path: string[] }[] => {
-  const rows: { node: MindMapNode; depth: number; path: string[] }[] = [{ node, depth, path: [node.id] }];
-  for (const child of node.children) {
-    for (const row of buildFlat(child, depth + 1)) {
-      rows.push({ ...row, path: [node.id, ...row.path] });
-    }
-  }
-  return rows;
-};
-
 const findNode = (root: MindMapNode, id: string): MindMapNode | null => {
   if (root.id === id) return root;
   for (const child of root.children) {
@@ -277,7 +267,8 @@ const MindMapBuilder: React.FC<MindMapBuilderProps> = ({ value, onChange }) => {
   const toggle = useCallback((id: string) => {
     setExpanded(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);

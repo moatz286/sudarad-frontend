@@ -94,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Always fetch full profile so onboardingComplete is up-to-date
         try {
           const userData = await authApi.getCurrentUser();
-          setUser(userData.data ?? userData);
+          setUser('data' in userData ? userData.data : userData);
         } catch {
           // /auth/me failed — keep the token-decoded user if we have it
         }

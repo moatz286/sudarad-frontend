@@ -117,7 +117,7 @@ const SystemMonitor: React.FC = () => {
       }
 
       setLastUpdated(new Date());
-    } catch (err: any) {
+    } catch {
       setError('Unable to fetch system metrics.');
       setHealth(null);
     } finally {

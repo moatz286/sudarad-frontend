@@ -21,18 +21,18 @@ const EditStudy: React.FC = () => {
     try {
       const study = await getStudyById(id!);
       reset(study);
-    } catch (err) {
+    } catch {
       setError('Failed to load study');
     } finally {
       setLoading(false);
     }
   };
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: Record<string, unknown>) => {
     try {
       await updateStudy(id!, data);
       navigate('/center/studies');
-    } catch (err) {
+    } catch {
       setError('Failed to update study');
     }
   };

@@ -67,7 +67,7 @@ export const uploadStudyStream = async (
         try {
           const response = JSON.parse(xhr.responseText);
           resolve(extractData(response));
-        } catch (e) {
+        } catch {
           reject(new Error('Invalid response from server'));
         }
       } else {
@@ -75,7 +75,9 @@ export const uploadStudyStream = async (
         try {
           const errorResponse = JSON.parse(xhr.responseText);
           errorMessage = errorResponse.message || errorMessage;
-        } catch (e) { }
+        } catch {
+          // xhr.responseText wasn't valid JSON — keep the generic errorMessage
+        }
         reject(new Error(errorMessage));
       }
     };

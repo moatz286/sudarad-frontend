@@ -73,7 +73,8 @@ const SystemReport: React.FC = () => {
 
   const fetchData = async (isRefresh = false) => {
     try {
-      isRefresh ? setRefreshing(true) : setLoading(true);
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
       setError('');
       const [statsData, centersData] = await Promise.all([
         getAppStats(fromDate || undefined, toDate || undefined),

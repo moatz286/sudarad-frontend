@@ -251,46 +251,6 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
   );
 };
 
-// Simple tree renderer for mind map JSON data
-const MindMapRenderer: React.FC<{ data: any; depth?: number }> = ({ data, depth = 0 }) => {
-  const [collapsed, setCollapsed] = useState(false);
-
-  if (!data) return null;
-
-  // Support both {label, children} tree format and raw string
-  if (typeof data === 'string') return <span className="text-slate-700 text-sm">{data}</span>;
-
-  const label = data.label ?? data.title ?? data.name ?? JSON.stringify(data).slice(0, 60);
-  const children: any[] = data.children ?? data.nodes ?? [];
-  const colors = ['bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-amber-500', 'bg-rose-500'];
-  const color = colors[depth % colors.length];
-
-  return (
-    <div className={`${depth > 0 ? 'ml-6 mt-2 border-l-2 border-slate-100 pl-4' : ''}`}>
-      <button
-        onClick={() => setCollapsed(c => !c)}
-        className={`flex items-center gap-2 group`}
-      >
-        <span className={`w-2.5 h-2.5 rounded-full ${color} shrink-0`} />
-        <span className={`font-${depth === 0 ? 'bold' : 'medium'} text-${depth === 0 ? 'lg' : 'sm'} text-slate-800 group-hover:text-blue-600`}>
-          {label}
-        </span>
-        {children.length > 0 && (
-          <ChevronRight size={14} className={`text-slate-400 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
-        )}
-      </button>
-
-      {!collapsed && children.length > 0 && (
-        <div className="mt-1 space-y-1">
-          {children.map((child: any, i: number) => (
-            <MindMapRenderer key={i} data={child} depth={depth + 1} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 // ── Main Library Page ─────────────────────────────────────────────
 
 const LibraryPage: React.FC = () => {
