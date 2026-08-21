@@ -5,6 +5,7 @@ import { Lock, Activity, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 import { resetPassword } from '../../api/auth';
 
 const ResetPasswordPage: React.FC = () => {
@@ -135,14 +136,15 @@ const ResetPasswordPage: React.FC = () => {
                   required
                   minLength={8}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowNew((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -163,14 +165,15 @@ const ResetPasswordPage: React.FC = () => {
                   placeholder="Repeat password"
                   required
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowConfirm((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
               {/* Inline match indicator */}
               {confirmPassword.length > 0 && (
@@ -186,14 +189,13 @@ const ResetPasswordPage: React.FC = () => {
               )}
             </div>
 
-            <button
+            <Button
               type="submit"
+              variant="ghost"
               disabled={loading}
               className={cn(
-                'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl',
-                'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
-                'disabled:opacity-50 disabled:cursor-not-allowed',
-                'flex items-center justify-center gap-2'
+                'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white',
+                'hover:from-blue-700 hover:to-blue-900 transition-all duration-200'
               )}
             >
               {loading ? (
@@ -204,7 +206,7 @@ const ResetPasswordPage: React.FC = () => {
               ) : (
                 <span>Update Password</span>
               )}
-            </button>
+            </Button>
           </form>
 
           <div className="mt-6 text-center">

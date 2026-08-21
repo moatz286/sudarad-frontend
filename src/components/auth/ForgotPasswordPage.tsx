@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Mail, Activity, ArrowLeft, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 import { forgotPassword } from '../../api/auth';
 
 const ForgotPasswordPage: React.FC = () => {
@@ -66,12 +67,13 @@ const ForgotPasswordPage: React.FC = () => {
               <p className="text-secondary-400 text-xs">
                 Didn't receive it? Check your spam folder or request a new link.
               </p>
-              <button
+              <Button
+                variant="link"
                 onClick={() => { setSubmitted(false); setEmail(''); }}
                 className="text-sm text-blue-600 hover:text-blue-700 font-medium"
               >
                 Try a different email
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -112,14 +114,13 @@ const ForgotPasswordPage: React.FC = () => {
                   </div>
                 </div>
 
-                <button
+                <Button
                   type="submit"
+                  variant="ghost"
                   disabled={loading}
                   className={cn(
-                    'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl',
-                    'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
-                    'disabled:opacity-50 disabled:cursor-not-allowed',
-                    'flex items-center justify-center gap-2'
+                    'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white',
+                    'hover:from-blue-700 hover:to-blue-900 transition-all duration-200'
                   )}
                 >
                   {loading ? (
@@ -130,7 +131,7 @@ const ForgotPasswordPage: React.FC = () => {
                   ) : (
                     <span>Send Reset Link</span>
                   )}
-                </button>
+                </Button>
               </form>
             </>
           )}

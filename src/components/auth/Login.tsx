@@ -5,6 +5,7 @@ import { Mail, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -238,15 +239,16 @@ const Login: React.FC = () => {
                   placeholder="Enter your password"
                   required
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
             </div>
 

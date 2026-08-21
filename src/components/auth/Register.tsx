@@ -7,6 +7,7 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
+import Button from '../common/Button';
 
 const steps = [
   { id: 'account', title: 'Account Type', icon: User },
@@ -467,14 +468,15 @@ const Register: React.FC = () => {
                   className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder="Create a strong password"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowPassword(v => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
               <p id="register-password-hint" className={cn(
                 'mt-1 text-xs',
@@ -513,14 +515,15 @@ const Register: React.FC = () => {
                   )}
                   placeholder="Re-enter your password"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowConfirm(v => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
               {passwordsMismatch && (
                 <p id="register-confirm-password-hint" className="mt-1 text-xs text-red-500">Passwords do not match.</p>
@@ -623,26 +626,23 @@ const Register: React.FC = () => {
             </AnimatePresence>
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between mt-8">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={handleBack}
                 disabled={currentStep === 0}
-                className={cn(
-                  'w-full sm:w-auto px-6 py-3 rounded-xl font-medium transition-all flex items-center justify-center gap-2',
-                  currentStep === 0
-                    ? 'opacity-50 cursor-not-allowed bg-secondary-100 text-secondary-400'
-                    : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
-                )}
+                className="w-full sm:w-auto px-6 py-3 gap-2 bg-secondary-100 text-secondary-700 hover:bg-secondary-200"
               >
                 <ArrowLeft size={18} />
                 Back
-              </button>
+              </Button>
 
               {currentStep === steps.length - 1 ? (
-                <button
+                <Button
                   type="submit"
+                  variant="ghost"
                   disabled={loading}
-                  className="w-full sm:w-auto px-6 py-3 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-900 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-3 gap-2 bg-linear-to-r from-blue-600 to-blue-800 text-white hover:from-blue-700 hover:to-blue-900"
                 >
                   {loading ? (
                     <>
@@ -655,16 +655,17 @@ const Register: React.FC = () => {
                       <Check size={18} />
                     </>
                   )}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={handleNext}
-                  className="w-full sm:w-auto px-6 py-3 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-900 transition-all flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 gap-2 bg-linear-to-r from-blue-600 to-blue-800 text-white hover:from-blue-700 hover:to-blue-900"
                 >
                   Next
                   <ArrowRight size={18} />
-                </button>
+                </Button>
               )}
             </div>
           </form>
