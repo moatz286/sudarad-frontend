@@ -32,7 +32,7 @@ const HelpCenterPage: React.FC = () => {
   if (selected) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto space-y-4">
-        <button onClick={() => setSelected(null)} className="text-sm text-secondary-400 hover:text-secondary-200">← Back to Help Center</button>
+        <Button variant="link" onClick={() => setSelected(null)} className="text-sm text-secondary-400 hover:text-secondary-200">← Back to Help Center</Button>
         <h1 className="text-xl font-semibold text-secondary-900">{selected.title}</h1>
         <div className="card p-6 whitespace-pre-wrap text-sm text-secondary-300 leading-relaxed">{selected.content}</div>
         <div className="flex items-center gap-3">
@@ -56,11 +56,11 @@ const HelpCenterPage: React.FC = () => {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setCategory('')} className={cn('px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap', !category ? 'bg-blue-600 text-white' : 'bg-slate-800 text-secondary-400')}>All</button>
+        <Button variant="ghost" size="xs" onClick={() => setCategory('')} className={cn('rounded-xl whitespace-nowrap', !category ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400')}>All</Button>
         {CATEGORIES.map((c) => (
-          <button key={c} onClick={() => setCategory(c)} className={cn('px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap', category === c ? 'bg-blue-600 text-white' : 'bg-slate-800 text-secondary-400')}>
+          <Button key={c} variant="ghost" size="xs" onClick={() => setCategory(c)} className={cn('rounded-xl whitespace-nowrap', category === c ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400')}>
             {c.replace(/_/g, ' ')}
-          </button>
+          </Button>
         ))}
       </div>
 

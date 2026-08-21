@@ -58,9 +58,9 @@ const CenterTicketList: React.FC = () => {
     const visibleMessages = detail.messages.filter((m) => !m.isInternal);
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4 max-w-3xl">
-        <button onClick={() => navigate('/center/support/tickets')} className="flex items-center gap-1 text-sm text-secondary-400 hover:text-secondary-200">
+        <Button variant="link" onClick={() => navigate('/center/support/tickets')} className="gap-1 text-sm text-secondary-400 hover:text-secondary-200">
           <ArrowLeft size={16} /> Back
-        </button>
+        </Button>
         <div className="flex items-center gap-3">
           <span className="font-mono text-sm text-blue-400">{detail.ticketNumber}</span>
           <h1 className="text-lg font-semibold text-secondary-900 flex-1">{detail.title}</h1>
@@ -103,9 +103,9 @@ const CenterTicketList: React.FC = () => {
 
       <div className="flex gap-2">
         {TABS.map((t) => (
-          <button key={t.value} onClick={() => setTab(t.value)} className={cn('px-3 py-1.5 rounded-xl text-sm font-medium', tab === t.value ? 'bg-blue-600 text-white' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700')}>
+          <Button key={t.value} variant="ghost" size="xs" onClick={() => setTab(t.value)} className={cn('rounded-xl', tab === t.value ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700')}>
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 

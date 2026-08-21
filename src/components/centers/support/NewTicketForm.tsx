@@ -97,18 +97,19 @@ const NewTicketForm: React.FC = () => {
             render={({ field }) => (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {CATEGORIES.map((c) => (
-                  <button
+                  <Button
                     key={c.value} type="button"
+                    variant="ghost"
                     aria-pressed={field.value === c.value}
                     onClick={() => field.onChange(c.value)}
                     className={cn(
-                      'flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-colors',
-                      field.value === c.value ? 'border-blue-500 bg-blue-500/10 text-blue-300' : 'border-slate-700 text-secondary-400 hover:bg-slate-800',
+                      'flex-col gap-1.5 p-3 border text-xs',
+                      field.value === c.value ? 'border-blue-500 bg-blue-500/10 text-blue-300 hover:bg-blue-500/10' : 'border-slate-700 text-secondary-400 hover:bg-slate-800',
                     )}
                   >
                     <c.icon size={20} />
                     {c.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -123,17 +124,18 @@ const NewTicketForm: React.FC = () => {
             render={({ field }) => (
               <div className="flex flex-wrap gap-2">
                 {PRIORITIES.map((p) => (
-                  <button
+                  <Button
                     key={p.value} type="button"
+                    variant="ghost"
                     aria-pressed={field.value === p.value}
                     onClick={() => field.onChange(p.value)}
                     className={cn(
-                      'px-3 py-2 rounded-xl text-sm font-medium border transition-colors',
-                      field.value === p.value ? 'border-blue-500 bg-blue-500/10 text-blue-300' : 'border-slate-700 text-secondary-400 hover:bg-slate-800',
+                      'px-3 py-2 border',
+                      field.value === p.value ? 'border-blue-500 bg-blue-500/10 text-blue-300 hover:bg-blue-500/10' : 'border-slate-700 text-secondary-400 hover:bg-slate-800',
                     )}
                   >
                     {p.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
