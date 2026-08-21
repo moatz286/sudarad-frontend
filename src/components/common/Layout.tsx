@@ -154,9 +154,11 @@ const Layout: React.FC = () => {
   const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/center/support'));
   const [openTicketCount, setOpenTicketCount] = useState(0);
 
-  useEffect(() => {
+  const [prevSupportPathname, setPrevSupportPathname] = useState(location.pathname);
+  if (location.pathname !== prevSupportPathname) {
+    setPrevSupportPathname(location.pathname);
     if (location.pathname.startsWith('/center/support')) setSupportOpen(true);
-  }, [location.pathname]);
+  }
 
   useEffect(() => {
     if (!isCenterAdmin) return;

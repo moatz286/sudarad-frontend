@@ -6,6 +6,9 @@ const NavigationSplash: React.FC = () => {
   const location = useLocation();
   const [visible, setVisible] = useState(false);
 
+  // setVisible(true) must re-arm on every navigation (even mid-splash) in
+  // lockstep with the timer that hides it again — kept as a single effect
+  // rather than split into a render-time adjustment + separate timer effect.
   useEffect(() => {
     setVisible(true);
     const timer = setTimeout(() => setVisible(false), 350);

@@ -91,9 +91,11 @@ const AdminLayout: React.FC = () => {
     return () => clearInterval(interval);
   }, [canSeeSupport]);
 
-  useEffect(() => {
+  const [prevSupportPathname, setPrevSupportPathname] = useState(location.pathname);
+  if (location.pathname !== prevSupportPathname) {
+    setPrevSupportPathname(location.pathname);
     if (location.pathname.startsWith('/admin/support')) setSupportOpen(true);
-  }, [location.pathname]);
+  }
 
   const handleLogout = async () => {
     logout();

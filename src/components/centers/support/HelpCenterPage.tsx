@@ -15,6 +15,8 @@ const HelpCenterPage: React.FC = () => {
   const [category, setCategory] = useState('');
   const [selected, setSelected] = useState<KbArticle | null>(null);
 
+  // setLoading(true) must re-arm on every search/category change; genuine
+  // refetch-on-filter-change, not redundant.
   useEffect(() => {
     setLoading(true);
     supportApi.listKbArticles({ search: search || undefined, category: category || undefined })

@@ -23,6 +23,8 @@ const CenterTicketList: React.FC = () => {
   const [detail, setDetail] = useState<SupportTicket | null>(null);
   const [message, setMessage] = useState('');
 
+  // setLoading(true) must re-arm on every tab change; genuine
+  // refetch-on-filter-change, not redundant.
   useEffect(() => {
     if (id) return;
     setLoading(true);

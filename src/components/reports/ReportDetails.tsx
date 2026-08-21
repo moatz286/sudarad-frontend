@@ -29,6 +29,8 @@ const ReportDetails: React.FC = () => {
     role === 'RADIOLOGIST' ? '/radiologist/reports' :
     '/center/reports';
 
+  // setLoading(true) must re-arm on every reportId change so the spinner
+  // reappears between reports; genuine refetch-on-param-change, not redundant.
   useEffect(() => {
     if (!reportId) return;
     setLoading(true);

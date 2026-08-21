@@ -10,11 +10,15 @@ type Status = 'verifying' | 'success' | 'error';
 const VerifyEmailPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
-  const [status, setStatus] = useState<Status>('verifying');
-  const [error, setError] = useState('');
+  // Computed directly in the initializer rather than set from inside the
+  // effect below — token is derived from the URL and won't change after
+  // mount, so there's no "no token" case to synchronize reactively; doing
+  // it this way also avoids a one-frame flash of the "verifying" state.
+  const [status, setStatus] = useState<Status>(token ? 'verifying' : 'error');
+  const [error, setError] = useState(token ? '' : 'No verification token found.');
 
   useEffect(() => {
-    if (!token) { setStatus('error'); setError('No verification token found.'); return; }
+    if (!token) return;
     verifyEmail(token)
       .then(() => setStatus('success'))
       .catch((err: unknown) => {

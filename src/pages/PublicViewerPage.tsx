@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 const OHIF_BASE = 'https://ohif-viewer-157257014255.us-central1.run.app/viewer';
@@ -18,24 +18,22 @@ function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?:
 const PublicViewerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const [iframeSrc, setIframeSrc] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Purely synchronous derivation of the iframe src from the token, so this
+  // is computed directly rather than in an effect.
+  const { iframeSrc, error } = useMemo((): { iframeSrc: string | null; error: string | null } => {
     if (!token) {
-      setError('Invalid or missing viewer token.');
-      return;
+      return { iframeSrc: null, error: 'Invalid or missing viewer token.' };
     }
 
     const payload = decodeJwtPayload(token);
     if (!payload?.studyId || !payload?.studyInstanceUID) {
-      setError('Token is missing required study information.');
-      return;
+      return { iframeSrc: null, error: 'Token is missing required study information.' };
     }
 
     const configUrl = `${API_BASE}/dicom/config/study/${payload.studyId}?token=${encodeURIComponent(token)}`;
     const src = `${OHIF_BASE}?StudyInstanceUIDs=${encodeURIComponent(payload.studyInstanceUID)}&configUrl=${encodeURIComponent(configUrl)}`;
-    setIframeSrc(src);
+    return { iframeSrc: src, error: null };
   }, [token]);
 
   if (error) {

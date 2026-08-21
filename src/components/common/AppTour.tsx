@@ -95,16 +95,24 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   }, [step, steps]);
   useEffect(() => { trackRectRef.current = trackRect; }, [trackRect]);
 
+  const [prevActive, setPrevActive] = useState(active);
+  if (active !== prevActive) {
+    setPrevActive(active);
+    if (!active) setRect(null);
+  }
+
   useEffect(() => {
-    if (!active) {
-      setRect(null);
-      return;
-    }
+    if (!active) return;
     rafRef.current = requestAnimationFrame(trackRect);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [active, trackRect]);
 
-  // When step changes: hide card, scroll into view, reveal card after scroll settles
+  // When step changes: hide card, scroll into view, reveal card after scroll settles.
+  // setCardVisible(false) stays inside the effect (not hoisted to a render-time
+  // adjustment like the rect reset above) because it must re-arm on every
+  // active/step transition in lockstep with the scrollIntoView + settle timer
+  // that follows it in the same effect run — splitting it out risks the two
+  // falling out of sync.
   useEffect(() => {
     if (!active) return;
     setCardVisible(false);

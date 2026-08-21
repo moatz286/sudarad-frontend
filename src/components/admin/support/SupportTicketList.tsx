@@ -30,6 +30,9 @@ const SupportTicketList: React.FC = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
+  // setLoading(true)/setError('') must re-arm on every filter/page change so
+  // the list re-enters a loading state between queries; genuine
+  // refetch-on-filter-change, not redundant.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);

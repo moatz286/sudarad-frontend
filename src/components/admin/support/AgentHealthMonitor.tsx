@@ -14,14 +14,21 @@ const AgentHealthMonitor: React.FC = () => {
   const [centers, setCenters] = useState<CenterHealth[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Awaited<ReturnType<typeof supportApi.getCenterHealth>> | null>(null);
+  const [prevCenterId, setPrevCenterId] = useState(centerId);
 
   useEffect(() => {
-    setLoading(true);
     supportApi.getAllCentersHealth().then(setCenters).finally(() => setLoading(false));
   }, []);
 
+  // Reset stale detail synchronously when the route's centerId changes,
+  // instead of from inside the fetch effect below.
+  if (centerId !== prevCenterId) {
+    setPrevCenterId(centerId);
+    setDetail(null);
+  }
+
   useEffect(() => {
-    if (!centerId) { setDetail(null); return; }
+    if (!centerId) return;
     supportApi.getCenterHealth(centerId).then(setDetail);
   }, [centerId]);
 
