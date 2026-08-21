@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import Button from '../common/Button';
 
 interface Radiologist {
   id: string;
@@ -420,18 +421,17 @@ const RadiologistManagement: React.FC = () => {
                   {/* Actions */}
                   {!selectedRadiologist.isVerified && (
                     <div className="flex justify-end gap-3 pt-4 border-t border-secondary-100">
-                      <button
+                      <Button variant="secondary"
                         onClick={() => setSelectedRadiologist(null)}
-                        className="btn-secondary"
                       >
                         Close
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="primary"
                         onClick={() => handleVerifyRadiologist(selectedRadiologist.id)}
-                        className="btn-primary bg-green-600 hover:bg-green-700"
+                        className="bg-green-600 hover:bg-green-700"
                       >
                         Verify Radiologist
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>

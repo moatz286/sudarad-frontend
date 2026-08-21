@@ -34,6 +34,7 @@ import api from '../../api/axios';
 import { format } from 'date-fns';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
 import { toast } from 'react-toastify';
+import Button from '../common/Button';
 
 interface MedicalCenter {
   id: string;
@@ -533,13 +534,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   placeholder="Paste agent key…"
                   className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <button
+                <Button variant="primary"
                   onClick={handleSaveAgentKey}
                   disabled={savingAgentKey || !agentKeyInput.trim()}
-                  className="btn-primary disabled:opacity-50"
+                  className="disabled:opacity-50"
                 >
                   {savingAgentKey ? 'Saving…' : agentKeyConfigured ? 'Replace' : 'Save'}
-                </button>
+                </Button>
               </div>
             </div>
           </motion.div>

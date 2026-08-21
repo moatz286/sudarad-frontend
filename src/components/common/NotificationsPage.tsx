@@ -15,6 +15,7 @@ import {
 import api from '../../api/axios';
 import { format } from 'date-fns';
 import type { Notification } from '../../types';
+import Button from '../common/Button';
 
 const NotificationsPage: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -104,13 +105,13 @@ const NotificationsPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
-            <button
+            <Button variant="secondary"
               onClick={markAllAsRead}
-              className="btn-secondary inline-flex items-center gap-2"
+              className="inline-flex items-center gap-2"
             >
               <CheckCheck size={16} />
               Mark all as read
-            </button>
+            </Button>
           )}
         </div>
       </div>

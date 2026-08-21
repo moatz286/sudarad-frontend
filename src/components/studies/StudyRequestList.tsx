@@ -5,6 +5,7 @@ import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCir
 import { cn } from '../../lib/utils';
 import { cancelStudyRequest, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest, StudyRequestStatus } from '../../types';
+import Button from '../common/Button';
 
 const STATUS_LABELS: Record<StudyRequestStatus, string> = {
   PENDING: 'Pending',
@@ -78,13 +79,13 @@ const StudyRequestList: React.FC = () => {
           <button onClick={load} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors" title="Refresh">
             <RefreshCw size={18} className="text-secondary-600" />
           </button>
-          <button
+          <Button variant="primary"
             onClick={() => navigate('/center/study-requests/new')}
-            className="btn-primary inline-flex items-center gap-2"
+            className="inline-flex items-center gap-2"
           >
             <Plus size={16} />
             New Request
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -120,9 +121,9 @@ const StudyRequestList: React.FC = () => {
         <div className="card p-12 text-center space-y-3">
           <FileText size={40} className="mx-auto text-secondary-300" />
           <p className="text-secondary-500">No study requests found.</p>
-          <button onClick={() => navigate('/center/study-requests/new')} className="btn-primary inline-flex items-center gap-2 mt-2">
+          <Button variant="primary" onClick={() => navigate('/center/study-requests/new')} className="inline-flex items-center gap-2 mt-2">
             <Plus size={16} /> New Request
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-3">

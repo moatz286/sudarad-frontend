@@ -8,6 +8,7 @@ import { Upload, MessageCircle, Ticket as TicketIcon, Cpu, Monitor, User, FileTe
 import * as supportApi from '../../../api/support';
 import type { TicketCategory, TicketPriority } from '../../../api/support';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const schema = yup.object({
   category: yup.string().required(),
@@ -70,7 +71,7 @@ const NewTicketForm: React.FC = () => {
         <p className="font-mono text-2xl font-bold text-secondary-100">{created.ticketNumber}</p>
         <p className="text-sm text-secondary-400">We'll respond according to your ticket's priority SLA.</p>
         <div className="flex flex-col gap-2 pt-2">
-          <button onClick={() => navigate(`/center/support/tickets/${created.id}`)} className="btn-primary w-full">View Ticket</button>
+          <Button variant="primary" onClick={() => navigate(`/center/support/tickets/${created.id}`)} className="w-full">View Ticket</Button>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`Hi, I need help with ticket ${created.ticketNumber}`)}`}
             target="_blank" rel="noreferrer"
@@ -182,9 +183,9 @@ const NewTicketForm: React.FC = () => {
           <span>Device info will be auto-attached to help us diagnose faster.</span>
         </div>
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full disabled:opacity-50">
+        <Button variant="primary" type="submit" disabled={submitting} className="w-full disabled:opacity-50">
           {submitting ? 'Submitting…' : 'Submit Request'}
-        </button>
+        </Button>
       </form>
     </motion.div>
   );

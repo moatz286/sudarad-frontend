@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import VerificationGuard from '../common/VerificationGuard';
+import Button from '../common/Button';
 
 interface ContractedRadiologist {
   id: string;
@@ -361,12 +362,12 @@ const CenterRadiologists: React.FC = () => {
               <div className="card p-12 text-center">
                 <Stethoscope size={48} className="mx-auto mb-4 text-secondary-300" />
                 <p className="text-secondary-500">No contracted radiologists yet</p>
-                <button
+                <Button variant="primary"
                   onClick={() => setActiveTab('available')}
-                  className="btn-primary mt-4 inline-block"
+                  className="mt-4 inline-block"
                 >
                   Find Radiologists
-                </button>
+                </Button>
               </div>
             ) : (
               filteredContracted.map((rad) => (
@@ -510,13 +511,13 @@ const CenterRadiologists: React.FC = () => {
                           {rad.workPreference === 'PER_CASE' ? 'case' : 'hour'}
                         </p>
                       </div>
-                      <button
+                      <Button variant="primary"
                         onClick={() => handleInvite(rad)}
-                        className="btn-primary inline-flex items-center gap-2"
+                        className="inline-flex items-center gap-2"
                       >
                         <UserPlus size={16} />
                         Invite
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -616,16 +617,15 @@ const CenterRadiologists: React.FC = () => {
                   </div>
 
                   <div className="flex justify-end gap-3 mt-6">
-                    <button
+                    <Button variant="secondary"
                       onClick={() => setShowInviteModal(false)}
-                      className="btn-secondary"
                       disabled={inviteSending}
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="primary"
                       onClick={sendInvitation}
-                      className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 disabled:opacity-50"
                       disabled={inviteSending}
                     >
                       {inviteSending ? (
@@ -634,7 +634,7 @@ const CenterRadiologists: React.FC = () => {
                         <UserPlus size={16} />
                       )}
                       {inviteSending ? 'Sending...' : 'Send Invitation'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </motion.div>

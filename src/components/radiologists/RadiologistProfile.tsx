@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import * as radiologistsApi from '../../api/radiologists';
 import { getErrorMessage } from '../../lib/utils';
 import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../../types';
+import Button from '../common/Button';
 
 const specializationOptions = [
   'NEURORADIOLOGY',
@@ -367,10 +368,10 @@ const RadiologistProfile: React.FC = () => {
                 <h2 className="text-xl font-semibold text-secondary-900">Professional information</h2>
                 <p className="text-sm text-secondary-500">Keep your public-facing identity and reporting preferences up to date.</p>
               </div>
-              <button type="submit" disabled={saving} className="btn-primary inline-flex items-center gap-2 self-start">
+              <Button variant="primary" type="submit" disabled={saving} className="inline-flex items-center gap-2 self-start">
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
                 {saving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

@@ -6,6 +6,7 @@ import { Ticket, AlertTriangle, Clock, Activity } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import { ticketPriorityBadge, slaStatusBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 // Fixed categorical order reused from the app's existing semantic accent
 // palette (stat-card icons, badges) — never cycled.
@@ -128,9 +129,9 @@ const SupportDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-200 truncate">{a.title}</p>
                   <p className="text-xs text-secondary-500">{timeAgo(a.createdAt)}</p>
                 </div>
-                <button onClick={async () => { await supportApi.acknowledgeAlert(a.id); setAlerts((prev) => prev.filter((x) => x.id !== a.id)); }} className="btn-secondary text-xs py-1 px-2 shrink-0">
+                <Button variant="secondary" onClick={async () => { await supportApi.acknowledgeAlert(a.id); setAlerts((prev) => prev.filter((x) => x.id !== a.id)); }} className="text-xs py-1 px-2 shrink-0">
                   Acknowledge
-                </button>
+                </Button>
               </div>
             ))}
           </div>

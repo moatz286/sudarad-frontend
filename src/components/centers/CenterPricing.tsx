@@ -7,6 +7,7 @@ import VerificationGuard from '../common/VerificationGuard';
 import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } from '../../api/centers';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import type { CenterPricing as CenterPricingType } from '../../types';
+import Button from '../common/Button';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
@@ -128,9 +129,9 @@ const CenterPricing: React.FC = () => {
                         <button onClick={() => centerId && fetchPricing(centerId)} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors" title="Refresh">
                             <RefreshCw size={20} className="text-secondary-600" />
                         </button>
-                        <button onClick={() => setShowAddForm(true)} className="btn-primary inline-flex items-center gap-2" disabled={!centerId}>
+                        <Button variant="primary" onClick={() => setShowAddForm(true)} className="inline-flex items-center gap-2" disabled={!centerId}>
                             <Plus size={16} /> Add Pricing
-                        </button>
+                        </Button>
                     </div>
                 </div>
 
@@ -140,9 +141,9 @@ const CenterPricing: React.FC = () => {
                 {pricing.length === 0 ? (
                     <div className="card p-12 text-center">
                         <p className="text-secondary-500">No pricing configured yet</p>
-                        <button onClick={() => setShowAddForm(true)} className="btn-primary mt-4 inline-block" disabled={!centerId}>
+                        <Button variant="primary" onClick={() => setShowAddForm(true)} className="mt-4 inline-block" disabled={!centerId}>
                             Add Your First Pricing
-                        </button>
+                        </Button>
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -274,13 +275,13 @@ const CenterPricing: React.FC = () => {
                                         <button onClick={() => setShowAddForm(false)} className="px-4 py-2 bg-secondary-100 text-secondary-700 rounded-xl hover:bg-secondary-200 transition-colors">
                                             Cancel
                                         </button>
-                                        <button
+                                        <Button variant="primary"
                                             onClick={handleAdd}
                                             disabled={saving || !newModality || !newSubtype || !newPrice}
-                                            className="btn-primary disabled:opacity-50"
+                                            className="disabled:opacity-50"
                                         >
                                             {saving ? <LoaderCircle className="animate-spin" size={16} /> : 'Add Pricing'}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             </motion.div>

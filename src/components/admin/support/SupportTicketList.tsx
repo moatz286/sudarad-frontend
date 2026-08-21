@@ -6,6 +6,7 @@ import * as supportApi from '../../../api/support';
 import type { SupportTicket, TicketStatus, TicketPriority } from '../../../api/support';
 import { ticketStatusBadge, ticketPriorityBadge, slaStatusBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const STATUS_TABS: { label: string; value: TicketStatus | 'ALL' }[] = [
   { label: 'All', value: 'ALL' },
@@ -147,8 +148,8 @@ const SupportTicketList: React.FC = () => {
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 text-sm text-secondary-400">
             <span>Page {meta.page} of {meta.totalPages} ({meta.total} total)</span>
             <div className="flex gap-2">
-              <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="btn-secondary disabled:opacity-40 px-3 py-1.5">Prev</button>
-              <button disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)} className="btn-secondary disabled:opacity-40 px-3 py-1.5">Next</button>
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="disabled:opacity-40 px-3 py-1.5">Prev</Button>
+              <Button variant="secondary" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)} className="disabled:opacity-40 px-3 py-1.5">Next</Button>
             </div>
           </div>
         )}

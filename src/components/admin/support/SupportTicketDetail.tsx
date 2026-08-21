@@ -6,6 +6,7 @@ import * as supportApi from '../../../api/support';
 import type { SupportTicket, TicketStatus, TicketPriority } from '../../../api/support';
 import { ticketStatusBadge, ticketPriorityBadge, slaStatusBadge } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', 'RESOLVED', 'CLOSED'];
 const PRIORITIES: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
@@ -136,10 +137,10 @@ const SupportTicketDetail: React.FC = () => {
                 Internal note (not shown to center)
               </label>
               <div className="flex items-center gap-2">
-                <button className="btn-secondary p-2" title="Attach file"><Paperclip size={16} /></button>
-                <button onClick={handleSend} disabled={sending || !message.trim()} className="btn-primary flex items-center gap-2 disabled:opacity-50">
+                <Button variant="secondary" className="p-2" title="Attach file"><Paperclip size={16} /></Button>
+                <Button variant="primary" onClick={handleSend} disabled={sending || !message.trim()} className="flex items-center gap-2 disabled:opacity-50">
                   <Send size={15} /> Send
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -211,13 +212,13 @@ const SupportTicketDetail: React.FC = () => {
           {ticket.status !== 'RESOLVED' && ticket.status !== 'CLOSED' && (
             <div className="card p-4 space-y-3">
               {!showResolve ? (
-                <button onClick={() => setShowResolve(true)} className="btn-primary w-full">Resolve ticket</button>
+                <Button variant="primary" onClick={() => setShowResolve(true)} className="w-full">Resolve ticket</Button>
               ) : (
                 <>
                   <textarea placeholder="Resolution" value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
                   <textarea placeholder="Root cause" value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
                   <textarea placeholder="Prevention action" value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
-                  <button onClick={handleResolve} className="btn-primary w-full">Confirm resolve</button>
+                  <Button variant="primary" onClick={handleResolve} className="w-full">Confirm resolve</Button>
                 </>
               )}
             </div>

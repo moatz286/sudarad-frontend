@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import Button from '../common/Button';
 
 interface User {
   id: string;
@@ -357,21 +358,17 @@ const fetchUsers = async () => {
 
                   {/* Actions */}
                   <div className="flex justify-end gap-3 pt-4 border-t border-secondary-100">
-                    <button
+                    <Button variant="secondary"
                       onClick={() => setSelectedUser(null)}
-                      className="btn-secondary"
                     >
                       Close
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant={selectedUser.isActive ? 'destructive' : 'primary'}
                       onClick={() => handleToggleUserStatus(selectedUser.id, selectedUser.isActive)}
-                      className={cn(
-                        "btn-primary",
-                        selectedUser.isActive ? "bg-red-600 hover:bg-red-700" : ""
-                      )}
                     >
                       {selectedUser.isActive ? 'Deactivate User' : 'Activate User'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>

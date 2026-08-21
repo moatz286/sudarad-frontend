@@ -4,6 +4,7 @@ import { Search, BookOpen, Eye, ThumbsUp } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import type { KbArticle } from '../../../api/support';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const CATEGORIES = ['GETTING_STARTED', 'UPLOAD_METHODS', 'SCANNER_CONFIG', 'STUDY_REQUESTS', 'VIEWER', 'TROUBLESHOOTING', 'BILLING'];
 
@@ -34,8 +35,8 @@ const HelpCenterPage: React.FC = () => {
         <div className="card p-6 whitespace-pre-wrap text-sm text-secondary-300 leading-relaxed">{selected.content}</div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-secondary-400">Was this helpful?</span>
-          <button onClick={() => supportApi.markArticleHelpful(selected.slug, true)} className="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1"><ThumbsUp size={12} /> Yes</button>
-          <button onClick={() => supportApi.markArticleHelpful(selected.slug, false)} className="btn-secondary text-xs py-1.5 px-3">No</button>
+          <Button variant="secondary" onClick={() => supportApi.markArticleHelpful(selected.slug, true)} className="text-xs py-1.5 px-3 flex items-center gap-1"><ThumbsUp size={12} /> Yes</Button>
+          <Button variant="secondary" onClick={() => supportApi.markArticleHelpful(selected.slug, false)} className="text-xs py-1.5 px-3">No</Button>
         </div>
       </motion.div>
     );

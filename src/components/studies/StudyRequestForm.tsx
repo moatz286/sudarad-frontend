@@ -5,6 +5,7 @@ import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'luci
 import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
+import Button from '../common/Button';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 const GENDERS = ['Male', 'Female', 'Other'];
@@ -308,14 +309,14 @@ const StudyRequestForm: React.FC = () => {
           <button type="button" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:bg-secondary-50 transition-colors">
             Cancel
           </button>
-          <button
+          <Button variant="primary"
             type="submit"
             disabled={saving}
-            className="btn-primary flex items-center gap-2 disabled:opacity-50"
+            className="flex items-center gap-2 disabled:opacity-50"
           >
             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
             {saving ? 'Submitting…' : 'Submit Request'}
-          </button>
+          </Button>
         </div>
       </form>
     </motion.div>

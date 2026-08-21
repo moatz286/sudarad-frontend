@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import * as profilesApi from '../../api/profiles';
 import { Save, Shield, Mail, Phone, LoaderCircle, BadgeCheck, UserCircle2, Building2 } from 'lucide-react';
+import Button from '../common/Button';
 
 interface SystemAdminProfileData {
   firstName: string;
@@ -166,10 +167,10 @@ const SystemAdminProfile: React.FC = () => {
                 <h2 className="text-xl font-semibold text-secondary-900">Administrator Information</h2>
                 <p className="text-sm text-secondary-500">Update your personal and contact details.</p>
               </div>
-              <button type="submit" disabled={saving} className="btn-primary inline-flex items-center gap-2 self-start">
+              <Button variant="primary" type="submit" disabled={saving} className="inline-flex items-center gap-2 self-start">
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
                 {saving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

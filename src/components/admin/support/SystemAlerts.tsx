@@ -5,6 +5,7 @@ import * as supportApi from '../../../api/support';
 import type { SystemAlert } from '../../../api/support';
 import { alertSeverityBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const SystemAlerts: React.FC = () => {
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
@@ -66,9 +67,9 @@ const SystemAlerts: React.FC = () => {
                 <td className="px-4 py-3 text-secondary-500">{timeAgo(a.createdAt)}</td>
                 <td className="px-4 py-3">
                   {!a.acknowledged && (
-                    <button onClick={() => acknowledge(a.id)} className="btn-secondary flex items-center gap-1 text-xs py-1.5">
+                    <Button variant="secondary" onClick={() => acknowledge(a.id)} className="flex items-center gap-1 text-xs py-1.5">
                       <Check size={12} /> Acknowledge
-                    </button>
+                    </Button>
                   )}
                 </td>
               </tr>

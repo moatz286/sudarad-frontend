@@ -4,6 +4,7 @@ import { BookOpen, Plus, Pencil, Trash2, Eye, X } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import type { KbArticle } from '../../../api/support';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const CATEGORIES = ['GETTING_STARTED', 'UPLOAD_METHODS', 'SCANNER_CONFIG', 'STUDY_REQUESTS', 'VIEWER', 'TROUBLESHOOTING', 'BILLING'];
 
@@ -51,7 +52,7 @@ const KnowledgeBaseManager: React.FC = () => {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4 max-w-4xl">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold text-secondary-900">{editing.id ? 'Edit article' : 'New article'}</h1>
-          <button onClick={() => setEditing(null)} className="btn-secondary p-2"><X size={16} /></button>
+          <Button variant="secondary" onClick={() => setEditing(null)} className="p-2"><X size={16} /></Button>
         </div>
 
         <div className="card p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -82,8 +83,8 @@ const KnowledgeBaseManager: React.FC = () => {
             Published
           </label>
           <div className="flex gap-2">
-            <button onClick={() => setEditing({ ...editing, published: false })} className="btn-secondary">Save as draft</button>
-            <button onClick={save} className="btn-primary">Save</button>
+            <Button variant="secondary" onClick={() => setEditing({ ...editing, published: false })} >Save as draft</Button>
+            <Button variant="primary" onClick={save} >Save</Button>
           </div>
         </div>
       </motion.div>
@@ -96,7 +97,7 @@ const KnowledgeBaseManager: React.FC = () => {
         <h1 className="text-xl font-semibold text-secondary-900 flex items-center gap-2">
           <BookOpen size={22} className="text-blue-500" /> Knowledge Base
         </h1>
-        <button onClick={startNew} className="btn-primary flex items-center gap-2"><Plus size={16} /> New Article</button>
+        <Button variant="primary" onClick={startNew} className="flex items-center gap-2"><Plus size={16} /> New Article</Button>
       </div>
 
       {loading && <p className="text-secondary-500">Loading…</p>}
@@ -121,8 +122,8 @@ const KnowledgeBaseManager: React.FC = () => {
                     {ratio !== null && <span>{ratio}% helpful</span>}
                   </div>
                   <div className="flex gap-2 pt-1">
-                    <button onClick={() => startEdit(a)} className="btn-secondary flex-1 flex items-center justify-center gap-1 py-1.5 text-xs"><Pencil size={12} /> Edit</button>
-                    <button onClick={() => remove(a.id)} className="btn-secondary flex items-center justify-center py-1.5 px-2 text-xs text-rose-400"><Trash2 size={12} /></button>
+                    <Button variant="secondary" onClick={() => startEdit(a)} className="flex-1 flex items-center justify-center gap-1 py-1.5 text-xs"><Pencil size={12} /> Edit</Button>
+                    <Button variant="secondary" onClick={() => remove(a.id)} className="flex items-center justify-center py-1.5 px-2 text-xs text-rose-400"><Trash2 size={12} /></Button>
                   </div>
                 </div>
               );

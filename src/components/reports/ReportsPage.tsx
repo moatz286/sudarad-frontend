@@ -14,6 +14,7 @@ import {
   type SavedTemplate, type SavedTemplatePayload,
 } from '../../api/reports';
 import type { Report } from '../../types';
+import Button from '../common/Button';
 
 /* ── Second Opinion Modal ─────────────────────────────────────────── */
 
@@ -127,10 +128,10 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
             <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="btn-primary text-sm flex items-center gap-2">
+            <Button variant="primary" type="submit" disabled={submitting} className="text-sm flex items-center gap-2">
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
               Submit Request
-            </button>
+            </Button>
           </div>
         </form>
       </motion.div>
@@ -278,10 +279,10 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
             <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="btn-primary text-sm flex items-center gap-2">
+            <Button variant="primary" type="submit" disabled={saving} className="text-sm flex items-center gap-2">
               {saving && <LoaderCircle size={14} className="animate-spin" />}
               {initial ? 'Save Changes' : 'Create Template'}
-            </button>
+            </Button>
           </div>
         </form>
       </motion.div>
@@ -348,10 +349,10 @@ const TemplatesTab: React.FC = () => {
         <p className="text-sm text-slate-500">
           {templates.length} saved {templates.length === 1 ? 'template' : 'templates'}
         </p>
-        <button onClick={() => setEditing(null)} className="btn-primary text-sm flex items-center gap-2">
+        <Button variant="primary" onClick={() => setEditing(null)} className="text-sm flex items-center gap-2">
           <Plus size={15} />
           New Template
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -368,10 +369,10 @@ const TemplatesTab: React.FC = () => {
           <p className="max-w-sm text-sm text-slate-500">
             Create reusable report templates for common modalities.
           </p>
-          <button onClick={() => setEditing(null)} className="btn-primary text-sm flex items-center gap-2 mt-1">
+          <Button variant="primary" onClick={() => setEditing(null)} className="text-sm flex items-center gap-2 mt-1">
             <Plus size={15} />
             Create First Template
-          </button>
+          </Button>
         </div>
       )}
 

@@ -29,6 +29,7 @@ import * as authApi from '../../api/auth';
 import { useAuth } from '../../contexts/AuthContext';
 import { isFullAdmin } from '../../lib/adminPermissions';
 import type { MedicalCenter, Radiologist } from '../../types';
+import Button from '../common/Button';
 
 interface DashboardStats {
   totalUsers: number;
@@ -308,7 +309,7 @@ const AdminDashboard: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <p className="text-red-600">{error}</p>
-        <button onClick={() => fetchDashboardData()} className="btn-primary mt-4">Retry</button>
+        <Button variant="primary" onClick={() => fetchDashboardData()} className="mt-4">Retry</Button>
       </div>
     );
   }

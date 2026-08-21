@@ -6,6 +6,7 @@ import * as supportApi from '../../../api/support';
 import type { SupportTicket, TicketStatus } from '../../../api/support';
 import { ticketStatusBadge, ticketPriorityBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 const TABS: { label: string; value: 'OPEN' | 'RESOLVED' | 'ALL' }[] = [
   { label: 'Open', value: 'OPEN' },
@@ -83,7 +84,7 @@ const CenterTicketList: React.FC = () => {
           {detail.status !== 'CLOSED' && (
             <div className="border-t border-slate-800 p-3 flex gap-2">
               <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Type a message…" className="flex-1 text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500" onKeyDown={(e) => e.key === 'Enter' && send()} />
-              <button onClick={send} disabled={!message.trim()} className="btn-primary flex items-center gap-2 disabled:opacity-50"><Send size={15} /></button>
+              <Button variant="primary" onClick={send} disabled={!message.trim()} className="flex items-center gap-2 disabled:opacity-50"><Send size={15} /></Button>
             </div>
           )}
         </div>
@@ -95,7 +96,7 @@ const CenterTicketList: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-secondary-900">My Tickets</h1>
-        <button onClick={() => navigate('/center/support/new')} className="btn-primary flex items-center gap-2"><Plus size={16} /> New Ticket</button>
+        <Button variant="primary" onClick={() => navigate('/center/support/new')} className="flex items-center gap-2"><Plus size={16} /> New Ticket</Button>
       </div>
 
       <div className="flex gap-2">

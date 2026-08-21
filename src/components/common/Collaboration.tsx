@@ -5,6 +5,7 @@ import { cn } from '../../lib/utils';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import { format } from 'date-fns';
+import Button from '../common/Button';
 
 const Collaboration: React.FC = () => {
   const { user } = useAuth();
@@ -112,25 +113,25 @@ const Collaboration: React.FC = () => {
               className="w-full px-3 py-2 text-sm border border-secondary-200 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {!activeConsultationId ? (
-              <button
+              <Button variant="primary"
                 onClick={handleJoin}
                 disabled={!inputId.trim() || !connected}
-                className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <LogIn size={15} />
                 Join Room
-              </button>
+              </Button>
             ) : (
               <div className="space-y-2">
                 <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2 text-xs text-green-700 font-medium truncate">
                   Room: {activeConsultationId}
                 </div>
-                <button
+                <Button variant="secondary"
                   onClick={handleLeave}
-                  className="btn-secondary w-full text-sm"
+                  className="w-full text-sm"
                 >
                   Leave Room
-                </button>
+                </Button>
               </div>
             )}
           </div>

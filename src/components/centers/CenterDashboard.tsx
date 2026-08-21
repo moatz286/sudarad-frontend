@@ -21,6 +21,7 @@ import { type Study } from '../../types';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
+import Button from '../common/Button';
 
 const CENTER_TOUR_STEPS: TourStep[] = [
   { target: '[data-tour="welcome"]', title: 'Welcome to your Dashboard', content: 'This is your command center. You can see all your studies, reports, and center performance at a glance.', placement: 'bottom' },
@@ -189,9 +190,9 @@ const CenterDashboard: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <p className="text-red-600">{error}</p>
-        <button onClick={fetchData} className="btn-secondary mt-3 text-sm">
+        <Button variant="secondary" onClick={fetchData} className="mt-3 text-sm">
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -263,13 +264,13 @@ const CenterDashboard: React.FC = () => {
                 reports across your center.
               </p>
             </div>
-            <button
+            <Button variant="primary"
               onClick={() => navigate('/center/studies')}
-              className="btn-primary inline-flex items-center gap-2 self-start"
+              className="inline-flex items-center gap-2 self-start"
             >
               View all studies
               <ArrowRight size={16} />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -307,13 +308,13 @@ const CenterDashboard: React.FC = () => {
                 <h2 className="text-lg font-semibold text-secondary-900">Recent Studies</h2>
                 <p className="text-sm text-secondary-500 mt-1">Latest activity from your center</p>
               </div>
-              <button
+              <Button variant="secondary"
                 onClick={() => navigate('/center/studies')}
-                className="btn-secondary inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2"
               >
                 View All
                 <ArrowRight size={16} />
-              </button>
+              </Button>
             </div>
 
             <div className="overflow-x-auto">

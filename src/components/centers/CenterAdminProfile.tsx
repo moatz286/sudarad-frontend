@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import api from '../../api/axios';
 import { Save, Building2, Mail, Phone, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';
+import Button from '../common/Button';
 
 interface CenterProfile {
   id: string;
@@ -440,14 +441,14 @@ const CenterAdminProfile: React.FC = () => {
             </div>
 
             <div className="flex justify-end">
-              <button
+              <Button variant="primary"
                 type="submit"
                 disabled={saving}
-                className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+                className="inline-flex items-center gap-2 disabled:opacity-50"
               >
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
                 {saving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           </form>
           <AccountDeletionSection />

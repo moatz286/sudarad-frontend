@@ -33,6 +33,7 @@ const RAD_TOUR_STEPS: TourStep[] = [
 ];
 import DoctorConsultInbox from './DoctorConsultInbox';
 import type { Consultation } from '../../api/collaboration';
+import Button from '../common/Button';
 
 interface Payout {
   id: string;
@@ -257,12 +258,12 @@ const RadiologistDashboard: React.FC = () => {
             <div className="text-center py-8">
               <Stethoscope size={48} className="mx-auto mb-3 text-secondary-300" />
               <p className="text-secondary-500">No active studies</p>
-              <button
+              <Button variant="primary"
                 onClick={() => navigate('/radiologist/available')}
-                className="btn-primary mt-4 inline-block"
+                className="mt-4 inline-block"
               >
                 Browse Available Studies
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -285,12 +286,12 @@ const RadiologistDashboard: React.FC = () => {
                           : 'N/A'}
                       </p>
                     </div>
-                    <button
+                    <Button variant="primary"
                       onClick={() => navigate(`/radiologist/studies/${claim.studyId}`)}
-                      className="btn-primary text-sm py-2"
+                      className="text-sm py-2"
                     >
                       Continue
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -406,27 +407,27 @@ const RadiologistDashboard: React.FC = () => {
           <div className="card p-6">
             <h2 className="text-lg font-semibold text-secondary-900 mb-4">Quick Actions</h2>
             <div className="space-y-3">
-              <button
+              <Button variant="primary"
                 onClick={() => navigate('/radiologist/available')}
-                className="btn-primary w-full flex items-center justify-center gap-2"
+                className="w-full flex items-center justify-center gap-2"
               >
                 <Stethoscope size={16} />
                 Browse Available Studies
-              </button>
-              <button
+              </Button>
+              <Button variant="secondary"
                 onClick={() => navigate('/radiologist/teaching')}
-                className="btn-secondary w-full flex items-center justify-center gap-2"
+                className="w-full flex items-center justify-center gap-2"
               >
                 <School size={16} />
                 Teaching Library
-              </button>
-              <button
+              </Button>
+              <Button variant="secondary"
                 onClick={() => navigate('/radiologist/profile')}
-                className="btn-secondary w-full flex items-center justify-center gap-2"
+                className="w-full flex items-center justify-center gap-2"
               >
                 <FileText size={16} />
                 Update Profile
-              </button>
+              </Button>
             </div>
           </div>
 

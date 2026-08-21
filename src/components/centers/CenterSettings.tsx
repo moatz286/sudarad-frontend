@@ -4,6 +4,7 @@ import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settin
 import api from '../../api/axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
+import Button from '../common/Button';
 
 const ALL_SCAN_TYPES = [
   'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
@@ -181,7 +182,7 @@ const CenterSettings: React.FC = () => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
         <p className="text-red-700">Failed to load center data</p>
-        <button onClick={fetchCenter} className="btn-primary mt-4">Retry</button>
+        <Button onClick={fetchCenter} className="mt-4">Retry</Button>
       </div>
     );
   }
@@ -406,10 +407,10 @@ const CenterSettings: React.FC = () => {
             </div>
 
             <div className="flex justify-end">
-              <button onClick={handleSaveGeneral} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+              <Button onClick={handleSaveGeneral} disabled={saving}>
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
                 {saving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -438,10 +439,10 @@ const CenterSettings: React.FC = () => {
             ))}
           </div>
           <div className="flex justify-end">
-            <button onClick={handleSaveScans} disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+            <Button onClick={handleSaveScans} disabled={saving}>
               {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
               {saving ? 'Saving...' : 'Save Services'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -524,10 +525,10 @@ const CenterSettings: React.FC = () => {
             </div>
           </div>
           <div className="flex justify-end mt-6">
-            <button onClick={handleSaveNotifications} className="btn-primary inline-flex items-center gap-2">
+            <Button onClick={handleSaveNotifications}>
               <Save size={16} />
               Save Notification Settings
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -685,10 +686,10 @@ LISTEN_PORT=11112`}
             </div>
           </div>
           <div className="flex justify-end mt-6">
-            <button onClick={handleSavePreferences} className="btn-primary inline-flex items-center gap-2">
+            <Button onClick={handleSavePreferences}>
               <Save size={16} />
               Save Preferences
-            </button>
+            </Button>
           </div>
         </div>
       )}

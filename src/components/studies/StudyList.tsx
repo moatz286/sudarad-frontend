@@ -34,6 +34,7 @@ import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -280,10 +281,10 @@ const StudyList: React.FC = () => {
         </div>
 
         {isCenterAdmin && (
-          <button onClick={() => navigate('/center/upload')} className="btn-primary inline-flex items-center gap-2">
+          <Button variant="primary" onClick={() => navigate('/center/upload')} className="inline-flex items-center gap-2">
             <FilePlus2 size={18} />
             Upload New Study
-          </button>
+          </Button>
         )}
       </div>
 
@@ -375,9 +376,9 @@ const StudyList: React.FC = () => {
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <AlertCircle size={28} className="text-red-500" />
             <p className="text-secondary-700">{error}</p>
-            <button onClick={fetchStudies} className="btn-secondary">
+            <Button variant="secondary" onClick={fetchStudies} >
               Retry
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -443,13 +444,13 @@ const StudyList: React.FC = () => {
                           <div className="flex flex-col items-center gap-3">
                             <p className="text-secondary-500">No studies yet.</p>
                             {isCenterAdmin && (
-                              <button
+                              <Button variant="primary"
                                 onClick={() => navigate('/center/upload')}
-                                className="btn-primary inline-flex items-center gap-2"
+                                className="inline-flex items-center gap-2"
                               >
                                 <FilePlus2 size={16} />
                                 Upload your first study
-                              </button>
+                              </Button>
                             )}
                           </div>
                         ) : (

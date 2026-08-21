@@ -27,6 +27,7 @@ import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api
 import { getStudyRequestById, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
+import Button from '../common/Button';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -743,14 +744,14 @@ const StudyUpload: React.FC = () => {
                 <ClipboardList size={40} className="mx-auto mb-3 text-secondary-300" />
                 <p className="font-medium text-secondary-700">No pending study requests</p>
                 <p className="text-sm text-secondary-500 mt-1 mb-4">Create a study request first before uploading DICOM files.</p>
-                <button
+                <Button variant="primary"
                   type="button"
                   onClick={() => navigate('/center/study-requests/new')}
-                  className="btn-primary inline-flex items-center gap-2"
+                  className="inline-flex items-center gap-2"
                 >
                   <Plus size={16} />
                   Create Study Request
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
@@ -1147,22 +1148,21 @@ const StudyUpload: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-3">
-            <button
+            <Button variant="secondary"
               type="button"
               onClick={() => navigate('/center/studies', { state: { refresh: true } })}
-              className="btn-secondary"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="primary"
               type="submit"
               disabled={!linkedRequest || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
-              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+              className="inline-flex items-center gap-2 disabled:opacity-50"
               title={!isModalityApproved && watchedModality ? "Pricing not approved" : ""}
             >
               <UploadCloud size={18} />
               Start Upload
-            </button>
+            </Button>
           </div>
         </form>}
       </motion.div>
@@ -1202,21 +1202,21 @@ const StudyUpload: React.FC = () => {
             </p>
 
             <div className="flex gap-3">
-              <button
+              <Button variant="secondary"
                 type="button"
                 onClick={() => setPendingFiles(null)}
-                className="btn-secondary flex-1"
+                className="flex-1"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="primary"
                 type="button"
                 onClick={handleConfirmFolder}
-                className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
+                className="flex-1 inline-flex items-center justify-center gap-2"
               >
                 <FolderOpen size={16} />
                 Confirm
-              </button>
+              </Button>
             </div>
           </div>
         </div>

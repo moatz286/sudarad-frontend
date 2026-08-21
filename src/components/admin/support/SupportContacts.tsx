@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Phone, MessageCircle, Pencil, X } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import type { SupportContact } from '../../../api/support';
+import Button from '../../common/Button';
 
 const SupportContacts: React.FC = () => {
   const [contacts, setContacts] = useState<SupportContact[]>([]);
@@ -59,7 +60,7 @@ const SupportContacts: React.FC = () => {
                 <td className="px-4 py-3 text-secondary-400">{c.preferredChannel}</td>
                 <td className="px-4 py-3 text-secondary-400">{c.language}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => setEditing(c)} className="btn-secondary flex items-center gap-1 text-xs py-1.5"><Pencil size={12} /> Edit</button>
+                  <Button variant="secondary" onClick={() => setEditing(c)} className="flex items-center gap-1 text-xs py-1.5"><Pencil size={12} /> Edit</Button>
                 </td>
               </tr>
             ))}
@@ -87,7 +88,7 @@ const SupportContacts: React.FC = () => {
               <option value="EN">English</option>
             </select>
             <textarea placeholder="Notes" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" rows={2} />
-            <button onClick={save} className="btn-primary w-full">Save</button>
+            <Button variant="primary" onClick={save} className="w-full">Save</Button>
           </div>
         </div>
       )}

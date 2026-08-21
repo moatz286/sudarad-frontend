@@ -48,6 +48,7 @@ import {
   rateConsultation,
 } from '../../api/collaboration';
 import type { Consultation } from '../../api/collaboration';
+import Button from '../common/Button';
 
 declare global {
   interface Window {
@@ -654,50 +655,42 @@ const StudyDetails: React.FC = () => {
         <div className="flex flex-wrap gap-3">
           {!isRadiologist && (
             <>
-              <button
+              <Button variant="secondary"
                 onClick={() => navigate(`/center/studies/${study.id}/edit`)}
-                className="btn-secondary inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2"
               >
                 <Edit2 size={16} />
                 Edit Study
-              </button>
-              <button
+              </Button>
+              <Button variant="destructive"
                 onClick={() => setShowDeleteDialog(true)}
-                className="btn-error inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2"
               >
                 <Trash2 size={16} />
                 Delete Study
-              </button>
+              </Button>
             </>
           )}
 
           {isRadiologist && study.status === 'PENDING' && (
-            <button
+            <Button
               onClick={handleClaim}
               disabled={!verificationStatus.isVerified}
-              className={cn(
-                'btn-primary inline-flex items-center gap-2',
-                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
-              )}
               title={!verificationStatus.isVerified ? 'Verification required to claim studies' : ''}
             >
               <Stethoscope size={16} />
               Claim Study
-            </button>
+            </Button>
           )}
 
           {isRadiologist && study.status === 'CLAIMED' && (
-            <button
+            <Button
               onClick={handleStart}
               disabled={!verificationStatus.isVerified}
-              className={cn(
-                'btn-primary inline-flex items-center gap-2',
-                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
-              )}
             >
               <PlayCircle size={16} />
               Start Study
-            </button>
+            </Button>
           )}
 
           {isRadiologist && (
@@ -762,17 +755,17 @@ const StudyDetails: React.FC = () => {
                 className="w-full rounded-xl border border-secondary-200 px-3 py-2.5 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
               />
               <div className="flex gap-2 mt-4 justify-end">
-                <button onClick={() => setShowBookmarkModal(false)} className="btn-secondary text-sm px-4 py-2">
+                <Button variant="secondary" onClick={() => setShowBookmarkModal(false)} className="text-sm px-4 py-2">
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button variant="primary"
                   onClick={handleBookmarkSave}
                   disabled={bookmarking}
-                  className="btn-primary text-sm px-4 py-2 inline-flex items-center gap-2"
+                  className="text-sm px-4 py-2 inline-flex items-center gap-2"
                 >
                   <BookmarkCheck size={15} />
                   {bookmarking ? 'Saving…' : 'Save Bookmark'}
-                </button>
+                </Button>
               </div>
             </motion.div>
           </>
@@ -936,28 +929,24 @@ const StudyDetails: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant={speechState.listening ? 'primary' : 'secondary'}
                       onClick={handleToggleSpeech}
                       disabled={!speechState.supported}
-                      className={cn(
-                        'inline-flex items-center gap-2',
-                        speechState.listening ? 'btn-primary' : 'btn-secondary',
-                        !speechState.supported && 'opacity-40 cursor-not-allowed'
-                      )}
                     >
                       {speechState.listening ? <MicOff size={16} /> : <Mic size={16} />}
                       {speechState.listening ? 'Stop Dictation' : 'Start Dictation'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="secondary"
                       type="button"
                       onClick={handleClearTranscript}
                       disabled={!speechState.transcript}
-                      className="btn-secondary inline-flex items-center gap-2 disabled:opacity-40"
+                      className="inline-flex items-center gap-2 disabled:opacity-40"
                     >
                       <Trash2 size={16} />
                       Clear
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -971,20 +960,20 @@ const StudyDetails: React.FC = () => {
                       {speechState.transcript}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button
+                      <Button variant="secondary"
                         type="button"
                         onClick={() => appendTranscript('content')}
-                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                        className="inline-flex items-center gap-1.5 text-xs"
                       >
                         <FileText size={13} /> Insert into Content
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="secondary"
                         type="button"
                         onClick={() => appendTranscript('impression')}
-                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                        className="inline-flex items-center gap-1.5 text-xs"
                       >
                         <CheckCircle2 size={13} /> Insert into Impression
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -1034,23 +1023,23 @@ const StudyDetails: React.FC = () => {
 
               <div className="flex justify-end pt-2">
                 {isRegistrar ? (
-                  <button
+                  <Button variant="primary"
                     onClick={handleSubmitReport}
                     disabled={!reportContent || submitting}
-                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={16} />
                     {submitting ? 'Submitting...' : 'Submit for Approval'}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="primary"
                     onClick={() => setShowPreview(true)}
                     disabled={!reportContent}
-                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <FileText size={16} />
                     Preview &amp; Submit
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -1749,12 +1738,12 @@ const StudyDetails: React.FC = () => {
                 This will permanently delete all DICOM files and reports.
               </p>
               <div className="mt-6 flex justify-end gap-3">
-                <button onClick={() => setShowDeleteDialog(false)} className="btn-secondary">
+                <Button variant="secondary" onClick={() => setShowDeleteDialog(false)} >
                   Cancel
-                </button>
-                <button onClick={handleDelete} className="btn-error">
+                </Button>
+                <Button variant="destructive" onClick={handleDelete} >
                   Delete
-                </button>
+                </Button>
               </div>
             </motion.div>
           </motion.div>
