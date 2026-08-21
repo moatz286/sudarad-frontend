@@ -530,10 +530,10 @@ const AdminDashboard: React.FC = () => {
 
       {/* ── Quick Actions ── */}
       <SectionHeader
-        icon={<Zap size={18} className="text-violet-600" />}
+        icon={<Zap size={18} className="text-purple-500" />}
         title="Quick Actions"
         subtitle="Navigate to key management pages"
-        accent="border-violet-500 bg-violet-50/60"
+        accent="border-purple-500 bg-purple-50/60"
       />
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

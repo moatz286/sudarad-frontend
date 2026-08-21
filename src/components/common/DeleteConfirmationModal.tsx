@@ -30,7 +30,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
         <span className="text-xl font-semibold">Delete Study</span>
       </DialogTitle>
       <DialogContent>
-        <p className="text-secondary-700">
+        <p>
           Are you sure you want to delete the study for patient <strong className="font-semibold">{patientName}</strong>?
         </p>
         <p className="mt-2 text-sm text-red-600 bg-red-50 p-3 rounded-xl">

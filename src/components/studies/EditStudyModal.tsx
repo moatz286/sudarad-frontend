@@ -51,7 +51,7 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
       }}
     >
       <DialogTitle className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span className="text-xl font-semibold text-secondary-900">Edit Study</span>
+        <span className="text-xl font-semibold">Edit Study</span>
         <IconButton onClick={onClose} size="small">
           <X size={20} />
         </IconButton>

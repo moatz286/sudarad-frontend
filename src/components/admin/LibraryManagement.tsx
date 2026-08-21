@@ -408,7 +408,7 @@ const MindMapModal: React.FC<{
               type="button"
               variant="ghost"
               onClick={() => setPreviewing(true)}
-              className="gap-1.5 px-3 py-1.5 text-xs bg-violet-50 text-violet-700 border border-violet-200 rounded-lg hover:bg-violet-100"
+              className="gap-1.5 px-3 py-1.5 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100"
             >
               <Eye size={13} /> Preview
             </Button>
