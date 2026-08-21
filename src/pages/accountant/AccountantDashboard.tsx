@@ -4,6 +4,7 @@ import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, Ref
 import { accountantApi } from '../../api/accountant';
 import type { AccountantDashboardStats } from '../../api/accountant';
 import { toast } from 'react-toastify';
+import Button from '../../components/common/Button';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -46,9 +47,9 @@ export default function AccountantDashboard() {
           <input id="accountant-dashboard-to" type="date" value={to} onChange={e => setTo(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
-        <button onClick={load} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-700">
+        <Button variant="success" onClick={load} className="gap-2">
           <RefreshCw size={15} /> Apply
-        </button>
+        </Button>
       </div>
 
       {loading ? (

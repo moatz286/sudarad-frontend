@@ -3,6 +3,7 @@ import { accountantApi } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { Send } from 'lucide-react';
 import type { MedicalCenter, Radiologist } from '../../types';
+import Button from '../../components/common/Button';
 
 export default function MessagesPage() {
   const [centers, setCenters]   = useState<MedicalCenter[]>([]);
@@ -69,10 +70,10 @@ export default function MessagesPage() {
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none"
               placeholder="Write your message here…" />
           </div>
-          <button type="submit" disabled={sending}
-            className="flex items-center justify-center gap-2 w-full bg-emerald-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-emerald-700 disabled:opacity-60">
+          <Button type="submit" variant="success" disabled={sending}
+            className="gap-2 w-full py-2.5">
             <Send size={15} /> {sending ? 'Sending…' : 'Send Message'}
-          </button>
+          </Button>
         </form>
       </div>
 

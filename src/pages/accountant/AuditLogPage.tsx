@@ -4,6 +4,7 @@ import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { Filter } from 'lucide-react';
+import Button from '../../components/common/Button';
 
 const ACTION_COLORS: Record<string, string> = {
   RECEIPT_APPROVED:   'bg-emerald-100 text-emerald-700',
@@ -59,7 +60,7 @@ export default function AuditLogPage() {
           <input id="audit-log-to" type="date" value={to} onChange={e => setTo(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
-        <button onClick={load} className="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-700">Apply</button>
+        <Button variant="success" onClick={load}>Apply</Button>
       </div>
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (

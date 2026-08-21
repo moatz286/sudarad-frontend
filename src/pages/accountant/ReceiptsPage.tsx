@@ -5,6 +5,7 @@ import { accountantApi } from '../../api/accountant';
 import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import Button from '../../components/common/Button';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:  'bg-amber-100 text-amber-700',
@@ -54,10 +55,10 @@ export default function ReceiptsPage() {
       <div className="flex items-center gap-3">
         <Filter size={16} className="text-slate-400" />
         {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
-          <button key={s} onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+          <Button key={s} variant="ghost" size="xs" onClick={() => setFilter(s)}
+            className={filter === s ? 'bg-emerald-600 text-white hover:bg-emerald-600' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}>
             {s || 'All'}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -82,11 +83,11 @@ export default function ReceiptsPage() {
                   <td className="px-4 py-3 text-slate-600">{r.uploadedBy?.firstName} {r.uploadedBy?.lastName}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => setSelected(r)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="View"><Eye size={15} /></button>
+                      <Button variant="ghost" icon size="sm" onClick={() => setSelected(r)} className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="View"><Eye size={15} /></Button>
                       {r.status === 'PENDING' && (
                         <>
-                          <button onClick={() => approve(r.id)} className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg" title="Approve"><CheckCircle2 size={15} /></button>
-                          <button onClick={() => setRejectId(r.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="Reject"><XCircle size={15} /></button>
+                          <Button variant="ghost" icon size="sm" onClick={() => approve(r.id)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
+                          <Button variant="ghost" icon size="sm" onClick={() => setRejectId(r.id)} className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Reject"><XCircle size={15} /></Button>
                         </>
                       )}
                     </div>
@@ -120,7 +121,7 @@ export default function ReceiptsPage() {
                   <div key={k}><dt className="text-xs text-slate-400 font-medium">{k}</dt><dd className="text-slate-800 font-medium">{v}</dd></div>
                 ))}
               </dl>
-              <button onClick={() => setSelected(null)} className="mt-5 w-full py-2 bg-slate-100 rounded-xl text-sm font-medium hover:bg-slate-200">Close</button>
+              <Button variant="ghost" onClick={() => setSelected(null)} className="mt-5 w-full py-2 bg-slate-100 text-sm hover:bg-slate-200">Close</Button>
             </motion.div>
           </motion.div>
         )}
@@ -137,8 +138,8 @@ export default function ReceiptsPage() {
               <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Reason for rejection…"
                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-300 resize-none mb-3" />
               <div className="flex gap-2">
-                <button onClick={() => { setRejectId(null); setReason(''); }} className="flex-1 py-2 bg-slate-100 rounded-xl text-sm hover:bg-slate-200">Cancel</button>
-                <button onClick={reject} className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700">Reject</button>
+                <Button variant="ghost" onClick={() => { setRejectId(null); setReason(''); }} className="flex-1 py-2 bg-slate-100 text-sm hover:bg-slate-200">Cancel</Button>
+                <Button variant="ghost" onClick={reject} className="flex-1 py-2 bg-rose-600 text-white text-sm hover:bg-rose-700">Reject</Button>
               </div>
             </motion.div>
           </motion.div>

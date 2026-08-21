@@ -6,6 +6,7 @@ import type { AccountantPayout } from '../../api/accountant';
 import type { Radiologist } from '../../types';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import Button from '../../components/common/Button';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   'bg-amber-100 text-amber-700',
@@ -69,15 +70,15 @@ export default function PayoutsPage() {
         <div className="flex items-center gap-3">
           <Filter size={16} className="text-slate-400" />
           {['', 'PENDING', 'COMPLETED', 'CANCELLED'].map(s => (
-            <button key={s} onClick={() => setFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${filter === s ? 'bg-emerald-600 text-white' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}`}>
+            <Button key={s} variant="ghost" size="xs" onClick={() => setFilter(s)}
+              className={filter === s ? 'bg-emerald-600 text-white hover:bg-emerald-600' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}>
               {s || 'All'}
-            </button>
+            </Button>
           ))}
         </div>
-        <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-700">
+        <Button variant="success" onClick={() => setShowCreate(true)} className="gap-2">
           <Plus size={15} /> New Payout
-        </button>
+        </Button>
       </div>
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
@@ -103,8 +104,8 @@ export default function PayoutsPage() {
                   <td className="px-4 py-3">
                     {p.status === 'PENDING' && (
                       <div className="flex gap-1.5">
-                        <button onClick={() => markComplete(p.id)} title="Mark Complete" className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg"><CheckCircle2 size={15} /></button>
-                        <button onClick={() => cancel(p.id)} title="Cancel" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"><XCircle size={15} /></button>
+                        <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
+                        <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
                       </div>
                     )}
                   </td>
@@ -149,8 +150,8 @@ export default function PayoutsPage() {
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300 resize-none" />
                 </div>
                 <div className="flex gap-2 pt-1">
-                  <button type="button" onClick={() => setShowCreate(false)} className="flex-1 py-2 bg-slate-100 rounded-xl text-sm hover:bg-slate-200">Cancel</button>
-                  <button type="submit" className="flex-1 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700">Create</button>
+                  <Button type="button" variant="ghost" onClick={() => setShowCreate(false)} className="flex-1 py-2 bg-slate-100 text-sm hover:bg-slate-200">Cancel</Button>
+                  <Button type="submit" variant="success" className="flex-1 py-2 text-sm">Create</Button>
                 </div>
               </form>
             </motion.div>

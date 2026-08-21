@@ -4,6 +4,7 @@ import { Pencil, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-
 import { accountantApi } from '../../api/accountant';
 import type { MedicalCenter } from '../../types';
 import { toast } from 'react-toastify';
+import Button from '../../components/common/Button';
 
 export default function CentersPage() {
   const [centers, setCenters] = useState<MedicalCenter[]>([]);
@@ -51,14 +52,14 @@ export default function CentersPage() {
               <p className="text-xs text-slate-500 mt-0.5">{c.city} · {c._count?.studies ?? 0} studies · {c.pricing?.length ?? 0} pricing entries</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button onClick={() => suspend(c.id)} title={c.isSuspended ? 'Unsuspend' : 'Suspend'}
-                className={`p-2 rounded-xl transition-colors ${c.isSuspended ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50'}`}>
+              <Button variant="ghost" icon size="md" onClick={() => suspend(c.id)} title={c.isSuspended ? 'Unsuspend' : 'Suspend'}
+                className={c.isSuspended ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50'}>
                 {c.isSuspended ? <ToggleLeft size={20} /> : <ToggleRight size={20} />}
-              </button>
-              <button onClick={() => setExpanded(expanded === c.id ? null : c.id)}
-                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl">
+              </Button>
+              <Button variant="ghost" icon size="md" onClick={() => setExpanded(expanded === c.id ? null : c.id)}
+                className="text-slate-400 hover:text-slate-700 hover:bg-slate-100">
                 {expanded === c.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -89,8 +90,8 @@ export default function CentersPage() {
                             </span>
                           </td>
                           <td className="py-2">
-                            <button onClick={() => setEditPricing({ id: p.id, price: p.price, reason: '' })}
-                              className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil size={13} /></button>
+                            <Button variant="ghost" icon size="xs" onClick={() => setEditPricing({ id: p.id, price: p.price, reason: '' })}
+                              className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"><Pencil size={13} /></Button>
                           </td>
                         </tr>
                       ))}
@@ -125,8 +126,8 @@ export default function CentersPage() {
                     className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
                 </div>
                 <div className="flex gap-2 pt-1">
-                  <button onClick={() => setEditPricing(null)} className="flex-1 py-2 bg-slate-100 rounded-xl text-sm hover:bg-slate-200">Cancel</button>
-                  <button onClick={savePrice} className="flex-1 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700">Save</button>
+                  <Button variant="ghost" onClick={() => setEditPricing(null)} className="flex-1 py-2 bg-slate-100 text-sm hover:bg-slate-200">Cancel</Button>
+                  <Button variant="primary" onClick={savePrice} className="flex-1 py-2 text-sm">Save</Button>
                 </div>
               </div>
             </motion.div>
