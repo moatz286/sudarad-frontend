@@ -46,12 +46,14 @@ const ICON_SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: 'p-2.5 rounded-xl',
 };
 
-// `link` never gets padding/rounding/background — it's plain inline text.
+// `link` never gets padding/rounding/background/forced font-weight — it's
+// plain inline text, and ad-hoc link-style buttons are inconsistent about
+// font-medium, so it's left for each call site's own className to decide.
 const LINK_SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'text-xs font-medium',
-  sm: 'font-medium',
-  md: 'text-sm font-medium',
-  lg: 'text-base font-medium',
+  xs: 'text-xs',
+  sm: '',
+  md: 'text-sm',
+  lg: 'text-base',
 };
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

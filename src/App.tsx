@@ -17,6 +17,7 @@ import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
 import RoleBasedLayout from './components/common/RoleBasedLayout';
 import Collaboration from './components/common/Collaboration';
+import Button from './components/common/Button';
 import AdminLayout from './components/admin/AdminLayout';
 
 import Login from './components/auth/Login';
@@ -111,23 +112,26 @@ function FCMTokenSync() {
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
-      <button
+      <Button
+        variant="primary"
+        size="xs"
         onClick={async () => {
           const granted = await requestPermission();
           setPermState(Notification.permission);
           if (granted || Notification.permission !== 'default') setDismissed(true);
         }}
-        className="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+        className="shrink-0 rounded-xl"
       >
         Enable
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="link"
         onClick={() => setDismissed(true)}
         className="shrink-0 text-slate-400 hover:text-slate-600 text-lg leading-none"
         aria-label="Dismiss"
       >
         ×
-      </button>
+      </Button>
     </div>
   );
 }
@@ -155,20 +159,23 @@ function EmailVerificationBanner() {
     <div className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800">
       <span>📧</span>
       <span className="flex-1">Please verify your email address to unlock all features.</span>
-      <button
+      <Button
+        variant="warning"
+        size="xs"
         onClick={resend}
         disabled={sending}
-        className="shrink-0 px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 disabled:opacity-50 transition-colors"
+        className="shrink-0 py-1"
       >
         {sending ? 'Sending…' : 'Resend Email'}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="link"
         onClick={() => setDismissed(true)}
         className="shrink-0 text-amber-500 hover:text-amber-700 text-lg leading-none"
         aria-label="Dismiss"
       >
         ×
-      </button>
+      </Button>
     </div>
   );
 }
@@ -208,14 +215,14 @@ const UnauthorizedPage: React.FC = () => {
       <h1 className="text-2xl font-bold text-slate-800">Access denied</h1>
       <p className="text-slate-500 max-w-sm text-sm">You don&apos;t have permission to view this page. Contact your administrator if you think this is a mistake.</p>
       <div className="flex gap-3 mt-2">
-        <button onClick={() => navigate(-1)}
-          className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 hover:bg-slate-100 transition-colors">
+        <Button variant="ghost" onClick={() => navigate(-1)}
+          className="border border-slate-200 text-sm text-slate-700 hover:bg-slate-100">
           Go back
-        </button>
-        <button onClick={() => { logout(); navigate('/login'); }}
-          className="px-4 py-2 rounded-xl bg-red-50 text-sm text-red-600 hover:bg-red-100 transition-colors">
+        </Button>
+        <Button variant="ghost" onClick={() => { logout(); navigate('/login'); }}
+          className="bg-red-50 text-sm text-red-600 hover:bg-red-100">
           Log out
-        </button>
+        </Button>
       </div>
     </div>
   );

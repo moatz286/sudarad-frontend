@@ -356,7 +356,8 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm font-medium text-secondary-900 truncate">{alarm.message}</p>
                   <p className="text-xs text-secondary-500">{alarm.time}</p>
                 </div>
-                <button
+                <Button
+                  variant="link"
                   onClick={() => {
                     if (alarm.action === 'View studies') {
                       navigate('/admin/studies');
@@ -367,7 +368,7 @@ const AdminDashboard: React.FC = () => {
                   className="text-blue-600 hover:text-blue-700 text-sm font-medium whitespace-nowrap"
                 >
                   {alarm.action}
-                </button>
+                </Button>
               </motion.div>
             ))}
           </div>
@@ -430,12 +431,13 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingCenters} centers waiting</p>
                 </div>
               </div>
-              <button
+              <Button
+                variant="link"
                 onClick={() => navigate('/admin/centers?filter=pending')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
                 Review <ChevronRight size={16} />
-              </button>
+              </Button>
             </div>
 
             <div className="flex items-center justify-between p-4 bg-secondary-50 rounded-xl">
@@ -448,12 +450,13 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingRadiologists} radiologists waiting</p>
                 </div>
               </div>
-              <button
+              <Button
+                variant="link"
                 onClick={() => navigate('/admin/radiologists?filter=pending')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
                 Review <ChevronRight size={16} />
-              </button>
+              </Button>
             </div>
 
             <div className="flex items-center justify-between p-4 bg-secondary-50 rounded-xl">
@@ -466,12 +469,13 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-sm text-secondary-500">{stats?.pendingPricing} requests pending</p>
                 </div>
               </div>
-              <button
+              <Button
+                variant="link"
                 onClick={() => navigate('/admin/pricing')}
                 className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
               >
                 Review <ChevronRight size={16} />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -566,13 +570,14 @@ const AdminDashboard: React.FC = () => {
             <Shield size={20} className="text-indigo-600" />
             <h2 className="text-lg font-semibold text-secondary-900">Sub-Admin Accounts</h2>
           </div>
-          <button
+          <Button
+            variant="info"
             onClick={() => { setShowAddAdmin(true); setAdminFormError(''); }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition-colors"
+            className="gap-1.5 px-3 py-2"
           >
             <UserPlus size={15} />
             Add Admin
-          </button>
+          </Button>
         </div>
 
         {!Array.isArray(subAdmins) || subAdmins.length === 0 ? (
@@ -629,9 +634,9 @@ const AdminDashboard: React.FC = () => {
                 <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6">
                   <div className="flex items-center justify-between mb-5">
                     <h3 className="font-semibold text-secondary-900">Create Sub-Admin</h3>
-                    <button onClick={() => setShowAddAdmin(false)} className="text-secondary-400 hover:text-secondary-600">
+                    <Button variant="link" onClick={() => setShowAddAdmin(false)} className="text-secondary-400 hover:text-secondary-600">
                       <X size={18} />
-                    </button>
+                    </Button>
                   </div>
                   <form onSubmit={handleAddAdmin} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
@@ -679,9 +684,9 @@ const AdminDashboard: React.FC = () => {
                           onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
                           className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
                         />
-                        <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
+                        <Button variant="link" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     <div>
@@ -699,16 +704,17 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     {adminFormError && <p className="text-xs text-red-600">{adminFormError}</p>}
                     <div className="flex gap-3 pt-1">
-                      <button type="button" onClick={() => setShowAddAdmin(false)} className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm font-medium rounded-xl hover:bg-secondary-50 transition-colors">
+                      <Button type="button" variant="ghost" onClick={() => setShowAddAdmin(false)} className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm hover:bg-secondary-50">
                         Cancel
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="submit"
+                        variant="info"
                         disabled={adminFormLoading}
-                        className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition-colors"
+                        className="flex-1 py-2.5"
                       >
                         {adminFormLoading ? 'Creating…' : 'Create'}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
@@ -725,12 +731,13 @@ const AdminDashboard: React.FC = () => {
             <Calculator size={20} className="text-emerald-600" />
             <h2 className="text-lg font-semibold text-secondary-900">Accountant Accounts</h2>
           </div>
-          <button
+          <Button
+            variant="success"
             onClick={() => { setShowAddAccountant(true); setAccountantError(''); }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl transition-colors"
+            className="gap-1.5 px-3 py-2"
           >
             <UserPlus size={15} /> Add Accountant
-          </button>
+          </Button>
         </div>
         <p className="text-sm text-secondary-500">Accountants can manage receipts, payouts, pricing, and send messages to centers and doctors. Create their accounts here.</p>
 
@@ -748,7 +755,7 @@ const AdminDashboard: React.FC = () => {
                       <Calculator size={18} className="text-emerald-600" />
                       <h3 className="font-semibold text-secondary-900">Create Accountant</h3>
                     </div>
-                    <button onClick={() => setShowAddAccountant(false)} aria-label="Close" className="text-secondary-400 hover:text-secondary-600"><X size={18} /></button>
+                    <Button variant="link" onClick={() => setShowAddAccountant(false)} aria-label="Close" className="text-secondary-400 hover:text-secondary-600"><X size={18} /></Button>
                   </div>
                   <form onSubmit={handleAddAccountant} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
@@ -779,12 +786,12 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     {accountantError && <p className="text-xs text-red-600">{accountantError}</p>}
                     <div className="flex gap-3 pt-1">
-                      <button type="button" onClick={() => setShowAddAccountant(false)}
-                        className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm font-medium rounded-xl hover:bg-secondary-50">Cancel</button>
-                      <button type="submit" disabled={accountantLoading}
-                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium rounded-xl">
+                      <Button type="button" variant="ghost" onClick={() => setShowAddAccountant(false)}
+                        className="flex-1 py-2.5 border border-secondary-200 text-secondary-700 text-sm hover:bg-secondary-50">Cancel</Button>
+                      <Button type="submit" variant="success" disabled={accountantLoading}
+                        className="flex-1 py-2.5">
                         {accountantLoading ? 'Creating…' : 'Create Accountant'}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
@@ -815,7 +822,7 @@ const AdminDashboard: React.FC = () => {
               </span>
             )}
           </div>
-          <button onClick={fetchIssues} className="text-xs text-secondary-400 hover:text-secondary-600">Refresh</button>
+          <Button variant="link" onClick={fetchIssues} className="text-xs text-secondary-400 hover:text-secondary-600">Refresh</Button>
         </div>
 
         {issuesLoading ? (
