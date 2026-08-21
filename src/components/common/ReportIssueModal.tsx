@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquareWarning, X, Send, CheckCircle } from 'lucide-react';
 import api from '../../api/axios';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import Button from './Button';
 
 const CATEGORIES = ['Bug', 'UI/UX Issue', 'Performance', 'Data Error', 'Missing Feature', 'Other'];
 
@@ -45,14 +46,15 @@ const ReportIssueModal: React.FC = () => {
   return (
     <>
       {/* Floating trigger button */}
-      <button
+      <Button
+        variant="ghost"
         onClick={handleOpen}
         title="Report a problem"
         aria-label="Report a problem"
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 flex items-center justify-center transition-all hover:scale-110"
+        className="fixed bottom-6 right-6 z-40 w-12 h-12 p-0 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 hover:scale-110"
       >
         <MessageSquareWarning size={20} />
-      </button>
+      </Button>
 
       {/* Modal */}
       <AnimatePresence>
@@ -84,9 +86,9 @@ const ReportIssueModal: React.FC = () => {
                   <MessageSquareWarning size={18} className="text-rose-500" />
                   <span className="font-semibold text-slate-800 text-sm">Report a Problem</span>
                 </div>
-                <button onClick={handleClose} aria-label="Close" className="text-slate-400 hover:text-slate-600 transition-colors">
+                <Button variant="link" onClick={handleClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
                   <X size={18} />
-                </button>
+                </Button>
               </div>
 
               {sent ? (
@@ -94,12 +96,13 @@ const ReportIssueModal: React.FC = () => {
                   <CheckCircle size={40} className="text-green-500 mx-auto" />
                   <p className="font-medium text-slate-800">Report sent!</p>
                   <p className="text-sm text-slate-500">Our team has been notified and will look into this.</p>
-                  <button
+                  <Button
+                    variant="ghost"
                     onClick={handleClose}
-                    className="mt-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm rounded-xl transition-colors"
+                    className="mt-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm"
                   >
                     Close
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="p-5 space-y-4">
@@ -147,17 +150,18 @@ const ReportIssueModal: React.FC = () => {
 
                   {error && <p className="text-xs text-rose-600">{error}</p>}
 
-                  <button
+                  <Button
                     type="submit"
+                    variant="ghost"
                     disabled={loading || !title.trim() || !description.trim()}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition-colors"
+                    className="w-full gap-2 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-sm"
                   >
                     {loading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <><Send size={15} /> Send Report</>
                     )}
-                  </button>
+                  </Button>
                 </form>
               )}
             </motion.div>

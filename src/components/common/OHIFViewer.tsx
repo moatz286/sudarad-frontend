@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, ExternalLink } from 'lucide-react';
 import axios from 'axios';
 import { getStudyDicomToken } from '../../api/studies';
+import Button from './Button';
 
 interface OHIFViewerProps {
   studyId: string;
@@ -104,12 +105,13 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
           <div className="text-red-500 text-5xl mb-4">⚠️</div>
           <h3 className="text-red-400 font-semibold mb-2">Viewer Unavailable</h3>
           <p className="text-red-400/70 text-sm">{error}</p>
-          <button
+          <Button
+            variant="ghost"
             onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-red-400 transition-colors"
+            className="mt-4 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400"
           >
             Retry
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -128,21 +130,24 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
         sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals"
       />
       <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={() => window.open(viewerUrl ?? undefined, '_blank', 'noopener')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-medium transition-colors"
+          className="gap-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white"
           title="Open in new tab for 3D MPR"
         >
           <ExternalLink size={14} />
           3D Viewer
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           onClick={toggleFullscreen}
-          className="flex items-center justify-center w-9 h-9 rounded-lg bg-black/60 hover:bg-black/80 text-white transition-colors"
+          className="w-9 h-9 p-0 rounded-lg bg-black/60 hover:bg-black/80 text-white"
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
         >
           {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-        </button>
+        </Button>
       </div>
     </div>
   );

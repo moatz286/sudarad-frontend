@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Trash2, ChevronDown, ChevronRight, Info, X, Upload } from 'lucide-react';
 import api from '../../api/axios';
+import Button from './Button';
 
 export interface MindMapNode {
   id: string;
@@ -61,12 +62,13 @@ const NodeRow: React.FC<NodeRowProps> = ({ node, depth, expanded, onToggle, onEd
         className={`flex items-center gap-2 py-2 px-3 rounded-lg group hover:bg-slate-50 cursor-pointer transition-colors`}
         style={{ paddingLeft: `${depth * 20 + 12}px` }}
       >
-        <button
+        <Button
+          variant="ghost"
           onClick={() => onToggle(node.id)}
-          className={`w-5 h-5 flex items-center justify-center text-slate-400 shrink-0 ${!hasChildren && 'invisible'}`}
+          className={`w-5 h-5 p-0 text-slate-400 shrink-0 hover:bg-transparent ${!hasChildren && 'invisible'}`}
         >
           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        </button>
+        </Button>
 
         <div
           className={`w-2.5 h-2.5 rounded-full shrink-0 ${depth === 0 ? 'bg-blue-500' : depth === 1 ? 'bg-violet-400' : 'bg-emerald-400'}`}
@@ -87,21 +89,27 @@ const NodeRow: React.FC<NodeRowProps> = ({ node, depth, expanded, onToggle, onEd
         )}
 
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="xs"
             onClick={() => onAddChild(node.id)}
-            className="p-1 text-blue-500 hover:bg-blue-50 rounded"
+            className="rounded text-blue-500 hover:bg-blue-50"
             title="Add child node"
           >
             <Plus size={13} />
-          </button>
+          </Button>
           {!isRoot && (
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="xs"
               onClick={() => onDelete(node.id)}
-              className="p-1 text-red-400 hover:bg-red-50 rounded"
+              className="rounded text-red-400 hover:bg-red-50"
               title="Delete node"
             >
               <Trash2 size={13} />
-            </button>
+            </Button>
           )}
         </div>
       </motion.div>
@@ -173,9 +181,9 @@ const NodeEditModal: React.FC<NodeEditModalProps> = ({ node, onSave, onClose }) 
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-slate-800">Edit Node</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <Button variant="link" onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <X size={18} />
-          </button>
+          </Button>
         </div>
 
         <div>
@@ -205,12 +213,13 @@ const NodeEditModal: React.FC<NodeEditModalProps> = ({ node, onSave, onClose }) 
             {imageUrl ? (
               <div className="relative">
                 <img src={imageUrl} alt="node" className="w-16 h-16 rounded-xl object-cover border border-slate-200" />
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() => setImageUrl('')}
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full text-white flex items-center justify-center"
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 p-0 rounded-full bg-red-500 text-white"
                 >
                   <X size={10} />
-                </button>
+                </Button>
               </div>
             ) : (
               <label className="w-16 h-16 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors">
@@ -237,16 +246,17 @@ const NodeEditModal: React.FC<NodeEditModalProps> = ({ node, onSave, onClose }) 
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button onClick={onClose} className="flex-1 px-4 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50">
+          <Button variant="ghost" onClick={onClose} className="flex-1 border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             onClick={() => { onSave({ label, info: info || undefined, imageUrl: imageUrl || undefined }); onClose(); }}
             disabled={!label.trim()}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-500 disabled:opacity-50"
+            className="flex-1 bg-blue-600 text-white hover:bg-blue-500"
           >
             Save Node
-          </button>
+          </Button>
         </div>
       </motion.div>
     </div>
@@ -299,12 +309,13 @@ const MindMapBuilder: React.FC<MindMapBuilderProps> = ({ value, onChange }) => {
     <div className="border border-slate-200 rounded-xl overflow-hidden">
       <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Mind Map Tree</span>
-        <button
+        <Button
+          variant="link"
           onClick={() => handleAddChild(value.id)}
-          className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-medium"
+          className="gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-medium"
         >
           <Plus size={13} /> Add Branch
-        </button>
+        </Button>
       </div>
 
       <div className="p-2 min-h-[200px] max-h-[400px] overflow-y-auto">
@@ -337,8 +348,8 @@ const MindMapBuilder: React.FC<MindMapBuilderProps> = ({ value, onChange }) => {
               className="flex-1 px-3 py-1.5 rounded-lg border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400/30"
               placeholder={`New child of "${findNode(value, addingChildOf)?.label ?? '…'}"`}
             />
-            <button onClick={confirmAddChild} disabled={!newLabel.trim()} className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg font-medium hover:bg-blue-500 disabled:opacity-50">Add</button>
-            <button onClick={() => setAddingChildOf(null)} className="px-3 py-1.5 border border-slate-200 text-xs rounded-lg text-slate-600 hover:bg-slate-100">Cancel</button>
+            <Button variant="ghost" size="xs" onClick={confirmAddChild} disabled={!newLabel.trim()} className="rounded-lg bg-blue-600 text-white hover:bg-blue-500">Add</Button>
+            <Button variant="ghost" size="xs" onClick={() => setAddingChildOf(null)} className="rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100">Cancel</Button>
           </motion.div>
         )}
       </AnimatePresence>

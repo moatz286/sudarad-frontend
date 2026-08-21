@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X, Home, Info } from 'lucide-react';
 import type { MindMapNode } from './MindMapBuilder';
+import Button from './Button';
 
 const BG_GRADIENTS = [
   'from-slate-900 via-blue-950 to-slate-900',
@@ -128,23 +129,29 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
         </div>
         <div className="flex items-center gap-2">
           {current.node.info && (
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setShowInfo(p => !p)}
-              className={`p-2 rounded-xl transition-colors ${showInfo ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white hover:bg-white/10'}`}
+              className={showInfo ? 'bg-white/20 text-white hover:bg-white/20' : 'text-white/50 hover:text-white hover:bg-white/10'}
             >
               <Info size={18} />
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => { setCurrentIndex(0); setShowInfo(false); }}
-            className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+            className="text-white/50 hover:text-white hover:bg-white/10"
           >
             <Home size={18} />
-          </button>
+          </Button>
           {onClose && (
-            <button onClick={onClose} className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-xl transition-colors">
+            <Button variant="ghost" icon size="md" onClick={onClose} className="text-white/50 hover:text-white hover:bg-white/10">
               <X size={18} />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -152,10 +159,11 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
       {/* Progress dots */}
       <div className="relative z-10 flex items-center justify-center gap-1.5 py-2">
         {allNodes.map((_, i) => (
-          <button
+          <Button
             key={i}
+            variant="ghost"
             onClick={() => { setDirection(i > currentIndex ? 1 : -1); setCurrentIndex(i); }}
-            className={`rounded-full transition-all duration-300 ${
+            className={`p-0 rounded-full ${
               i === currentIndex
                 ? `w-6 h-2.5 ${DOT_COLORS[i % DOT_COLORS.length]}`
                 : 'w-2 h-2 bg-white/25 hover:bg-white/40'
@@ -244,16 +252,17 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
                 className="flex flex-wrap gap-2"
               >
                 {current.node.children.map((child) => (
-                  <button
+                  <Button
                     key={child.id}
+                    variant="ghost"
                     onClick={() => {
                       const idx = allNodes.findIndex(n => n.node.id === child.id);
                       if (idx !== -1) { setDirection(1); setCurrentIndex(idx); }
                     }}
-                    className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white/80 hover:text-white text-sm transition-all"
+                    className="bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white text-sm"
                   >
                     {child.label} →
-                  </button>
+                  </Button>
                 ))}
               </motion.div>
             )}

@@ -118,28 +118,28 @@ const NotificationsPage: React.FC = () => {
 
       {/* Filter Tabs */}
       <div className="flex gap-2">
-        <button
+        <Button
+          variant="ghost"
           onClick={() => setFilter('all')}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
             filter === 'all'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-600 text-white hover:bg-blue-600'
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
           All ({notifications.length})
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           onClick={() => setFilter('unread')}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
             filter === 'unread'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-600 text-white hover:bg-blue-600'
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
           Unread ({unreadCount})
-        </button>
+        </Button>
       </div>
 
       {/* Notifications List */}
@@ -173,22 +173,26 @@ const NotificationsPage: React.FC = () => {
                         <Clock size={12} />
                         {format(new Date(notification.createdAt), 'MMM dd, HH:mm')}
                       </span>
-                      <button
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="xs"
                         onClick={() => deleteNotification(notification.id)}
-                        className="p-1 hover:bg-red-50 rounded-lg text-red-500"
+                        className="rounded-lg hover:bg-red-50 text-red-500"
                         title="Delete notification"
                       >
                         <Trash2 size={16} />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {!notification.isRead && (
-                    <button
+                    <Button
+                      variant="link"
                       onClick={() => markAsRead(notification.id)}
                       className="mt-3 text-xs text-blue-600 hover:text-blue-700"
                     >
                       Mark as read
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
