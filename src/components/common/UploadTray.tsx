@@ -16,7 +16,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useUpload, type UploadItem } from '../../contexts/UploadContext';
+import { useUpload, type UploadItem } from '../../hooks/useUpload';
 
 const statusIcon = (item: UploadItem) => {
   switch (item.status) {

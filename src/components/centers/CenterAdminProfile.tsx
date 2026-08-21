@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import api from '../../api/axios';
 import { Save, Building2, Mail, Phone, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';

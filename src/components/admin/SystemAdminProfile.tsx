@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import * as profilesApi from '../../api/profiles';
 import { Save, Shield, Mail, Phone, LoaderCircle, BadgeCheck, UserCircle2, Building2 } from 'lucide-react';
 import Button from '../common/Button';

@@ -2,34 +2,8 @@
 // Provides a global upload queue so DICOM uploads continue in the background
 // while the user navigates away from the upload page.
 
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-
-export type UploadStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
-
-export interface UploadItem {
-  id: string;
-  fileName: string;
-  /** 0–100 */
-  progress: number;
-  status: UploadStatus;
-  error?: string;
-  /** study id returned by the server once complete */
-  studyId?: string;
-}
-
-type UploadFn = (onProgress: (pct: number) => void) => Promise<{ studyId: string }>;
-
-interface UploadContextValue {
-  uploads: UploadItem[];
-  /** Call this from the upload page to hand off a study upload to the background tray */
-  enqueueUpload: (displayName: string, uploadFn: UploadFn) => void;
-  retryUpload: (id: string) => void;
-  dismissUpload: (id: string) => void;
-  clearCompleted: () => void;
-  hasPendingUploads: boolean;
-}
-
-const UploadContext = createContext<UploadContextValue | null>(null);
+import React, { useCallback, useRef, useState } from 'react';
+import { UploadContext, type UploadFn, type UploadItem } from '../hooks/useUpload';
 
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -99,10 +73,4 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       {children}
     </UploadContext.Provider>
   );
-};
-
-export const useUpload = (): UploadContextValue => {
-  const ctx = useContext(UploadContext);
-  if (!ctx) throw new Error('useUpload must be used inside <UploadProvider>');
-  return ctx;
 };

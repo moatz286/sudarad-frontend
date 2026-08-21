@@ -1,29 +1,12 @@
 // contexts/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as authApi from '../api/auth';
 import api from '../api/axios';
 import type { User, RegisterData } from '../types';
+import { AuthContext } from '../hooks/useAuth';
 
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  isInitializing: boolean;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+// Auto-logout after this long without any user activity.
+const INACTIVITY_MS = 30 * 60 * 1000;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -137,7 +120,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Auto-logout after 30 minutes of inactivity
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const INACTIVITY_MS = 30 * 60 * 1000;
 
   useEffect(() => {
     if (!user) return;

@@ -15,7 +15,7 @@ import {
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { type Study } from '../../types';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';

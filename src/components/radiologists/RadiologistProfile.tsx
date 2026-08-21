@@ -18,7 +18,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import * as radiologistsApi from '../../api/radiologists';
 import { getErrorMessage } from '../../lib/utils';
 import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../../types';

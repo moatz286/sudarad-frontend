@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import RadiologistProfile from '../radiologists/RadiologistProfile';
 import CenterAdminProfile from '../centers/CenterAdminProfile';
 import SystemAdminProfile from '../admin/SystemAdminProfile';

@@ -14,7 +14,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import VerificationGuard from '../common/VerificationGuard';

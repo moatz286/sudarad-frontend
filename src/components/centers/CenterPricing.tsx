@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import VerificationGuard from '../common/VerificationGuard';
 import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } from '../../api/centers';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';

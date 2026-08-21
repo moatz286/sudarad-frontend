@@ -31,7 +31,7 @@ import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
 import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';

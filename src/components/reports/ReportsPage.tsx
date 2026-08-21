@@ -5,7 +5,7 @@ import {
   AlertCircle, CheckCircle2, FileText, LoaderCircle, MessageSquarePlus,
   X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { getErrorMessage } from '../../lib/utils';
 import {

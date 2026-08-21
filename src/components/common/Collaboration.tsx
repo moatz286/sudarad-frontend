@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Wifi, WifiOff, Users, AlertCircle, MessageSquare, LogIn } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import { format } from 'date-fns';
 import Button from '../common/Button';

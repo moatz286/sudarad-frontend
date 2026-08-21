@@ -14,7 +14,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { getMyConsultations, respondToConsultation } from '../../api/collaboration';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import * as radiologistsApi from '../../api/radiologists';
 import type { PerformanceMetrics } from '../../api/radiologists';
 import * as slotsApi from '../../api/slots';

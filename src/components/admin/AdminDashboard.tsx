@@ -26,7 +26,7 @@ import {
 import api from '../../api/axios';
 import { useNavigate } from 'react-router-dom';
 import * as authApi from '../../api/auth';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { isFullAdmin } from '../../lib/adminPermissions';
 import type { MedicalCenter, Radiologist } from '../../types';
 import Button from '../common/Button';

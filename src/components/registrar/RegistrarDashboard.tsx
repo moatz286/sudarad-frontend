@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileText, Stethoscope, Clock, CheckCircle } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
 import type { RegistrarCase, RegistrarProfile } from '../../api/registrars';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 
 const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; color: string }> = ({
   label, value, icon, color,

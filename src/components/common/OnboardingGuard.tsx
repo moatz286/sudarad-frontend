@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useLocation } from 'react-router-dom';
 import CenterOnboarding from '../centers/CenterOnboarding';
 import RadiologistOnboarding from '../radiologists/RadiologistOnboarding';

@@ -4,7 +4,7 @@ import {
   AlertCircle, CheckCircle2, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../lib/utils';
 import {
   getAvailableSecondOpinions,

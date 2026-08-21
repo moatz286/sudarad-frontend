@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
   LogOut, Menu, X, ChevronLeft, ChevronRight, Bell,

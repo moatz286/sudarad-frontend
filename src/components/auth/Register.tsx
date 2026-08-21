@@ -5,7 +5,7 @@ import {
   ArrowRight, ArrowLeft, Check, AlertCircle, Eye, EyeOff,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
 
 const steps = [

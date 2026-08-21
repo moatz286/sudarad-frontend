@@ -5,7 +5,8 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import * as authApi from './api/auth';
 
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
+import { useAuth } from './hooks/useAuth';
 import { usePageTitle } from './hooks/usePageTitle';
 import { useFCMToken } from './hooks/useFCMToken';
 import { useNotificationPoller } from './hooks/useNotificationPoller';

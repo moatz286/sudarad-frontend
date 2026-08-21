@@ -1,5 +1,5 @@
 // hooks/useVerificationStatus.ts
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
 
