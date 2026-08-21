@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
+import Button from './Button';
 import type { Notification } from '../../types';
 import {
   Bell,
@@ -238,11 +239,12 @@ const Layout: React.FC = () => {
     if (!isCenterAdmin) return null;
     return (
       <div className="pt-1">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => setSupportOpen((prev) => !prev)}
           className={cn(
-            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
+            'group w-full gap-3 rounded-2xl px-3 py-3 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
             sidebarCollapsed ? 'justify-center' : 'justify-between'
           )}
         >
@@ -260,7 +262,7 @@ const Layout: React.FC = () => {
               <ChevronDown size={14} className={cn('transition-transform', supportOpen && 'rotate-180')} />
             </span>
           )}
-        </button>
+        </Button>
         <AnimatePresence>
           {supportOpen && !sidebarCollapsed && (
             <motion.div
@@ -328,22 +330,25 @@ const Layout: React.FC = () => {
                 <p className="text-xs text-slate-500">{roleLabel}</p>
               </div>
             )}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            </button>
+            </Button>
           </div>
 
           <div className="border-b border-slate-200 px-4 py-5">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleProfileNavigation}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
@@ -370,23 +375,24 @@ const Layout: React.FC = () => {
                   </p>
                 </motion.div>
               )}
-            </button>
+            </Button>
           </div>
 
           <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           <div className="shrink-0 border-t border-slate-200 p-3">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleLogout}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50',
+                'w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
               <LogOut size={20} />
               {!sidebarCollapsed && <span>Logout</span>}
-            </button>
+            </Button>
           </div>
         </div>
       </motion.aside>
@@ -409,24 +415,27 @@ const Layout: React.FC = () => {
                   </p>
                   <p className="text-xs text-slate-500">{roleLabel}</p>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  icon
+                  size="md"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   aria-label="Close menu"
                 >
                   <X size={18} />
-                </button>
+                </Button>
               </div>
 
               <div className="border-b border-slate-200 px-4 py-5">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     handleProfileNavigation();
                   }}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
+                  className="w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
                 >
                   <div className="relative shrink-0">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
@@ -444,20 +453,21 @@ const Layout: React.FC = () => {
                       {user?.email ?? 'user@sudarad.io'}
                     </p>
                   </div>
-                </button>
+                </Button>
               </div>
 
               <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
               <div className="shrink-0 border-t border-slate-200 p-3">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50"
+                  className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
                   <span>Logout</span>
-                </button>
+                </Button>
               </div>
             </div>
           </motion.aside>
@@ -479,14 +489,16 @@ const Layout: React.FC = () => {
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur">
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                className="text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu size={20} />
-              </button>
+              </Button>
 
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
@@ -498,10 +510,12 @@ const Layout: React.FC = () => {
 
             <div className="flex items-center gap-2 sm:gap-3">
               {/* ✅ NEW: live unread badge */}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={handleNotificationsNavigation}
-                className="relative rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-900"
+                className="relative border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
                 aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               >
                 <Bell size={18} />
@@ -510,12 +524,12 @@ const Layout: React.FC = () => {
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={handleProfileNavigation}
-                className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
+                className="hidden gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                   {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}
@@ -526,7 +540,7 @@ const Layout: React.FC = () => {
                   </p>
                   <p className="text-xs text-slate-500">{profileActionLabel}</p>
                 </div>
-              </button>
+              </Button>
             </div>
           </div>
         </header>

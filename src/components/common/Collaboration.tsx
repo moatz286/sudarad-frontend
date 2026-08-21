@@ -204,14 +204,17 @@ const Collaboration: React.FC = () => {
                 disabled={!activeConsultationId || !connected}
                 className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-40 disabled:cursor-not-allowed"
               />
-              <button
+              <Button
+                variant="primary"
+                icon
+                size="lg"
                 onClick={handleSend}
                 disabled={!messageText.trim() || !activeConsultationId || !connected}
-                className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors"
+                className="disabled:opacity-40"
                 aria-label="Send message"
               >
                 <Send size={18} />
-              </button>
+              </Button>
             </div>
             <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line</p>
           </div>

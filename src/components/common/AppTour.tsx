@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
+import Button from './Button';
 
 export type TourStep = {
   target: string;
@@ -211,9 +212,9 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
                   <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
                     Step {step + 1} / {steps.length}
                   </span>
-                  <button onClick={finish} className="text-slate-400 hover:text-slate-600 transition-colors">
+                  <Button variant="link" onClick={finish} className="text-slate-400 hover:text-slate-600">
                     <X size={15} />
-                  </button>
+                  </Button>
                 </div>
 
                 <h3 className="text-base font-bold text-slate-900 mb-1.5">{current.title}</h3>
@@ -231,13 +232,14 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <button
+                  <Button
+                    variant="link"
                     onClick={prev}
                     disabled={step === 0}
-                    className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="gap-1.5 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-30"
                   >
                     <ArrowLeft size={14} /> Back
-                  </button>
+                  </Button>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={next}
