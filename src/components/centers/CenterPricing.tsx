@@ -126,9 +126,9 @@ const CenterPricing: React.FC = () => {
                         <p className="mt-1 text-secondary-500">Set prices per modality and study type</p>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button onClick={() => centerId && fetchPricing(centerId)} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors" title="Refresh">
+                        <Button variant="ghost" icon size="md" onClick={() => centerId && fetchPricing(centerId)} title="Refresh">
                             <RefreshCw size={20} className="text-secondary-600" />
-                        </button>
+                        </Button>
                         <Button variant="primary" onClick={() => setShowAddForm(true)} className="inline-flex items-center gap-2" disabled={!centerId}>
                             <Plus size={16} /> Add Pricing
                         </Button>
@@ -192,16 +192,19 @@ const CenterPricing: React.FC = () => {
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
                                                     {editingId === item.id ? (
-                                                        <button onClick={() => handleUpdate(item)} disabled={saving} className="text-green-600 hover:text-green-700 p-1 disabled:opacity-50">
+                                                        <Button variant="ghost" icon size="xs" onClick={() => handleUpdate(item)} disabled={saving} className="text-green-600 hover:text-green-700 hover:bg-transparent">
                                                             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={18} />}
-                                                        </button>
+                                                        </Button>
                                                     ) : (
-                                                        <button
+                                                        <Button
+                                                            variant="ghost"
+                                                            icon
+                                                            size="xs"
                                                             onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
-                                                            className="text-blue-600 hover:text-blue-700 p-1"
+                                                            className="text-blue-600 hover:text-blue-700 hover:bg-transparent"
                                                         >
                                                             <Edit2 size={18} />
-                                                        </button>
+                                                        </Button>
                                                     )}
                                                 </td>
                                             </tr>
@@ -272,9 +275,9 @@ const CenterPricing: React.FC = () => {
                                     </div>
 
                                     <div className="flex justify-end gap-3 pt-2">
-                                        <button onClick={() => setShowAddForm(false)} className="px-4 py-2 bg-secondary-100 text-secondary-700 rounded-xl hover:bg-secondary-200 transition-colors">
+                                        <Button variant="ghost" onClick={() => setShowAddForm(false)} className="bg-secondary-100 text-secondary-700 hover:bg-secondary-200">
                                             Cancel
-                                        </button>
+                                        </Button>
                                         <Button variant="primary"
                                             onClick={handleAdd}
                                             disabled={saving || !newModality || !newSubtype || !newPrice}

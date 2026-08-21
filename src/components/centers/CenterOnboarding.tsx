@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Phone, Globe, FileText, ChevronRight, CheckCircle2, X, Scan } from 'lucide-react';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
+import Button from '../common/Button';
 
 interface Props {
   onComplete: () => void;
@@ -76,12 +77,13 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         Let's complete your center profile so radiologists can find you and patients can get the care they need.
         This only takes 2 minutes.
       </p>
-      <button
+      <Button
+        variant="ghost"
         onClick={() => setStep(1)}
-        className="flex items-center gap-2 mx-auto px-8 py-3 bg-white text-blue-900 font-semibold rounded-2xl hover:bg-white/90 transition-colors"
+        className="gap-2 mx-auto px-8 py-3 rounded-2xl bg-white text-blue-900 font-semibold hover:bg-white/90"
       >
         Get Started <ChevronRight size={18} />
-      </button>
+      </Button>
     </motion.div>,
 
     // Step 1: Location
@@ -106,10 +108,10 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         </div>
       </div>
       <div className="flex gap-3 pt-2">
-        <button onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
-        <button onClick={() => setStep(2)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-blue-900 font-semibold rounded-xl hover:bg-white/90">
+        <Button variant="ghost" onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button variant="ghost" onClick={() => setStep(2)} className="flex-1 gap-2 py-2.5 bg-white text-blue-900 font-semibold hover:bg-white/90">
           Next <ChevronRight size={16} />
-        </button>
+        </Button>
       </div>
     </motion.div>,
 
@@ -129,10 +131,10 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         <textarea id="onboarding-center-description" value={form.description} onChange={set('description')} rows={3} className={`${inputCls} resize-none`} placeholder="Tell radiologists about your center's services and specialties…" />
       </div>
       <div className="flex gap-3 pt-2">
-        <button onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
-        <button onClick={() => setStep(3)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-blue-900 font-semibold rounded-xl hover:bg-white/90">
+        <Button variant="ghost" onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button variant="ghost" onClick={() => setStep(3)} className="flex-1 gap-2 py-2.5 bg-white text-blue-900 font-semibold hover:bg-white/90">
           Next <ChevronRight size={16} />
-        </button>
+        </Button>
       </div>
     </motion.div>,
 
@@ -144,31 +146,33 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         <legend className={labelCls}><Scan size={14} className="inline mr-1" />Services (select all that apply)</legend>
         <div className="flex flex-wrap gap-2 mt-2">
           {SCAN_TYPES.map(s => (
-            <button
+            <Button
               key={s}
-              type="button"
+              variant="ghost"
+              size="xs"
               aria-pressed={selectedScans.includes(s)}
               onClick={() => toggleScan(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              className={`rounded-xl ${
                 selectedScans.includes(s)
-                  ? 'bg-white text-blue-900 shadow-md'
+                  ? 'bg-white text-blue-900 shadow-md hover:bg-white'
                   : 'bg-white/10 text-white/70 hover:bg-white/20'
               }`}
             >
               {s}
-            </button>
+            </Button>
           ))}
         </div>
       </fieldset>
       <div className="flex gap-3 pt-2">
-        <button onClick={() => setStep(2)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
-        <button
+        <Button variant="ghost" onClick={() => setStep(2)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button
+          variant="ghost"
           onClick={handleComplete}
           disabled={saving}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-blue-900 font-semibold rounded-xl hover:bg-white/90 disabled:opacity-50"
+          className="flex-1 gap-2 py-2.5 bg-white text-blue-900 font-semibold hover:bg-white/90"
         >
           {saving ? <div className="w-4 h-4 border-2 border-blue-900 border-t-transparent rounded-full animate-spin" /> : <><CheckCircle2 size={16} /> Complete Profile</>}
-        </button>
+        </Button>
       </div>
     </motion.div>,
   ];
@@ -176,12 +180,13 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-950 flex items-center justify-center p-6">
       {/* Skip button */}
-      <button
+      <Button
+        variant="link"
         onClick={onSkip}
-        className="absolute top-6 right-6 flex items-center gap-1.5 text-white/50 hover:text-white text-sm transition-colors"
+        className="absolute top-6 right-6 gap-1.5 text-white/50 hover:text-white text-sm"
       >
         <X size={16} /> Skip for now
-      </button>
+      </Button>
 
       <div className="w-full max-w-lg">
         {/* Progress */}

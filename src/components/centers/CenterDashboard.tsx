@@ -345,13 +345,14 @@ const CenterDashboard: React.FC = () => {
                           {format(new Date(study.deadline), 'PPp')}
                         </td>
                         <td className="px-4 py-4">
-                          <button
+                          <Button
+                            variant="link"
                             onClick={() => navigate(`/center/studies/${study.id}`)}
-                            className="text-blue-600 hover:text-blue-700 text-sm font-medium inline-flex items-center gap-1"
+                            className="text-blue-600 hover:text-blue-700 text-sm font-medium gap-1"
                           >
                             View
                             <ArrowRight size={14} />
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))
