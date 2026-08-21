@@ -65,29 +65,47 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
 
   const pathLabels = current.path.map(id => allNodes.find(n => n.node.id === id)?.node.label ?? '');
 
+  // Decorative background particles — randomized exactly once via a lazy
+  // useState initializer. useMemo is only a performance hint (React may
+  // still invoke the callback during render, which is why Math.random()
+  // isn't allowed there either); useState's initializer is guaranteed to
+  // run exactly once per mount.
+  const [particles] = useState(() =>
+    Array.from({ length: 20 }, () => ({
+      width: Math.random() * 200 + 50,
+      height: Math.random() * 200 + 50,
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      xDrift: Math.random() * 40 - 20,
+      yDrift: Math.random() * 40 - 20,
+      duration: 6 + Math.random() * 4,
+      delay: Math.random() * 3,
+    }))
+  );
+
   return (
     <div className={`fixed inset-0 z-50 flex flex-col bg-gradient-to-br ${bgGradient} transition-all duration-700`}>
       {/* Animated background particles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(20)].map((_, _i) => (
+        {particles.map((p, i) => (
           <motion.div
-            key={_i}
+            key={i}
             className="absolute rounded-full bg-white/5"
             style={{
-              width: Math.random() * 200 + 50,
-              height: Math.random() * 200 + 50,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              width: p.width,
+              height: p.height,
+              left: p.left,
+              top: p.top,
             }}
             animate={{
-              x: [0, Math.random() * 40 - 20, 0],
-              y: [0, Math.random() * 40 - 20, 0],
+              x: [0, p.xDrift, 0],
+              y: [0, p.yDrift, 0],
               opacity: [0.05, 0.12, 0.05],
             }}
             transition={{
-              duration: 6 + Math.random() * 4,
+              duration: p.duration,
               repeat: Infinity,
-              delay: Math.random() * 3,
+              delay: p.delay,
             }}
           />
         ))}
