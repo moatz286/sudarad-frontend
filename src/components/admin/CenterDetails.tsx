@@ -224,12 +224,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
         <AlertCircle size={48} className="mx-auto mb-4 text-red-500" />
         <h3 className="text-xl font-semibold text-red-700 mb-2">Error Loading Center</h3>
         <p className="text-red-600 mb-4">{error || 'Center not found'}</p>
-        <button
+        <Button
+          variant="destructive"
           onClick={handleBack}
-          className="px-6 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors"
+          className="px-6 py-2"
         >
           Go Back
-        </button>
+        </Button>
       </div>
     );
   }
@@ -238,33 +239,40 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
     <div className="space-y-6">
       {/* Header with Navigation */}
       <div className="flex items-center justify-between">
-        <button
+        <Button
+          variant="link"
           onClick={handleBack}
-          className="flex items-center gap-2 text-secondary-600 hover:text-secondary-900 transition-colors"
+          className="gap-2 text-secondary-600 hover:text-secondary-900"
         >
           <ArrowLeft size={20} />
           <span>Back to Centers</span>
-        </button>
+        </Button>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => window.print()}
-            className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
             title="Print"
           >
             <Printer size={20} className="text-secondary-600" />
-          </button>
-          <button
-            className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+          </Button>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             title="Share"
           >
             <Share2 size={20} className="text-secondary-600" />
-          </button>
-          <button
-            className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
+          </Button>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             title="More"
           >
             <MoreVertical size={20} className="text-secondary-600" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -293,10 +301,11 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
               </div>
               <div className="flex items-center gap-3">
                 {!center.isVerified && (
-                  <button
+                  <Button
+                    variant="ghost"
                     onClick={handleVerifyCenter}
                     disabled={verifying}
-                    className="px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors flex items-center gap-2"
+                    className="bg-green-600 text-white hover:bg-green-700"
                   >
                     {verifying ? (
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -304,7 +313,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                       <Shield size={16} />
                     )}
                     {verifying ? 'Verifying...' : 'Verify Center'}
-                  </button>
+                  </Button>
                 )}
                 <span className={cn(
                   "px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2",
@@ -366,14 +375,15 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
-              <button
+              <Button
                 key={tab.id}
+                variant="ghost"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors relative",
+                  "gap-2 px-4 py-2 text-sm relative",
                   activeTab === tab.id
-                    ? "text-blue-600"
-                    : "text-secondary-500 hover:text-secondary-700"
+                    ? "text-blue-600 hover:bg-transparent"
+                    : "text-secondary-500 hover:text-secondary-700 hover:bg-transparent"
                 )}
               >
                 <Icon size={18} />
@@ -386,7 +396,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
                   />
                 )}
-              </button>
+              </Button>
             );
           })}
         </nav>

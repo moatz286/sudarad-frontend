@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 import { useAuth } from '../../hooks/useAuth';
 import { canAccessPage, type AdminPage } from '../../lib/adminPermissions';
 import api from '../../api/axios';
@@ -146,11 +147,12 @@ const AdminLayout: React.FC = () => {
     if (!canSeeSupport) return null;
     return (
       <div className="pt-1">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => setSupportOpen((prev) => !prev)}
           className={cn(
-            'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
+            'group w-full gap-3 rounded-2xl px-3 py-3 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
             sidebarCollapsed ? 'justify-center' : 'justify-between'
           )}
         >
@@ -168,7 +170,7 @@ const AdminLayout: React.FC = () => {
               <ChevronDown size={14} className={cn('transition-transform', supportOpen && 'rotate-180')} />
             </span>
           )}
-        </button>
+        </Button>
         <AnimatePresence>
           {supportOpen && !sidebarCollapsed && (
             <motion.div
@@ -242,22 +244,26 @@ const AdminLayout: React.FC = () => {
                 <p className="text-xs text-slate-500">System Admin Portal</p>
               </div>
             )}
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            </button>
+            </Button>
           </div>
 
           {/* Profile button */}
           <div className="border-b border-slate-200 px-4 py-5">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleProfileNavigation}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
@@ -277,7 +283,7 @@ const AdminLayout: React.FC = () => {
                   <p className="truncate text-xs text-slate-500">{user?.email ?? 'admin@sudarad.io'}</p>
                 </motion.div>
               )}
-            </button>
+            </Button>
           </div>
 
           {/* Nav */}
@@ -285,17 +291,18 @@ const AdminLayout: React.FC = () => {
 
           {/* Logout */}
           <div className="border-t border-slate-200 p-3">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleLogout}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50',
+                'w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
               <LogOut size={20} />
               {!sidebarCollapsed && <span>Logout</span>}
-            </button>
+            </Button>
           </div>
         </div>
       </motion.aside>
@@ -317,30 +324,35 @@ const AdminLayout: React.FC = () => {
                   </p>
                   <p className="text-xs text-slate-500">System Admin Portal</p>
                 </div>
-                <button
+                <Button
+                  variant="ghost"
+                  icon
+                  size="md"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   aria-label="Close menu"
                 >
                   <X size={18} />
-                </button>
+                </Button>
               </div>
               <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
               <div className="shrink-0 border-t border-slate-200 p-3">
-                <button
+                <Button
+                  variant="ghost"
                   onClick={handleProfileNavigation}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900"
+                  className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900"
                 >
                   <UserCircle2 size={20} />
                   <span>Profile</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50"
+                  className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
                   <span>Logout</span>
-                </button>
+                </Button>
               </div>
             </div>
           </motion.aside>
@@ -354,13 +366,16 @@ const AdminLayout: React.FC = () => {
         )}
       >
         <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-slate-100 px-6">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+            className="text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
             aria-label="Open menu"
           >
             <Menu size={20} />
-          </button>
+          </Button>
 
           <div className="flex-1 max-w-md mx-4">
             <div className="relative">
@@ -377,14 +392,17 @@ const AdminLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              className="relative rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            <Button
+              variant="ghost"
+              icon
+              size="md"
+              className="relative border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               onClick={handleNotificationsNavigation}
               aria-label="Notifications"
             >
               <Bell size={18} />
               <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500" />
-            </button>
+            </Button>
           </div>
         </header>
 
