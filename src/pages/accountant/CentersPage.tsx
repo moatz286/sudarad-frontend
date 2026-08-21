@@ -71,10 +71,10 @@ export default function CentersPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-xs text-slate-500">
-                        <th className="text-left pb-1">Modality</th>
-                        <th className="text-left pb-1">Subtype</th>
-                        <th className="text-left pb-1">Price (SDG)</th>
-                        <th className="text-left pb-1">Status</th>
+                        <th className="text-start pb-1">Modality</th>
+                        <th className="text-start pb-1">Subtype</th>
+                        <th className="text-start pb-1">Price (SDG)</th>
+                        <th className="text-start pb-1">Status</th>
                         <th className="pb-1" />
                       </tr>
                     </thead>

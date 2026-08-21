@@ -1192,7 +1192,7 @@ const StudyDetails: React.FC = () => {
                       <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
                     )}
                     {i === 0 && consultations.filter((c) => !c.response && !c.isResolved).length > 0 && (
-                      <span className="ml-1.5 rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
+                      <span className="ms-1.5 rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
                         {consultations.filter((c) => !c.response && !c.isResolved).length}
                       </span>
                     )}
@@ -1241,7 +1241,7 @@ const StudyDetails: React.FC = () => {
                                   variant="ghost"
                                   onClick={() => !pendingAcceptance && setActiveConsultation(c)}
                                   disabled={pendingAcceptance}
-                                  className="w-full text-left p-3 justify-start items-start gap-3 disabled:cursor-default disabled:opacity-100"
+                                  className="w-full text-start p-3 justify-start items-start gap-3 disabled:cursor-default disabled:opacity-100"
                                 >
                                   <div className={cn(
                                     'w-9 h-9 rounded-full bg-linear-to-br flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm',
@@ -1481,7 +1481,7 @@ const StudyDetails: React.FC = () => {
                                   </div>
                                   <p className="text-xs font-semibold text-secondary-700">Consultation resolved</p>
                                   {activeConsultation.resolvedAt && (
-                                    <p className="text-[10px] text-secondary-400 ml-auto">
+                                    <p className="text-[10px] text-secondary-400 ms-auto">
                                       {fmt(activeConsultation.resolvedAt)}
                                     </p>
                                   )}
@@ -1525,7 +1525,7 @@ const StudyDetails: React.FC = () => {
                                             )} />
                                           </Button>
                                         ))}
-                                        {isRating && <p className="text-[10px] text-secondary-400 ml-1">Saving…</p>}
+                                        {isRating && <p className="text-[10px] text-secondary-400 ms-1">Saving…</p>}
                                       </div>
                                     </div>
                                   )

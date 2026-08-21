@@ -155,11 +155,11 @@ const CenterPricing: React.FC = () => {
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-secondary-100">
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Study Type</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Price (SDG)</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Approved At</th>
-                                            <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-500 uppercase tracking-wide">Actions</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">Study Type</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">Price (SDG)</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">Approved At</th>
+                                            <th className="px-6 py-3 text-end text-xs font-semibold text-secondary-500 uppercase tracking-wide">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-secondary-100">
@@ -190,7 +190,7 @@ const CenterPricing: React.FC = () => {
                                                 <td className="px-6 py-4 text-secondary-500 text-sm">
                                                     {item.approvedAt ? new Date(item.approvedAt).toLocaleDateString() : '-'}
                                                 </td>
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-6 py-4 text-end">
                                                     {editingId === item.id ? (
                                                         <Button variant="ghost" icon size="xs" onClick={() => handleUpdate(item)} disabled={saving} className="text-green-600 hover:text-green-700 hover:bg-transparent">
                                                             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={18} />}

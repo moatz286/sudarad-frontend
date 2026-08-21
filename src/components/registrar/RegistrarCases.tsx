@@ -40,12 +40,12 @@ const RegistrarCases: React.FC = () => {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
               <tr>
-                <th className="px-5 py-3 text-left">Patient</th>
-                <th className="px-5 py-3 text-left">Modality</th>
-                <th className="px-5 py-3 text-left">Center</th>
-                <th className="px-5 py-3 text-left">Date</th>
-                <th className="px-5 py-3 text-left">Status</th>
-                <th className="px-5 py-3 text-left">Action</th>
+                <th className="px-5 py-3 text-start">Patient</th>
+                <th className="px-5 py-3 text-start">Modality</th>
+                <th className="px-5 py-3 text-start">Center</th>
+                <th className="px-5 py-3 text-start">Date</th>
+                <th className="px-5 py-3 text-start">Status</th>
+                <th className="px-5 py-3 text-start">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

@@ -537,19 +537,19 @@ const AdminDashboard: React.FC = () => {
       />
       {/* Quick Actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button onClick={() => navigate('/admin/users')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/users')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-start">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">User Management</p>
         </button>
-        <button onClick={() => navigate('/admin/centers')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/centers')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-start">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Center Management</p>
         </button>
-        <button onClick={() => navigate('/admin/radiologists')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/radiologists')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-start">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Radiologist Management</p>
         </button>
-        <button onClick={() => navigate('/admin/audit-logs')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-left">
+        <button onClick={() => navigate('/admin/audit-logs')} className="p-4 bg-slate-100 border border-secondary-100 rounded-xl hover:shadow-md transition-all text-start">
           <p className="text-sm text-secondary-500">Quick Access</p>
           <p className="font-medium text-secondary-900 mt-1">Audit Logs</p>
         </button>
@@ -587,10 +587,10 @@ const AdminDashboard: React.FC = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-secondary-100">
-                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Name</th>
-                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Email</th>
-                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Role</th>
-                  <th className="text-left py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
+                  <th className="text-start py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Name</th>
+                  <th className="text-start py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Email</th>
+                  <th className="text-start py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Role</th>
+                  <th className="text-start py-2 px-3 text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -682,7 +682,7 @@ const AdminDashboard: React.FC = () => {
                           minLength={8}
                           value={adminForm.password}
                           onChange={(e) => setAdminForm((f) => ({ ...f, password: e.target.value }))}
-                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                          className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2 pe-10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
                         />
                         <Button variant="link" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400">
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

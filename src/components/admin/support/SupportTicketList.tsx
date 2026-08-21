@@ -89,7 +89,7 @@ const SupportTicketList: React.FC = () => {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search title, description, ticket #, center…"
-              className="w-full border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-slate-700 rounded-xl ps-9 pe-3 py-2 text-sm bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <select
@@ -109,14 +109,14 @@ const SupportTicketList: React.FC = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left">Ticket #</th>
-                <th className="px-4 py-3 text-left">Priority</th>
-                <th className="px-4 py-3 text-left">Category</th>
-                <th className="px-4 py-3 text-left">Center</th>
-                <th className="px-4 py-3 text-left">Title</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">SLA</th>
-                <th className="px-4 py-3 text-left">Created</th>
+                <th className="px-4 py-3 text-start">Ticket #</th>
+                <th className="px-4 py-3 text-start">Priority</th>
+                <th className="px-4 py-3 text-start">Category</th>
+                <th className="px-4 py-3 text-start">Center</th>
+                <th className="px-4 py-3 text-start">Title</th>
+                <th className="px-4 py-3 text-start">Status</th>
+                <th className="px-4 py-3 text-start">SLA</th>
+                <th className="px-4 py-3 text-start">Created</th>
               </tr>
             </thead>
             <tbody>

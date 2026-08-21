@@ -177,7 +177,7 @@ const AdminLayout: React.FC = () => {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden pl-4 space-y-1"
+              className="overflow-hidden ps-4 space-y-1"
             >
               {supportSubItems.map((item) => {
                 const isActive = location.pathname === item.to;
@@ -263,7 +263,7 @@ const AdminLayout: React.FC = () => {
               variant="ghost"
               onClick={handleProfileNavigation}
               className={cn(
-                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-start transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
@@ -362,7 +362,7 @@ const AdminLayout: React.FC = () => {
       <main
         className={cn(
           'transition-all duration-300',
-          sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
+          sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
         )}
       >
         <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-slate-100 px-6">
@@ -386,7 +386,7 @@ const AdminLayout: React.FC = () => {
               <input
                 type="text"
                 placeholder="Search..."
-                className="w-full rounded-xl border border-slate-200 py-2 pl-10 pr-4 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                className="w-full rounded-xl border border-slate-200 py-2 ps-10 pe-4 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
           </div>

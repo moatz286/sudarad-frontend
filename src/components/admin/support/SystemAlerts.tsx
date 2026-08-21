@@ -45,12 +45,12 @@ const SystemAlerts: React.FC = () => {
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead><tr className="table-header">
-            <th className="px-4 py-3 text-left">Type</th>
-            <th className="px-4 py-3 text-left">Severity</th>
-            <th className="px-4 py-3 text-left">Center</th>
-            <th className="px-4 py-3 text-left">Message</th>
-            <th className="px-4 py-3 text-left">Created</th>
-            <th className="px-4 py-3 text-left">Actions</th>
+            <th className="px-4 py-3 text-start">Type</th>
+            <th className="px-4 py-3 text-start">Severity</th>
+            <th className="px-4 py-3 text-start">Center</th>
+            <th className="px-4 py-3 text-start">Message</th>
+            <th className="px-4 py-3 text-start">Created</th>
+            <th className="px-4 py-3 text-start">Actions</th>
           </tr></thead>
           <tbody>
             {loading && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">Loading…</td></tr>}

@@ -181,7 +181,7 @@ const Collaboration: React.FC = () => {
                       )}>
                         {msg.message.text}
                       </div>
-                      <p className={cn('text-xs text-secondary-400', isOwn ? 'text-right' : 'text-left')}>
+                      <p className={cn('text-xs text-secondary-400', isOwn ? 'text-end' : 'text-start')}>
                         {format(new Date(msg.message.sentAt), 'HH:mm')}
                       </p>
                     </div>

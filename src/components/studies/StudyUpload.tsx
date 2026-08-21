@@ -757,14 +757,14 @@ const StudyUpload: React.FC = () => {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+              <div className="space-y-3 max-h-96 overflow-y-auto pe-1">
                 {pendingRequests.map(req => (
                   <Button
                     key={req.id}
                     type="button"
                     variant="ghost"
                     onClick={() => selectRequest(req)}
-                    className="w-full justify-start text-left p-4 border border-secondary-200 hover:border-blue-400 hover:bg-blue-50/50 group"
+                    className="w-full justify-start text-start p-4 border border-secondary-200 hover:border-blue-400 hover:bg-blue-50/50 group"
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -881,7 +881,7 @@ const StudyUpload: React.FC = () => {
                                 {file.name}
                               </span>
                             </div>
-                            <span className="text-xs text-secondary-500 ml-2">
+                            <span className="text-xs text-secondary-500 ms-2">
                               {formatFileSize(file.size)}
                             </span>
                           </div>
@@ -1029,9 +1029,9 @@ const StudyUpload: React.FC = () => {
                           <span className="text-amber-600">Not configured</span>
                         )}
                         {isModalityApproved ? (
-                          <span className="ml-2 text-xs text-green-600">✓ Approved</span>
+                          <span className="ms-2 text-xs text-green-600">✓ Approved</span>
                         ) : selectedModalityPrice !== null ? (
-                          <span className="ml-2 text-xs text-amber-600">⚠ Pending Approval</span>
+                          <span className="ms-2 text-xs text-amber-600">⚠ Pending Approval</span>
                         ) : null}
                       </div>
                     </div>
@@ -1198,7 +1198,7 @@ const StudyUpload: React.FC = () => {
               </div>
               <div className="flex items-center justify-between rounded-xl bg-secondary-50 px-4 py-3">
                 <span className="text-sm text-secondary-600">Folder</span>
-                <span className="font-semibold text-secondary-900 truncate max-w-45 text-right">
+                <span className="font-semibold text-secondary-900 truncate max-w-45 text-end">
                   {pendingFiles[0]?.webkitRelativePath?.split('/')[0] || 'Selected folder'}
                 </span>
               </div>

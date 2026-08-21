@@ -213,7 +213,7 @@ const CenterManagement: React.FC = () => {
               placeholder="Search by name, license, email, or address..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -340,14 +340,14 @@ const CenterManagement: React.FC = () => {
             <table className="w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="px-6 py-4 text-left">Center</th>
-                  <th className="px-6 py-4 text-left">License</th>
-                  <th className="px-6 py-4 text-left">Contact</th>
-                  <th className="px-6 py-4 text-left">Status</th>
-                  <th className="px-6 py-4 text-left">Studies</th>
-                  <th className="px-6 py-4 text-left">Rating</th>
-                  <th className="px-6 py-4 text-left">Joined</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  <th className="px-6 py-4 text-start">Center</th>
+                  <th className="px-6 py-4 text-start">License</th>
+                  <th className="px-6 py-4 text-start">Contact</th>
+                  <th className="px-6 py-4 text-start">Status</th>
+                  <th className="px-6 py-4 text-start">Studies</th>
+                  <th className="px-6 py-4 text-start">Rating</th>
+                  <th className="px-6 py-4 text-start">Joined</th>
+                  <th className="px-6 py-4 text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -406,7 +406,7 @@ const CenterManagement: React.FC = () => {
                       <td className="px-6 py-4 text-secondary-600">
                         {format(new Date(center.createdAt), 'MMM dd, yyyy')}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-end">
                         <Button
                           variant="ghost"
                           icon

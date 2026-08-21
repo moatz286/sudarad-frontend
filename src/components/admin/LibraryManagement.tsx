@@ -255,7 +255,7 @@ const QuestionModal: React.FC<{
             <div className="flex items-center justify-between mb-2">
               <label className="block text-sm font-medium text-slate-700">
                 Answer Options <span className="text-rose-500">*</span>
-                <span className="ml-1.5 text-xs font-normal text-slate-400">(min 2, max 6)</span>
+                <span className="ms-1.5 text-xs font-normal text-slate-400">(min 2, max 6)</span>
               </label>
               <span className={`text-xs font-medium ${filledOptions.length >= 2 ? 'text-emerald-600' : 'text-rose-500'}`}>
                 {filledOptions.length}/2 filled
@@ -536,7 +536,7 @@ const LibraryManagement: React.FC = () => {
           <Button key={t.id} variant="ghost" onClick={() => setTab(t.id)}
             className={`gap-1.5 rounded-lg text-sm ${tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'}`}>
             {t.icon} {t.label}
-            {t.count > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
+            {t.count > 0 && <span className="ms-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
           </Button>
         ))}
       </div>
@@ -556,11 +556,11 @@ const LibraryManagement: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                   <tr>
-                    <th className="px-5 py-3 text-left">Title</th>
-                    <th className="px-5 py-3 text-left">Category</th>
-                    <th className="px-5 py-3 text-left">Status</th>
-                    <th className="px-5 py-3 text-left">Pinned</th>
-                    <th className="px-5 py-3 text-left">Actions</th>
+                    <th className="px-5 py-3 text-start">Title</th>
+                    <th className="px-5 py-3 text-start">Category</th>
+                    <th className="px-5 py-3 text-start">Status</th>
+                    <th className="px-5 py-3 text-start">Pinned</th>
+                    <th className="px-5 py-3 text-start">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -593,11 +593,11 @@ const LibraryManagement: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                   <tr>
-                    <th className="px-5 py-3 text-left">Question</th>
-                    <th className="px-5 py-3 text-left">Category</th>
-                    <th className="px-5 py-3 text-left">Difficulty</th>
-                    <th className="px-5 py-3 text-left">Premium</th>
-                    <th className="px-5 py-3 text-left">Actions</th>
+                    <th className="px-5 py-3 text-start">Question</th>
+                    <th className="px-5 py-3 text-start">Category</th>
+                    <th className="px-5 py-3 text-start">Difficulty</th>
+                    <th className="px-5 py-3 text-start">Premium</th>
+                    <th className="px-5 py-3 text-start">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -630,10 +630,10 @@ const LibraryManagement: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                   <tr>
-                    <th className="px-5 py-3 text-left">Title</th>
-                    <th className="px-5 py-3 text-left">Category</th>
-                    <th className="px-5 py-3 text-left">Premium</th>
-                    <th className="px-5 py-3 text-left">Actions</th>
+                    <th className="px-5 py-3 text-start">Title</th>
+                    <th className="px-5 py-3 text-start">Category</th>
+                    <th className="px-5 py-3 text-start">Premium</th>
+                    <th className="px-5 py-3 text-start">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

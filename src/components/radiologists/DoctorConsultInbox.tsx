@@ -159,7 +159,7 @@ const DoctorConsultInbox: React.FC = () => {
         <Button
           variant="ghost"
           onClick={() => openSession(session)}
-          className="w-full gap-3 px-4 py-3 hover:bg-secondary-50 text-left"
+          className="w-full gap-3 px-4 py-3 hover:bg-secondary-50 text-start"
         >
           <div className="shrink-0 w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center">
             <User size={16} className="text-blue-600" />
@@ -208,7 +208,7 @@ const DoctorConsultInbox: React.FC = () => {
                         <div key={msg.id ?? i} className={cn('flex', isRad ? 'justify-end' : 'justify-start')}>
                           <div className={cn('max-w-[75%] space-y-1', isRad ? 'items-end flex flex-col' : 'items-start flex flex-col')}>
                             {!isRad && (
-                              <p className="text-xs text-secondary-400 ml-1">{session.doctorName}</p>
+                              <p className="text-xs text-secondary-400 ms-1">{session.doctorName}</p>
                             )}
                             {msg.text && (
                               <div className={cn(
@@ -242,7 +242,7 @@ const DoctorConsultInbox: React.FC = () => {
                                 </a>
                               )
                             )}
-                            <p className={cn('text-xs text-secondary-400', isRad ? 'text-right mr-1' : 'ml-1')}>
+                            <p className={cn('text-xs text-secondary-400', isRad ? 'text-end me-1' : 'ms-1')}>
                               {format(new Date(msg.sentAt), 'HH:mm')}
                             </p>
                           </div>

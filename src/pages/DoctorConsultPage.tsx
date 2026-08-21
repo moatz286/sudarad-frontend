@@ -336,7 +336,7 @@ const DoctorConsultPage: React.FC = () => {
               <p className="text-white font-semibold">{consultInfo!.radiologistName}</p>
               <p className="text-blue-100 text-sm">{consultInfo!.radiologistSpecialization}</p>
             </div>
-            <Stethoscope size={20} className="ml-auto text-white/60" />
+            <Stethoscope size={20} className="ms-auto text-white/60" />
           </div>
 
           <div className="p-6 space-y-6">
@@ -377,7 +377,7 @@ const DoctorConsultPage: React.FC = () => {
                     type="text"
                     value={doctorName}
                     onChange={(e) => setDoctorName(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="Dr. Jane Smith"
                     required
                   />
@@ -395,7 +395,7 @@ const DoctorConsultPage: React.FC = () => {
                     type="email"
                     value={doctorEmail}
                     onChange={(e) => setDoctorEmail(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="jane@clinic.com"
                   />
                 </div>
@@ -412,7 +412,7 @@ const DoctorConsultPage: React.FC = () => {
                     rows={3}
                     value={firstMessage}
                     onChange={(e) => setFirstMessage(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="What would you like to discuss about this report?"
                     required
                   />
@@ -463,7 +463,7 @@ const DoctorConsultPage: React.FC = () => {
             <p className="text-white font-semibold text-sm truncate">{consultInfo!.radiologistName}</p>
             <p className="text-blue-100 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          <div className="ms-auto flex items-center gap-1.5 shrink-0">
             <span className="w-2 h-2 rounded-full bg-green-400" />
             <span className="text-blue-100 text-xs">Live</span>
           </div>
@@ -482,7 +482,7 @@ const DoctorConsultPage: React.FC = () => {
               >
                 <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end flex flex-col' : 'items-start flex flex-col')}>
                   {!isDoctor && (
-                    <p className="text-xs text-secondary-500 ml-1">{consultInfo!.radiologistName}</p>
+                    <p className="text-xs text-secondary-500 ms-1">{consultInfo!.radiologistName}</p>
                   )}
                   {msg.text && (
                     <div className={cn(
@@ -495,7 +495,7 @@ const DoctorConsultPage: React.FC = () => {
                     </div>
                   )}
                   {msg.fileUrl && <FileAttachment msg={msg} isDoctor={isDoctor} />}
-                  <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-right mr-1' : 'ml-1')}>
+                  <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-end me-1' : 'ms-1')}>
                     {format(new Date(msg.sentAt), 'HH:mm')}
                   </p>
                 </div>
@@ -539,7 +539,7 @@ const DoctorConsultPage: React.FC = () => {
               <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-2">
                 <AlertCircle size={14} className="shrink-0" />
                 {uploadError}
-                <Button variant="link" onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
+                <Button variant="link" onClick={() => setUploadError('')} className="ms-auto text-red-400 hover:text-red-600">
                   <X size={14} />
                 </Button>
               </div>

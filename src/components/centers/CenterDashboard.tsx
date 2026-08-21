@@ -321,12 +321,12 @@ const CenterDashboard: React.FC = () => {
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
-                    <th className="table-header text-left px-4 py-3">Study ID</th>
-                    <th className="table-header text-left px-4 py-3">Patient</th>
-                    <th className="table-header text-left px-4 py-3">Modality</th>
-                    <th className="table-header text-left px-4 py-3">Status</th>
-                    <th className="table-header text-left px-4 py-3">Deadline</th>
-                    <th className="table-header text-left px-4 py-3">Action</th>
+                    <th className="table-header text-start px-4 py-3">Study ID</th>
+                    <th className="table-header text-start px-4 py-3">Patient</th>
+                    <th className="table-header text-start px-4 py-3">Modality</th>
+                    <th className="table-header text-start px-4 py-3">Status</th>
+                    <th className="table-header text-start px-4 py-3">Deadline</th>
+                    <th className="table-header text-start px-4 py-3">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -381,7 +381,7 @@ const CenterDashboard: React.FC = () => {
                     onClick={isDisabled ? undefined : action.onClick}
                     disabled={isDisabled}
                     className={cn(
-                      'w-full p-4 rounded-xl transition-all text-left',
+                      'w-full p-4 rounded-xl transition-all text-start',
                       isDisabled
                         ? 'bg-white/5 border border-white/10 opacity-50 cursor-not-allowed'
                         : 'bg-white/5 hover:bg-white/10 border border-white/10'

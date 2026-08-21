@@ -35,12 +35,12 @@ const SupportContacts: React.FC = () => {
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead><tr className="table-header">
-            <th className="px-4 py-3 text-left">Center</th>
-            <th className="px-4 py-3 text-left">WhatsApp</th>
-            <th className="px-4 py-3 text-left">Phone</th>
-            <th className="px-4 py-3 text-left">Preferred</th>
-            <th className="px-4 py-3 text-left">Language</th>
-            <th className="px-4 py-3 text-left">Actions</th>
+            <th className="px-4 py-3 text-start">Center</th>
+            <th className="px-4 py-3 text-start">WhatsApp</th>
+            <th className="px-4 py-3 text-start">Phone</th>
+            <th className="px-4 py-3 text-start">Preferred</th>
+            <th className="px-4 py-3 text-start">Language</th>
+            <th className="px-4 py-3 text-start">Actions</th>
           </tr></thead>
           <tbody>
             {loading && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">Loading…</td></tr>}

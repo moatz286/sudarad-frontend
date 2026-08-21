@@ -158,7 +158,7 @@ const TeachingPanel: React.FC = () => {
               <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 space-y-4">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2">
                   <Plus size={16} /> Add Registrar
-                  <span className="text-xs font-normal text-slate-400 ml-1">
+                  <span className="text-xs font-normal text-slate-400 ms-1">
                     ({registrars.filter(r => r.isActive).length}/5 active)
                   </span>
                 </h3>
@@ -223,11 +223,11 @@ const TeachingPanel: React.FC = () => {
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                       <tr>
-                        <th className="px-5 py-3 text-left">Registrar</th>
-                        <th className="px-5 py-3 text-left">Institution</th>
-                        <th className="px-5 py-3 text-left">Revenue %</th>
-                        <th className="px-5 py-3 text-left">Status</th>
-                        <th className="px-5 py-3 text-left">Action</th>
+                        <th className="px-5 py-3 text-start">Registrar</th>
+                        <th className="px-5 py-3 text-start">Institution</th>
+                        <th className="px-5 py-3 text-start">Revenue %</th>
+                        <th className="px-5 py-3 text-start">Status</th>
+                        <th className="px-5 py-3 text-start">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -318,10 +318,10 @@ const TeachingPanel: React.FC = () => {
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                       <tr>
-                        <th className="px-5 py-3 text-left">Patient</th>
-                        <th className="px-5 py-3 text-left">Modality</th>
-                        <th className="px-5 py-3 text-left">Center</th>
-                        <th className="px-5 py-3 text-left">Status</th>
+                        <th className="px-5 py-3 text-start">Patient</th>
+                        <th className="px-5 py-3 text-start">Modality</th>
+                        <th className="px-5 py-3 text-start">Center</th>
+                        <th className="px-5 py-3 text-start">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">

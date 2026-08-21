@@ -575,19 +575,19 @@ const RadiologistProfile: React.FC = () => {
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
                   <dt className="text-slate-500">Specializations</dt>
-                  <dd className="text-right font-medium text-slate-900">
+                  <dd className="text-end font-medium text-slate-900">
                     {profile?.specialization?.length ? profile.specialization.join(', ') : 'Not set'}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
                   <dt className="text-slate-500">Special Interests</dt>
-                  <dd className="text-right font-medium text-slate-900">
+                  <dd className="text-end font-medium text-slate-900">
                     {profile?.specialInterests?.length ? profile.specialInterests.join(', ') : 'Not set'}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="text-slate-500">Bio Status</dt>
-                  <dd className="text-right font-medium text-slate-900">
+                  <dd className="text-end font-medium text-slate-900">
                     {profile?.bio ? 'Completed' : 'Awaiting summary'}
                   </dd>
                 </div>

@@ -69,7 +69,7 @@ export default function AuditLogPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Timestamp', 'Action', 'Entity', 'Performed By', 'Change'].map(h => (
-                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{h}</th>
+                <th key={h} className="px-4 py-3 text-start text-xs font-semibold text-slate-500 uppercase">{h}</th>
               ))}</tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -83,7 +83,7 @@ export default function AuditLogPage() {
                   </td>
                   <td className="px-4 py-3 text-slate-600">
                     <span className="font-medium">{log.entityType}</span>
-                    <span className="text-slate-400 text-xs ml-1.5 font-mono">{log.entityId.slice(0, 8)}…</span>
+                    <span className="text-slate-400 text-xs ms-1.5 font-mono">{log.entityId.slice(0, 8)}…</span>
                   </td>
                   <td className="px-4 py-3 text-slate-700">{log.performedBy?.firstName} {log.performedBy?.lastName}</td>
                   <td className="px-4 py-3">

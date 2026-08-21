@@ -269,7 +269,7 @@ const Layout: React.FC = () => {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden pl-4 space-y-1"
+              className="overflow-hidden ps-4 space-y-1"
             >
               {centerSupportSubItems.map((item) => {
                 const isActive = location.pathname === item.to;
@@ -348,7 +348,7 @@ const Layout: React.FC = () => {
               variant="ghost"
               onClick={handleProfileNavigation}
               className={cn(
-                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-start transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
@@ -435,7 +435,7 @@ const Layout: React.FC = () => {
                     setMobileMenuOpen(false);
                     handleProfileNavigation();
                   }}
-                  className="w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
+                  className="w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-start transition-all hover:border-blue-200 hover:bg-blue-50/70"
                 >
                   <div className="relative shrink-0">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
@@ -476,14 +476,14 @@ const Layout: React.FC = () => {
 
       {/* Main content */}
       {/*
-        ✅ FIX: lg:ml-[88px] and lg:ml-[280px] instead of non-standard lg:ml-22 / lg:ml-70.
+        ✅ FIX: lg:ms-[88px] and lg:ms-[280px] instead of non-standard lg:ms-22 / lg:ms-70.
         Standard Tailwind spacing goes up to 96 (24rem); 22 and 70 are not included
         by default and would require a custom config — replaced with arbitrary values.
       */}
       <main
         className={cn(
           'min-h-screen transition-all duration-300',
-          sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
+          sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
         )}
       >
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur">
@@ -534,7 +534,7 @@ const Layout: React.FC = () => {
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                   {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}
                 </div>
-                <div className="text-left">
+                <div className="text-start">
                   <p className="max-w-40 truncate text-sm font-medium text-slate-900">
                     {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
                   </p>

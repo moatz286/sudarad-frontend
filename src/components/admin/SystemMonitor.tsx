@@ -291,7 +291,7 @@ const SystemMonitor: React.FC = () => {
                     style={{ width: `${Math.min(100, health.memory.heapPercent)}%` }}
                   />
                 </div>
-                <p className="text-right text-xs text-secondary-400">{health.memory.heapPercent.toFixed(1)}%</p>
+                <p className="text-end text-xs text-secondary-400">{health.memory.heapPercent.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
                 <div className="flex justify-between text-sm">
@@ -311,7 +311,7 @@ const SystemMonitor: React.FC = () => {
                     style={{ width: `${Math.min(100, health.memory.rssPercent)}%` }}
                   />
                 </div>
-                <p className="text-right text-xs text-secondary-400">{health.memory.rssPercent.toFixed(1)}%</p>
+                <p className="text-end text-xs text-secondary-400">{health.memory.rssPercent.toFixed(1)}%</p>
               </div>
             </div>
           </div>

@@ -320,17 +320,17 @@ const SystemReport: React.FC = () => {
           <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-100">
             <Building2 size={18} className="text-blue-600" />
             <h3 className="font-semibold text-slate-800">Medical Centers Overview</h3>
-            <span className="ml-auto text-xs text-slate-400">{centers.length} centers</span>
+            <span className="ms-auto text-xs text-slate-400">{centers.length} centers</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-6 py-3 text-left font-medium text-slate-500">Center</th>
-                  <th className="px-4 py-3 text-right font-medium text-slate-500">Total Studies</th>
-                  <th className="px-4 py-3 text-right font-medium text-slate-500">Completed</th>
-                  <th className="px-4 py-3 text-right font-medium text-slate-500">Pending</th>
-                  <th className="px-4 py-3 text-right font-medium text-slate-500">Completion %</th>
+                  <th className="px-6 py-3 text-start font-medium text-slate-500">Center</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">Total Studies</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">Completed</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">Pending</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">Completion %</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -339,10 +339,10 @@ const SystemReport: React.FC = () => {
                   return (
                     <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-6 py-3 font-medium text-slate-800">{c.name}</td>
-                      <td className="px-4 py-3 text-right text-slate-600">{c.totalStudies}</td>
-                      <td className="px-4 py-3 text-right text-emerald-600">{c.completedStudies}</td>
-                      <td className="px-4 py-3 text-right text-amber-600">{c.pendingStudies}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-end text-slate-600">{c.totalStudies}</td>
+                      <td className="px-4 py-3 text-end text-emerald-600">{c.completedStudies}</td>
+                      <td className="px-4 py-3 text-end text-amber-600">{c.pendingStudies}</td>
+                      <td className="px-4 py-3 text-end">
                         <span className={cn(
                           'rounded-full px-2 py-0.5 text-xs font-medium',
                           Number(rate) >= 80 ? 'bg-emerald-50 text-emerald-700'

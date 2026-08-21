@@ -184,7 +184,7 @@ const RadiologistDashboard: React.FC = () => {
               utilization?.tier === 'PERFORMANCE' ? 'badge-success' : 'badge-info'
             )}
           >
-            <Award size={14} className="inline mr-1" />
+            <Award size={14} className="inline me-1" />
             {utilization?.tier || 'STARTING'} Tier
           </span>
         </div>
@@ -365,12 +365,12 @@ const RadiologistDashboard: React.FC = () => {
                         </div>
 
                         {/* Message preview */}
-                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 pl-13">
+                        <p className="text-xs text-secondary-600 leading-relaxed mb-4 line-clamp-2 ps-13">
                           {c.message}
                         </p>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 pl-13">
+                        <div className="flex items-center gap-2 ps-13">
                           {!accepted ? (
                             <Button
                               variant="ghost"
@@ -504,24 +504,24 @@ const RadiologistDashboard: React.FC = () => {
               <thead className="text-xs text-secondary-500 uppercase border-b border-secondary-100">
                 <tr>
                   {['Date', 'Amount', 'Status', 'Reference', 'Study'].map(h =>
-                    <th key={h} className="text-left pb-2 pr-4 font-semibold">{h}</th>)}
+                    <th key={h} className="text-start pb-2 pe-4 font-semibold">{h}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-secondary-50">
                 {payouts.slice(0, 10).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/50">
-                    <td className="py-2 pr-4 text-secondary-500">
+                    <td className="py-2 pe-4 text-secondary-500">
                       {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                     </td>
-                    <td className="py-2 pr-4 font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4 font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</td>
+                    <td className="py-2 pe-4">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         p.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' :
                         p.status === 'PENDING'   ? 'bg-amber-100 text-amber-700' :
                         'bg-slate-100 text-slate-600'
                       }`}>{p.status}</span>
                     </td>
-                    <td className="py-2 pr-4 text-secondary-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
+                    <td className="py-2 pe-4 text-secondary-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
                     <td className="py-2 text-secondary-500">{p.study?.modality ?? '—'}</td>
                   </tr>
                 ))}

@@ -162,7 +162,7 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
               variant="ghost"
               disabled={revealed}
               onClick={() => { setSelected(opt.id); setRevealed(true); }}
-              className={`w-full justify-start text-left py-3 border text-sm ${
+              className={`w-full justify-start text-start py-3 border text-sm ${
                 !showResult
                   ? isSelected
                     ? 'border-blue-400 bg-blue-50 text-blue-800 hover:bg-blue-50'
@@ -179,8 +179,8 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
                   {String.fromCharCode(65 + question.options.indexOf(opt))}
                 </span>
                 <span>{opt.text}</span>
-                {showResult && optCorrect && <CheckCircle2 size={15} className="ml-auto text-green-600" />}
-                {showResult && isSelected && !optCorrect && <XCircle size={15} className="ml-auto text-red-500" />}
+                {showResult && optCorrect && <CheckCircle2 size={15} className="ms-auto text-green-600" />}
+                {showResult && isSelected && !optCorrect && <XCircle size={15} className="ms-auto text-red-500" />}
               </div>
             </Button>
           );
@@ -349,7 +349,7 @@ const LibraryPage: React.FC = () => {
               {t.icon}
               {t.label}
               {t.count > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>
+                <span className="ms-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>
               )}
             </Button>
           ))}
@@ -359,7 +359,7 @@ const LibraryPage: React.FC = () => {
           value={categoryFilter}
           onChange={e => setCategoryFilter(e.target.value)}
           placeholder="Filter by category or tag..."
-          className="sm:ml-auto border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 w-full sm:w-56"
+          className="sm:ms-auto border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 w-full sm:w-56"
         />
       </div>
 

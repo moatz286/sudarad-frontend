@@ -575,10 +575,10 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Modality</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Price</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Status</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Approved At</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Modality</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Price</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Status</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Approved At</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-secondary-100">
@@ -668,12 +668,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Study ID</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Patient</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Modality</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Date</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-secondary-600">Status</th>
-                      <th className="px-4 py-3 text-right text-sm font-medium text-secondary-600">Price</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Study ID</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Patient</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Modality</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Date</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Status</th>
+                      <th className="px-4 py-3 text-end text-sm font-medium text-secondary-600">Price</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-secondary-100">
@@ -691,7 +691,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                             {study.status.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-medium text-secondary-900">SDG {study.price}</td>
+                        <td className="px-4 py-3 text-end font-medium text-secondary-900">SDG {study.price}</td>
                       </tr>
                     ))}
                   </tbody>

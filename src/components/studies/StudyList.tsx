@@ -386,13 +386,13 @@ const StudyList: React.FC = () => {
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
-                    <th className="table-header px-4 py-3 text-left">Study UID</th>
-                    <th className="table-header px-4 py-3 text-left">Patient</th>
-                    <th className="table-header px-4 py-3 text-left">Modality</th>
-                    <th className="table-header px-4 py-3 text-left">Status</th>
-                    <th className="table-header px-4 py-3 text-left">Deadline</th>
-                    <th className="table-header px-4 py-3 text-left">Price</th>
-                    <th className="table-header px-4 py-3 text-right">Actions</th>
+                    <th className="table-header px-4 py-3 text-start">Study UID</th>
+                    <th className="table-header px-4 py-3 text-start">Patient</th>
+                    <th className="table-header px-4 py-3 text-start">Modality</th>
+                    <th className="table-header px-4 py-3 text-start">Status</th>
+                    <th className="table-header px-4 py-3 text-start">Deadline</th>
+                    <th className="table-header px-4 py-3 text-start">Price</th>
+                    <th className="table-header px-4 py-3 text-end">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -426,7 +426,7 @@ const StudyList: React.FC = () => {
                           </p>
                         </td>
                         <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
-                        <td className="px-4 py-4 text-right">
+                        <td className="px-4 py-4 text-end">
                           <Button
                             variant="ghost"
                             icon

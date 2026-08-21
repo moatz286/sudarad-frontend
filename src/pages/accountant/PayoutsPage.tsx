@@ -87,7 +87,7 @@ export default function PayoutsPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Date', 'Radiologist', 'Amount', 'Status', 'Reference', 'Paid At', 'Actions'].map(h => (
-                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{h}</th>
+                <th key={h} className="px-4 py-3 text-start text-xs font-semibold text-slate-500 uppercase">{h}</th>
               ))}</tr>
             </thead>
             <tbody className="divide-y divide-slate-50">

@@ -62,11 +62,11 @@ const AgentHealthMonitor: React.FC = () => {
         <div className="card overflow-hidden">
           <table className="w-full text-sm">
             <thead><tr className="table-header">
-              <th className="px-4 py-3 text-left">Checked At</th>
-              <th className="px-4 py-3 text-left">Status</th>
-              <th className="px-4 py-3 text-left">Version</th>
-              <th className="px-4 py-3 text-left">Queue</th>
-              <th className="px-4 py-3 text-left">Unlinked</th>
+              <th className="px-4 py-3 text-start">Checked At</th>
+              <th className="px-4 py-3 text-start">Status</th>
+              <th className="px-4 py-3 text-start">Version</th>
+              <th className="px-4 py-3 text-start">Queue</th>
+              <th className="px-4 py-3 text-start">Unlinked</th>
             </tr></thead>
             <tbody>
               {(detail?.logs ?? []).slice(-20).reverse().map((log) => (
