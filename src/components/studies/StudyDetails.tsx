@@ -619,14 +619,15 @@ const StudyDetails: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => navigate(-1)}
-            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
+            className="mb-3 gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
           >
             <ArrowLeft size={16} />
             Back
-          </button>
+          </Button>
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
@@ -694,21 +695,21 @@ const StudyDetails: React.FC = () => {
           )}
 
           {isRadiologist && (
-            <button
+            <Button
+              variant="ghost"
               onClick={() => bookmarkId ? handleBookmarkRemove() : setShowBookmarkModal(true)}
               disabled={bookmarking || (!bookmarkId && study.status !== 'COMPLETED')}
               title={!bookmarkId && study.status !== 'COMPLETED' ? 'Only completed studies can be bookmarked' : bookmarkId ? 'Remove bookmark' : 'Add to teaching library'}
               className={cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors',
+                'gap-2 border',
                 bookmarkId
                   ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
                   : 'border-secondary-200 text-secondary-600 hover:border-secondary-300 hover:bg-secondary-50',
-                (bookmarking || (!bookmarkId && study.status !== 'COMPLETED')) && 'opacity-50 cursor-not-allowed',
               )}
             >
               {bookmarkId ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
               {bookmarkId ? 'Bookmarked' : 'Bookmark'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -739,9 +740,9 @@ const StudyDetails: React.FC = () => {
                     <p className="text-xs text-secondary-400">{study.patientName} · {study.modality}</p>
                   </div>
                 </div>
-                <button onClick={() => setShowBookmarkModal(false)} className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-400">
+                <Button variant="ghost" icon size="sm" onClick={() => setShowBookmarkModal(false)} className="rounded-lg hover:bg-secondary-100 text-secondary-400">
                   <X size={16} />
-                </button>
+                </Button>
               </div>
               <label htmlFor="bookmark-teaching-notes" className="block text-xs font-medium text-secondary-600 mb-1.5">
                 Teaching notes <span className="text-secondary-400">(optional)</span>
@@ -1049,18 +1050,19 @@ const StudyDetails: React.FC = () => {
           <div className="card p-6">
             <div className="flex border-b border-secondary-100 mb-5 gap-1">
               {['Reports', 'History'].map((label, i) => (
-                <button
+                <Button
                   key={label}
+                  variant="ghost"
                   onClick={() => setActiveTab(i)}
                   className={cn(
-                    'px-4 py-2 text-sm font-medium transition-colors',
+                    'text-sm',
                     activeTab === i
-                      ? 'border-b-2 border-blue-600 text-blue-600'
-                      : 'text-secondary-500 hover:text-secondary-700'
+                      ? 'border-b-2 border-blue-600 text-blue-600 hover:bg-transparent'
+                      : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                   )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
 
@@ -1172,15 +1174,17 @@ const StudyDetails: React.FC = () => {
               {/* ── Tabs ── */}
               <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-slate-100">
                 {(['Consultations', 'Invite'] as const).map((label, i) => (
-                  <button
+                  <Button
                     key={label}
+                    variant="ghost"
+                    size="xs"
                     onClick={() => {
                       setCollabTab(i as 0 | 1);
                       if (i === 1 && availableConsultants.length === 0) loadAvailableConsultants();
                     }}
                     className={cn(
-                      'relative py-2.5 px-3 text-xs font-medium transition-colors',
-                      collabTab === i ? 'text-blue-600' : 'text-secondary-500 hover:text-secondary-700'
+                      'relative py-2.5 px-3',
+                      collabTab === i ? 'text-blue-600 hover:bg-transparent' : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                     )}
                   >
                     {label}
@@ -1192,7 +1196,7 @@ const StudyDetails: React.FC = () => {
                         {consultations.filter((c) => !c.response && !c.isResolved).length}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
@@ -1233,10 +1237,11 @@ const StudyDetails: React.FC = () => {
                                     : 'border-secondary-100 bg-slate-100 shadow-sm hover:border-blue-200 hover:shadow-md'
                                 )}
                               >
-                                <button
+                                <Button
+                                  variant="ghost"
                                   onClick={() => !pendingAcceptance && setActiveConsultation(c)}
                                   disabled={pendingAcceptance}
-                                  className="w-full text-left p-3 flex items-start gap-3 disabled:cursor-default"
+                                  className="w-full text-left p-3 justify-start items-start gap-3 disabled:cursor-default disabled:opacity-100"
                                 >
                                   <div className={cn(
                                     'w-9 h-9 rounded-full bg-linear-to-br flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm',
@@ -1267,18 +1272,19 @@ const StudyDetails: React.FC = () => {
                                       {c.message}
                                     </p>
                                   </div>
-                                </button>
+                                </Button>
                                 {pendingAcceptance && (
                                   <div className="px-3 pb-3 border-t border-orange-100 bg-orange-50/60">
                                     <p className="text-xs text-orange-700 mt-2 mb-2.5 leading-relaxed line-clamp-2">{c.message}</p>
-                                    <button
+                                    <Button
+                                      variant="primary"
                                       onClick={() => handleAcceptConsultation(c.id)}
                                       disabled={isAccepting}
-                                      className="w-full py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
+                                      className="w-full py-2 text-xs gap-1.5"
                                     >
                                       <CheckCircle2 size={13} />
                                       {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
-                                    </button>
+                                    </Button>
                                   </div>
                                 )}
                               </div>
@@ -1301,13 +1307,16 @@ const StudyDetails: React.FC = () => {
                         const initials = `${other?.user?.firstName?.[0] || ''}${other?.user?.lastName?.[0] || ''}`.toUpperCase();
                         return (
                           <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-slate-100">
-                            <button
+                            <Button
+                              variant="ghost"
+                              icon
+                              size="sm"
                               onClick={() => setActiveConsultation(null)}
-                              className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-500 transition-colors shrink-0"
+                              className="rounded-lg hover:bg-secondary-100 text-secondary-500 shrink-0"
                               aria-label="Back to consultations"
                             >
                               <ArrowLeft size={14} />
-                            </button>
+                            </Button>
                             <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
                               {initials}
                             </div>
@@ -1400,14 +1409,15 @@ const StudyDetails: React.FC = () => {
                                   {activeConsultation.message}
                                 </p>
                               </div>
-                              <button
+                              <Button
+                                variant="primary"
                                 onClick={() => handleAcceptConsultation(activeConsultation.id)}
                                 disabled={isAccepting}
-                                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                                className="w-full py-2.5 rounded-2xl gap-2 shadow-sm"
                               >
                                 <CheckCircle2 size={14} />
                                 {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
-                              </button>
+                              </Button>
                             </div>
                           );
                         }
@@ -1497,13 +1507,14 @@ const StudyDetails: React.FC = () => {
                                       </p>
                                       <div className="flex gap-2 items-center">
                                         {[1,2,3,4,5].map((s) => (
-                                          <button
+                                          <Button
                                             key={s}
+                                            variant="ghost"
                                             disabled={isRating}
                                             onClick={() => handleRateConsultation(activeConsultation.id, s)}
                                             onMouseEnter={() => setHoverRating(s)}
                                             onMouseLeave={() => setHoverRating(0)}
-                                            className="disabled:opacity-50 transition-transform hover:scale-110 active:scale-95"
+                                            className="p-0 hover:bg-transparent transition-transform hover:scale-110 active:scale-95"
                                             aria-label={`${s} star${s > 1 ? 's' : ''}`}
                                           >
                                             <Star size={26} className={cn(
@@ -1512,7 +1523,7 @@ const StudyDetails: React.FC = () => {
                                                 ? 'fill-amber-400 stroke-amber-400'
                                                 : 'stroke-secondary-300'
                                             )} />
-                                          </button>
+                                          </Button>
                                         ))}
                                         {isRating && <p className="text-[10px] text-secondary-400 ml-1">Saving…</p>}
                                       </div>
@@ -1539,23 +1550,27 @@ const StudyDetails: React.FC = () => {
                                     disabled={!connected}
                                     className="flex-1 resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-40 disabled:cursor-not-allowed bg-slate-50"
                                   />
-                                  <button
+                                  <Button
+                                    variant="primary"
+                                    icon
+                                    size="lg"
                                     onClick={handleSendChat}
                                     disabled={!chatMessage.trim() || !connected}
-                                    className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl transition-colors shrink-0"
+                                    className="rounded-2xl disabled:opacity-40 shrink-0"
                                     aria-label="Send"
                                   >
                                     <Send size={14} />
-                                  </button>
+                                  </Button>
                                 </div>
                                 {isRequesterRole && (
-                                  <button
+                                  <Button
+                                    variant="link"
                                     onClick={() => handleResolveConsultation(activeConsultation.id)}
                                     disabled={isResolving}
-                                    className="mt-2 w-full py-1.5 text-[10px] font-medium text-secondary-400 hover:text-secondary-600 disabled:opacity-50 transition-colors"
+                                    className="mt-2 w-full py-1.5 text-[10px] font-medium text-secondary-400 hover:text-secondary-600"
                                   >
                                     {isResolving ? 'Resolving…' : 'Mark as resolved'}
-                                  </button>
+                                  </Button>
                                 )}
                               </div>
                             )}
@@ -1634,14 +1649,15 @@ const StudyDetails: React.FC = () => {
                         onChange={(e) => setConsultationMsg(e.target.value)}
                         className="w-full resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50"
                       />
-                      <button
+                      <Button
+                        variant="primary"
                         onClick={handleRequestConsultation}
                         disabled={!consultationMsg.trim() || requestingConsultation}
-                        className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-2 rounded-2xl text-xs font-semibold gap-2"
                       >
                         <Send size={13} />
                         {requestingConsultation ? 'Sending…' : 'Send Consultation Request'}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
