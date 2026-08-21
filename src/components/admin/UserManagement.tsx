@@ -122,12 +122,9 @@ const fetchUsers = async () => {
           <h1 className="text-3xl font-bold text-secondary-900">User Management</h1>
           <p className="text-secondary-500 mt-1">Manage system users and their permissions</p>
         </div>
-        <button
-          onClick={fetchUsers}
-          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-        >
+        <Button variant="ghost" icon size="md" onClick={fetchUsers}>
           <RefreshCw size={20} className="text-secondary-600" />
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -228,23 +225,29 @@ const fetchUsers = async () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="md"
                           onClick={() => setSelectedUser(user)}
-                          className="p-2 hover:bg-secondary-100 rounded-lg transition-colors"
+                          className="rounded-lg"
                         >
                           <Eye size={18} className="text-secondary-600" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="md"
                           onClick={() => handleToggleUserStatus(user.id, user.isActive)}
                           className={cn(
-                            "p-2 rounded-lg transition-colors",
-                            user.isActive 
-                              ? "hover:bg-red-50 text-red-600" 
+                            "rounded-lg",
+                            user.isActive
+                              ? "hover:bg-red-50 text-red-600"
                               : "hover:bg-green-50 text-green-600"
                           )}
                         >
                           {user.isActive ? <UserX size={18} /> : <UserCheck size={18} />}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </motion.tr>
@@ -260,23 +263,29 @@ const fetchUsers = async () => {
             Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredUsers.length)} of {filteredUsers.length} users
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setPage(p => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg"
             >
               <ChevronLeft size={20} />
-            </button>
+            </Button>
             <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
               Page {page + 1} of {Math.ceil(filteredUsers.length / rowsPerPage)}
             </span>
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setPage(p => p + 1)}
               disabled={(page + 1) * rowsPerPage >= filteredUsers.length}
-              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg"
             >
               <ChevronRight size={20} />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -301,12 +310,9 @@ const fetchUsers = async () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-2xl font-bold text-secondary-900">User Details</h2>
-                  <button
-                    onClick={() => setSelectedUser(null)}
-                    className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-                  >
+                  <Button variant="ghost" icon size="md" onClick={() => setSelectedUser(null)}>
                     <MoreVertical size={20} />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-6">

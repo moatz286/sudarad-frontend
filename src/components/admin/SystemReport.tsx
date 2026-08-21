@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import Button from '../common/Button';
 import {
   BarChart3,
   Building2,
@@ -150,21 +151,23 @@ const SystemReport: React.FC = () => {
             className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             title="To date"
           />
-          <button
+          <Button
+            variant="ghost"
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="gap-2 border border-slate-200 bg-slate-100 text-sm text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw size={15} className={cn(refreshing && 'animate-spin')} />
             Refresh
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             onClick={handleExportCSV}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+            className="gap-2 text-sm"
           >
             <Download size={15} />
             Export CSV
-          </button>
+          </Button>
         </div>
       </div>
 

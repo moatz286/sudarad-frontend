@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 import {
   Activity,
   AlertTriangle,
@@ -164,14 +165,16 @@ const SystemMonitor: React.FC = () => {
           <p className="hidden text-sm text-secondary-400 sm:block">
             Last updated: {lastUpdated.toLocaleTimeString()}
           </p>
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={fetchSystemData}
             disabled={loading}
-            className="rounded-xl p-2 transition-colors hover:bg-secondary-100 disabled:opacity-50"
             title="Refresh"
           >
             <RefreshCw size={20} className={cn('text-secondary-600', loading && 'animate-spin')} />
-          </button>
+          </Button>
         </div>
       </div>
 
