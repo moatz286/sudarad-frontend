@@ -23,7 +23,12 @@ const KnowledgeBaseManager: React.FC = () => {
     supportApi.listKbArticles().then(setArticles).finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  // Mount-only fetch — skips load()'s setLoading(true) since `loading`
+  // already starts true; load() itself stays as the reusable manual-refresh
+  // handler (used by save/delete below), where that call is not redundant.
+  useEffect(() => {
+    supportApi.listKbArticles().then(setArticles).finally(() => setLoading(false));
+  }, []);
 
   const grouped = CATEGORIES.map((c) => ({ category: c, items: articles.filter((a) => a.category === c) }));
 

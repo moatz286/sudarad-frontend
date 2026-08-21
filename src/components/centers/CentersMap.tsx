@@ -54,7 +54,6 @@ const CentersMap: React.FC = () => {
   const W = 480, H = 520;
 
   const load = () => {
-    setLoading(true);
     api.get('/admin/centers/map')
       .then(r => {
         const d = r.data?.data ?? r.data ?? [];

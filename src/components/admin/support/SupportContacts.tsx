@@ -15,7 +15,11 @@ const SupportContacts: React.FC = () => {
     supportApi.listContacts().then(setContacts).finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  // Mount-only fetch — skips load()'s setLoading(true) since `loading`
+  // already starts true; load() stays as the reusable post-save refresh.
+  useEffect(() => {
+    supportApi.listContacts().then(setContacts).finally(() => setLoading(false));
+  }, []);
 
   const save = async () => {
     if (!editing) return;
