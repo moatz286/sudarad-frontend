@@ -277,13 +277,9 @@ const CenterRadiologists: React.FC = () => {
               Manage contracted radiologists and find new specialists
             </p>
           </div>
-          <button
-            onClick={fetchRadiologists}
-            className="p-2 hover:bg-secondary-100 rounded-xl"
-            title="Refresh"
-          >
+          <Button variant="ghost" icon size="md" onClick={fetchRadiologists} title="Refresh">
             <RefreshCw size={20} className="text-secondary-600" />
-          </button>
+          </Button>
         </div>
 
         {/* ✅ NEW: surface fetch errors */}
@@ -298,14 +294,15 @@ const CenterRadiologists: React.FC = () => {
         <div className="border-b border-secondary-200">
           <nav className="flex gap-6">
             {(['contracted', 'available'] as const).map((tab) => (
-              <button
+              <Button
                 key={tab}
+                variant="ghost"
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  'pb-3 text-sm font-medium transition-colors relative capitalize',
+                  'pb-3 text-sm relative capitalize',
                   activeTab === tab
-                    ? 'text-blue-600'
-                    : 'text-secondary-500 hover:text-secondary-700'
+                    ? 'text-blue-600 hover:bg-transparent'
+                    : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                 )}
               >
                 {tab} (
@@ -319,7 +316,7 @@ const CenterRadiologists: React.FC = () => {
                     className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"
                   />
                 )}
-              </button>
+              </Button>
             ))}
           </nav>
         </div>

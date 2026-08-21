@@ -5,6 +5,7 @@ import { TextField, Button, FormControlLabel, Checkbox, MenuItem, Alert } from '
 import { useForm } from 'react-hook-form';
 import { getStudyById, updateStudy } from '../../api/studies';
 import { motion } from 'framer-motion';
+import AppButton from '../common/Button';
 
 const EditStudy: React.FC = () => {
   const { id } = useParams();
@@ -47,13 +48,14 @@ const EditStudy: React.FC = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto">
-      <button
+      <AppButton
+        variant="link"
         onClick={() => navigate('/center/studies')}
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
+        className="mb-6 gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
       >
         <ArrowLeft size={16} />
         Back to Studies
-      </button>
+      </AppButton>
 
       <div className="card p-6">
         <h1 className="text-2xl font-bold text-secondary-900 mb-6">Edit Study</h1>

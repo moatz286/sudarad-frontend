@@ -217,12 +217,13 @@ const CenterSettings: React.FC = () => {
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
-              <button
+              <Button
                 key={tab.id}
+                variant="ghost"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 pb-3 text-sm font-medium transition-colors relative",
-                  activeTab === tab.id ? "text-blue-600" : "text-secondary-500 hover:text-secondary-700"
+                  "gap-2 pb-3 text-sm relative",
+                  activeTab === tab.id ? "text-blue-600 hover:bg-transparent" : "text-secondary-500 hover:text-secondary-700 hover:bg-transparent"
                 )}
               >
                 <Icon size={16} />
@@ -230,7 +231,7 @@ const CenterSettings: React.FC = () => {
                 {activeTab === tab.id && (
                   <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
                 )}
-              </button>
+              </Button>
             );
           })}
         </nav>
@@ -423,19 +424,21 @@ const CenterSettings: React.FC = () => {
           <p className="text-sm text-secondary-500 mb-4">Select the imaging services your center currently offers. These appear on the public map.</p>
           <div className="flex flex-wrap gap-2 mb-6">
             {ALL_SCAN_TYPES.map(s => (
-              <button
+              <Button
                 key={s}
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => toggleScan(s)}
                 className={cn(
-                  'px-3 py-1.5 rounded-xl text-sm font-medium border transition-all',
+                  'rounded-xl border',
                   availableScans.includes(s)
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-600'
                     : 'bg-slate-100 text-secondary-600 border-secondary-200 hover:border-blue-400'
                 )}
               >
                 {s}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="flex justify-end">
@@ -456,72 +459,76 @@ const CenterSettings: React.FC = () => {
                 <p className="font-medium text-secondary-900">Study Claimed</p>
                 <p className="text-sm text-secondary-500">Get notified when a radiologist claims your study</p>
               </div>
-              <button 
-                onClick={() => handleNotificationChange('studyClaimed')} 
+              <Button
+                variant="ghost"
+                onClick={() => handleNotificationChange('studyClaimed')}
                 className={cn(
-                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                  notifications.studyClaimed ? "bg-blue-600" : "bg-secondary-300"
+                  "relative h-6 w-11 p-0 rounded-full",
+                  notifications.studyClaimed ? "bg-blue-600 hover:bg-blue-600" : "bg-secondary-300 hover:bg-secondary-300"
                 )}
               >
                 <span className={cn(
                   "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.studyClaimed ? "translate-x-6" : "translate-x-1"
                 )} />
-              </button>
+              </Button>
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
                 <p className="font-medium text-secondary-900">Report Submitted</p>
                 <p className="text-sm text-secondary-500">Get notified when a report is submitted</p>
               </div>
-              <button 
-                onClick={() => handleNotificationChange('reportSubmitted')} 
+              <Button
+                variant="ghost"
+                onClick={() => handleNotificationChange('reportSubmitted')}
                 className={cn(
-                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                  notifications.reportSubmitted ? "bg-blue-600" : "bg-secondary-300"
+                  "relative h-6 w-11 p-0 rounded-full",
+                  notifications.reportSubmitted ? "bg-blue-600 hover:bg-blue-600" : "bg-secondary-300 hover:bg-secondary-300"
                 )}
               >
                 <span className={cn(
                   "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.reportSubmitted ? "translate-x-6" : "translate-x-1"
                 )} />
-              </button>
+              </Button>
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
                 <p className="font-medium text-secondary-900">Deadline Reminders</p>
                 <p className="text-sm text-secondary-500">Get reminders before study deadlines</p>
               </div>
-              <button 
-                onClick={() => handleNotificationChange('deadlineReminders')} 
+              <Button
+                variant="ghost"
+                onClick={() => handleNotificationChange('deadlineReminders')}
                 className={cn(
-                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                  notifications.deadlineReminders ? "bg-blue-600" : "bg-secondary-300"
+                  "relative h-6 w-11 p-0 rounded-full",
+                  notifications.deadlineReminders ? "bg-blue-600 hover:bg-blue-600" : "bg-secondary-300 hover:bg-secondary-300"
                 )}
               >
                 <span className={cn(
                   "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.deadlineReminders ? "translate-x-6" : "translate-x-1"
                 )} />
-              </button>
+              </Button>
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
                 <p className="font-medium text-secondary-900">Payment Confirmations</p>
                 <p className="text-sm text-secondary-500">Get notified about payment transactions</p>
               </div>
-              <button 
-                onClick={() => handleNotificationChange('paymentConfirmations')} 
+              <Button
+                variant="ghost"
+                onClick={() => handleNotificationChange('paymentConfirmations')}
                 className={cn(
-                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                  notifications.paymentConfirmations ? "bg-blue-600" : "bg-secondary-300"
+                  "relative h-6 w-11 p-0 rounded-full",
+                  notifications.paymentConfirmations ? "bg-blue-600 hover:bg-blue-600" : "bg-secondary-300 hover:bg-secondary-300"
                 )}
               >
                 <span className={cn(
                   "inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform",
                   notifications.paymentConfirmations ? "translate-x-6" : "translate-x-1"
                 )} />
-              </button>
+              </Button>
             </div>
           </div>
           <div className="flex justify-end mt-6">
@@ -565,25 +572,30 @@ const CenterSettings: React.FC = () => {
                   {tokenVisible ? token : maskedToken}
                 </code>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button
+                  <Button
+                    variant="ghost"
+                    icon
+                    size="md"
                     onClick={() => setTokenVisible(v => !v)}
-                    className="p-2 rounded-lg hover:bg-secondary-200 text-secondary-500 transition-colors"
+                    className="rounded-lg hover:bg-secondary-200 text-secondary-500"
                     title={tokenVisible ? 'Hide token' : 'Reveal token'}
                   >
                     {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={copyToken}
                     className={cn(
-                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                      'gap-1.5 rounded-lg',
                       tokenCopied
-                        ? 'bg-green-100 text-green-700'
+                        ? 'bg-green-100 text-green-700 hover:bg-green-100'
                         : 'bg-blue-600 text-white hover:bg-blue-700'
                     )}
                   >
                     {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
                     {tokenCopied ? 'Copied!' : 'Copy'}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
