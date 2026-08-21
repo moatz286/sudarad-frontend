@@ -662,14 +662,15 @@ const StudyUpload: React.FC = () => {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <button
+            <Button
               type="button"
+              variant="link"
               onClick={() => navigate('/center/studies', { state: { refresh: true } })}
-              className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
+              className="mb-3 gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
             >
               <ArrowLeft size={16} />
               Back to studies
-            </button>
+            </Button>
             <h1 className="text-3xl font-bold text-secondary-900">Upload Study</h1>
             <p className="mt-1 text-secondary-500">
               Select DICOM files or a ZIP archive. Patient information will be auto-filled from DICOM metadata.
@@ -714,23 +715,25 @@ const StudyUpload: React.FC = () => {
                 <h2 className="text-lg font-semibold text-secondary-900">Select a Study Request</h2>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={fetchPendingRequests}
                   disabled={loadingRequests}
-                  className="inline-flex items-center gap-1.5 text-sm text-secondary-500 hover:text-secondary-700 disabled:opacity-50"
+                  className="gap-1.5 text-sm text-secondary-500 hover:text-secondary-700"
                 >
                   <RefreshCw size={14} className={loadingRequests ? 'animate-spin' : ''} />
                   Refresh
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => navigate('/center/study-requests/new')}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+                  className="gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
                 >
                   <Plus size={14} />
                   New Request
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -756,13 +759,14 @@ const StudyUpload: React.FC = () => {
             ) : (
               <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
                 {pendingRequests.map(req => (
-                  <button
+                  <Button
                     key={req.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => selectRequest(req)}
-                    className="w-full text-left p-4 rounded-xl border border-secondary-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all group"
+                    className="w-full justify-start text-left p-4 border border-secondary-200 hover:border-blue-400 hover:bg-blue-50/50 group"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex w-full items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-secondary-900 group-hover:text-blue-700">{req.patientName}</p>
                         <p className="text-sm text-secondary-500 mt-0.5">
@@ -778,7 +782,7 @@ const StudyUpload: React.FC = () => {
                         {new Date(req.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -794,13 +798,14 @@ const StudyUpload: React.FC = () => {
                 Study Request — {linkedRequest.patientName}
               </p>
               {!requestId && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setLinkedRequest(null)}
                   className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-2"
                 >
                   Change
-                </button>
+                </Button>
               )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
@@ -857,13 +862,14 @@ const StudyUpload: React.FC = () => {
                   <div className="mt-6">
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="font-semibold text-secondary-900">Files to upload ({files.length})</h3>
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
                         onClick={() => setShowFileList(false)}
                         className="text-sm text-secondary-500 hover:text-secondary-700"
                       >
                         Hide
-                      </button>
+                      </Button>
                     </div>
                     <div className="space-y-2 max-h-64 overflow-y-auto">
                       {files.map((file, index) => (
@@ -919,13 +925,14 @@ const StudyUpload: React.FC = () => {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-semibold text-secondary-900">Study Information</h2>
                   {files.length > 0 && !extractingMetadata && (
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
                       onClick={() => extractAllMetadata(files)}
                       className="text-sm text-blue-600 hover:text-blue-700"
                     >
                       Re-extract Metadata
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
