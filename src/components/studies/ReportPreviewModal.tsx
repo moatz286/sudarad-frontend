@@ -5,6 +5,7 @@ import type { Study } from '../../types';
 import type { ReportRadiologist } from '../reports/ReportDocument';
 import ReportDocument from '../reports/ReportDocument';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import Button from '../common/Button';
 
 interface ReportPreviewModalProps {
   open: boolean;
@@ -123,41 +124,49 @@ const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             {/* Toolbar */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-100 bg-slate-100 shrink-0">
               <div className="flex items-center gap-3">
-                <button
+                <Button
+                  variant="ghost"
+                  icon
+                  size="sm"
                   onClick={onClose}
                   aria-label="Back"
-                  className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-500 transition-colors"
+                  className="rounded-lg hover:bg-secondary-100 text-secondary-500"
                 >
                   <ArrowLeft size={18} />
-                </button>
+                </Button>
                 <div>
                   <p className="text-sm font-semibold text-secondary-900">Report Preview</p>
                   <p className="text-xs text-secondary-400">Review before submitting — this cannot be undone</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
+                <Button
+                  variant="ghost"
                   onClick={handlePrint}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:border-secondary-300 hover:bg-secondary-50 transition-colors"
+                  className="gap-2 border border-secondary-200 text-secondary-700 text-sm hover:border-secondary-300 hover:bg-secondary-50"
                 >
                   <Printer size={15} />
                   Print / Save PDF
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   onClick={onSubmit}
                   disabled={submitting}
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors"
+                  className="gap-2 px-5 text-sm font-semibold"
                 >
                   <Send size={15} />
                   {submitting ? 'Submitting…' : 'Submit Report'}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  icon
+                  size="sm"
                   onClick={onClose}
                   aria-label="Close"
-                  className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-400 ml-1 transition-colors"
+                  className="rounded-lg hover:bg-secondary-100 text-secondary-400 ml-1"
                 >
                   <X size={18} />
-                </button>
+                </Button>
               </div>
             </div>
 

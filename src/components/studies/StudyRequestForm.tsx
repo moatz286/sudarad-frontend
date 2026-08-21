@@ -106,9 +106,9 @@ const StudyRequestForm: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-3xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/center/study-requests')} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors">
+        <Button variant="ghost" icon size="md" onClick={() => navigate('/center/study-requests')}>
           <ArrowLeft size={18} className="text-secondary-600" />
-        </button>
+        </Button>
         <div>
           <h1 className="text-2xl font-bold text-secondary-900">New Study Request</h1>
           <p className="text-sm text-secondary-500">Submit clinical details before uploading DICOM files</p>
@@ -230,25 +230,27 @@ const StudyRequestForm: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-secondary-800 truncate">{patientDocFile.name}</p>
                 <p className="text-xs text-secondary-400 mt-0.5">{(patientDocFile.size / 1024).toFixed(0)} KB</p>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => { setPatientDocFile(null); setPatientDocPreview(null); }}
-                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 gap-1"
                 >
                   <X size={12} /> Remove
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => patientDocInputRef.current?.click()}
-              className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
+              className="flex-col w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 hover:border-blue-400 hover:bg-blue-50/30 gap-3"
             >
               <Upload size={28} className="text-secondary-400" />
               <span className="text-sm text-secondary-500">Upload National ID / Patient ID</span>
               <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
-            </button>
+            </Button>
           )}
         </div>
 
@@ -282,33 +284,35 @@ const StudyRequestForm: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-secondary-800 truncate">{imageFile.name}</p>
                 <p className="text-xs text-secondary-400 mt-0.5">{(imageFile.size / 1024).toFixed(0)} KB</p>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => { setImageFile(null); setImagePreview(null); }}
-                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 gap-1"
                 >
                   <X size={12} /> Remove
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
+              className="flex-col w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 hover:border-blue-400 hover:bg-blue-50/30 gap-3"
             >
               <FileImage size={28} className="text-secondary-400" />
               <span className="text-sm text-secondary-500">Click to upload document</span>
               <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pb-6">
-          <button type="button" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:bg-secondary-50 transition-colors">
+          <Button type="button" variant="ghost" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 border border-secondary-200 text-secondary-700 text-sm hover:bg-secondary-50">
             Cancel
-          </button>
+          </Button>
           <Button variant="primary"
             type="submit"
             disabled={saving}

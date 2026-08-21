@@ -76,9 +76,9 @@ const StudyRequestList: React.FC = () => {
           <p className="mt-1 text-secondary-500">Clinical requests submitted before DICOM upload</p>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={load} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors" title="Refresh">
+          <Button variant="ghost" icon size="md" onClick={load} title="Refresh">
             <RefreshCw size={18} className="text-secondary-600" />
-          </button>
+          </Button>
           <Button variant="primary"
             onClick={() => navigate('/center/study-requests/new')}
             className="inline-flex items-center gap-2"
@@ -98,18 +98,19 @@ const StudyRequestList: React.FC = () => {
       {/* Filter tabs */}
       <div className="flex gap-2 flex-wrap">
         {(['ALL', 'PENDING', 'UPLOADED', 'CANCELLED'] as const).map(s => (
-          <button
+          <Button
             key={s}
+            variant="ghost"
             onClick={() => setFilter(s)}
             className={cn(
-              'px-4 py-1.5 rounded-full text-sm font-medium transition-colors',
+              'px-4 py-1.5 rounded-full text-sm',
               filter === s
-                ? 'bg-blue-600 text-white'
+                ? 'bg-blue-600 text-white hover:bg-blue-600'
                 : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200',
             )}
           >
             {s === 'ALL' ? 'All' : STATUS_LABELS[s]}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -155,37 +156,44 @@ const StudyRequestList: React.FC = () => {
               <div className="flex items-center gap-2 shrink-0">
                 {/* Upload DICOM from this request */}
                 {req.status === 'PENDING' && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => navigate(`/center/upload?requestId=${req.id}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-600 text-sm font-medium hover:bg-blue-100 transition-colors"
+                    className="gap-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100"
                     title="Upload DICOM for this request"
                   >
                     <UploadCloud size={15} />
                     Upload
-                  </button>
+                  </Button>
                 )}
 
                 {/* View uploaded study */}
                 {req.status === 'UPLOADED' && req.studyId && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => navigate(`/center/studies/${req.studyId}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-50 text-green-600 text-sm font-medium hover:bg-green-100 transition-colors"
+                    className="gap-1.5 bg-green-50 text-green-600 hover:bg-green-100"
                   >
                     <Eye size={15} />
                     View Study
-                  </button>
+                  </Button>
                 )}
 
                 {/* Cancel */}
                 {req.status === 'PENDING' && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    icon
+                    size="md"
                     onClick={() => handleCancel(req.id)}
                     disabled={cancelling === req.id}
-                    className="p-2 rounded-xl hover:bg-red-50 text-secondary-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                    className="hover:bg-red-50 text-secondary-400 hover:text-red-500"
                     title="Cancel request"
                   >
                     {cancelling === req.id ? <LoaderCircle size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  </button>
+                  </Button>
                 )}
 
                 {req.status === 'CANCELLED' && (

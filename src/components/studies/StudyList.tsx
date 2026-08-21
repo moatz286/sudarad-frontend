@@ -427,13 +427,16 @@ const StudyList: React.FC = () => {
                         </td>
                         <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
                         <td className="px-4 py-4 text-right">
-                          <button
+                          <Button
+                            variant="ghost"
+                            icon
+                            size="md"
                             onClick={(e) => handleMenuOpen(e, study)}
-                            className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                            className="border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                             aria-label="Study actions"
                           >
                             <MoreHorizontal size={18} />
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))
@@ -456,12 +459,13 @@ const StudyList: React.FC = () => {
                         ) : (
                           <div className="flex flex-col items-center gap-2">
                             <p className="text-secondary-500">No studies match your current filters.</p>
-                            <button
+                            <Button
+                              variant="link"
                               onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
                               className="text-sm font-medium text-blue-600 hover:text-blue-700"
                             >
                               Clear filters
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </td>
