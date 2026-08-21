@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
 import { cn, getErrorMessage } from '../lib/utils';
 import { format } from 'date-fns';
+import Button from '../components/common/Button';
 
 // Public axios instance — no auth interceptor, no token injection.
 // Fallback must match src/api/axios.ts's default exactly — a QR/consult
@@ -418,14 +419,14 @@ const DoctorConsultPage: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <Button
                 type="submit"
+                variant="ghost"
                 disabled={formLoading || !doctorName.trim() || !firstMessage.trim()}
                 className={cn(
-                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white font-medium rounded-xl',
+                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white',
                   'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'flex items-center justify-center gap-2',
+                  'gap-2',
                 )}
               >
                 {formLoading ? (
@@ -436,7 +437,7 @@ const DoctorConsultPage: React.FC = () => {
                 ) : (
                   'Start Consultation'
                 )}
-              </button>
+              </Button>
             </form>
           </div>
         </motion.div>
@@ -538,9 +539,9 @@ const DoctorConsultPage: React.FC = () => {
               <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-2">
                 <AlertCircle size={14} className="shrink-0" />
                 {uploadError}
-                <button onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
+                <Button variant="link" onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
                   <X size={14} />
-                </button>
+                </Button>
               </div>
             </motion.div>
           )}
@@ -566,26 +567,32 @@ const DoctorConsultPage: React.FC = () => {
               onChange={handleFileChange}
             />
             {/* Image button */}
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="lg"
               onClick={() => imageInputRef.current?.click()}
               disabled={uploading}
               title="Upload image or take photo"
-              className="p-2.5 text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+              className="text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 shrink-0"
             >
               {uploading
                 ? <LoaderCircle size={18} className="animate-spin" />
                 : <ImageIcon size={18} />
               }
-            </button>
+            </Button>
             {/* Attach file button */}
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="lg"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
               title="Attach PDF or document"
-              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+              className="text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 shrink-0"
             >
               <Paperclip size={18} />
-            </button>
+            </Button>
 
             <textarea
               rows={1}
@@ -596,17 +603,20 @@ const DoctorConsultPage: React.FC = () => {
               onPaste={handlePaste}
               className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
-            <button
+            <Button
+              variant="primary"
+              icon
+              size="lg"
               onClick={handleSend}
               disabled={!inputText.trim() || sending}
-              className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors shrink-0"
+              className="disabled:opacity-40 shrink-0"
               aria-label="Send"
             >
               {sending
                 ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 : <Send size={18} />
               }
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for newline · 🖼 image · 📎 PDF/doc · Ctrl+V paste</p>
         </div>

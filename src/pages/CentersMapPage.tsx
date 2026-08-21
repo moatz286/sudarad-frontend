@@ -4,6 +4,7 @@ import { Phone, Clock, Scan, MapPin, LogIn } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import Button from '../components/common/Button';
 
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string) || '';
 const API_BASE = (import.meta.env.VITE_API_URL as string) || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
@@ -154,12 +155,13 @@ const CentersMapPage: React.FC = () => {
             </span>
           </div>
           {!isAuthenticated && (
-            <button
+            <Button
+              variant="primary"
               onClick={() => navigate('/login')}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
+              className="gap-2 text-sm"
             >
               <LogIn size={16} /> Log in / Register
-            </button>
+            </Button>
           )}
         </div>
       </div>
