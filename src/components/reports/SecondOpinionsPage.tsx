@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../lib/utils';
+import Button from '../common/Button';
 import {
   getAvailableSecondOpinions,
   getMySecondOpinions,
@@ -88,9 +89,9 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
-        </button>
+        </Button>
         <h2 className="text-lg font-bold text-slate-900">Respond to Request</h2>
         <p className="mt-1 text-sm text-slate-500">{so.study?.modality} · {so.requestingCenter?.name}</p>
 
@@ -102,20 +103,22 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="flex gap-3">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setAccept(true)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors ${accept ? 'border-green-400 bg-green-50 text-green-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              className={`flex-1 gap-2 rounded-xl border py-2.5 text-sm ${accept ? 'border-green-400 bg-green-50 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
             >
               <ThumbsUp size={15} /> Accept
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setAccept(false)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors ${!accept ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              className={`flex-1 gap-2 rounded-xl border py-2.5 text-sm ${!accept ? 'border-red-300 bg-red-50 text-red-700 hover:bg-red-50' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
             >
               <ThumbsDown size={15} /> Reject
-            </button>
+            </Button>
           </div>
 
           {accept && (
@@ -143,14 +146,14 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
           </div>
 
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button
-              type="submit" disabled={submitting}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white transition-colors ${accept ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} disabled:opacity-50`}
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button
+              type="submit" variant="ghost" disabled={submitting}
+              className={`gap-2 rounded-xl text-white ${accept ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
             >
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
               {accept ? 'Accept' : 'Reject'}
-            </button>
+            </Button>
           </div>
         </form>
       </motion.div>
@@ -197,9 +200,9 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-2xl rounded-2xl bg-slate-100 p-6 shadow-2xl overflow-y-auto max-h-[90vh]"
       >
-        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
-        </button>
+        </Button>
         <h2 className="text-lg font-bold text-slate-900">Submit Second Opinion</h2>
         <p className="mt-1 text-sm text-slate-500">{so.study?.modality} — {so.requestingCenter?.name}</p>
 
@@ -265,14 +268,14 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
           </div>
 
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button
-              type="submit" disabled={submitting}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button
+              type="submit" variant="primary" disabled={submitting}
+              className="gap-2"
             >
               {submitting ? <LoaderCircle size={14} className="animate-spin" /> : <Send size={14} />}
               Submit Opinion
-            </button>
+            </Button>
           </div>
         </form>
       </motion.div>
@@ -309,9 +312,9 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
-        </button>
+        </Button>
         <h2 className="text-lg font-bold text-slate-900">Rate Second Opinion</h2>
 
         {error && (
@@ -325,15 +328,17 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
             <legend className="block text-xs font-medium text-slate-600 mb-2">Rating</legend>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button
+                <Button
                   key={star}
                   type="button"
+                  variant="ghost"
+                  className="p-0 hover:bg-transparent"
                   aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
                   aria-pressed={star <= rating}
                   onClick={() => setRating(star)}
                 >
                   <Star size={24} className={star <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
-                </button>
+                </Button>
               ))}
             </div>
           </fieldset>
@@ -346,14 +351,14 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
             />
           </div>
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
-            <button
-              type="submit" disabled={submitting}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button
+              type="submit" variant="primary" disabled={submitting}
+              className="gap-2"
             >
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
               Submit Feedback
-            </button>
+            </Button>
           </div>
         </form>
       </motion.div>
@@ -437,52 +442,62 @@ const SOCard: React.FC<{
         {/* Actions */}
         <div className="flex flex-wrap gap-2 pt-1">
           {role === 'radiologist' && so.status === 'PENDING' && (
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => setModal('respond')}
-              className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors"
+              className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
             >
               <MessageSquarePlus size={13} /> Respond
-            </button>
+            </Button>
           )}
 
           {role === 'radiologist' && so.status === 'ACCEPTED' && (
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={handleStart}
               disabled={acting}
-              className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors disabled:opacity-50"
+              className="gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
             >
               {acting ? <LoaderCircle size={13} className="animate-spin" /> : <PlayCircle size={13} />}
               Start
-            </button>
+            </Button>
           )}
 
           {role === 'radiologist' && so.status === 'IN_PROGRESS' && (
-            <button
+            <Button
+              variant="primary"
+              size="xs"
               onClick={() => setModal('submit')}
-              className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition-colors"
+              className="gap-1.5"
             >
               <Send size={13} /> Submit Opinion
-            </button>
+            </Button>
           )}
 
           {role === 'center' && so.status === 'COMPLETED' && !so.requesterRating && (
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => setModal('feedback')}
-              className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100 transition-colors"
+              className="gap-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
             >
               <Star size={13} /> Rate
-            </button>
+            </Button>
           )}
 
           {role === 'center' && (so.status === 'PENDING' || so.status === 'ACCEPTED') && (
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={handleCancel}
               disabled={acting}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+              className="gap-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
             >
               {acting ? <LoaderCircle size={13} className="animate-spin" /> : <X size={13} />}
               Cancel
-            </button>
+            </Button>
           )}
 
           {so.status === 'COMPLETED' && so.secondOpinionReport && (
@@ -563,13 +578,14 @@ const SecondOpinionsPage: React.FC = () => {
       {isRadiologist && (
         <div className="flex gap-2">
           {(['available', 'mine'] as const).map((t) => (
-            <button
+            <Button
               key={t}
+              variant="ghost"
               onClick={() => setTab(t)}
-              className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${tab === t ? 'bg-blue-600 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              className={tab === t ? 'bg-blue-600 text-white hover:bg-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}
             >
               {t === 'available' ? 'Available Requests' : 'My Opinions'}
-            </button>
+            </Button>
           ))}
         </div>
       )}
