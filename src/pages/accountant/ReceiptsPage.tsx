@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, Eye, Filter } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
@@ -20,16 +20,16 @@ export default function ReceiptsPage() {
   const [reason, setReason]     = useState('');
   const [filter, setFilter]     = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await accountantApi.listReceipts(filter ? { status: filter } : undefined);
       setReceipts(data);
     } catch { toast.error('Failed to load receipts'); }
     finally { setLoading(false); }
-  };
+  }, [filter]);
 
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => { load(); }, [load]);
 
   const approve = async (id: string) => {
     try {

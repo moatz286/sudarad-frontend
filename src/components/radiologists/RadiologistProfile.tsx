@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import {
@@ -116,7 +116,7 @@ const RadiologistProfile: React.FC = () => {
 
   const selectedSpecializations = watch('specialization') || [];
 
-  const applyProfile = (raw: RawRadiologistProfile) => {
+  const applyProfile = useCallback((raw: RawRadiologistProfile) => {
     const data = normalizeProfile(raw);
     setProfile(data);
     reset({
@@ -135,9 +135,9 @@ const RadiologistProfile: React.FC = () => {
       signatureUrl: data.signatureUrl || '',
       accountNumber: data.accountNumber || '',
     });
-  };
+  }, [reset]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -149,11 +149,11 @@ const RadiologistProfile: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [applyProfile]);
 
   useEffect(() => {
     fetchProfile();
-  }, []);
+  }, [fetchProfile]);
 
   const onSubmit = async (data: UpdateRadiologistProfilePayload & { specialInterestsInput: string }) => {
     try {

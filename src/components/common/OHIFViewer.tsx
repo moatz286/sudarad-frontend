@@ -15,6 +15,13 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef    = useRef<HTMLDivElement>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // onError is typically passed as an inline, unmemoized arrow function by
+  // callers — putting it directly in an effect's deps would re-run that
+  // effect (and re-fetch the viewer URL) on every parent render. Keeping the
+  // latest callback in a ref instead lets the effect read it without
+  // depending on its identity.
+  const onErrorRef = useRef(onError);
+  useEffect(() => { onErrorRef.current = onError; }, [onError]);
 
   const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
@@ -62,7 +69,7 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to load DICOM viewer';
         setError(msg);
-        onError?.(msg);
+        onErrorRef.current?.(msg);
       } finally {
         setLoading(false);
       }
@@ -76,7 +83,7 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
         refreshTimerRef.current = null;
       }
     };
-  }, [studyId]);
+  }, [studyId, scheduleRefresh]);
 
   if (loading) {
     return (

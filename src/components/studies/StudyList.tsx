@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FormControl,
   InputAdornment,
@@ -75,23 +75,7 @@ const StudyList: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    if (!verificationLoading) {
-      fetchStudies();
-    }
-  }, [filters, centerId, user?.role, verificationLoading]);
-
-  // Re-fetch when navigated here after an upload
-  useEffect(() => {
-    const state = location.state as { refresh?: boolean } | null;
-    if (state?.refresh && !verificationLoading) {
-      fetchStudies();
-      // Clear the state so a back-navigation doesn't re-trigger
-      window.history.replaceState({}, '');
-    }
-  }, [location.state, verificationLoading]);
-
-  const fetchStudies = async () => {
+  const fetchStudies = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -123,7 +107,23 @@ const StudyList: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters, centerId, user?.role]);
+
+  useEffect(() => {
+    if (!verificationLoading) {
+      fetchStudies();
+    }
+  }, [verificationLoading, fetchStudies]);
+
+  // Re-fetch when navigated here after an upload
+  useEffect(() => {
+    const state = location.state as { refresh?: boolean } | null;
+    if (state?.refresh && !verificationLoading) {
+      fetchStudies();
+      // Clear the state so a back-navigation doesn't re-trigger
+      window.history.replaceState({}, '');
+    }
+  }, [location.state, verificationLoading, fetchStudies]);
 
   const handleChangePage = (_event: unknown, newPage: number) => {
     setPage(newPage);

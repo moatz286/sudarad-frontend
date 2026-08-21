@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Activity,
@@ -71,14 +71,7 @@ const CenterDashboard: React.FC = () => {
     fetchCenterId();
   }, []);
 
-  // Step 2: fetch dashboard data once centerId is available
-  useEffect(() => {
-    if (centerId) {
-      fetchData();
-    }
-  }, [centerId]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!centerId) return;
     try {
       setLoading(true);
@@ -105,7 +98,14 @@ const CenterDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [centerId]);
+
+  // Step 2: fetch dashboard data once centerId is available
+  useEffect(() => {
+    if (centerId) {
+      fetchData();
+    }
+  }, [centerId, fetchData]);
 
   const getStatusTone = (status: string) => {
     switch (status) {

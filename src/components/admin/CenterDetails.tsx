@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { cn, getErrorMessage } from '../../lib/utils';
@@ -110,35 +110,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
 
   const effectiveId = centerId || id;
 
-  useEffect(() => {
-    if (effectiveId) {
-      fetchCenterDetails();
-      getAgentKeyStatus(effectiveId).then((res) => setAgentKeyConfigured(res.configured)).catch(() => {});
-    }
-  }, [effectiveId]);
-
-  const handleSaveAgentKey = async () => {
-    if (!effectiveId || !agentKeyInput.trim()) return;
-    setSavingAgentKey(true);
-    try {
-      await setAgentKeyApi(effectiveId, agentKeyInput.trim());
-      setAgentKeyConfigured(true);
-      setAgentKeyInput('');
-      toast.success('Agent key saved');
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to save agent key'));
-    } finally {
-      setSavingAgentKey(false);
-    }
-  };
-
-  const fetchCenterDetails = async () => {
+  const fetchCenterDetails = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const response = await api.get(`/centers/${effectiveId}`);
       const centerData = response.data?.data || response.data;
-      
+
       setCenter({
         ...centerData,
         stats: centerData.stats || {
@@ -158,6 +136,28 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       setError('Failed to load center details');
     } finally {
       setLoading(false);
+    }
+  }, [effectiveId]);
+
+  useEffect(() => {
+    if (effectiveId) {
+      fetchCenterDetails();
+      getAgentKeyStatus(effectiveId).then((res) => setAgentKeyConfigured(res.configured)).catch(() => {});
+    }
+  }, [effectiveId, fetchCenterDetails]);
+
+  const handleSaveAgentKey = async () => {
+    if (!effectiveId || !agentKeyInput.trim()) return;
+    setSavingAgentKey(true);
+    try {
+      await setAgentKeyApi(effectiveId, agentKeyInput.trim());
+      setAgentKeyConfigured(true);
+      setAgentKeyInput('');
+      toast.success('Agent key saved');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to save agent key'));
+    } finally {
+      setSavingAgentKey(false);
     }
   };
 

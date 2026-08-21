@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AlertCircle, CheckCircle2, FileText, LoaderCircle,
@@ -521,7 +521,7 @@ const SecondOpinionsPage: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const fetch = async () => {
+  const fetch = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -539,9 +539,9 @@ const SecondOpinionsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tab, isRadiologist, isCenter]);
 
-  useEffect(() => { fetch(); }, [tab, user?.role]);
+  useEffect(() => { fetch(); }, [fetch]);
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);

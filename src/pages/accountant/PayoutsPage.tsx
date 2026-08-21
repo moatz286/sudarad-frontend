@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, CheckCircle2, XCircle, Filter } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
@@ -21,7 +21,7 @@ export default function PayoutsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ radiologistId: '', amount: '', studyId: '', notes: '', referenceId: '' });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [p, r] = await Promise.all([
@@ -31,9 +31,9 @@ export default function PayoutsPage() {
       setPayouts(p); setRads(r);
     } catch { toast.error('Failed to load'); }
     finally { setLoading(false); }
-  };
+  }, [filter]);
 
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => { load(); }, [load]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();

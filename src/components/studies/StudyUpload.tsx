@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Alert,
   Checkbox,
@@ -168,12 +168,54 @@ const StudyUpload: React.FC = () => {
     getCenterId();
   }, []);
 
+  const fetchPricingInfo = useCallback(async () => {
+    if (!centerId) {
+      return;
+    }
+
+    setLoadingPricing(true);
+    try {
+      const data = await getCenterPricing(centerId);
+      const mappedPricing = (data || []).map((item) => ({
+        id: item.id,
+        modality: item.modality,
+        modalitySubtype: item.modalitySubtype ?? '',
+        price: item.price,
+        isApproved: item.isApproved === true,
+      }));
+
+      setPricingInfo(mappedPricing);
+    } catch (err) {
+      console.error('Failed to fetch pricing info:', err);
+      setError('Unable to load pricing information. Please refresh and try again.');
+    } finally {
+      setLoadingPricing(false);
+    }
+  }, [centerId]);
+
+  const selectRequest = useCallback((req: StudyRequest) => {
+    setLinkedRequest(req);
+    setValue('patientName', req.patientName);
+    if (req.patientId) setValue('patientId', req.patientId);
+    if (req.patientAge) setValue('patientAge', req.patientAge);
+    if (req.patientGender) setValue('patientGender', req.patientGender);
+    setValue('modality', req.modality);
+  }, [setValue]);
+
+  const fetchPendingRequests = () => {
+    setLoadingRequests(true);
+    getStudyRequests('PENDING')
+      .then(reqs => setPendingRequests(reqs))
+      .catch(() => {})
+      .finally(() => setLoadingRequests(false));
+  };
+
   // Fetch pricing info when centerId is available
   useEffect(() => {
     if (centerId) {
       fetchPricingInfo();
     }
-  }, [centerId]);
+  }, [centerId, fetchPricingInfo]);
 
   // Pre-fill from linked study request (URL param) OR fetch pending requests to pick from
   useEffect(() => {
@@ -184,24 +226,7 @@ const StudyUpload: React.FC = () => {
     } else {
       fetchPendingRequests();
     }
-  }, [requestId]);
-
-  const fetchPendingRequests = () => {
-    setLoadingRequests(true);
-    getStudyRequests('PENDING')
-      .then(reqs => setPendingRequests(reqs))
-      .catch(() => {})
-      .finally(() => setLoadingRequests(false));
-  };
-
-  const selectRequest = (req: StudyRequest) => {
-    setLinkedRequest(req);
-    setValue('patientName', req.patientName);
-    if (req.patientId) setValue('patientId', req.patientId);
-    if (req.patientAge) setValue('patientAge', req.patientAge);
-    if (req.patientGender) setValue('patientGender', req.patientGender);
-    setValue('modality', req.modality);
-  };
+  }, [requestId, selectRequest]);
 
   // Reset subtype when modality changes; apply auto-detected subtype if one is pending
   useEffect(() => {
@@ -210,7 +235,7 @@ const StudyUpload: React.FC = () => {
     setValue('modalitySubtype', pending ?? '');
     setSelectedModalityPrice(null);
     setIsModalityApproved(false);
-  }, [watchedModality]);
+  }, [watchedModality, setValue]);
 
   // Check price when modality + subtype change
   useEffect(() => {
@@ -236,31 +261,6 @@ const StudyUpload: React.FC = () => {
       setError(`No pricing configured for ${watchedSubtype}. Please contact your center administrator.`);
     }
   }, [watchedModality, watchedSubtype, pricingInfo]);
-
-  const fetchPricingInfo = async () => {
-    if (!centerId) {
-      return;
-    }
-
-    setLoadingPricing(true);
-    try {
-      const data = await getCenterPricing(centerId);
-      const mappedPricing = (data || []).map((item) => ({
-        id: item.id,
-        modality: item.modality,
-        modalitySubtype: item.modalitySubtype ?? '',
-        price: item.price,
-        isApproved: item.isApproved === true,
-      }));
-
-      setPricingInfo(mappedPricing);
-    } catch (err) {
-      console.error('Failed to fetch pricing info:', err);
-      setError('Unable to load pricing information. Please refresh and try again.');
-    } finally {
-      setLoadingPricing(false);
-    }
-  };
 
   // Watch form values to detect if fields have content
   const watchedValues = watch();

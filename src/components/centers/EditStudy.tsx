@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { TextField, Button, FormControlLabel, Checkbox, MenuItem, Alert } from '@mui/material';
@@ -13,11 +13,7 @@ const EditStudy: React.FC = () => {
   const [error, setError] = useState('');
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
-  useEffect(() => {
-    fetchStudy();
-  }, [id]);
-
-  const fetchStudy = async () => {
+  const fetchStudy = useCallback(async () => {
     try {
       const study = await getStudyById(id!);
       reset(study);
@@ -26,7 +22,11 @@ const EditStudy: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, reset]);
+
+  useEffect(() => {
+    fetchStudy();
+  }, [fetchStudy]);
 
   const onSubmit = async (data: Record<string, unknown>) => {
     try {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from 'lucide-react';
@@ -26,9 +26,20 @@ const CenterPricing: React.FC = () => {
     const [error, setError] = useState('');
     const [centerId, setCenterId] = useState<string | null>(null);
 
-    useEffect(() => { fetchCenterId(); }, []);
+    const fetchPricing = useCallback(async (id: string) => {
+        try {
+            setError('');
+            const response = await getCenterPricing(id);
+            setPricing(Array.isArray(response) ? response : []);
+        } catch {
+            setError('Failed to load pricing data');
+            setPricing([]);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
-    const fetchCenterId = async () => {
+    const fetchCenterId = useCallback(async () => {
         setLoading(true);
         try {
             const response = await getMyCenter();
@@ -42,20 +53,9 @@ const CenterPricing: React.FC = () => {
             setError('Unable to load center information.');
             setLoading(false);
         }
-    };
+    }, [fetchPricing]);
 
-    const fetchPricing = async (id: string) => {
-        try {
-            setError('');
-            const response = await getCenterPricing(id);
-            setPricing(Array.isArray(response) ? response : []);
-        } catch {
-            setError('Failed to load pricing data');
-            setPricing([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+    useEffect(() => { fetchCenterId(); }, [fetchCenterId]);
 
     const handleUpdate = async (item: CenterPricingType) => {
         if (!centerId) return;

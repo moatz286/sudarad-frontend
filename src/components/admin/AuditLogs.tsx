@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Paper,
   Typography,
@@ -79,11 +79,7 @@ const AuditLogs: React.FC = () => {
     endDate: null as Date | null,
   });
 
-  useEffect(() => {
-    fetchLogs();
-  }, [filters]);
-
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -105,7 +101,11 @@ const AuditLogs: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
+
+  useEffect(() => {
+    fetchLogs();
+  }, [fetchLogs]);
 
   const handleViewDetails = (log: AuditLog) => {
     setSelectedLog(log);
