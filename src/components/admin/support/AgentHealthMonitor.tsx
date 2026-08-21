@@ -5,6 +5,7 @@ import { Activity, ArrowLeft } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import { agentStatusBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
+import Button from '../../common/Button';
 
 type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[number];
 
@@ -38,9 +39,9 @@ const AgentHealthMonitor: React.FC = () => {
     const center = centers.find((c) => c.centerId === centerId);
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-        <button onClick={() => navigate('/admin/support/agent-health')} className="flex items-center gap-1 text-sm text-secondary-400 hover:text-secondary-200">
+        <Button variant="link" onClick={() => navigate('/admin/support/agent-health')} className="gap-1 text-sm text-secondary-400 hover:text-secondary-200">
           <ArrowLeft size={16} /> Back to all centers
-        </button>
+        </Button>
         <h1 className="text-xl font-semibold text-secondary-900">{center?.centerName ?? 'Center'} — Agent Health</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

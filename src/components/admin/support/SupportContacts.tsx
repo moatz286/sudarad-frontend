@@ -77,7 +77,7 @@ const SupportContacts: React.FC = () => {
           <div className="card w-full max-w-md p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-secondary-100">{editing.center?.name ?? 'Edit contact'}</h2>
-              <button onClick={() => setEditing(null)}><X size={18} className="text-secondary-500" /></button>
+              <Button variant="link" onClick={() => setEditing(null)}><X size={18} className="text-secondary-500" /></Button>
             </div>
             <input placeholder="WhatsApp number" value={editing.whatsappNumber ?? ''} onChange={(e) => setEditing({ ...editing, whatsappNumber: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
             <input placeholder="Primary phone" value={editing.primaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, primaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />

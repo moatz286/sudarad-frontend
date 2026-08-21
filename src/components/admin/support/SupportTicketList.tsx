@@ -67,16 +67,18 @@ const SupportTicketList: React.FC = () => {
       <div className="card p-4 space-y-4">
         <div className="flex flex-wrap gap-2">
           {STATUS_TABS.map((tab) => (
-            <button
+            <Button
               key={tab.value}
+              variant="ghost"
+              size="xs"
               onClick={() => { setStatus(tab.value); setPage(1); }}
               className={cn(
-                'px-3 py-1.5 rounded-xl text-sm font-medium transition-colors',
-                status === tab.value ? 'bg-blue-600 text-white' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700',
+                'rounded-xl',
+                status === tab.value ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700',
               )}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
 

@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, BookOpen, HelpCircle, Brain, Eye, X as XIcon } fr
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibraryPostInput, LibraryQuestionInput, LibraryMindMapInput } from '../../api/library';
 import { toast } from 'react-toastify';
+import Button from '../common/Button';
 import MindMapBuilder, { type MindMapNode } from '../common/MindMapBuilder';
 import MindMapViewer from '../common/MindMapViewer';
 
@@ -40,7 +41,7 @@ const ImageUploadField: React.FC<{ value: string; onChange: (url: string) => voi
         {value ? (
           <div className="relative shrink-0">
             <img src={value} alt="preview" className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
-            <button type="button" onClick={() => onChange('')} className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full text-white flex items-center justify-center text-xs">✕</button>
+            <Button type="button" variant="ghost" onClick={() => onChange('')} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white p-0 text-xs">✕</Button>
           </div>
         ) : (
           <label className="w-16 h-16 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors shrink-0">
@@ -98,7 +99,7 @@ const PostModal: React.FC<{
       <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{post?.id ? 'Edit Post' : 'New Post'}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+          <Button variant="link" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</Button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
@@ -135,10 +136,10 @@ const PostModal: React.FC<{
             </label>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
-            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+            <Button type="button" variant="link" onClick={onClose} className="text-sm text-slate-600 hover:text-slate-800">Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving} className="px-5 py-2 text-sm">
               {saving ? 'Saving...' : 'Save'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -219,7 +220,7 @@ const QuestionModal: React.FC<{
       <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{question?.id ? 'Edit Question' : 'New Question'}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+          <Button variant="link" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</Button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
@@ -288,15 +289,16 @@ const QuestionModal: React.FC<{
                   {opt.isCorrect && opt.text.trim() && (
                     <span className="shrink-0 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full">✓ correct</span>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
                     onClick={() => removeOption(i)}
                     disabled={options.length <= 2}
-                    className="shrink-0 text-slate-300 hover:text-rose-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="shrink-0 text-slate-300 hover:text-rose-500 disabled:opacity-30"
                     title="Remove option"
                   >
                     <XIcon size={14} />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -306,13 +308,14 @@ const QuestionModal: React.FC<{
             <div className="flex items-center justify-between mt-2">
               <p className="text-xs text-slate-400">Radio button = correct answer · A & B are required</p>
               {options.length < 6 && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={addOption}
-                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium"
+                  className="gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium"
                 >
                   <Plus size={12} /> Add option
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -331,10 +334,10 @@ const QuestionModal: React.FC<{
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
-            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+            <Button type="button" variant="link" onClick={onClose} className="text-sm text-slate-600 hover:text-slate-800">Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving} className="px-5 py-2 text-sm">
               {saving ? 'Saving...' : 'Save'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -401,14 +404,15 @@ const MindMapModal: React.FC<{
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{mindmap?.id ? 'Edit Mind Map' : 'New Mind Map'}</h2>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setPreviewing(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-violet-50 text-violet-700 border border-violet-200 rounded-lg hover:bg-violet-100"
+              className="gap-1.5 px-3 py-1.5 text-xs bg-violet-50 text-violet-700 border border-violet-200 rounded-lg hover:bg-violet-100"
             >
               <Eye size={13} /> Preview
-            </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+            </Button>
+            <Button variant="link" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl">✕</Button>
           </div>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -443,10 +447,10 @@ const MindMapModal: React.FC<{
             Premium (requires subscription)
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800">Cancel</button>
-            <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-60">
+            <Button type="button" variant="link" onClick={onClose} className="text-sm text-slate-600 hover:text-slate-800">Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving} className="px-5 py-2 text-sm">
               {saving ? 'Saving...' : 'Save'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -512,27 +516,28 @@ const LibraryManagement: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-800">Library Management</h1>
           <p className="text-slate-500 text-sm mt-1">Manage posts, MCQ questions, and mind maps for the Teaching Library.</p>
         </div>
-        <button
+        <Button
+          variant="primary"
           onClick={() => {
             if (tab === 'posts') setPostModal({});
             else if (tab === 'questions') setQuestionModal({});
             else setMindMapModal({});
           }}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm hover:bg-blue-700"
+          className="gap-2 text-sm"
         >
           <Plus size={16} />
           Add {tab === 'posts' ? 'Post' : tab === 'questions' ? 'Question' : 'Mind Map'}
-        </button>
+        </Button>
       </div>
 
       <div className="overflow-x-auto">
       <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
         {tabs.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          <Button key={t.id} variant="ghost" onClick={() => setTab(t.id)}
+            className={`gap-1.5 rounded-lg text-sm ${tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'}`}>
             {t.icon} {t.label}
             {t.count > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>}
-          </button>
+          </Button>
         ))}
       </div>
       </div>
@@ -570,8 +575,8 @@ const LibraryManagement: React.FC = () => {
                       </td>
                       <td className="px-5 py-3">{p.isPinned ? '📌' : '—'}</td>
                       <td className="px-5 py-3 flex gap-2">
-                        <button onClick={() => setPostModal(p)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
-                        <button onClick={() => handleDeletePost(p.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                        <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                        <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                       </td>
                     </tr>
                   ))}
@@ -607,8 +612,8 @@ const LibraryManagement: React.FC = () => {
                       </td>
                       <td className="px-5 py-3">{q.isPremium ? '🔒' : '—'}</td>
                       <td className="px-5 py-3 flex gap-2">
-                        <button onClick={() => setQuestionModal(q)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
-                        <button onClick={() => handleDeleteQuestion(q.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                        <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                        <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                       </td>
                     </tr>
                   ))}
@@ -638,8 +643,8 @@ const LibraryManagement: React.FC = () => {
                       <td className="px-5 py-3 text-slate-500">{m.category ?? '—'}</td>
                       <td className="px-5 py-3">{m.isPremium ? '🔒' : '—'}</td>
                       <td className="px-5 py-3 flex gap-2">
-                        <button onClick={() => setMindMapModal(m)} className="p-1 text-blue-500 hover:text-blue-700"><Pencil size={15} /></button>
-                        <button onClick={() => handleDeleteMindMap(m.id)} className="p-1 text-red-400 hover:text-red-600"><Trash2 size={15} /></button>
+                        <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                        <Button variant="ghost" icon size="xs" onClick={() => handleDeleteMindMap(m.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                       </td>
                     </tr>
                   ))}

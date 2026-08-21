@@ -76,9 +76,9 @@ const SupportTicketDetail: React.FC = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-      <button onClick={() => navigate('/admin/support/tickets')} className="flex items-center gap-1 text-sm text-secondary-400 hover:text-secondary-200">
+      <Button variant="link" onClick={() => navigate('/admin/support/tickets')} className="gap-1 text-sm text-secondary-400 hover:text-secondary-200">
         <ArrowLeft size={16} /> Back to tickets
-      </button>
+      </Button>
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono text-sm text-blue-400">{ticket.ticketNumber}</span>
