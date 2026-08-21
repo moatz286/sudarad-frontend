@@ -62,9 +62,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-lg rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
-        </button>
+        </Button>
         <h2 className="text-lg font-bold text-slate-900">Request Second Opinion</h2>
         <p className="mt-1 text-sm text-slate-500">
           Study ID: <span className="font-medium text-slate-700">{report.studyId}</span>
@@ -125,9 +125,9 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
               Cancel
-            </button>
+            </Button>
             <Button variant="primary" type="submit" disabled={submitting} className="text-sm flex items-center gap-2">
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
               Submit Request
@@ -192,9 +192,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-2xl rounded-2xl bg-slate-100 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
-        <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
-        </button>
+        </Button>
         <h2 className="text-lg font-bold text-slate-900">{initial ? 'Edit Template' : 'New Template'}</h2>
 
         {error && (
@@ -276,9 +276,9 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
           </label>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
               Cancel
-            </button>
+            </Button>
             <Button variant="primary" type="submit" disabled={saving} className="text-sm flex items-center gap-2">
               {saving && <LoaderCircle size={14} className="animate-spin" />}
               {initial ? 'Save Changes' : 'Create Template'}
@@ -395,21 +395,27 @@ const TemplatesTab: React.FC = () => {
                 </div>
               </div>
               <div className="flex shrink-0 gap-1">
-                <button
+                <Button
+                  variant="ghost"
+                  icon
+                  size="sm"
                   onClick={() => setEditing(t)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                  className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"
                   title="Edit"
                 >
                   <Pencil size={15} />
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  icon
+                  size="sm"
                   onClick={() => handleDelete(t.id)}
                   disabled={deletingId === t.id}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  className="rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
                   title="Delete"
                 >
                   {deletingId === t.id ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -570,15 +576,17 @@ const ReportsPage: React.FC = () => {
       {isRadiologist && (
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
           {(['reports', 'templates'] as const).map(t => (
-            <button
+            <Button
               key={t}
+              variant="ghost"
+              size="xs"
               onClick={() => setTab(t)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-medium capitalize transition-colors ${
-                tab === t ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              className={`rounded-lg capitalize ${
+                tab === t ? 'bg-slate-100 text-slate-900 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
               }`}
             >
               {t === 'templates' ? 'Templates' : 'Reports'}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -587,9 +595,9 @@ const ReportsPage: React.FC = () => {
         <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle size={16} className="shrink-0" />
           <span className="flex-1">{error}</span>
-          <button onClick={fetchReports} className="shrink-0 text-sm font-medium text-red-700 underline hover:text-red-800">
+          <Button variant="link" onClick={fetchReports} className="shrink-0 text-sm font-medium text-red-700 underline hover:text-red-800">
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -608,11 +616,12 @@ const ReportsPage: React.FC = () => {
         <>
           {/* Filter bar */}
           <div className="flex items-center gap-2 flex-wrap">
-            <button
+            <Button
+              variant="ghost"
               onClick={() => setShowFilters(v => !v)}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                 hasActiveFilters
-                  ? 'border-blue-300 bg-blue-50 text-blue-700'
+                  ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-50'
                   : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -624,15 +633,16 @@ const ReportsPage: React.FC = () => {
                 </span>
               )}
               <ChevronDown size={13} className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />
-            </button>
+            </Button>
 
             {hasActiveFilters && (
-              <button
+              <Button
+                variant="link"
                 onClick={() => setFilters(EMPTY_FILTERS)}
                 className="text-xs text-slate-400 hover:text-slate-600 underline"
               >
                 Clear filters
-              </button>
+              </Button>
             )}
 
             <span className="ml-auto text-sm text-slate-400">
@@ -767,12 +777,14 @@ const ReportsPage: React.FC = () => {
 
                     {isCenter && isFinal && (
                       <>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() => handleApprove(report)}
                           disabled={isApproved || approvingId === report.id}
-                          className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                          className={`gap-1.5 rounded-xl border ${
                             isApproved
-                              ? 'border-blue-200 bg-blue-50 text-blue-600 cursor-default'
+                              ? 'border-blue-200 bg-blue-50 text-blue-600 cursor-default hover:bg-blue-50'
                               : 'border-green-200 text-green-700 hover:bg-green-50'
                           }`}
                         >
@@ -782,15 +794,17 @@ const ReportsPage: React.FC = () => {
                             <CheckCircle2 size={13} />
                           )}
                           {isApproved ? 'Approved' : 'Approve'}
-                        </button>
+                        </Button>
 
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() => setSecondOpinionReport(report)}
-                          className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+                          className="gap-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
                         >
                           <MessageSquarePlus size={13} />
                           2nd Opinion
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>

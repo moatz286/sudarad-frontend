@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import * as reportsApi from '../../api/reports';
 import { getConsultUrl } from '../../api/reports';
 import { getStudyById, getViewerQrUrl } from '../../api/studies';
+import Button from '../common/Button';
 import type { Report, Study } from '../../types';
 import ReportDocument from './ReportDocument';
 
@@ -92,20 +93,22 @@ const ReportDetails: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
       {/* Toolbar */}
       <div className="flex items-center justify-between">
-        <button
+        <Button
+          variant="link"
           onClick={() => navigate(returnPath)}
-          className="flex items-center gap-2 text-sm text-secondary-600 hover:text-secondary-900 transition-colors"
+          className="gap-2 text-sm text-secondary-600 hover:text-secondary-900"
         >
           <ArrowLeft size={16} />
           Back to Reports
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           onClick={handlePrint}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:border-secondary-300 hover:bg-secondary-50 transition-colors"
+          className="gap-2 border border-secondary-200 text-secondary-700 text-sm hover:border-secondary-300 hover:bg-secondary-50"
         >
           <Printer size={15} />
           Print / Save PDF
-        </button>
+        </Button>
       </div>
 
       {/* Report */}
