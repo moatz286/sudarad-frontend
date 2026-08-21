@@ -246,12 +246,13 @@ const RadiologistDashboard: React.FC = () => {
         <div className="lg:col-span-2 card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-secondary-900">Active Studies</h2>
-            <button
+            <Button
+              variant="link"
               onClick={() => navigate('/radiologist/my-studies')}
               className="text-sm text-blue-600 hover:text-blue-700"
             >
               View All
-            </button>
+            </Button>
           </div>
 
           {activeStudies.length === 0 ? (
@@ -371,29 +372,35 @@ const RadiologistDashboard: React.FC = () => {
                         {/* Actions */}
                         <div className="flex items-center gap-2 pl-13">
                           {!accepted ? (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="xs"
                               onClick={() => handleAcceptConsultation(c.id)}
                               disabled={acceptingId === c.id}
-                              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors"
+                              className="gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                             >
                               <CheckCircle2 size={13} />
                               {acceptingId === c.id ? 'Accepting…' : 'Accept'}
-                            </button>
+                            </Button>
                           ) : (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="xs"
                               onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
-                              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                              className="gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                             >
                               <MessageSquare size={13} />
                               Open Chat
-                            </button>
+                            </Button>
                           )}
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
-                            className="px-3 py-1.5 border border-secondary-200 hover:border-secondary-300 text-secondary-600 rounded-lg text-xs font-medium transition-colors"
+                            className="rounded-lg border border-secondary-200 hover:border-secondary-300 text-secondary-600"
                           >
                             View Study
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>

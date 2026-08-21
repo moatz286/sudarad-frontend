@@ -16,6 +16,7 @@ import api from '../../api/axios';
 import { getErrorMessage } from '../../lib/utils';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
+import Button from '../common/Button';
 
 interface TeachingCase {
   id: string;
@@ -211,14 +212,17 @@ const TeachingLibrary: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       {/* ✅ NEW: visual state for already-bookmarked cases */}
-                      <button
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="xs"
                         onClick={() => addToFavorites(case_.studyId)}
                         disabled={isBookmarked}
-                        className={`p-1 rounded-lg transition-colors ${
+                        className={
                           isBookmarked
-                            ? 'text-blue-600 bg-blue-50 cursor-default'
+                            ? 'text-blue-600 bg-blue-50 cursor-default hover:bg-blue-50 disabled:opacity-100 disabled:cursor-default'
                             : 'hover:bg-blue-50 text-blue-600'
-                        }`}
+                        }
                         title={isBookmarked ? 'Already bookmarked' : 'Bookmark this case'}
                       >
                         {isBookmarked ? (
@@ -226,7 +230,7 @@ const TeachingLibrary: React.FC = () => {
                         ) : (
                           <BookmarkPlus size={16} />
                         )}
-                      </button>
+                      </Button>
                       <Link
                         to={`/radiologist/studies/${case_.studyId}`}
                         className="p-1 hover:bg-secondary-100 rounded-lg text-secondary-600"

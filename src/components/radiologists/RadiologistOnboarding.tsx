@@ -4,6 +4,7 @@ import { Upload, ChevronRight, CheckCircle2, X, Phone, CreditCard, Star } from '
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
 import type { UpdateRadiologistProfilePayload } from '../../types';
+import Button from '../common/Button';
 
 interface Props {
   onComplete: () => void;
@@ -81,9 +82,9 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
       <p className="text-white/70 max-w-md mx-auto leading-relaxed">
         Complete your professional profile to start reviewing cases and making a difference for patients across Sudan.
       </p>
-      <button onClick={() => setStep(1)} className="flex items-center gap-2 mx-auto px-8 py-3 bg-white text-indigo-900 font-semibold rounded-2xl hover:bg-white/90 transition-colors">
+      <Button variant="ghost" onClick={() => setStep(1)} className="gap-2 mx-auto px-8 py-3 rounded-2xl bg-white text-indigo-900 font-semibold hover:bg-white/90">
         Let's Go <ChevronRight size={18} />
-      </button>
+      </Button>
     </motion.div>,
 
     // Step 1: Basic Info
@@ -106,10 +107,10 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         <textarea id="onboarding-bio" value={form.bio} onChange={set('bio')} rows={3} className={`${inputCls} resize-none`} placeholder="Brief professional summary…" />
       </div>
       <div className="flex gap-3 pt-2">
-        <button onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
-        <button onClick={() => setStep(2)} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-indigo-900 font-semibold rounded-xl">
+        <Button variant="ghost" onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button variant="ghost" onClick={() => setStep(2)} className="flex-1 gap-2 py-2.5 bg-white text-indigo-900 font-semibold">
           Next <ChevronRight size={16} />
-        </button>
+        </Button>
       </div>
     </motion.div>,
 
@@ -120,19 +121,21 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         <legend className={labelCls}><Star size={14} className="inline mr-1" />Special Interests</legend>
         <div className="flex flex-wrap gap-2 mt-1">
           {SPECIALIZATIONS.map(s => (
-            <button
+            <Button
               key={s}
               type="button"
+              variant="ghost"
+              size="xs"
               aria-pressed={form.specialInterests.includes(s)}
               onClick={() => toggleInterest(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              className={`rounded-xl ${
                 form.specialInterests.includes(s)
-                  ? 'bg-white text-indigo-900 shadow-md'
+                  ? 'bg-white text-indigo-900 shadow-md hover:bg-white'
                   : 'bg-white/10 text-white/70 hover:bg-white/20'
               }`}
             >
               {s}
-            </button>
+            </Button>
           ))}
         </div>
       </fieldset>
@@ -154,23 +157,24 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         </label>
       </div>
       <div className="flex gap-3 pt-2">
-        <button onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white rounded-xl text-sm hover:bg-white/10">Back</button>
-        <button
+        <Button variant="ghost" onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button
+          variant="ghost"
           onClick={handleComplete}
           disabled={saving}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white text-indigo-900 font-semibold rounded-xl hover:bg-white/90 disabled:opacity-50"
+          className="flex-1 gap-2 py-2.5 bg-white text-indigo-900 font-semibold hover:bg-white/90"
         >
           {saving ? <div className="w-4 h-4 border-2 border-indigo-900 border-t-transparent rounded-full animate-spin" /> : <><CheckCircle2 size={16} /> Complete Profile</>}
-        </button>
+        </Button>
       </div>
     </motion.div>,
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 flex items-center justify-center p-6">
-      <button onClick={onSkip} className="absolute top-6 right-6 flex items-center gap-1.5 text-white/50 hover:text-white text-sm transition-colors">
+      <Button variant="link" onClick={onSkip} className="absolute top-6 right-6 gap-1.5 text-white/50 hover:text-white text-sm">
         <X size={16} /> Skip for now
-      </button>
+      </Button>
 
       <div className="w-full max-w-lg">
         {/* Step dots */}
