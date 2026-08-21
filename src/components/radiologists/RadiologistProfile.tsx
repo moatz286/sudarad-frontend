@@ -283,7 +283,7 @@ const RadiologistProfile: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-1">
           <div className="card overflow-hidden p-0">
-            <div className="bg-linear-to-r from-blue-600 via-blue-800 to-slate-900 px-6 py-8 text-white">
+            <div className="bg-linear-to-r from-blue-600 via-blue-800 to-[#0f172a] px-6 py-8 text-white">
               <div className="flex items-center gap-4">
                 <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 text-2xl font-bold">
                   {initials}

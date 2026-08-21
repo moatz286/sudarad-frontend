@@ -566,7 +566,7 @@ const Register: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-4 sm:p-8"
+          className="bg-slate-100 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-4 sm:p-8"
         >
           {/* Progress Steps */}
           <div className="flex items-center justify-between mb-8">

@@ -38,10 +38,10 @@ const Tooltip: React.FC<TooltipProps> = ({
   };
 
   const arrowClasses: Record<string, string> = {
-    top: 'top-full left-1/2 -translate-x-1/2 border-t-slate-800 border-x-transparent border-b-transparent',
-    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-b-slate-800 border-x-transparent border-t-transparent',
-    left: 'left-full top-1/2 -translate-y-1/2 border-l-slate-800 border-y-transparent border-r-transparent',
-    right: 'right-full top-1/2 -translate-y-1/2 border-r-slate-800 border-y-transparent border-l-transparent',
+    top: 'top-full left-1/2 -translate-x-1/2 border-t-[#1e293b] border-x-transparent border-b-transparent',
+    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-b-[#1e293b] border-x-transparent border-t-transparent',
+    left: 'left-full top-1/2 -translate-y-1/2 border-l-[#1e293b] border-y-transparent border-r-transparent',
+    right: 'right-full top-1/2 -translate-y-1/2 border-r-[#1e293b] border-y-transparent border-l-transparent',
   };
 
   const motionVariants = {
@@ -72,7 +72,7 @@ const Tooltip: React.FC<TooltipProps> = ({
             transition={{ duration: 0.16, ease: 'easeOut' }}
             style={{ maxWidth }}
             className={cn(
-              'pointer-events-none absolute z-50 rounded-xl bg-slate-800 px-3 py-2 text-xs font-medium text-white shadow-xl whitespace-normal text-center leading-relaxed',
+              'pointer-events-none absolute z-50 rounded-xl bg-[#1e293b] px-3 py-2 text-xs font-medium text-white shadow-xl whitespace-normal text-center leading-relaxed',
               positionClasses[placement],
               className,
             )}
