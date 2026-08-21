@@ -4,6 +4,7 @@ import { MessageSquare, Send, ChevronDown, ChevronUp, User, Clock, Paperclip, Fi
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '../../lib/utils';
 import api from '../../api/axios';
+import Button from '../common/Button';
 
 interface ConsultMessage {
   id: string;
@@ -155,9 +156,10 @@ const DoctorConsultInbox: React.FC = () => {
     const isOpen = expandedId === session.id;
     return (
       <div key={session.id} className="border border-secondary-100 rounded-2xl overflow-hidden">
-        <button
+        <Button
+          variant="ghost"
           onClick={() => openSession(session)}
-          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-secondary-50 transition-colors text-left"
+          className="w-full gap-3 px-4 py-3 hover:bg-secondary-50 text-left"
         >
           <div className="shrink-0 w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center">
             <User size={16} className="text-blue-600" />
@@ -178,7 +180,7 @@ const DoctorConsultInbox: React.FC = () => {
               : <span className="w-2 h-2 rounded-full bg-secondary-300 shrink-0" />}
             {isOpen ? <ChevronUp size={14} className="text-secondary-400" /> : <ChevronDown size={14} className="text-secondary-400" />}
           </div>
-        </button>
+        </Button>
 
         <AnimatePresence>
           {isOpen && (
@@ -260,16 +262,19 @@ const DoctorConsultInbox: React.FC = () => {
                         accept="image/*,.pdf,.doc,.docx"
                         onChange={handleFileChange}
                       />
-                      <button
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="md"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploading}
-                        className="p-2 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0 disabled:opacity-40"
+                        className="text-secondary-400 hover:text-blue-600 hover:bg-blue-50 shrink-0 disabled:opacity-40"
                         title="Attach file"
                       >
                         {uploading
                           ? <LoaderCircle size={15} className="animate-spin" />
                           : <Paperclip size={15} />}
-                      </button>
+                      </Button>
                       <textarea
                         rows={1}
                         placeholder="Reply to doctor…"
@@ -278,15 +283,18 @@ const DoctorConsultInbox: React.FC = () => {
                         onKeyDown={handleKeyDown}
                         className="flex-1 resize-none px-3 py-1.5 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       />
-                      <button
+                      <Button
+                        variant="primary"
+                        icon
+                        size="md"
                         onClick={handleSend}
                         disabled={!replyText.trim() || sending}
-                        className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors shrink-0"
+                        className="disabled:opacity-40 shrink-0"
                       >
                         {sending
                           ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                           : <Send size={15} />}
-                      </button>
+                      </Button>
                     </div>
                   )}
                   {!session.isActive && (

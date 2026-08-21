@@ -5,6 +5,7 @@ import { Bookmark, FileText, Trash2, Eye, Calendar, Activity } from 'lucide-reac
 import api from '../../api/axios';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
+import Button from '../common/Button';
 
 interface Bookmark {
   id: string;
@@ -78,9 +79,9 @@ const BookmarkList: React.FC = () => {
                   <FileText size={18} className="text-blue-600" />
                   <span className="font-mono text-sm">{bookmark.study.studyInstanceUID.slice(-8)}</span>
                 </div>
-                <button onClick={() => deleteBookmark(bookmark.id)} className="p-1 hover:bg-red-50 rounded-lg text-red-500">
+                <Button variant="ghost" icon size="xs" onClick={() => deleteBookmark(bookmark.id)} className="rounded-lg hover:bg-red-50 text-red-500">
                   <Trash2 size={16} />
-                </button>
+                </Button>
               </div>
 
               <h3 className="font-semibold text-secondary-900 mb-1">{bookmark.study.patientName}</h3>

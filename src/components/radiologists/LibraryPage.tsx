@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';
+import Button from '../common/Button';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
@@ -34,20 +35,22 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
         </p>
       </div>
       <div className="flex gap-2 shrink-0">
-        <button
+        <Button
+          variant="ghost"
           disabled={subscribing}
           onClick={() => onSubscribe('MONTHLY')}
-          className="px-4 py-2 bg-slate-100 text-blue-700 font-semibold rounded-xl text-sm hover:bg-blue-50 disabled:opacity-60"
+          className="bg-slate-100 text-blue-700 font-semibold text-sm hover:bg-blue-50 disabled:opacity-60"
         >
           Monthly
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           disabled={subscribing}
           onClick={() => onSubscribe('YEARLY')}
-          className="px-4 py-2 bg-yellow-400 text-yellow-900 font-semibold rounded-xl text-sm hover:bg-yellow-300 disabled:opacity-60"
+          className="bg-yellow-400 text-yellow-900 font-semibold text-sm hover:bg-yellow-300 disabled:opacity-60"
         >
           Yearly
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -85,12 +88,13 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
         </div>
 
         {post.content.length > 300 && (
-          <button
+          <Button
+            variant="link"
             onClick={() => setExpanded(e => !e)}
-            className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+            className="text-sm text-blue-600 hover:underline gap-1"
           >
             {expanded ? 'Show less' : 'Read more'} <ChevronRight size={14} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
-          </button>
+          </Button>
         )}
 
         {post.tags.length > 0 && (
@@ -153,20 +157,21 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
           const showResult = revealed;
           const optCorrect = opt.isCorrect;
           return (
-            <button
+            <Button
               key={opt.id}
+              variant="ghost"
               disabled={revealed}
               onClick={() => { setSelected(opt.id); setRevealed(true); }}
-              className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${
+              className={`w-full justify-start text-left py-3 border text-sm ${
                 !showResult
                   ? isSelected
-                    ? 'border-blue-400 bg-blue-50 text-blue-800'
+                    ? 'border-blue-400 bg-blue-50 text-blue-800 hover:bg-blue-50'
                     : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
                   : optCorrect
-                  ? 'border-green-400 bg-green-50 text-green-800'
+                  ? 'border-green-400 bg-green-50 text-green-800 hover:bg-green-50'
                   : isSelected && !optCorrect
-                  ? 'border-red-400 bg-red-50 text-red-700'
-                  : 'border-slate-100 text-slate-400'
+                  ? 'border-red-400 bg-red-50 text-red-700 hover:bg-red-50'
+                  : 'border-slate-100 text-slate-400 hover:bg-transparent'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -177,7 +182,7 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
                 {showResult && optCorrect && <CheckCircle2 size={15} className="ml-auto text-green-600" />}
                 {showResult && isSelected && !optCorrect && <XCircle size={15} className="ml-auto text-red-500" />}
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -190,12 +195,13 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
       )}
 
       {revealed && (
-        <button
+        <Button
+          variant="link"
           onClick={() => { setSelected(null); setRevealed(false); }}
           className="text-xs text-slate-400 hover:text-slate-600"
         >
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -332,11 +338,12 @@ const LibraryPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
           {tabs.map(t => (
-            <button
+            <Button
               key={t.id}
+              variant="ghost"
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              className={`gap-1.5 rounded-lg text-sm ${
+                tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
               }`}
             >
               {t.icon}
@@ -344,7 +351,7 @@ const LibraryPage: React.FC = () => {
               {t.count > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>
               )}
-            </button>
+            </Button>
           ))}
         </div>
 

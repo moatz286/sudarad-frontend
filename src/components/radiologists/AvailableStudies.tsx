@@ -4,6 +4,7 @@ import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucid
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { cn, getErrorMessage } from '../../lib/utils';
+import Button from '../common/Button';
 import * as slotsApi from '../../api/slots';
 import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
@@ -101,15 +102,16 @@ const AvailableStudies: React.FC = () => {
           </p>
         )}
 
-        <button
+        <Button
+          variant="ghost"
           onClick={() => handleClaim(study.id)}
           disabled={!status.canClaimStudies || isClaiming}
           title={!status.canClaimStudies ? 'Complete profile verification to claim studies' : undefined}
           className={cn(
-            'mt-auto w-full rounded-xl py-2.5 text-sm font-medium transition-all',
+            'mt-auto w-full py-2.5 text-sm',
             status.canClaimStudies
               ? 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60'
-              : 'cursor-not-allowed bg-secondary-100 text-secondary-400'
+              : 'cursor-not-allowed bg-secondary-100 text-secondary-400 hover:bg-secondary-100'
           )}
         >
           {isClaiming ? (
@@ -125,7 +127,7 @@ const AvailableStudies: React.FC = () => {
           ) : (
             'Claim Study'
           )}
-        </button>
+        </Button>
       </motion.div>
     );
   };
