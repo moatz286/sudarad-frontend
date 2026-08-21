@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
 import type { RegistrarCase } from '../../api/registrars';
+import Button from '../common/Button';
 
 const RegistrarCases: React.FC = () => {
   const navigate = useNavigate();
@@ -68,12 +69,14 @@ const RegistrarCases: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-5 py-3">
-                    <button
+                    <Button
+                      variant="primary"
+                      size="xs"
                       onClick={() => navigate(`/registrar/cases/${c.studyId}`)}
-                      className="px-3 py-1 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                      className="rounded-lg py-1"
                     >
                       Write Report
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

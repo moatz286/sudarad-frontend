@@ -4,6 +4,7 @@ import { registrarApi } from '../../api/registrars';
 import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile, PendingApprovalReport } from '../../api/registrars';
 import { toast } from 'react-toastify';
 import { getErrorMessage } from '../../lib/utils';
+import Button from '../common/Button';
 
 type Tab = 'registrars' | 'cases' | 'approvals';
 
@@ -122,13 +123,14 @@ const TeachingPanel: React.FC = () => {
       {/* Tabs */}
       <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit">
         {tabs.map(t => (
-          <button
+          <Button
             key={t.id}
+            variant="ghost"
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
+            className={`gap-2 rounded-lg text-sm ${
               tab === t.id
-                ? 'bg-slate-100 text-slate-800 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
+                ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100'
+                : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
             }`}
           >
             {t.label}
@@ -139,7 +141,7 @@ const TeachingPanel: React.FC = () => {
                 {t.count}
               </span>
             )}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -177,13 +179,14 @@ const TeachingPanel: React.FC = () => {
                     min={0}
                     max={100}
                   />
-                  <button
+                  <Button
+                    variant="primary"
                     onClick={handleSearch}
                     disabled={searching}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1"
+                    className="rounded-lg text-sm gap-1"
                   >
                     <Search size={14} /> Search
-                  </button>
+                  </Button>
                 </div>
                 {searchResults.length > 0 && (
                   <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
@@ -195,12 +198,14 @@ const TeachingPanel: React.FC = () => {
                           </p>
                           <p className="text-xs text-slate-500">{r.user.email}{r.institution ? ` • ${r.institution}` : ''}</p>
                         </div>
-                        <button
+                        <Button
+                          variant="success"
+                          size="xs"
                           onClick={() => handleAdd(r.userId)}
-                          className="px-3 py-1 text-xs bg-green-600 text-white rounded-lg hover:bg-green-700"
+                          className="rounded-lg py-1"
                         >
                           Add
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -245,13 +250,16 @@ const TeachingPanel: React.FC = () => {
                             </span>
                           </td>
                           <td className="px-5 py-3">
-                            <button
+                            <Button
+                              variant="ghost"
+                              icon
+                              size="xs"
                               onClick={() => handleRemove(r.registrar.userId)}
-                              className="text-red-500 hover:text-red-700 p-1"
+                              className="text-red-500 hover:text-red-700 hover:bg-transparent"
                               title="Remove"
                             >
                               <Trash2 size={15} />
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -289,13 +297,14 @@ const TeachingPanel: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button
+                    variant="primary"
                     onClick={handleAssignCase}
                     disabled={!studyIdInput.trim() || !assignRegistrarId}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                    className="rounded-lg text-sm"
                   >
                     Assign
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -363,18 +372,22 @@ const TeachingPanel: React.FC = () => {
                         )}
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <button
+                        <Button
+                          variant="success"
+                          size="xs"
                           onClick={() => setApproveTarget({ id: r.id, approve: true })}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700"
+                          className="gap-1 rounded-lg"
                         >
                           <CheckCircle size={13} /> Approve
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() => setApproveTarget({ id: r.id, approve: false })}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-red-500 text-white text-xs rounded-lg hover:bg-red-600"
+                          className="gap-1 rounded-lg bg-red-500 text-white hover:bg-red-600"
                         >
                           <XCircle size={13} /> Reject
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -400,20 +413,22 @@ const TeachingPanel: React.FC = () => {
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none"
             />
             <div className="flex gap-2 justify-end">
-              <button
+              <Button
+                variant="link"
                 onClick={() => { setApproveTarget(null); setApprovalNote(''); }}
-                className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800"
+                className="text-sm text-slate-600 hover:text-slate-800"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={handleApprove}
-                className={`px-4 py-2 text-sm text-white rounded-lg ${
+                className={`rounded-lg text-sm text-white ${
                   approveTarget.approve ? 'bg-green-600 hover:bg-green-700' : 'bg-red-500 hover:bg-red-600'
                 }`}
               >
                 {approveTarget.approve ? 'Confirm Approve' : 'Confirm Reject'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

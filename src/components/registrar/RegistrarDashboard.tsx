@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileText, Stethoscope, Clock, CheckCircle } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
 import type { RegistrarCase, RegistrarProfile } from '../../api/registrars';
+import Button from '../common/Button';
 import { useAuth } from '../../hooks/useAuth';
 
 const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; color: string }> = ({
@@ -80,12 +81,13 @@ const RegistrarDashboard: React.FC = () => {
       <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="font-semibold text-slate-800">My Assigned Cases</h2>
-          <button
+          <Button
+            variant="link"
             onClick={() => navigate('/registrar/cases')}
             className="text-sm text-blue-600 hover:underline"
           >
             View all
-          </button>
+          </Button>
         </div>
         {cases.length === 0 ? (
           <div className="p-10 text-center text-slate-400">
@@ -119,12 +121,13 @@ const RegistrarDashboard: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-5 py-3">
-                    <button
+                    <Button
+                      variant="link"
                       onClick={() => navigate(`/registrar/cases/${c.studyId}`)}
                       className="text-blue-600 hover:underline text-xs"
                     >
                       Write report
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
