@@ -127,12 +127,9 @@ const RadiologistManagement: React.FC = () => {
           <h1 className="text-3xl font-bold text-secondary-900">Radiologist Management</h1>
           <p className="text-secondary-500 mt-1">Verify and manage radiologist profiles</p>
         </div>
-        <button
-          onClick={fetchRadiologists}
-          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-        >
+        <Button variant="ghost" icon size="md" onClick={fetchRadiologists}>
           <RefreshCw size={20} className="text-secondary-600" />
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -155,39 +152,39 @@ const RadiologistManagement: React.FC = () => {
             />
           </div>
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="ghost"
               onClick={() => setFilterStatus('all')}
               className={cn(
-                "px-4 py-2 rounded-xl font-medium transition-colors",
-                filterStatus === 'all' 
-                  ? "bg-blue-600 text-white" 
+                filterStatus === 'all'
+                  ? "bg-blue-600 text-white hover:bg-blue-600"
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
               All ({radiologists.length})
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               onClick={() => setFilterStatus('verified')}
               className={cn(
-                "px-4 py-2 rounded-xl font-medium transition-colors",
-                filterStatus === 'verified' 
-                  ? "bg-green-600 text-white" 
+                filterStatus === 'verified'
+                  ? "bg-green-600 text-white hover:bg-green-600"
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
               Verified ({radiologists.filter(r => r.isVerified).length})
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               onClick={() => setFilterStatus('pending')}
               className={cn(
-                "px-4 py-2 rounded-xl font-medium transition-colors",
-                filterStatus === 'pending' 
-                  ? "bg-amber-600 text-white" 
+                filterStatus === 'pending'
+                  ? "bg-amber-600 text-white hover:bg-amber-600"
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
               Pending ({radiologists.filter(r => !r.isVerified).length})
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -269,23 +266,29 @@ const RadiologistManagement: React.FC = () => {
           Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredRadiologists.length)} of {filteredRadiologists.length} radiologists
         </p>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+            className="rounded-lg"
           >
             <ChevronLeft size={20} />
-          </button>
+          </Button>
           <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
             Page {page + 1} of {Math.ceil(filteredRadiologists.length / rowsPerPage)}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setPage(p => p + 1)}
             disabled={(page + 1) * rowsPerPage >= filteredRadiologists.length}
-            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+            className="rounded-lg"
           >
             <ChevronRight size={20} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -309,12 +312,9 @@ const RadiologistManagement: React.FC = () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-2xl font-bold text-secondary-900">Radiologist Profile</h2>
-                  <button
-                    onClick={() => setSelectedRadiologist(null)}
-                    className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-                  >
+                  <Button variant="ghost" icon size="md" onClick={() => setSelectedRadiologist(null)}>
                     <XCircle size={20} />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-6">

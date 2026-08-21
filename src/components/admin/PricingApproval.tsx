@@ -150,12 +150,9 @@ const PricingApproval: React.FC = () => {
           <h1 className="text-3xl font-bold text-secondary-900">Pricing Approval</h1>
           <p className="text-secondary-500 mt-1">Review and approve center pricing requests</p>
         </div>
-        <button
-          onClick={fetchRequests}
-          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-        >
+        <Button variant="ghost" icon size="md" onClick={fetchRequests}>
           <RefreshCw size={20} className="text-secondary-600" />
-        </button>
+        </Button>
       </div>
 
       <AnimatePresence>
@@ -256,12 +253,13 @@ const PricingApproval: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button
+                        variant="primary"
                         onClick={() => setSelectedRequest(request)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium"
+                        className="text-sm"
                       >
                         Review
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </motion.div>
@@ -275,23 +273,29 @@ const PricingApproval: React.FC = () => {
               Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredRequests.length)} of {filteredRequests.length} requests
             </p>
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setPage(p => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+                className="rounded-lg"
               >
                 <ChevronLeft size={20} />
-              </button>
+              </Button>
               <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
                 Page {page + 1} of {Math.ceil(filteredRequests.length / rowsPerPage)}
               </span>
-              <button
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setPage(p => p + 1)}
                 disabled={(page + 1) * rowsPerPage >= filteredRequests.length}
-                className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+                className="rounded-lg"
               >
                 <ChevronRight size={20} />
-              </button>
+              </Button>
             </div>
           </div>
         </>
@@ -371,13 +375,13 @@ const PricingApproval: React.FC = () => {
                     >
                       Cancel
                     </Button>
-                    <button
+                    <Button
+                      variant="destructive"
                       onClick={() => handleReject(selectedRequest.id)}
-                      className="px-4 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium disabled:opacity-50"
                       disabled={actionLoading}
                     >
                       Reject
-                    </button>
+                    </Button>
                     <Button variant="primary"
                       onClick={() => handleApprove(selectedRequest.id)}
                       className="bg-green-600 hover:bg-green-700"

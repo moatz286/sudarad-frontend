@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 import {
   Search,
   RefreshCw,
@@ -162,31 +163,37 @@ const CenterManagement: React.FC = () => {
           <p className="text-secondary-500 mt-1">Manage and verify medical centers</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setViewMode('grid')}
             className={cn(
-              "p-2 rounded-xl transition-colors",
-              viewMode === 'grid' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+              viewMode === 'grid' ? "bg-blue-600 text-white hover:bg-blue-600" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
             )}
           >
             <Building2 size={20} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setViewMode('table')}
             className={cn(
-              "p-2 rounded-xl transition-colors",
-              viewMode === 'table' ? "bg-blue-600 text-white" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
+              viewMode === 'table' ? "bg-blue-600 text-white hover:bg-blue-600" : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
             )}
           >
             <FileText size={20} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={fetchCenters}
-            className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
             title="Refresh"
           >
             <RefreshCw size={20} className="text-secondary-600" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -310,7 +317,8 @@ const CenterManagement: React.FC = () => {
                       <Calendar size={12} />
                       <span>Joined {format(new Date(center.createdAt), 'MMM yyyy')}</span>
                     </div>
-                    <button 
+                    <Button
+                      variant="link"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleViewDetails(center.id);
@@ -318,7 +326,7 @@ const CenterManagement: React.FC = () => {
                       className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                     >
                       View Details
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </motion.div>
@@ -399,15 +407,18 @@ const CenterManagement: React.FC = () => {
                         {format(new Date(center.createdAt), 'MMM dd, yyyy')}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="md"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleViewDetails(center.id);
                           }}
-                          className="p-2 hover:bg-secondary-200 rounded-lg transition-colors"
+                          className="rounded-lg hover:bg-secondary-200"
                         >
                           <Eye size={18} className="text-secondary-600" />
-                        </button>
+                        </Button>
                       </td>
                     </motion.tr>
                   ))}
@@ -424,23 +435,29 @@ const CenterManagement: React.FC = () => {
           Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, sortedCenters.length)} of {sortedCenters.length} centers
         </p>
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+            className="rounded-lg"
           >
             <ChevronLeft size={20} />
-          </button>
+          </Button>
           <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
             Page {page + 1} of {Math.ceil(sortedCenters.length / rowsPerPage)}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => setPage(p => p + 1)}
             disabled={(page + 1) * rowsPerPage >= sortedCenters.length}
-            className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+            className="rounded-lg"
           >
             <ChevronRight size={20} />
-          </button>
+          </Button>
         </div>
       </div>
 
