@@ -2,11 +2,13 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription } from '../../api/library';
+import { paymentsApi } from '../../api/payments';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
@@ -266,7 +268,7 @@ const LibraryPage: React.FC = () => {
   const [mindMaps, setMindMaps] = useState<LibraryMindMap[]>([]);
   const [subscription, setSubscription] = useState<LibrarySubscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [subscribing, setSubscribing] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState<'MONTHLY' | 'YEARLY' | null>(null);
   const [categoryFilter, setCategoryFilter] = useState('');
 
   const isPremium = Boolean(
@@ -293,18 +295,18 @@ const LibraryPage: React.FC = () => {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  const handleSubscribe = async (plan: 'MONTHLY' | 'YEARLY') => {
-    setSubscribing(true);
-    try {
-      await libraryApi.subscribe(plan);
-      toast.success(`${plan === 'MONTHLY' ? 'Monthly' : 'Yearly'} subscription activated!`);
-      const s = await libraryApi.getSubscription();
-      setSubscription(s);
-    } catch {
-      toast.error('Subscription failed. Please try again.');
-    } finally {
-      setSubscribing(false);
-    }
+  // Opens the Bravo OTP payment modal for the chosen plan — the actual
+  // subscription only activates once the payment is confirmed (see
+  // handlePaymentSuccess below), not on this click.
+  const handleSubscribe = (plan: 'MONTHLY' | 'YEARLY') => {
+    setPaymentPlan(plan);
+  };
+
+  const handlePaymentSuccess = async () => {
+    toast.success('Subscription activated!');
+    setPaymentPlan(null);
+    const s = await libraryApi.getSubscription().catch(() => null);
+    setSubscription(s);
   };
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count: number }[] = [
@@ -332,7 +334,18 @@ const LibraryPage: React.FC = () => {
         <p className="text-slate-500 text-sm mt-1">Learning resources, interactive questions, and revision mind maps.</p>
       </div>
 
-      <SubscriptionBanner sub={subscription} onSubscribe={handleSubscribe} subscribing={subscribing} />
+      <SubscriptionBanner sub={subscription} onSubscribe={handleSubscribe} subscribing={paymentPlan !== null} />
+
+      {paymentPlan && (
+        <PaymentOtpModal
+          open
+          onClose={() => setPaymentPlan(null)}
+          title={`${paymentPlan === 'MONTHLY' ? 'Monthly' : 'Yearly'} Subscription`}
+          amountLabel={`Pay for your ${paymentPlan === 'MONTHLY' ? 'monthly' : 'yearly'} teaching library subscription.`}
+          onInitiate={(accountId) => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan, accountId)}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
 
       {/* Tabs + filter */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">

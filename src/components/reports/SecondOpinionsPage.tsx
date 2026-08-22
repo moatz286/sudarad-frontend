@@ -7,6 +7,8 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { paymentsApi } from '../../api/payments';
 import {
   getAvailableSecondOpinions,
   getMySecondOpinions,
@@ -26,6 +28,7 @@ interface SO {
   specificQuestions?: string;
   expiresAt?: string;
   price?: number;
+  paymentId?: string | null;
   requesterRating?: number;
   offeredPrice?: number;
   originalReportId?: string;
@@ -373,7 +376,7 @@ const SOCard: React.FC<{
   onAction: () => void;
 }> = ({ so, role, onAction }) => {
   const [acting, setActing] = useState(false);
-  const [modal, setModal] = useState<'respond' | 'submit' | 'feedback' | null>(null);
+  const [modal, setModal] = useState<'respond' | 'submit' | 'feedback' | 'pay' | null>(null);
 
   const handleStart = async () => {
     setActing(true);
@@ -487,6 +490,17 @@ const SOCard: React.FC<{
             </Button>
           )}
 
+          {role === 'center' && !!so.price && !so.paymentId && (
+            <Button
+              variant="primary"
+              size="xs"
+              onClick={() => setModal('pay')}
+              className="gap-1.5"
+            >
+              Pay {so.price} SDG
+            </Button>
+          )}
+
           {role === 'center' && (so.status === 'PENDING' || so.status === 'ACCEPTED') && (
             <Button
               variant="ghost"
@@ -519,6 +533,17 @@ const SOCard: React.FC<{
           <FeedbackModal so={so} onClose={() => setModal(null)} onDone={() => { setModal(null); onAction(); }} />
         )}
       </AnimatePresence>
+
+      {modal === 'pay' && (
+        <PaymentOtpModal
+          open
+          onClose={() => setModal(null)}
+          title="Second Opinion Fee"
+          amountLabel={`Pay ${so.price} SDG to send this request to a specialist.`}
+          onInitiate={(accountId) => paymentsApi.initiateSecondOpinionPayment(so.id, accountId)}
+          onSuccess={() => { setModal(null); onAction(); }}
+        />
+      )}
     </>
   );
 };

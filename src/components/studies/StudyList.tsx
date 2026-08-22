@@ -21,6 +21,7 @@ import {
   Search,
   Stethoscope,
   View,
+  Wallet,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -33,6 +34,8 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { paymentsApi } from '../../api/payments';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 
@@ -71,6 +74,7 @@ const StudyList: React.FC = () => {
   const centerId = verificationStatus.centerId;
    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedStudyForAction, setSelectedStudyForAction] = useState<Study | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -219,6 +223,12 @@ const StudyList: React.FC = () => {
   const handleEditClick = (study: Study) => {
     setSelectedStudyForAction(study);
     setEditModalOpen(true);
+    handleMenuClose();
+  };
+
+  const handlePayClick = (study: Study) => {
+    setSelectedStudyForAction(study);
+    setPaymentModalOpen(true);
     handleMenuClose();
   };
 
@@ -516,6 +526,15 @@ const StudyList: React.FC = () => {
         )}
 
         {isCenterAdmin && (
+          <MenuItem onClick={() => selectedStudy && handlePayClick(selectedStudy)} className="rounded-lg m-1">
+            <ListItemIcon>
+              <Wallet size={16} className="text-emerald-600" />
+            </ListItemIcon>
+            <ListItemText>Pay for Study</ListItemText>
+          </MenuItem>
+        )}
+
+        {isCenterAdmin && (
           <MenuItem 
             onClick={() => selectedStudy && handleDeleteClick(selectedStudy)} 
             className="rounded-lg m-1 text-red-600 hover:bg-red-50"
@@ -577,6 +596,17 @@ const StudyList: React.FC = () => {
         onSave={handleConfirmEdit}
         isSaving={isSaving}
       />
+
+      {paymentModalOpen && selectedStudyForAction && (
+        <PaymentOtpModal
+          open
+          onClose={() => setPaymentModalOpen(false)}
+          title="Study Payment"
+          amountLabel={`Pay SDG ${selectedStudyForAction.price} for study ${selectedStudyForAction.studyInstanceUID}.`}
+          onInitiate={(accountId) => paymentsApi.initiateStudyPayment(selectedStudyForAction.id, accountId)}
+          onSuccess={() => setPaymentModalOpen(false)}
+        />
+      )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card p-4">
           <p className="text-sm text-secondary-500">Visible studies</p>
