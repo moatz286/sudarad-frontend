@@ -80,8 +80,8 @@ export const libraryApi = {
     api.get<LibrarySubscription | null>('/teaching-library/subscription')
       .then(r => extract<LibrarySubscription | null>(r.data)),
 
-  subscribe: (plan: 'MONTHLY' | 'YEARLY') =>
-    api.post('/teaching-library/subscription', { plan }).then(r => r.data),
+  // Subscriptions are now granted only via paymentsApi.initiateLibrarySubscriptionPayment
+  // (see LibraryPage.tsx) — there is no free-subscribe endpoint anymore.
 
   // Admin CRUD
   createPost: (data: LibraryPostInput) => api.post('/teaching-library/posts', data).then(r => r.data),
