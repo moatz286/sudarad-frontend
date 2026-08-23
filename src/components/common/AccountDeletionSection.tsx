@@ -26,17 +26,19 @@ const AccountDeletionSection: React.FC = () => {
   return (
     <>
       <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-6">
-        <div className="flex items-start gap-4">
-          <div className="shrink-0 rounded-xl bg-red-100 p-3 text-red-600">
-            <Trash2 size={20} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-red-800">Delete Account</h3>
-            <p className="mt-1 text-sm text-red-600 leading-relaxed">
-              {submitted
-                ? 'Your deletion request has been submitted. An administrator will process it and contact you if needed.'
-                : 'Permanently remove your account and all associated data. This action cannot be undone.'}
-            </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="flex items-start gap-4">
+            <div className="shrink-0 rounded-xl bg-red-100 p-3 text-red-600">
+              <Trash2 size={20} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-sm font-semibold text-red-800">Delete Account</h3>
+              <p className="mt-1 text-sm text-red-600 leading-relaxed">
+                {submitted
+                  ? 'Your deletion request has been submitted. An administrator will process it and contact you if needed.'
+                  : 'Permanently remove your account and all associated data. This action cannot be undone.'}
+              </p>
+            </div>
           </div>
           {!submitted && (
             <Button
