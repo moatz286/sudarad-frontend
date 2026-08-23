@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import {
   LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
@@ -11,12 +12,12 @@ import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 
 const NAV = [
-  { to: '/accountant/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
-  { to: '/accountant/receipts',  label: 'Receipts',   icon: Receipt },
-  { to: '/accountant/payouts',   label: 'Payouts',    icon: Banknote },
-  { to: '/accountant/centers',   label: 'Centers',    icon: Building2 },
-  { to: '/accountant/audit-log', label: 'Audit Log',  icon: FileText },
-  { to: '/accountant/messages',  label: 'Messages',   icon: MessageSquare },
+  { to: '/accountant/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/accountant/receipts',  labelKey: 'nav.receipts',  icon: Receipt },
+  { to: '/accountant/payouts',   labelKey: 'nav.payouts',   icon: Banknote },
+  { to: '/accountant/centers',   labelKey: 'nav.centers',   icon: Building2 },
+  { to: '/accountant/audit-log', labelKey: 'nav.auditLog',  icon: FileText },
+  { to: '/accountant/messages',  labelKey: 'nav.messages',  icon: MessageSquare },
 ];
 
 interface SidebarContentProps {
@@ -39,14 +40,16 @@ const SidebarContent = ({
   onCloseMobile,
   onToggleCollapsed,
   onLogout,
-}: SidebarContentProps) => (
+}: SidebarContentProps) => {
+  const { t } = useTranslation('common');
+  return (
   <div className="flex h-full min-h-0 flex-col">
     {/* Header */}
     <div className={cn('flex h-20 shrink-0 items-center border-b border-slate-200 px-4', collapsed && !mobile ? 'justify-center' : 'justify-between')}>
       {(!collapsed || mobile) && (
         <div>
           <p className="text-lg font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Sudarad</p>
-          <p className="text-xs text-slate-500">Finance Portal</p>
+          <p className="text-xs text-slate-500">{t('layout.role.accountant')}</p>
         </div>
       )}
       {mobile ? (
@@ -67,7 +70,7 @@ const SidebarContent = ({
         {(!collapsed || mobile) && (
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-slate-900">{firstName} {lastName}</p>
-            <p className="truncate text-xs text-slate-500">Accountant</p>
+            <p className="truncate text-xs text-slate-500">{t('layout.accountantTitle')}</p>
           </div>
         )}
       </div>
@@ -75,7 +78,7 @@ const SidebarContent = ({
 
     {/* Nav */}
     <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-1">
-      {NAV.map(({ to, label, icon: Icon }) => (
+      {NAV.map(({ to, labelKey, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -87,7 +90,7 @@ const SidebarContent = ({
           )}
         >
           <Icon size={18} className="shrink-0" />
-          {(!collapsed || mobile) && <span>{label}</span>}
+          {(!collapsed || mobile) && <span>{t(labelKey)}</span>}
         </NavLink>
       ))}
     </nav>
@@ -100,13 +103,15 @@ const SidebarContent = ({
         className={cn('w-full px-3 py-2.5 text-sm text-rose-600 hover:bg-rose-50', (collapsed && !mobile) ? 'justify-center' : 'justify-start')}
       >
         <LogOut size={18} />
-        {(!collapsed || mobile) && <span>Logout</span>}
+        {(!collapsed || mobile) && <span>{t('layout.logout')}</span>}
       </Button>
     </div>
   </div>
-);
+  );
+};
 
 export default function AccountantLayout() {
+  const { t } = useTranslation('common');
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -164,7 +169,7 @@ export default function AccountantLayout() {
             <Menu size={20} />
           </Button>
           <h1 className="text-base font-semibold text-slate-800 capitalize">
-            {NAV.find(n => location.pathname.startsWith(n.to))?.label ?? 'Finance Portal'}
+            {t(NAV.find(n => location.pathname.startsWith(n.to))?.labelKey ?? 'layout.role.accountant')}
           </h1>
           <div className="flex items-center gap-2">
             <LanguageSwitcher className="hidden sm:inline-flex" />

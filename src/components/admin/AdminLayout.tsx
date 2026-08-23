@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
@@ -32,29 +33,30 @@ import {
   Phone,
 } from 'lucide-react';
 
-const navigationItems: { to: string; label: string; icon: React.ElementType; page: AdminPage }[] = [
-  { to: '/admin/dashboard',    label: 'Overview',         icon: LayoutDashboard, page: 'dashboard'    },
-  { to: '/admin/users',        label: 'User Management',  icon: Users,           page: 'users'        },
-  { to: '/admin/centers',      label: 'Medical Centers',  icon: Building2,       page: 'centers'      },
-  { to: '/admin/radiologists', label: 'Radiologists',     icon: Stethoscope,     page: 'radiologists' },
-  { to: '/admin/pricing',      label: 'Pricing Approval', icon: DollarSign,      page: 'pricing'      },
-  { to: '/admin/library',      label: 'Teaching Library', icon: BookOpen,        page: 'library'      },
-  { to: '/admin/monitor',      label: 'System Monitor',   icon: Activity,        page: 'monitor'      },
-  { to: '/admin/report',       label: 'System Report',    icon: BarChart3,       page: 'report'       },
-  { to: '/admin/audit',        label: 'Audit Logs',       icon: History,         page: 'audit'        },
+const navigationItems: { to: string; labelKey: string; icon: React.ElementType; page: AdminPage }[] = [
+  { to: '/admin/dashboard',    labelKey: 'nav.overview',         icon: LayoutDashboard, page: 'dashboard'    },
+  { to: '/admin/users',        labelKey: 'nav.userManagement',   icon: Users,           page: 'users'        },
+  { to: '/admin/centers',      labelKey: 'nav.medicalCenters',   icon: Building2,       page: 'centers'      },
+  { to: '/admin/radiologists', labelKey: 'nav.radiologists',     icon: Stethoscope,     page: 'radiologists' },
+  { to: '/admin/pricing',      labelKey: 'nav.pricingApproval',  icon: DollarSign,      page: 'pricing'      },
+  { to: '/admin/library',      labelKey: 'nav.teachingLibrary',  icon: BookOpen,        page: 'library'      },
+  { to: '/admin/monitor',      labelKey: 'nav.systemMonitor',    icon: Activity,        page: 'monitor'      },
+  { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3,       page: 'report'       },
+  { to: '/admin/audit',        labelKey: 'nav.auditLogs',        icon: History,         page: 'audit'        },
 ];
 
-const supportSubItems: { to: string; label: string; icon: React.ElementType; badgeKey?: 'open' | 'offline' | 'critical' }[] = [
-  { to: '/admin/support',              label: 'Dashboard',    icon: LifeBuoy },
-  { to: '/admin/support/tickets',      label: 'Tickets',      icon: Ticket, badgeKey: 'open' },
-  { to: '/admin/support/agent-health', label: 'Agent Health', icon: Activity, badgeKey: 'offline' },
-  { to: '/admin/support/alerts',       label: 'Alerts',       icon: AlertTriangle, badgeKey: 'critical' },
-  { to: '/admin/support/kb',           label: 'Knowledge Base', icon: BookOpen },
-  { to: '/admin/support/contacts',     label: 'Contacts',     icon: Phone },
-  { to: '/admin/support/stats',        label: 'Reports',      icon: BarChart3 },
+const supportSubItems: { to: string; labelKey: string; icon: React.ElementType; badgeKey?: 'open' | 'offline' | 'critical' }[] = [
+  { to: '/admin/support',              labelKey: 'nav.supportDashboard', icon: LifeBuoy },
+  { to: '/admin/support/tickets',      labelKey: 'nav.tickets',          icon: Ticket, badgeKey: 'open' },
+  { to: '/admin/support/agent-health', labelKey: 'nav.agentHealth',      icon: Activity, badgeKey: 'offline' },
+  { to: '/admin/support/alerts',       labelKey: 'nav.alerts',           icon: AlertTriangle, badgeKey: 'critical' },
+  { to: '/admin/support/kb',           labelKey: 'nav.knowledgeBase',    icon: BookOpen },
+  { to: '/admin/support/contacts',     labelKey: 'nav.contacts',         icon: Phone },
+  { to: '/admin/support/stats',        labelKey: 'nav.reports',          icon: BarChart3 },
 ];
 
 const AdminLayout: React.FC = () => {
+  const { t } = useTranslation('common');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -135,7 +137,7 @@ const AdminLayout: React.FC = () => {
           <Icon size={20} className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')} />
           {!sidebarCollapsed && (
             <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              {item.label}
+              {t(item.labelKey)}
             </motion.span>
           )}
         </NavLink>
@@ -159,7 +161,7 @@ const AdminLayout: React.FC = () => {
         >
           <span className="flex items-center gap-3">
             <LifeBuoy size={20} className="shrink-0 text-slate-500" />
-            {!sidebarCollapsed && <span>Support</span>}
+            {!sidebarCollapsed && <span>{t('layout.support')}</span>}
           </span>
           {!sidebarCollapsed && (
             <span className="flex items-center gap-1.5">
@@ -194,7 +196,7 @@ const AdminLayout: React.FC = () => {
                     )}
                   >
                     <item.icon size={16} className="shrink-0" />
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1">{t(item.labelKey)}</span>
                     {badgeCount > 0 && (
                       <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
                         {badgeCount > 9 ? '9+' : badgeCount}
@@ -243,7 +245,7 @@ const AdminLayout: React.FC = () => {
                 <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
-                <p className="text-xs text-slate-500">System Admin Portal</p>
+                <p className="text-xs text-slate-500">{t('layout.role.systemAdmin')}</p>
               </div>
             )}
             <Button
@@ -252,7 +254,7 @@ const AdminLayout: React.FC = () => {
               size="md"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
               {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </Button>
@@ -280,9 +282,9 @@ const AdminLayout: React.FC = () => {
                   className="min-w-0"
                 >
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'System Admin'}
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultAdminName')}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{user?.email ?? 'admin@sudarad.io'}</p>
+                  <p className="truncate text-xs text-slate-500">{user?.email ?? t('layout.defaultAdminEmail')}</p>
                 </motion.div>
               )}
             </Button>
@@ -303,7 +305,7 @@ const AdminLayout: React.FC = () => {
               )}
             >
               <LogOut size={20} />
-              {!sidebarCollapsed && <span>Logout</span>}
+              {!sidebarCollapsed && <span>{t('layout.logout')}</span>}
             </Button>
           </div>
         </div>
@@ -325,7 +327,7 @@ const AdminLayout: React.FC = () => {
                   <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
-                  <p className="text-xs text-slate-500">System Admin Portal</p>
+                  <p className="text-xs text-slate-500">{t('layout.role.systemAdmin')}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -333,7 +335,7 @@ const AdminLayout: React.FC = () => {
                   size="md"
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  aria-label="Close menu"
+                  aria-label={t('layout.closeMenu')}
                 >
                   <X size={18} />
                 </Button>
@@ -346,7 +348,7 @@ const AdminLayout: React.FC = () => {
                   className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900"
                 >
                   <UserCircle2 size={20} />
-                  <span>Profile</span>
+                  <span>{t('nav.profile')}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -354,7 +356,7 @@ const AdminLayout: React.FC = () => {
                   className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
-                  <span>Logout</span>
+                  <span>{t('layout.logout')}</span>
                 </Button>
               </div>
             </div>
@@ -375,7 +377,7 @@ const AdminLayout: React.FC = () => {
             size="md"
             onClick={() => setMobileMenuOpen(true)}
             className="text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-            aria-label="Open menu"
+            aria-label={t('layout.openMenu')}
           >
             <Menu size={20} />
           </Button>
@@ -388,7 +390,7 @@ const AdminLayout: React.FC = () => {
               />
               <input
                 type="text"
-                placeholder="Search..."
+                placeholder={t('layout.searchPlaceholder')}
                 className="w-full rounded-xl border border-slate-200 py-2 ps-10 pe-4 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
@@ -402,7 +404,7 @@ const AdminLayout: React.FC = () => {
               size="md"
               className="relative border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               onClick={handleNotificationsNavigation}
-              aria-label="Notifications"
+              aria-label={t('layout.notificationsAria')}
             >
               <Bell size={18} />
               <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500" />

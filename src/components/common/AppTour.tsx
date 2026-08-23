@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { X, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
 import Button from './Button';
 
@@ -32,43 +33,69 @@ function getRect(selector: string): Rect | null {
   return { top: r.top, left: r.left, width: r.width, height: r.height };
 }
 
-function bestPlacement(rect: Rect, preferred?: TourStep['placement']): TourStep['placement'] {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const fits = {
-    bottom: vh - rect.top - rect.height >= CARD_H + PAD + 16,
-    top:    rect.top >= CARD_H + PAD + 16,
-    right:  vw - rect.left - rect.width >= CARD_W + PAD + 16,
-    left:   rect.left >= CARD_W + PAD + 16,
-  };
-  if (preferred && fits[preferred]) return preferred;
-  if (fits.bottom) return 'bottom';
-  if (fits.top)    return 'top';
-  if (fits.right)  return 'right';
-  if (fits.left)   return 'left';
-  return 'bottom'; // last resort
+// Sticky page headers (Layout/AdminLayout/AccountantLayout, offset further by
+// the email-verify banner) sit above the tour card in z-order (card z-[120] >
+// header z-30/z-50), so a card clamped only to the viewport edge can render
+// on top of and obscure the header's own controls. Treat the header's bottom
+// edge as an additional top boundary, not just y=0.
+function getHeaderSafeTop(): number {
+  const header = document.querySelector('header');
+  return header ? header.getBoundingClientRect().bottom + PAD : 0;
 }
 
-function getCardPos(rect: Rect, placement?: TourStep['placement']) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const p = bestPlacement(rect, placement);
+// Other tour-target panels on the same page (e.g. a neighboring dashboard
+// card) aren't accounted for by pure viewport-fit math, so a placement that
+// "fits the screen" can still land on top of one of them. Collect every
+// other [data-tour] element's rect as an obstacle to steer clear of.
+function getObstacles(excludeTarget: string): Rect[] {
+  return Array.from(document.querySelectorAll('[data-tour]'))
+    .filter((el) => !el.matches(excludeTarget))
+    .map((el) => el.getBoundingClientRect());
+}
+
+function rectsOverlap(a: { top: number; left: number; width: number; height: number }, b: Rect): boolean {
+  return a.left < b.left + b.width && a.left + a.width > b.left &&
+         a.top  < b.top  + b.height && a.top  + a.height > b.top;
+}
+
+function candidatePos(rect: Rect, placement: NonNullable<TourStep['placement']>) {
   const cx = rect.left + rect.width / 2;
   const cy = rect.top  + rect.height / 2;
-  let top = 0, left = 0;
-  switch (p) {
-    case 'bottom': top = rect.top + rect.height + PAD + 8; left = cx - CARD_W / 2; break;
-    case 'top':    top = rect.top - CARD_H - PAD - 8;     left = cx - CARD_W / 2; break;
-    case 'right':  top = cy - CARD_H / 2; left = rect.left + rect.width + PAD + 8; break;
-    case 'left':   top = cy - CARD_H / 2; left = rect.left - CARD_W - PAD - 8;    break;
+  switch (placement) {
+    case 'bottom': return { top: rect.top + rect.height + PAD + 8, left: cx - CARD_W / 2 };
+    case 'top':    return { top: rect.top - CARD_H - PAD - 8,     left: cx - CARD_W / 2 };
+    case 'right':  return { top: cy - CARD_H / 2, left: rect.left + rect.width + PAD + 8 };
+    case 'left':   return { top: cy - CARD_H / 2, left: rect.left - CARD_W - PAD - 8 };
   }
-  return {
-    top:  Math.max(8, Math.min(top,  vh - CARD_H - 8)),
-    left: Math.max(8, Math.min(left, vw - CARD_W - 8)),
-  };
+}
+
+function getCardPos(rect: Rect, target: string, placement?: TourStep['placement']) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const headerSafeTop = getHeaderSafeTop();
+  const clamp = (pos: { top: number; left: number }) => ({
+    top:  Math.max(headerSafeTop + 8, Math.min(pos.top,  vh - CARD_H - 8)),
+    left: Math.max(8, Math.min(pos.left, vw - CARD_W - 8)),
+  });
+
+  const order: NonNullable<TourStep['placement']>[] = ['bottom', 'top', 'right', 'left'];
+  const candidates = placement ? [placement, ...order.filter((p) => p !== placement)] : order;
+  const obstacles = getObstacles(target);
+
+  // First pass: an on-screen placement that doesn't cover another tour panel.
+  for (const p of candidates) {
+    const clamped = clamp(candidatePos(rect, p));
+    const card = { ...clamped, width: CARD_W, height: CARD_H };
+    if (!obstacles.some((o) => rectsOverlap(card, o))) return clamped;
+  }
+  // Fall back to the originally-preferred (or first) placement, clamped —
+  // still on-screen and below the header, just possibly touching a sibling.
+  return clamp(candidatePos(rect, placement ?? 'bottom'));
 }
 
 const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart = true }) => {
+  const { t, i18n } = useTranslation('common');
+  const isRtl = i18n.dir() === 'rtl';
   const [active, setActive] = useState(false);
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -138,7 +165,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
   const startTour = () => { setStep(0); setActive(true); };
 
   const current = steps[step];
-  const cardPos = rect && cardVisible ? getCardPos(rect, current?.placement) : null;
+  const cardPos = rect && cardVisible && current ? getCardPos(rect, current.target, current.placement) : null;
 
   return (
     <>
@@ -148,9 +175,9 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
         whileTap={{ scale: 0.95 }}
         onClick={startTour}
         className="fixed bottom-20 right-6 z-[90] flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-800 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-lg hover:shadow-xl transition-shadow"
-        title="Start guided tour"
+        title={t('tour.startTour')}
       >
-        <Sparkles size={16} /> Tour
+        <Sparkles size={16} /> {t('tour.tourButton')}
       </motion.button>
 
       {createPortal(
@@ -210,7 +237,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
-                    Step {step + 1} / {steps.length}
+                    {t('tour.step', { current: step + 1, total: steps.length })}
                   </span>
                   <Button variant="link" onClick={finish} className="text-slate-400 hover:text-slate-600">
                     <X size={15} />
@@ -238,15 +265,15 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
                     disabled={step === 0}
                     className="gap-1.5 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-30"
                   >
-                    <ArrowLeft size={14} /> Back
+                    {isRtl ? <ArrowRight size={14} /> : <ArrowLeft size={14} />} {t('tour.back')}
                   </Button>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={next}
                     className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
                   >
-                    {step === steps.length - 1 ? 'Finish' : 'Next'}
-                    {step < steps.length - 1 && <ArrowRight size={14} />}
+                    {step === steps.length - 1 ? t('tour.finish') : t('tour.next')}
+                    {step < steps.length - 1 && (isRtl ? <ArrowLeft size={14} /> : <ArrowRight size={14} />)}
                   </motion.button>
                 </div>
               </div>

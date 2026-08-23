@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
 import Button from './Button';
@@ -44,59 +45,60 @@ import { playNotificationSound } from '../../lib/notificationSound';
 
 type NavigationItem = {
   to: string;
-  label: string;
+  labelKey: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
 };
 
 const centerNavigationItems: NavigationItem[] = [
-  { to: '/center/dashboard',       label: 'Dashboard',       icon: LayoutDashboard },
-  { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
-  { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
-  { to: '/center/studies',         label: 'My Studies',      icon: FileText },
-  { to: '/center/reports',          label: 'Reports',          icon: Bookmark },
-  { to: '/center/second-opinions', label: 'Second Opinions',  icon: MessageSquare },
-  { to: '/center/radiologists',    label: 'Radiologists',     icon: Users },
-  { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
-  { to: '/center/settings',        label: 'Settings',        icon: Settings },
+  { to: '/center/dashboard',       labelKey: 'nav.dashboard',       icon: LayoutDashboard },
+  { to: '/center/study-requests',  labelKey: 'nav.studyRequests',   icon: ClipboardList },
+  { to: '/center/upload',          labelKey: 'nav.uploadStudy',     icon: Upload },
+  { to: '/center/studies',         labelKey: 'nav.myStudies',       icon: FileText },
+  { to: '/center/reports',          labelKey: 'nav.reports',         icon: Bookmark },
+  { to: '/center/second-opinions', labelKey: 'nav.secondOpinions',  icon: MessageSquare },
+  { to: '/center/radiologists',    labelKey: 'nav.radiologists',    icon: Users },
+  { to: '/center/pricing',         labelKey: 'nav.pricing',         icon: CircleDollarSign },
+  { to: '/center/settings',        labelKey: 'nav.settings',        icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
-  { to: '/radiologist/dashboard',      label: 'Dashboard',        icon: LayoutDashboard },
-  { to: '/radiologist/available',      label: 'Available Studies', icon: Search },
-  { to: '/radiologist/my-studies',     label: 'My Studies',        icon: Stethoscope },
-  { to: '/radiologist/reports',        label: 'Reports',           icon: FileText },
-  { to: '/radiologist/second-opinions',label: 'Second Opinions',   icon: MessageSquare },
-  { to: '/radiologist/teaching',       label: 'Teaching Library',  icon: GraduationCap },
-  { to: '/radiologist/teaching-panel', label: 'Teaching Panel',    icon: Users },
-  { to: '/radiologist/bookmarks',      label: 'Bookmarks',         icon: Bookmark },
-  { to: '/radiologist/profile',        label: 'Profile',           icon: UserCircle2 },
+  { to: '/radiologist/dashboard',      labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/available',      labelKey: 'nav.availableStudies', icon: Search },
+  { to: '/radiologist/my-studies',     labelKey: 'nav.myStudies',        icon: Stethoscope },
+  { to: '/radiologist/reports',        labelKey: 'nav.reports',          icon: FileText },
+  { to: '/radiologist/second-opinions',labelKey: 'nav.secondOpinions',   icon: MessageSquare },
+  { to: '/radiologist/teaching',       labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
+  { to: '/radiologist/teaching-panel', labelKey: 'nav.teachingPanel',    icon: Users },
+  { to: '/radiologist/bookmarks',      labelKey: 'nav.bookmarks',        icon: Bookmark },
+  { to: '/radiologist/profile',        labelKey: 'nav.profile',          icon: UserCircle2 },
 ];
 
 const registrarNavigationItems: NavigationItem[] = [
-  { to: '/registrar/dashboard', label: 'Dashboard',        icon: LayoutDashboard },
-  { to: '/registrar/cases',     label: 'My Cases',         icon: Stethoscope },
-  { to: '/registrar/library',   label: 'Teaching Library', icon: GraduationCap },
+  { to: '/registrar/dashboard', labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/registrar/cases',     labelKey: 'nav.myCases',          icon: Stethoscope },
+  { to: '/registrar/library',   labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
 ];
 
-const centerSupportSubItems: { to: string; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
-  { to: '/center/support/tickets', label: 'My Tickets',   icon: Ticket },
-  { to: '/center/support/new',     label: 'New Request',  icon: PlusCircle },
-  { to: '/center/support/help',    label: 'Help Center',  icon: BookOpen },
+const centerSupportSubItems: { to: string; labelKey: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
+  { to: '/center/support/tickets', labelKey: 'nav.myTickets',   icon: Ticket },
+  { to: '/center/support/new',     labelKey: 'nav.newRequest',  icon: PlusCircle },
+  { to: '/center/support/help',    labelKey: 'nav.helpCenter',  icon: BookOpen },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
-  { to: '/admin/dashboard',    label: 'Overview',          icon: LayoutDashboard },
-  { to: '/admin/users',        label: 'User Management',   icon: Users },
-  { to: '/admin/centers',      label: 'Medical Centers',   icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists',      icon: Stethoscope },
-  { to: '/admin/pricing',      label: 'Pricing Approval',  icon: CircleDollarSign },
-  { to: '/admin/library',      label: 'Teaching Library',  icon: GraduationCap },
-  { to: '/admin/monitor',      label: 'System Monitor',    icon: MessageSquare },
-  { to: '/admin/audit',        label: 'Audit Logs',        icon: FileText },
-  { to: '/admin/report',       label: 'System Report',     icon: BarChart3 },
+  { to: '/admin/dashboard',    labelKey: 'nav.overview',         icon: LayoutDashboard },
+  { to: '/admin/users',        labelKey: 'nav.userManagement',   icon: Users },
+  { to: '/admin/centers',      labelKey: 'nav.medicalCenters',   icon: Building2 },
+  { to: '/admin/radiologists', labelKey: 'nav.radiologists',     icon: Stethoscope },
+  { to: '/admin/pricing',      labelKey: 'nav.pricingApproval',  icon: CircleDollarSign },
+  { to: '/admin/library',      labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
+  { to: '/admin/monitor',      labelKey: 'nav.systemMonitor',    icon: MessageSquare },
+  { to: '/admin/audit',        labelKey: 'nav.auditLogs',        icon: FileText },
+  { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3 },
 ];
 
 const Layout: React.FC = () => {
+  const { t } = useTranslation('common');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // ✅ NEW: live unread notification count for the bell badge
@@ -123,8 +125,9 @@ const Layout: React.FC = () => {
     [location.pathname, navigationItems]
   );
 
-  const currentPageLabel =
-    navigationItems.find((item) => item.to === currentPage)?.label ?? 'Dashboard';
+  const currentPageLabel = t(
+    navigationItems.find((item) => item.to === currentPage)?.labelKey ?? 'nav.dashboard'
+  );
 
   // ✅ NEW: Poll unread notification count every 60s
   const previousUnreadCount = useRef<number | null>(null);
@@ -191,19 +194,20 @@ const Layout: React.FC = () => {
     'SU';
 
   const roleLabel = isSystemAdmin
-    ? 'System Admin Portal'
+    ? t('layout.role.systemAdmin')
     : isRadiologist
-    ? 'Radiologist Portal'
+    ? t('layout.role.radiologist')
     : isRegistrar
-    ? 'Registrar Portal'
-    : 'Medical Center Portal';
+    ? t('layout.role.registrar')
+    : t('layout.role.center');
 
-  const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
+  const profileActionLabel = isRadiologist ? t('layout.profileAction.view') : t('layout.profileAction.open');
 
   const renderNavItems = () =>
     navigationItems.map((item) => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
+      const label = t(item.labelKey);
       const link = (
         <NavLink
           key={item.to}
@@ -224,14 +228,14 @@ const Layout: React.FC = () => {
           />
           {!sidebarCollapsed && (
             <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              {item.label}
+              {label}
             </motion.span>
           )}
         </NavLink>
       );
 
       return sidebarCollapsed ? (
-        <Tooltip key={item.to} content={item.label} placement="right">
+        <Tooltip key={item.to} content={label} placement="right">
           {link}
         </Tooltip>
       ) : link;
@@ -252,7 +256,7 @@ const Layout: React.FC = () => {
         >
           <span className="flex items-center gap-3">
             <LifeBuoy size={20} className="shrink-0 text-slate-500" />
-            {!sidebarCollapsed && <span>Support</span>}
+            {!sidebarCollapsed && <span>{t('layout.support')}</span>}
           </span>
           {!sidebarCollapsed && (
             <span className="flex items-center gap-1.5">
@@ -286,7 +290,7 @@ const Layout: React.FC = () => {
                     )}
                   >
                     <item.icon size={16} className="shrink-0" />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                   </NavLink>
                 );
               })}
@@ -339,7 +343,7 @@ const Layout: React.FC = () => {
               size="md"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
               className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
               {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </Button>
@@ -371,10 +375,10 @@ const Layout: React.FC = () => {
                   className="min-w-0"
                 >
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {user?.email ?? 'user@sudarad.io'}
+                    {user?.email ?? t('layout.defaultUserEmail')}
                   </p>
                 </motion.div>
               )}
@@ -394,7 +398,7 @@ const Layout: React.FC = () => {
               )}
             >
               <LogOut size={20} />
-              {!sidebarCollapsed && <span>Logout</span>}
+              {!sidebarCollapsed && <span>{t('layout.logout')}</span>}
             </Button>
           </div>
         </div>
@@ -425,7 +429,7 @@ const Layout: React.FC = () => {
                   size="md"
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  aria-label="Close menu"
+                  aria-label={t('layout.closeMenu')}
                 >
                   <X size={18} />
                 </Button>
@@ -451,10 +455,10 @@ const Layout: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                      {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                      {user?.email ?? 'user@sudarad.io'}
+                      {user?.email ?? t('layout.defaultUserEmail')}
                     </p>
                   </div>
                 </Button>
@@ -470,7 +474,7 @@ const Layout: React.FC = () => {
                   className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
-                  <span>Logout</span>
+                  <span>{t('layout.logout')}</span>
                 </Button>
               </div>
             </div>
@@ -502,7 +506,7 @@ const Layout: React.FC = () => {
                 size="md"
                 onClick={() => setMobileMenuOpen(true)}
                 className="text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-                aria-label="Open menu"
+                aria-label={t('layout.openMenu')}
               >
                 <Menu size={20} />
               </Button>
@@ -525,7 +529,7 @@ const Layout: React.FC = () => {
                 size="md"
                 onClick={handleNotificationsNavigation}
                 className="relative border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
-                aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+                aria-label={unreadCount > 0 ? t('layout.notificationsAriaUnread', { count: unreadCount }) : t('layout.notificationsAria')}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -545,7 +549,7 @@ const Layout: React.FC = () => {
                 </div>
                 <div className="text-start">
                   <p className="max-w-40 truncate text-sm font-medium text-slate-900">
-                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                   </p>
                   <p className="text-xs text-slate-500">{profileActionLabel}</p>
                 </div>
@@ -569,7 +573,7 @@ const Layout: React.FC = () => {
         <footer className="border-t border-secondary-200 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-center gap-2 text-secondary-400">
             <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-6 w-auto object-contain opacity-75" />
-            <span className="text-sm">Developed by T2h2Soft</span>
+            <span className="text-sm">{t('footer.developedBy')}</span>
           </div>
         </footer>
       </main>
