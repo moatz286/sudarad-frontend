@@ -175,7 +175,7 @@ const CenterDashboard: React.FC = () => {
     { target: '[data-tour="stats"]', title: t('dashboard:center.tour.stats.title'), content: t('dashboard:center.tour.stats.content'), placement: 'bottom' },
     { target: '[data-tour="upload"]', title: t('dashboard:center.tour.upload.title'), content: t('dashboard:center.tour.upload.content'), placement: 'bottom' },
     { target: '[data-tour="studies"]', title: t('dashboard:center.tour.studies.title'), content: t('dashboard:center.tour.studies.content'), placement: 'top' },
-    { target: '[data-tour="pricing"]', title: t('dashboard:center.tour.pricing.title'), content: t('dashboard:center.tour.pricing.content'), placement: 'left' },
+    { target: '[data-tour="pricing"]', title: t('dashboard:center.tour.pricing.title'), content: t('dashboard:center.tour.pricing.content'), placement: 'right' },
   ];
 
   // ✅ FIX: Single loading guard — was checking !status.isVerified as well, which caused

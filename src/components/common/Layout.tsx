@@ -208,6 +208,7 @@ const Layout: React.FC = () => {
         <NavLink
           key={item.to}
           to={item.to}
+          data-tour={item.to === '/center/pricing' ? 'pricing' : undefined}
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
             'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-all duration-200',

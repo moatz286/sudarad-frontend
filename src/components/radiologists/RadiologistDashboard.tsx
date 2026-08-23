@@ -234,6 +234,7 @@ const RadiologistDashboard: React.FC = () => {
             animate="visible"
             whileHover={{ y: -3, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}
             className="stat-card cursor-default"
+            {...(i === 2 ? { 'data-tour': 'rad-slots' } : {})}
           >
             <div className="flex items-center gap-3 mb-2">
               <div className={`p-2 ${card.bg} rounded-xl`}>{card.icon}</div>
