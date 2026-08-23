@@ -1,10 +1,10 @@
 {
   "app": {
-    "name": "سودارد",
+    "name": "Sudarad",
     "tagline": "منصة التصوير الطبي"
   },
   "footer": {
-    "copyright": "© {{year}} سودارد. جميع الحقوق محفوظة.",
+    "copyright": "© {{year}} Sudarad. جميع الحقوق محفوظة.",
     "privacyPolicy": "سياسة الخصوصية",
     "developedBy": "تطوير T2h2Soft"
   },
