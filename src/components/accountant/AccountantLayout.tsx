@@ -132,7 +132,8 @@ export default function AccountantLayout() {
       {/* Desktop sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 80 : 260 }}
-        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        className="fixed left-0 z-50 hidden border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <SidebarContent {...sidebarProps} />
       </motion.aside>
@@ -144,7 +145,8 @@ export default function AccountantLayout() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
             <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
-              className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
+              style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+              className="fixed left-0 z-50 w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
               <SidebarContent mobile {...sidebarProps} />
             </motion.aside>
           </>

@@ -4,6 +4,7 @@ import { Box, CircularProgress, Typography, ThemeProvider, createTheme } from '@
 import { CacheProvider } from '@emotion/react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { useTranslation } from 'react-i18next';
 import * as authApi from './api/auth';
 import { cacheLtr, cacheRtl } from './lib/rtlCache';
 
@@ -147,6 +148,7 @@ function FCMTokenSync() {
 const EMAIL_BANNER_HEIGHT_VAR = '--email-verify-banner-h';
 
 function EmailVerificationBanner() {
+  const { t } = useTranslation('common');
   const { user } = useAuth();
   const [dismissed, setDismissed] = React.useState(false);
   const [sending, setSending] = React.useState(false);
@@ -177,9 +179,9 @@ function EmailVerificationBanner() {
     setSending(true);
     try {
       await authApi.resendVerification();
-      toast.success('Verification email sent — check your inbox.');
+      toast.success(t('emailVerification.sentSuccess'));
     } catch {
-      toast.error('Failed to send verification email.');
+      toast.error(t('emailVerification.sentError'));
     } finally {
       setSending(false);
     }
@@ -191,7 +193,7 @@ function EmailVerificationBanner() {
       className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
     >
       <span>📧</span>
-      <span className="flex-1">Please verify your email address to unlock all features.</span>
+      <span className="flex-1">{t('emailVerification.message')}</span>
       <Button
         variant="warning"
         size="xs"
@@ -199,13 +201,13 @@ function EmailVerificationBanner() {
         disabled={sending}
         className="shrink-0 py-1"
       >
-        {sending ? 'Sending…' : 'Resend Email'}
+        {sending ? t('emailVerification.sending') : t('emailVerification.resend')}
       </Button>
       <Button
         variant="link"
         onClick={() => setDismissed(true)}
         className="shrink-0 text-amber-500 hover:text-amber-700 text-lg leading-none"
-        aria-label="Dismiss"
+        aria-label={t('emailVerification.dismiss')}
       >
         ×
       </Button>

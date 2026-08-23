@@ -25,5 +25,13 @@
     "label": "Language",
     "english": "English",
     "arabic": "العربية"
+  },
+  "emailVerification": {
+    "message": "Please verify your email address to unlock all features.",
+    "resend": "Resend Email",
+    "sending": "Sending…",
+    "dismiss": "Dismiss",
+    "sentSuccess": "Verification email sent — check your inbox.",
+    "sentError": "Failed to send verification email."
   }
 }

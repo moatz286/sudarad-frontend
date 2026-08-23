@@ -314,7 +314,8 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        className="fixed left-0 top-0 z-50 hidden h-screen border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        className="fixed left-0 z-50 hidden border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
           <div
@@ -406,7 +407,8 @@ const Layout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+            className="fixed left-0 z-50 w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
