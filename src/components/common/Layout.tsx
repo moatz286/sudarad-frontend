@@ -118,16 +118,26 @@ const Layout: React.FC = () => {
     ? registrarNavigationItems
     : centerNavigationItems;
 
+  // A boundary-aware match: `/radiologist/teaching-panel` must not match the
+  // `/radiologist/teaching` item just because it shares that prefix textually.
+  const matchesRoute = (pathname: string, to: string) =>
+    pathname === to || pathname.startsWith(`${to}/`);
+
   const currentPage = useMemo(
     () =>
-      navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ??
+      navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.to ??
       navigationItems[0]?.to,
     [location.pathname, navigationItems]
   );
 
-  const currentPageLabel = t(
-    navigationItems.find((item) => item.to === currentPage)?.labelKey ?? 'nav.dashboard'
-  );
+  const currentPageLabel = location.pathname.startsWith('/notifications')
+    ? t('layout.notificationsAria')
+    : location.pathname.startsWith('/profile')
+    ? t('nav.profile')
+    : t(
+        navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.labelKey ??
+          'nav.dashboard'
+      );
 
   // ✅ NEW: Poll unread notification count every 60s
   const previousUnreadCount = useRef<number | null>(null);

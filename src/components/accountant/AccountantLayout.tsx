@@ -169,7 +169,14 @@ export default function AccountantLayout() {
             <Menu size={20} />
           </Button>
           <h1 className="text-base font-semibold text-slate-800 capitalize">
-            {t(NAV.find(n => location.pathname.startsWith(n.to))?.labelKey ?? 'layout.role.accountant')}
+            {location.pathname.startsWith('/notifications')
+              ? t('layout.notificationsAria')
+              : location.pathname.startsWith('/profile')
+              ? t('nav.profile')
+              : t(
+                  NAV.find(n => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`))?.labelKey ??
+                    'layout.role.accountant'
+                )}
           </h1>
           <div className="flex items-center gap-2">
             <LanguageSwitcher className="hidden sm:inline-flex" />

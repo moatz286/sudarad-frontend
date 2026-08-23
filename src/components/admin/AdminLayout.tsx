@@ -63,8 +63,13 @@ const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Boundary-aware: a sibling route sharing a text prefix (e.g. a future
+  // `/admin/library-x`) must not match `/admin/library` just by prefix.
+  const matchesRoute = (pathname: string, to: string) =>
+    pathname === to || pathname.startsWith(`${to}/`);
+
   const currentPage = useMemo(
-    () => navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ?? '/admin/dashboard',
+    () => navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.to ?? '/admin/dashboard',
     [location.pathname]
   );
 
