@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn, getErrorMessage } from '../../lib/utils';
 import {
@@ -114,11 +114,7 @@ const CenterRadiologists: React.FC = () => {
     duration: 12,
   });
 
-  useEffect(() => {
-    fetchRadiologists();
-  }, []);
-
-  const fetchRadiologists = async () => {
+  const fetchRadiologists = useCallback(async () => {
     setLoading(true);
     setFetchError('');
     try {
@@ -179,7 +175,11 @@ const CenterRadiologists: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.medicalCenter?.id]);
+
+  useEffect(() => {
+    fetchRadiologists();
+  }, [fetchRadiologists]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

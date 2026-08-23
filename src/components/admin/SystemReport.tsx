@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Button from '../common/Button';
 import {
@@ -55,7 +55,7 @@ const SystemReport: React.FC = () => {
   const [toDate, setToDate] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchData = async (isRefresh = false) => {
+  const fetchData = useCallback(async (isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
@@ -73,8 +73,12 @@ const SystemReport: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [fromDate, toDate]);
 
+  // Intentionally mount-only: fromDate/toDate start empty and are only
+  // applied when the user clicks Refresh (fetchData(true) below), not
+  // automatically as they're edited.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchData(); }, []);
 
   const handleExportCSV = () => {

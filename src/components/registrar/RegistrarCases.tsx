@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { registrarApi } from '../../api/registrars';
 import type { RegistrarCase } from '../../api/registrars';
 import Button from '../common/Button';
 
 const RegistrarCases: React.FC = () => {
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
   const [cases, setCases] = useState<RegistrarCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,25 +29,25 @@ const RegistrarCases: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-800">My Assigned Cases</h1>
+      <h1 className="text-2xl font-bold text-slate-800">{t('dashboard:registrar.cases.title')}</h1>
 
       <div className="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
         {cases.length === 0 ? (
           <div className="p-16 text-center text-slate-400">
             <FileText size={40} className="mx-auto mb-3 opacity-40" />
-            <p className="text-lg font-medium">No cases assigned</p>
-            <p className="text-sm mt-1">Your specialist will assign cases once you are added to their roster.</p>
+            <p className="text-lg font-medium">{t('dashboard:registrar.cases.emptyTitle')}</p>
+            <p className="text-sm mt-1">{t('dashboard:registrar.cases.emptySubtitle')}</p>
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
               <tr>
-                <th className="px-5 py-3 text-start">Patient</th>
-                <th className="px-5 py-3 text-start">Modality</th>
-                <th className="px-5 py-3 text-start">Center</th>
-                <th className="px-5 py-3 text-start">Date</th>
-                <th className="px-5 py-3 text-start">Status</th>
-                <th className="px-5 py-3 text-start">Action</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.patient')}</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.modality')}</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.center')}</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.date')}</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.status')}</th>
+                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -65,7 +67,7 @@ const RegistrarCases: React.FC = () => {
                         ? 'bg-blue-100 text-blue-700'
                         : 'bg-amber-100 text-amber-700'
                     }`}>
-                      {c.study.status}
+                      {t(`dashboard:registrar.cases.status.${c.study.status}`, { defaultValue: c.study.status })}
                     </span>
                   </td>
                   <td className="px-5 py-3">
@@ -75,7 +77,7 @@ const RegistrarCases: React.FC = () => {
                       onClick={() => navigate(`/registrar/cases/${c.studyId}`)}
                       className="rounded-lg py-1"
                     >
-                      Write Report
+                      {t('dashboard:registrar.cases.writeReport')}
                     </Button>
                   </td>
                 </tr>

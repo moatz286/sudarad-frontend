@@ -1,12 +1,15 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { Box, CircularProgress, Typography } from '@mui/material';
+import { Box, CircularProgress, Typography, ThemeProvider, createTheme } from '@mui/material';
+import { CacheProvider } from '@emotion/react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import * as authApi from './api/auth';
+import { cacheLtr, cacheRtl } from './lib/rtlCache';
 
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
+import { useLanguage } from './hooks/useLanguage';
 import { usePageTitle } from './hooks/usePageTitle';
 import { useFCMToken } from './hooks/useFCMToken';
 import { useNotificationPoller } from './hooks/useNotificationPoller';
@@ -136,12 +139,39 @@ function FCMTokenSync() {
   );
 }
 
+// Published on <html> as --email-verify-banner-h so any sticky page header
+// (Layout.tsx, AccountantLayout.tsx) can offset its own `top` by this banner's
+// actual rendered height instead of also using `top: 0`, which would make two
+// same-offset sticky siblings overlap once scrolled (the banner can wrap to
+// multiple lines on narrow viewports, so a fixed guess isn't safe either).
+const EMAIL_BANNER_HEIGHT_VAR = '--email-verify-banner-h';
+
 function EmailVerificationBanner() {
   const { user } = useAuth();
   const [dismissed, setDismissed] = React.useState(false);
   const [sending, setSending] = React.useState(false);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
+  const visible = !!user && !user.emailVerified && !dismissed;
 
-  if (!user || user.emailVerified || dismissed) return null;
+  React.useEffect(() => {
+    const root = document.documentElement;
+    if (!visible) {
+      root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, '0px');
+      return;
+    }
+    const el = bannerRef.current;
+    if (!el) return;
+    const update = () => root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, `${el.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, '0px');
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const resend = async () => {
     setSending(true);
@@ -156,7 +186,10 @@ function EmailVerificationBanner() {
   };
 
   return (
-    <div className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800">
+    <div
+      ref={bannerRef}
+      className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
+    >
       <span>📧</span>
       <span className="flex-1">Please verify your email address to unlock all features.</span>
       <Button
@@ -251,16 +284,24 @@ const RootRedirect: React.FC = () => {
 };
 
 function App() {
+  const { isRtl } = useLanguage();
+  const muiTheme = React.useMemo(
+    () => createTheme({ direction: isRtl ? 'rtl' : 'ltr' }),
+    [isRtl]
+  );
+
   return (
-    <Router>
-      <PageTitleSync />
-      <AuthProvider>
-        <FCMTokenSync />
-        <EmailVerificationBanner />
-        <UploadProvider>
-        <ToastContainer position="top-right" autoClose={3000} />
-        <OnboardingGuard>
-        <Routes>
+    <CacheProvider value={isRtl ? cacheRtl : cacheLtr}>
+      <ThemeProvider theme={muiTheme}>
+        <Router>
+          <PageTitleSync />
+          <AuthProvider>
+            <FCMTokenSync />
+            <EmailVerificationBanner />
+            <UploadProvider>
+            <ToastContainer position="top-right" autoClose={3000} />
+            <OnboardingGuard>
+            <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -394,11 +435,13 @@ function App() {
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        </OnboardingGuard>
-        </UploadProvider>
-      </AuthProvider>
-    </Router>
+            </Routes>
+            </OnboardingGuard>
+            </UploadProvider>
+          </AuthProvider>
+        </Router>
+      </ThemeProvider>
+    </CacheProvider>
   );
 }
 

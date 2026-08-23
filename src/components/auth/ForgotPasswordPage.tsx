@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Activity, ArrowLeft, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 import { forgotPassword } from '../../api/auth';
 
 const ForgotPasswordPage: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -20,14 +23,18 @@ const ForgotPasswordPage: React.FC = () => {
       await forgotPassword(email);
       setSubmitted(true);
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('auth:login.genericError'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex items-center justify-center p-4">
+      <div className="absolute top-4 end-4 z-20">
+        <LanguageSwitcher />
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -44,8 +51,8 @@ const ForgotPasswordPage: React.FC = () => {
           >
             <Activity size={40} className="text-white" />
           </motion.div>
-          <h1 className="text-4xl font-bold text-secondary-900">Sudarad</h1>
-          <p className="text-secondary-500 mt-2">Medical Imaging Marketplace</p>
+          <h1 className="text-4xl font-bold text-secondary-900">{t('common:app.name')}</h1>
+          <p className="text-secondary-500 mt-2">{t('auth:forgotPassword.tagline')}</p>
         </div>
 
         <motion.div
@@ -59,27 +66,28 @@ const ForgotPasswordPage: React.FC = () => {
               <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-2">
                 <CheckCircle size={32} className="text-green-600" />
               </div>
-              <h2 className="text-2xl font-bold text-secondary-900">Check your email</h2>
+              <h2 className="text-2xl font-bold text-secondary-900">{t('auth:forgotPassword.checkEmailHeading')}</h2>
               <p className="text-secondary-500 text-sm leading-relaxed">
-                If an account exists for <span className="font-medium text-secondary-700">{email}</span>,
-                a password reset link has been sent.
+                {t('auth:forgotPassword.checkEmailPrefix')}{' '}
+                <span className="font-medium text-secondary-700">{email}</span>
+                {t('auth:forgotPassword.checkEmailSuffix')}
               </p>
               <p className="text-secondary-400 text-xs">
-                Didn't receive it? Check your spam folder or request a new link.
+                {t('auth:forgotPassword.noEmailHint')}
               </p>
               <Button
                 variant="link"
                 onClick={() => { setSubmitted(false); setEmail(''); }}
                 className="text-sm text-blue-600 hover:text-blue-700 font-medium"
               >
-                Try a different email
+                {t('auth:forgotPassword.tryDifferentEmail')}
               </Button>
             </div>
           ) : (
             <>
-              <h2 className="text-2xl font-bold text-secondary-900 mb-2">Forgot password?</h2>
+              <h2 className="text-2xl font-bold text-secondary-900 mb-2">{t('auth:forgotPassword.heading')}</h2>
               <p className="text-secondary-500 text-sm mb-6">
-                Enter your email and we'll send you a reset link.
+                {t('auth:forgotPassword.subtitle')}
               </p>
 
               {error && (
@@ -95,10 +103,10 @@ const ForgotPasswordPage: React.FC = () => {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                   <label htmlFor="forgot-password-email" className="block text-sm font-medium text-secondary-700 mb-2">
-                    Email Address
+                    {t('auth:forgotPassword.emailLabel')}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
+                    <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                     <input
                       id="forgot-password-email"
                       type="email"
@@ -107,8 +115,8 @@ const ForgotPasswordPage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       aria-describedby={error ? 'forgot-password-error' : undefined}
-                      className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                      placeholder="Enter your email"
+                      className="w-full ps-10 pe-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      placeholder={t('auth:forgotPassword.emailPlaceholder')}
                       required
                     />
                   </div>
@@ -126,10 +134,10 @@ const ForgotPasswordPage: React.FC = () => {
                   {loading ? (
                     <>
                       <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                      <span>Sending...</span>
+                      <span>{t('auth:forgotPassword.sending')}</span>
                     </>
                   ) : (
-                    <span>Send Reset Link</span>
+                    <span>{t('auth:forgotPassword.sendResetLink')}</span>
                   )}
                 </Button>
               </form>
@@ -142,13 +150,13 @@ const ForgotPasswordPage: React.FC = () => {
               className="inline-flex items-center gap-1 text-sm text-secondary-500 hover:text-secondary-700"
             >
               <ArrowLeft size={14} />
-              Back to Sign In
+              {t('auth:forgotPassword.backToSignIn')}
             </Link>
           </div>
         </motion.div>
 
         <p className="text-center text-secondary-400 text-sm mt-8">
-          © {new Date().getFullYear()} Sudarad. All rights reserved.
+          {t('common:footer.copyright', { year: new Date().getFullYear() })}
         </p>
       </motion.div>
     </div>

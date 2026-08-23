@@ -1,5 +1,6 @@
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { useTranslation } from 'react-i18next';
 import type { Report, Study } from '../../types';
 
 export interface ReportRadiologist {
@@ -48,9 +49,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function InfoRow({ label, value }: { label: string; value?: string | number | null }) {
   if (!value) return null;
   return (
-    <div style={{ display: 'flex', marginBottom: '4px', fontSize: '12px' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', marginBottom: '4px', fontSize: '12px' }}>
       <span style={{ color: '#64748b', width: '160px', flexShrink: 0 }}>{label}:</span>
-      <span style={{ color: '#0f172a', fontWeight: '500' }}>{value}</span>
+      <span style={{ color: '#0f172a', fontWeight: '500', minWidth: 0, flex: '1 1 auto', overflowWrap: 'break-word' }}>{value}</span>
     </div>
   );
 }
@@ -66,11 +67,15 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
   consultUrl,
   loadingUrls = false,
 }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const content = report?.content ?? draft?.content ?? '';
   const impression = report?.impression ?? draft?.impression ?? '';
   const reportDate = report?.createdAt ?? report?.submittedAt ?? new Date().toISOString();
-  const statusLabel = report ? (report.status === 'FINAL' ? 'FINAL REPORT' : report.status === 'AMENDED' ? 'AMENDED REPORT' : 'DRAFT') : 'DRAFT PREVIEW';
+  const statusLabel = report
+    ? (report.status === 'FINAL' ? t('reports:document.statusFinal') : report.status === 'AMENDED' ? t('reports:document.statusAmended') : t('reports:document.statusDraft'))
+    : t('reports:document.statusPreview');
   const isFinal = report?.status === 'FINAL';
+  const doctorPrefix = radiologist.title ? `${radiologist.title} ` : `${t('reports:document.doctorTitle')} `;
 
   console.debug('[ReportDocument] viewerUrl:', viewerUrl, '| publicViewerUrl:', publicViewerUrl, '| consultUrl:', consultUrl);
 
@@ -78,7 +83,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
     (radiologist.email || radiologist.phone)
       ? [
           'BEGIN:VCARD', 'VERSION:3.0',
-          `FN:${radiologist.title ? radiologist.title + ' ' : 'Dr. '}${radiologist.firstName} ${radiologist.lastName}`,
+          `FN:${doctorPrefix}${radiologist.firstName} ${radiologist.lastName}`,
           radiologist.email ? `EMAIL:${radiologist.email}` : '',
           radiologist.phone ? `TEL:${radiologist.phone}` : '',
           radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
@@ -95,8 +100,9 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif",
         color: '#0f172a',
         background: 'white',
-        padding: '40px 48px',
+        padding: 'clamp(16px, 5vw, 40px) clamp(16px, 6vw, 48px)',
         maxWidth: '800px',
+        overflowWrap: 'break-word',
         margin: '0 auto',
         lineHeight: '1.6',
         position: 'relative',
@@ -137,10 +143,10 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         }}>
           <div>
             <div style={{ fontSize: '22px', fontWeight: '800', color: '#1e40af', letterSpacing: '-0.5px' }}>
-              Sudarad
+              {t('common:app.name')}
             </div>
             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-              Digital Radiology Platform
+              {t('reports:document.platformTagline')}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -159,7 +165,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
             </div>
             {report?.version && (
               <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                Version {report.version}
+                {t('reports:document.version', { version: report.version })}
               </div>
             )}
             <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
@@ -171,12 +177,12 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         </div>
 
         {/* ── Patient Information ── */}
-        <Section title="Patient Information">
+        <Section title={t('reports:document.patientInformation')}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>
-            <InfoRow label="Patient Name" value={study.patientName} />
-            <InfoRow label="Patient ID / MRN" value={study.patientId} />
-            <InfoRow label="Age" value={study.patientAge ? `${study.patientAge} years` : undefined} />
-            <InfoRow label="Gender" value={study.patientGender} />
+            <InfoRow label={t('reports:document.patientName')} value={study.patientName} />
+            <InfoRow label={t('reports:document.patientId')} value={study.patientId} />
+            <InfoRow label={t('reports:document.age')} value={study.patientAge ? t('reports:document.ageYears', { age: study.patientAge }) : undefined} />
+            <InfoRow label={t('reports:document.gender')} value={study.patientGender} />
           </div>
         </Section>
 
@@ -202,32 +208,32 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         )}
 
         {/* ── Study Information ── */}
-        <Section title="Study Information">
+        <Section title={t('reports:document.studyInformation')}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>
-            <InfoRow label="Modality" value={study.modality} />
-            <InfoRow label="Study Date" value={new Date(study.createdAt).toLocaleDateString('en-US', { dateStyle: 'long' })} />
-            <InfoRow label="Requesting Center" value={study.center?.name} />
-            <InfoRow label="Study Instance UID" value={study.studyInstanceUID} />
-            {study.description && <InfoRow label="Clinical Indication" value={study.description} />}
-            <InfoRow label="Priority" value={study.isUrgent ? 'URGENT' : 'Routine'} />
+            <InfoRow label={t('reports:document.modality')} value={study.modality} />
+            <InfoRow label={t('reports:document.studyDate')} value={new Date(study.createdAt).toLocaleDateString('en-US', { dateStyle: 'long' })} />
+            <InfoRow label={t('reports:document.requestingCenter')} value={study.center?.name} />
+            <InfoRow label={t('reports:document.studyInstanceUID')} value={study.studyInstanceUID} />
+            {study.description && <InfoRow label={t('reports:document.clinicalIndication')} value={study.description} />}
+            <InfoRow label={t('reports:document.priority')} value={study.isUrgent ? t('reports:document.priorityUrgent') : t('reports:document.priorityRoutine')} />
           </div>
         </Section>
 
         {/* ── Technique ── */}
-        <Section title="Technique">
+        <Section title={t('reports:document.technique')}>
           <p style={{ fontSize: '12px', color: '#334155' }}>
-            {study.modality === 'CT' && 'CT examination performed using standard protocol. Images acquired in axial plane with multiplanar reconstructions.'}
-            {study.modality === 'MRI' && 'MRI examination performed using standard sequences including T1, T2, and FLAIR-weighted images in multiple planes.'}
-            {study.modality === 'CR' || study.modality === 'DX' ? 'Standard radiographic projections obtained.' : ''}
-            {study.modality === 'US' && 'Ultrasound examination performed using high-frequency transducer with grayscale and Doppler imaging.'}
-            {study.modality === 'PET' && 'PET/CT examination performed following standard preparation protocol.'}
+            {study.modality === 'CT' && t('reports:document.techniqueCT')}
+            {study.modality === 'MRI' && t('reports:document.techniqueMRI')}
+            {study.modality === 'CR' || study.modality === 'DX' ? t('reports:document.techniqueXray') : ''}
+            {study.modality === 'US' && t('reports:document.techniqueUS')}
+            {study.modality === 'PET' && t('reports:document.techniquePET')}
             {!['CT', 'MRI', 'CR', 'DX', 'US', 'PET'].includes(study.modality) &&
-              `${study.modality} examination performed using standard departmental protocol.`}
+              t('reports:document.techniqueDefault', { modality: study.modality })}
           </p>
         </Section>
 
         {/* ── Findings ── */}
-        <Section title="Findings">
+        <Section title={t('reports:document.findings')}>
           <div style={{
             fontSize: '12.5px',
             color: '#1e293b',
@@ -235,12 +241,12 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
             whiteSpace: 'pre-wrap',
             minHeight: '60px',
           }}>
-            {content || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>No findings recorded.</span>}
+            {content || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>{t('reports:document.noFindings')}</span>}
           </div>
         </Section>
 
         {/* ── Impression ── */}
-        <Section title="Impression">
+        <Section title={t('reports:document.impression')}>
           <div style={{
             background: '#f8faff',
             border: '1px solid #bfdbfe',
@@ -253,7 +259,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
             whiteSpace: 'pre-wrap',
             minHeight: '48px',
           }}>
-            {impression || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>No impression recorded.</span>}
+            {impression || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>{t('reports:document.noImpression')}</span>}
           </div>
         </Section>
 
@@ -272,7 +278,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                   bgColor="transparent"
                 />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '200px' }}>
-                  Scan to View Images
+                  {t('reports:document.scanToView')}
                 </span>
               </div>
             ) : loadingUrls ? (
@@ -284,7 +290,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                   animation: 'shimmer 1.4s ease infinite',
                   borderRadius: '4px',
                 }} />
-                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>Loading viewer QR…</span>
+                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>{t('reports:document.loadingViewerQr')}</span>
               </div>
             ) : null}
             {/* Radiologist contact QR — consultUrl when available, vCard fallback */}
@@ -292,7 +298,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <QRCodeSVG value={contactQrValue} size={200} fgColor="#0f172a" bgColor="transparent" level="M" />
                 <span style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', maxWidth: '200px' }}>
-                  Scan to contact radiologist
+                  {t('reports:document.scanToContact')}
                 </span>
               </div>
             ) : loadingUrls ? (
@@ -304,7 +310,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                   animation: 'shimmer 1.4s ease infinite',
                   borderRadius: '4px',
                 }} />
-                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>Loading contact QR…</span>
+                <span style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center' }}>{t('reports:document.loadingContactQr')}</span>
               </div>
             ) : null}
           </div>
@@ -312,7 +318,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         <style>{`@keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }`}</style>
 
         {/* ── Radiologist Attestation ── */}
-        <Section title="Radiologist Attestation">
+        <Section title={t('reports:document.attestation')}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div>
               {radiologist.signatureUrl && (
@@ -331,12 +337,12 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                 }} />
               )}
               <div style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>
-                {radiologist.title ? `${radiologist.title} ` : 'Dr. '}
+                {doctorPrefix}
                 {radiologist.firstName} {radiologist.lastName}
               </div>
               {radiologist.licenseNumber && (
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  License: {radiologist.licenseNumber}
+                  {t('reports:document.license', { number: radiologist.licenseNumber })}
                 </div>
               )}
               {radiologist.specialization && radiologist.specialization.length > 0 && (
@@ -346,7 +352,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
               )}
             </div>
             <div style={{ textAlign: 'right', fontSize: '11px', color: '#64748b' }}>
-              <div>Report generated via Sudarad</div>
+              <div>{t('reports:document.generatedVia')}</div>
               <div>{new Date(reportDate).toLocaleDateString('en-US', { dateStyle: 'long' })}</div>
             </div>
           </div>
@@ -361,8 +367,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
           color: '#94a3b8',
           textAlign: 'center',
         }}>
-          CONFIDENTIAL — This report is intended solely for the requesting physician and the named patient.
-          Unauthorised disclosure is strictly prohibited. Generated by Sudarad Digital Radiology Platform.
+          {t('reports:document.confidentialFooter')}
         </div>
 
       </div>

@@ -38,6 +38,7 @@ import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
 import NavigationSplash from './NavigationSplash';
 import ReportIssueModal from './ReportIssueModal';
+import LanguageSwitcher from './LanguageSwitcher';
 import api from '../../api/axios';
 import { playNotificationSound } from '../../lib/notificationSound';
 
@@ -486,7 +487,10 @@ const Layout: React.FC = () => {
           sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
         )}
       >
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur">
+        <header
+          className="sticky z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur"
+          style={{ top: 'var(--email-verify-banner-h, 0px)' }}
+        >
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <Button
@@ -509,6 +513,8 @@ const Layout: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
+              <LanguageSwitcher className="hidden sm:inline-flex" />
+
               {/* ✅ NEW: live unread badge */}
               <Button
                 variant="ghost"

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle, CheckCircle2, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
@@ -43,6 +44,7 @@ interface SO {
 
 /* ── Status badge ─────────────────────────────────────────────────── */
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
+  const { t } = useTranslation(['reports']);
   const map: Record<string, string> = {
     PENDING: 'bg-amber-100 text-amber-700',
     ACCEPTED: 'bg-blue-100 text-blue-700',
@@ -53,13 +55,14 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   };
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${map[status] ?? 'bg-slate-100 text-slate-600'}`}>
-      {status.replace('_', ' ')}
+      {t(`reports:secondOpinions.status.${status}`, { defaultValue: status.replace('_', ' ') })}
     </span>
   );
 };
 
 /* ── Respond Modal (accept / reject) ─────────────────────────────── */
 const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }> = ({ so, onClose, onDone }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [accept, setAccept] = useState(true);
   const [message, setMessage] = useState('');
   const [counterOffer, setCounterOffer] = useState('');
@@ -78,7 +81,7 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
       });
       onDone();
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to respond.'));
+      setError(getErrorMessage(err, t('reports:secondOpinions.respondModal.error')));
     } finally {
       setSubmitting(false);
     }
@@ -92,10 +95,10 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute end-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
         </Button>
-        <h2 className="text-lg font-bold text-slate-900">Respond to Request</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t('reports:secondOpinions.respondModal.title')}</h2>
         <p className="mt-1 text-sm text-slate-500">{so.study?.modality} · {so.requestingCenter?.name}</p>
 
         {error && (
@@ -112,7 +115,7 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
               onClick={() => setAccept(true)}
               className={`flex-1 gap-2 rounded-xl border py-2.5 text-sm ${accept ? 'border-green-400 bg-green-50 text-green-700 hover:bg-green-50' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
             >
-              <ThumbsUp size={15} /> Accept
+              <ThumbsUp size={15} /> {t('reports:secondOpinions.respondModal.accept')}
             </Button>
             <Button
               type="button"
@@ -120,13 +123,13 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
               onClick={() => setAccept(false)}
               className={`flex-1 gap-2 rounded-xl border py-2.5 text-sm ${!accept ? 'border-red-300 bg-red-50 text-red-700 hover:bg-red-50' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
             >
-              <ThumbsDown size={15} /> Reject
+              <ThumbsDown size={15} /> {t('reports:secondOpinions.respondModal.reject')}
             </Button>
           </div>
 
           {accept && (
             <div>
-              <label htmlFor="so-counter-offer" className="block text-xs font-medium text-slate-600 mb-1">Counter-offer price (SDG, optional)</label>
+              <label htmlFor="so-counter-offer" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.respondModal.counterOfferLabel')}</label>
               <input
                 id="so-counter-offer"
                 type="number" min="0" value={counterOffer}
@@ -138,7 +141,7 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
           )}
 
           <div>
-            <label htmlFor="so-message" className="block text-xs font-medium text-slate-600 mb-1">{accept ? 'Note (optional)' : 'Reason for rejection (optional)'}</label>
+            <label htmlFor="so-message" className="block text-xs font-medium text-slate-600 mb-1">{accept ? t('reports:secondOpinions.respondModal.noteLabel') : t('reports:secondOpinions.respondModal.rejectReasonLabel')}</label>
             <textarea
               id="so-message"
               value={message}
@@ -149,13 +152,13 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
           </div>
 
           <div className="flex justify-end gap-3 pt-1">
-            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">{t('common:actions.cancel')}</Button>
             <Button
               type="submit" variant="ghost" disabled={submitting}
               className={`gap-2 rounded-xl text-white ${accept ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
             >
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
-              {accept ? 'Accept' : 'Reject'}
+              {accept ? t('reports:secondOpinions.respondModal.accept') : t('reports:secondOpinions.respondModal.reject')}
             </Button>
           </div>
         </form>
@@ -166,6 +169,7 @@ const RespondModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }
 
 /* ── Submit Modal (write the opinion) ────────────────────────────── */
 const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }> = ({ so, onClose, onDone }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [content, setContent] = useState('');
   const [impression, setImpression] = useState('');
   const [agreement, setAgreement] = useState<'AGREE' | 'PARTIALLY_AGREE' | 'DISAGREE'>('AGREE');
@@ -176,7 +180,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim()) { setError('Report content is required.'); return; }
+    if (!content.trim()) { setError(t('reports:secondOpinions.submitModal.contentRequired')); return; }
     setSubmitting(true);
     setError('');
     try {
@@ -189,7 +193,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
       });
       onDone();
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to submit.'));
+      setError(getErrorMessage(err, t('reports:secondOpinions.submitModal.error')));
     } finally {
       setSubmitting(false);
     }
@@ -203,10 +207,10 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-2xl rounded-2xl bg-slate-100 p-6 shadow-2xl overflow-y-auto max-h-[90vh]"
       >
-        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute end-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
         </Button>
-        <h2 className="text-lg font-bold text-slate-900">Submit Second Opinion</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t('reports:secondOpinions.submitModal.title')}</h2>
         <p className="mt-1 text-sm text-slate-500">{so.study?.modality} — {so.requestingCenter?.name}</p>
 
         {error && (
@@ -217,40 +221,40 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="so-report-content" className="block text-xs font-medium text-slate-600 mb-1">Report Content <span className="text-red-500">*</span></label>
+            <label htmlFor="so-report-content" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.contentLabel')} <span className="text-red-500">*</span></label>
             <textarea
               id="so-report-content"
               value={content} onChange={(e) => setContent(e.target.value)} rows={6} required
-              placeholder="Detailed findings and analysis…"
+              placeholder={t('reports:secondOpinions.submitModal.contentPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />
           </div>
 
           <div>
-            <label htmlFor="so-impression" className="block text-xs font-medium text-slate-600 mb-1">Impression (optional)</label>
+            <label htmlFor="so-impression" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.impressionLabel')}</label>
             <textarea
               id="so-impression"
               value={impression} onChange={(e) => setImpression(e.target.value)} rows={2}
-              placeholder="Summary impression…"
+              placeholder={t('reports:secondOpinions.submitModal.impressionPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />
           </div>
 
           <div className="flex gap-4">
             <div className="flex-1">
-              <label htmlFor="so-agreement" className="block text-xs font-medium text-slate-600 mb-1">Agreement with original report</label>
+              <label htmlFor="so-agreement" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.agreementLabel')}</label>
               <select
                 id="so-agreement"
                 value={agreement} onChange={(e) => setAgreement(e.target.value as typeof agreement)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
               >
-                <option value="AGREE">Agree</option>
-                <option value="PARTIALLY_AGREE">Partially agree</option>
-                <option value="DISAGREE">Disagree</option>
+                <option value="AGREE">{t('reports:secondOpinions.submitModal.agree')}</option>
+                <option value="PARTIALLY_AGREE">{t('reports:secondOpinions.submitModal.partiallyAgree')}</option>
+                <option value="DISAGREE">{t('reports:secondOpinions.submitModal.disagree')}</option>
               </select>
             </div>
             <div className="flex-1">
-              <label htmlFor="so-confidence" className="block text-xs font-medium text-slate-600 mb-1">Confidence level ({confidence}/5)</label>
+              <label htmlFor="so-confidence" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.confidenceLabel', { confidence })}</label>
               <input
                 id="so-confidence"
                 type="range" min={1} max={5} value={confidence}
@@ -261,23 +265,23 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
           </div>
 
           <div>
-            <label htmlFor="so-recommendations" className="block text-xs font-medium text-slate-600 mb-1">Recommendations (optional)</label>
+            <label htmlFor="so-recommendations" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.recommendationsLabel')}</label>
             <textarea
               id="so-recommendations"
               value={recommendations} onChange={(e) => setRecommendations(e.target.value)} rows={2}
-              placeholder="Follow-up recommendations…"
+              placeholder={t('reports:secondOpinions.submitModal.recommendationsPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-1">
-            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">{t('common:actions.cancel')}</Button>
             <Button
               type="submit" variant="primary" disabled={submitting}
               className="gap-2"
             >
               {submitting ? <LoaderCircle size={14} className="animate-spin" /> : <Send size={14} />}
-              Submit Opinion
+              {t('reports:secondOpinions.submitModal.submit')}
             </Button>
           </div>
         </form>
@@ -288,6 +292,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
 /* ── Feedback Modal (center admin) ───────────────────────────────── */
 const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }> = ({ so, onClose, onDone }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [rating, setRating] = useState(5);
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -301,7 +306,7 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
       await provideSecondOpinionFeedback(so.id, { rating, feedback: feedback.trim() || undefined });
       onDone();
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to submit feedback.'));
+      setError(getErrorMessage(err, t('reports:secondOpinions.feedbackModal.error')));
     } finally {
       setSubmitting(false);
     }
@@ -315,10 +320,10 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute end-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
         </Button>
-        <h2 className="text-lg font-bold text-slate-900">Rate Second Opinion</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t('reports:secondOpinions.feedbackModal.title')}</h2>
 
         {error && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -328,7 +333,7 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <fieldset className="border-0 p-0 m-0">
-            <legend className="block text-xs font-medium text-slate-600 mb-2">Rating</legend>
+            <legend className="block text-xs font-medium text-slate-600 mb-2">{t('reports:secondOpinions.feedbackModal.rating')}</legend>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Button
@@ -336,7 +341,10 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
                   type="button"
                   variant="ghost"
                   className="p-0 hover:bg-transparent"
-                  aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                  aria-label={t(
+                    star === 1 ? 'reports:secondOpinions.feedbackModal.rateStarOne' : 'reports:secondOpinions.feedbackModal.rateStarOther',
+                    { count: star }
+                  )}
                   aria-pressed={star <= rating}
                   onClick={() => setRating(star)}
                 >
@@ -346,7 +354,7 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
             </div>
           </fieldset>
           <div>
-            <label htmlFor="so-feedback" className="block text-xs font-medium text-slate-600 mb-1">Feedback (optional)</label>
+            <label htmlFor="so-feedback" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.feedbackModal.feedbackLabel')}</label>
             <textarea
               id="so-feedback"
               value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3}
@@ -354,13 +362,13 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
             />
           </div>
           <div className="flex justify-end gap-3 pt-1">
-            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancel</Button>
+            <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">{t('common:actions.cancel')}</Button>
             <Button
               type="submit" variant="primary" disabled={submitting}
               className="gap-2"
             >
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
-              Submit Feedback
+              {t('reports:secondOpinions.feedbackModal.submit')}
             </Button>
           </div>
         </form>
@@ -375,6 +383,7 @@ const SOCard: React.FC<{
   role: 'radiologist' | 'center';
   onAction: () => void;
 }> = ({ so, role, onAction }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [acting, setActing] = useState(false);
   const [modal, setModal] = useState<'respond' | 'submit' | 'feedback' | 'pay' | null>(null);
 
@@ -388,7 +397,7 @@ const SOCard: React.FC<{
   };
 
   const handleCancel = async () => {
-    if (!confirm('Cancel this second opinion request?')) return;
+    if (!confirm(t('reports:secondOpinions.cancelConfirm'))) return;
     setActing(true);
     try {
       await cancelSecondOpinion(so.id);
@@ -409,12 +418,12 @@ const SOCard: React.FC<{
               {so.study?.modality ?? '—'} · {so.requestingCenter?.name ?? so.requestingCenter?.id ?? '—'}
             </p>
             <p className="mt-0.5 text-sm font-medium text-secondary-900 truncate">
-              {so.reason || 'No reason provided'}
+              {so.reason || t('reports:secondOpinions.noReason')}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {so.priority === 'URGENT' && (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">URGENT</span>
+              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">{t('reports:secondOpinions.urgent')}</span>
             )}
             <StatusBadge status={so.status} />
           </div>
@@ -425,14 +434,14 @@ const SOCard: React.FC<{
         )}
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-          {so.price && <span>Offered: <strong>{so.price} SDG</strong></span>}
+          {so.price && <span>{t('reports:secondOpinions.offered')} <strong>{so.price} {t('reports:secondOpinions.sdg')}</strong></span>}
           {expiresAt && (
             <span className={isExpired ? 'text-red-500' : ''}>
-              {isExpired ? 'Expired' : `Expires ${expiresAt.toLocaleDateString()}`}
+              {isExpired ? t('reports:secondOpinions.expired') : t('reports:secondOpinions.expires', { date: expiresAt.toLocaleDateString() })}
             </span>
           )}
           {so.assignedRadiologist && (
-            <span>Assigned to: <strong>Dr. {so.assignedRadiologist.user?.lastName}</strong></span>
+            <span>{t('reports:secondOpinions.assignedTo', { lastName: so.assignedRadiologist.user?.lastName })}</span>
           )}
           {so.requesterRating && (
             <span className="flex items-center gap-1">
@@ -451,7 +460,7 @@ const SOCard: React.FC<{
               onClick={() => setModal('respond')}
               className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
             >
-              <MessageSquarePlus size={13} /> Respond
+              <MessageSquarePlus size={13} /> {t('reports:secondOpinions.respond')}
             </Button>
           )}
 
@@ -464,7 +473,7 @@ const SOCard: React.FC<{
               className="gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
             >
               {acting ? <LoaderCircle size={13} className="animate-spin" /> : <PlayCircle size={13} />}
-              Start
+              {t('reports:secondOpinions.start')}
             </Button>
           )}
 
@@ -475,7 +484,7 @@ const SOCard: React.FC<{
               onClick={() => setModal('submit')}
               className="gap-1.5"
             >
-              <Send size={13} /> Submit Opinion
+              <Send size={13} /> {t('reports:secondOpinions.submitOpinion')}
             </Button>
           )}
 
@@ -486,7 +495,7 @@ const SOCard: React.FC<{
               onClick={() => setModal('feedback')}
               className="gap-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
             >
-              <Star size={13} /> Rate
+              <Star size={13} /> {t('reports:secondOpinions.rate')}
             </Button>
           )}
 
@@ -497,7 +506,7 @@ const SOCard: React.FC<{
               onClick={() => setModal('pay')}
               className="gap-1.5"
             >
-              Pay {so.price} SDG
+              {t('reports:secondOpinions.pay', { price: so.price })}
             </Button>
           )}
 
@@ -510,13 +519,13 @@ const SOCard: React.FC<{
               className="gap-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
             >
               {acting ? <LoaderCircle size={13} className="animate-spin" /> : <X size={13} />}
-              Cancel
+              {t('reports:secondOpinions.cancel')}
             </Button>
           )}
 
           {so.status === 'COMPLETED' && so.secondOpinionReport && (
             <span className="flex items-center gap-1 text-xs text-green-700">
-              <CheckCircle2 size={13} /> Opinion submitted
+              <CheckCircle2 size={13} /> {t('reports:secondOpinions.opinionSubmitted')}
             </span>
           )}
         </div>
@@ -538,8 +547,8 @@ const SOCard: React.FC<{
         <PaymentOtpModal
           open
           onClose={() => setModal(null)}
-          title="Second Opinion Fee"
-          amountLabel={`Pay ${so.price} SDG to send this request to a specialist.`}
+          title={t('reports:secondOpinions.payModal.title')}
+          amountLabel={t('reports:secondOpinions.payModal.amountLabel', { price: so.price })}
           onInitiate={(accountId) => paymentsApi.initiateSecondOpinionPayment(so.id, accountId)}
           onSuccess={() => { setModal(null); onAction(); }}
         />
@@ -551,6 +560,7 @@ const SOCard: React.FC<{
 /* ── Main Page ────────────────────────────────────────────────────── */
 
 const SecondOpinionsPage: React.FC = () => {
+  const { t } = useTranslation(['reports', 'common']);
   const { user } = useAuth();
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isCenter = user?.role === 'MEDICAL_CENTER_ADMIN';
@@ -575,11 +585,11 @@ const SecondOpinionsPage: React.FC = () => {
       }
       setItems(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to load second opinions.'));
+      setError(getErrorMessage(err, t('reports:secondOpinions.loadError')));
     } finally {
       setLoading(false);
     }
-  }, [tab, isRadiologist, isCenter]);
+  }, [tab, isRadiologist, isCenter, t]);
 
   useEffect(() => { fetch(); }, [fetch]);
 
@@ -592,24 +602,24 @@ const SecondOpinionsPage: React.FC = () => {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-secondary-900">Second Opinions</h1>
+        <h1 className="text-3xl font-bold text-secondary-900">{t('reports:secondOpinions.title')}</h1>
         <p className="mt-1 text-secondary-500">
           {isRadiologist
-            ? 'Browse available requests or manage opinions you have accepted.'
-            : 'Track second opinion requests submitted by your center.'}
+            ? t('reports:secondOpinions.descRadiologist')
+            : t('reports:secondOpinions.descCenter')}
         </p>
       </div>
 
       {isRadiologist && (
         <div className="flex gap-2">
-          {(['available', 'mine'] as const).map((t) => (
+          {(['available', 'mine'] as const).map((tabKey) => (
             <Button
-              key={t}
+              key={tabKey}
               variant="ghost"
-              onClick={() => setTab(t)}
-              className={tab === t ? 'bg-blue-600 text-white hover:bg-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}
+              onClick={() => setTab(tabKey)}
+              className={tab === tabKey ? 'bg-blue-600 text-white hover:bg-blue-600' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}
             >
-              {t === 'available' ? 'Available Requests' : 'My Opinions'}
+              {tabKey === 'available' ? t('reports:secondOpinions.tabAvailable') : t('reports:secondOpinions.tabMine')}
             </Button>
           ))}
         </div>
@@ -631,21 +641,21 @@ const SecondOpinionsPage: React.FC = () => {
         <div className="flex min-h-[30vh] items-center justify-center">
           <div className="flex items-center gap-3 text-slate-600">
             <LoaderCircle className="animate-spin" size={22} />
-            <span className="text-sm font-medium">Loading…</span>
+            <span className="text-sm font-medium">{t('reports:secondOpinions.loading')}</span>
           </div>
         </div>
       ) : items.length === 0 ? (
         <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
           <FileText size={40} className="text-slate-300" />
           <p className="text-lg font-semibold text-slate-700">
-            {isRadiologist && tab === 'available' ? 'No available requests' : 'No second opinions yet'}
+            {isRadiologist && tab === 'available' ? t('reports:secondOpinions.emptyAvailableTitle') : t('reports:secondOpinions.emptyDefaultTitle')}
           </p>
           <p className="max-w-sm text-sm text-slate-500">
             {isRadiologist && tab === 'available'
-              ? 'New requests matching your specialization will appear here.'
+              ? t('reports:secondOpinions.emptyDescAvailable')
               : isRadiologist
-              ? 'Second opinions you accept will appear here.'
-              : 'Submit a second opinion request from the Reports page.'}
+              ? t('reports:secondOpinions.emptyDescMine')
+              : t('reports:secondOpinions.emptyDescCenter')}
           </p>
         </div>
       ) : (
@@ -655,7 +665,7 @@ const SecondOpinionsPage: React.FC = () => {
               key={so.id}
               so={so}
               role={isCenter ? 'center' : 'radiologist'}
-              onAction={() => showSuccess('Updated successfully.')}
+              onAction={() => showSuccess(t('reports:secondOpinions.updateSuccess'))}
             />
           ))}
         </div>

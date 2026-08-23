@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantDashboardStats } from '../../api/accountant';
 import { toast } from 'react-toastify';
@@ -9,46 +10,50 @@ import Button from '../../components/common/Button';
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AccountantDashboard() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [stats, setStats]   = useState<AccountantDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState('');
   const [to, setTo]     = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await accountantApi.getDashboard({ from: from || undefined, to: to || undefined });
       setStats(data);
-    } catch { toast.error('Failed to load dashboard'); }
+    } catch { toast.error(t('dashboard:accountant.loadError')); }
     finally { setLoading(false); }
-  };
+  }, [from, to, t]);
 
+  // Intentionally mount-only: from/to start empty and are only applied
+  // when the user clicks Apply (load() below), not automatically as edited.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   const cards = stats ? [
-    { label: 'Total Revenue',    value: `SDG ${fmt(stats.totalRevenue)}`,   icon: DollarSign,    color: 'from-blue-500 to-blue-800' },
-    { label: `Platform (${stats.platformPercent}%)`, value: `SDG ${fmt(stats.platformShare)}`, icon: TrendingUp, color: 'from-purple-500 to-violet-600' },
-    { label: 'Doctor Share',     value: `SDG ${fmt(stats.doctorsShare)}`,   icon: TrendingDown,  color: 'from-emerald-500 to-teal-600' },
-    { label: 'Total Paid Out',   value: `SDG ${fmt(stats.totalPaidOut)}`,   icon: CheckCircle2,  color: 'from-green-500 to-emerald-600' },
-    { label: 'Pending Payouts',  value: `SDG ${fmt(stats.pendingPayouts)}`, icon: Clock,         color: 'from-amber-500 to-orange-500' },
-    { label: 'Completed Studies',value: stats.completedStudies.toString(),  icon: Receipt,       color: 'from-slate-600 to-slate-700' },
+    { label: t('dashboard:accountant.cards.totalRevenue'),    value: `SDG ${fmt(stats.totalRevenue)}`,   icon: DollarSign,    color: 'from-blue-500 to-blue-800' },
+    { label: t('dashboard:accountant.cards.platform', { percent: stats.platformPercent }), value: `SDG ${fmt(stats.platformShare)}`, icon: TrendingUp, color: 'from-purple-500 to-violet-600' },
+    { label: t('dashboard:accountant.cards.doctorShare'),     value: `SDG ${fmt(stats.doctorsShare)}`,   icon: TrendingDown,  color: 'from-emerald-500 to-teal-600' },
+    { label: t('dashboard:accountant.cards.totalPaidOut'),   value: `SDG ${fmt(stats.totalPaidOut)}`,   icon: CheckCircle2,  color: 'from-green-500 to-emerald-600' },
+    { label: t('dashboard:accountant.cards.pendingPayouts'),  value: `SDG ${fmt(stats.pendingPayouts)}`, icon: Clock,         color: 'from-amber-500 to-orange-500' },
+    { label: t('dashboard:accountant.cards.completedStudies'),value: stats.completedStudies.toString(),  icon: Receipt,       color: 'from-slate-600 to-slate-700' },
   ] : [];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label htmlFor="accountant-dashboard-from" className="block text-xs font-medium text-slate-600 mb-1">From</label>
+          <label htmlFor="accountant-dashboard-from" className="block text-xs font-medium text-slate-600 mb-1">{t('dashboard:accountant.dateFrom')}</label>
           <input id="accountant-dashboard-from" type="date" value={from} onChange={e => setFrom(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
         <div>
-          <label htmlFor="accountant-dashboard-to" className="block text-xs font-medium text-slate-600 mb-1">To</label>
+          <label htmlFor="accountant-dashboard-to" className="block text-xs font-medium text-slate-600 mb-1">{t('dashboard:accountant.dateTo')}</label>
           <input id="accountant-dashboard-to" type="date" value={to} onChange={e => setTo(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
         <Button variant="success" onClick={load} className="gap-2">
-          <RefreshCw size={15} /> Apply
+          <RefreshCw size={15} /> {t('dashboard:accountant.apply')}
         </Button>
       </div>
 
@@ -76,14 +81,14 @@ export default function AccountantDashboard() {
       {stats && (
         <div className="grid grid-cols-4 gap-4">
           {[
-            { label: 'Total',    value: stats.receiptStats.total,    color: 'text-slate-700',   bg: 'bg-slate-50' },
-            { label: 'Pending',  value: stats.receiptStats.pending,  color: 'text-amber-700',   bg: 'bg-amber-50' },
-            { label: 'Approved', value: stats.receiptStats.approved, color: 'text-emerald-700', bg: 'bg-emerald-50' },
-            { label: 'Rejected', value: stats.receiptStats.rejected, color: 'text-rose-700',    bg: 'bg-rose-50' },
+            { label: t('dashboard:accountant.receiptStats.total'),    value: stats.receiptStats.total,    color: 'text-slate-700',   bg: 'bg-slate-50' },
+            { label: t('dashboard:accountant.receiptStats.pending'),  value: stats.receiptStats.pending,  color: 'text-amber-700',   bg: 'bg-amber-50' },
+            { label: t('dashboard:accountant.receiptStats.approved'), value: stats.receiptStats.approved, color: 'text-emerald-700', bg: 'bg-emerald-50' },
+            { label: t('dashboard:accountant.receiptStats.rejected'), value: stats.receiptStats.rejected, color: 'text-rose-700',    bg: 'bg-rose-50' },
           ].map(s => (
             <div key={s.label} className={`${s.bg} rounded-2xl p-4 text-center`}>
               <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-              <p className="text-xs text-slate-500 mt-1">{s.label} Receipts</p>
+              <p className="text-xs text-slate-500 mt-1">{s.label}</p>
             </div>
           ))}
         </div>

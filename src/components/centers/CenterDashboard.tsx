@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
@@ -22,14 +23,6 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
 import Button from '../common/Button';
-
-const CENTER_TOUR_STEPS: TourStep[] = [
-  { target: '[data-tour="welcome"]', title: 'Welcome to your Dashboard', content: 'This is your command center. You can see all your studies, reports, and center performance at a glance.', placement: 'bottom' },
-  { target: '[data-tour="stats"]', title: 'Performance Stats', content: 'Track your total studies, pending work, completed reports, and total spending across your center.', placement: 'bottom' },
-  { target: '[data-tour="upload"]', title: 'Upload Studies', content: 'Click here to upload new DICOM studies for radiologist review. Supports batch uploads.', placement: 'bottom' },
-  { target: '[data-tour="studies"]', title: 'Recent Studies', content: 'Your latest study submissions appear here with their current status — Pending, In Progress, or Completed.', placement: 'top' },
-  { target: '[data-tour="pricing"]', title: 'Pricing Management', content: 'Set and manage your pricing for each scan type. Radiologists see your prices when claiming studies.', placement: 'left' },
-];
 
 interface CenterStats {
   totalStudies: number;
@@ -46,6 +39,7 @@ const DEFAULT_STATS: CenterStats = {
 };
 
 const CenterDashboard: React.FC = () => {
+  const { t } = useTranslation(['dashboard', 'common']);
   const { user } = useAuth();
   const navigate = useNavigate();
   const [studies, setStudies] = useState<Study[]>([]);
@@ -94,11 +88,11 @@ const CenterDashboard: React.FC = () => {
       });
     } catch (fetchError) {
       console.error('Failed to fetch dashboard data:', fetchError);
-      setError('Failed to load dashboard data');
+      setError(t('dashboard:center.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [centerId]);
+  }, [centerId, t]);
 
   // Step 2: fetch dashboard data once centerId is available
   useEffect(() => {
@@ -121,59 +115,67 @@ const CenterDashboard: React.FC = () => {
   const statCards = useMemo(
     () => [
       {
-        title: 'Total Studies',
+        title: t('dashboard:center.statCards.totalStudies.title'),
         value: stats.totalStudies,
         icon: FileText,
         accent: 'bg-blue-50 text-blue-600',
-        meta: 'All submitted cases',
+        meta: t('dashboard:center.statCards.totalStudies.meta'),
       },
       {
-        title: 'Pending Reviews',
+        title: t('dashboard:center.statCards.pendingReviews.title'),
         value: stats.pendingStudies,
         icon: Clock3,
         accent: 'bg-amber-50 text-amber-600',
-        meta: 'Awaiting assignment',
+        meta: t('dashboard:center.statCards.pendingReviews.meta'),
       },
       {
-        title: 'Completed Reports',
+        title: t('dashboard:center.statCards.completedReports.title'),
         value: stats.completedStudies,
         icon: CheckCircle2,
         accent: 'bg-green-50 text-green-600',
-        meta: 'Finalized interpretations',
+        meta: t('dashboard:center.statCards.completedReports.meta'),
       },
       {
-        title: 'Total Spend',
+        title: t('dashboard:center.statCards.totalSpend.title'),
         value: `SDG ${stats.totalSpent.toLocaleString()}`,
         icon: CircleDollarSign,
         accent: 'bg-purple-50 text-purple-600',
-        meta: 'Lifetime spend',
+        meta: t('dashboard:center.statCards.totalSpend.meta'),
       },
     ],
-    [stats]
+    [stats, t]
   );
 
   const quickActions = [
     {
-      title: 'Upload Study',
-      description: 'Send a new case for reporting',
+      title: t('dashboard:center.quickActions.upload.title'),
+      description: t('dashboard:center.quickActions.upload.description'),
       icon: Upload,
       onClick: () => navigate('/center/upload'),
       requiresVerification: true,
     },
     {
-      title: 'View Studies',
-      description: 'Browse all submitted studies',
+      title: t('dashboard:center.quickActions.viewStudies.title'),
+      description: t('dashboard:center.quickActions.viewStudies.description'),
       icon: Activity,
       onClick: () => navigate('/center/studies'),
       requiresVerification: false,
     },
     {
-      title: 'Radiologists',
-      description: 'Review assigned specialists',
+      title: t('dashboard:center.quickActions.radiologists.title'),
+      description: t('dashboard:center.quickActions.radiologists.description'),
       icon: Users,
       onClick: () => navigate('/center/radiologists'),
       requiresVerification: true,
     },
+  ];
+
+  const centerTourSteps: TourStep[] = [
+    { target: '[data-tour="welcome"]', title: t('dashboard:center.tour.welcome.title'), content: t('dashboard:center.tour.welcome.content'), placement: 'bottom' },
+    { target: '[data-tour="stats"]', title: t('dashboard:center.tour.stats.title'), content: t('dashboard:center.tour.stats.content'), placement: 'bottom' },
+    { target: '[data-tour="upload"]', title: t('dashboard:center.tour.upload.title'), content: t('dashboard:center.tour.upload.content'), placement: 'bottom' },
+    { target: '[data-tour="studies"]', title: t('dashboard:center.tour.studies.title'), content: t('dashboard:center.tour.studies.content'), placement: 'top' },
+    { target: '[data-tour="pricing"]', title: t('dashboard:center.tour.pricing.title'), content: t('dashboard:center.tour.pricing.content'), placement: 'left' },
   ];
 
   // ✅ FIX: Single loading guard — was checking !status.isVerified as well, which caused
@@ -191,7 +193,7 @@ const CenterDashboard: React.FC = () => {
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <p className="text-red-600">{error}</p>
         <Button variant="secondary" onClick={fetchData} className="mt-3 text-sm">
-          Retry
+          {t('dashboard:center.retry')}
         </Button>
       </div>
     );
@@ -207,18 +209,18 @@ const CenterDashboard: React.FC = () => {
               <Clock className="text-amber-600" size={20} />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-amber-800">Account Pending Verification</h3>
+              <h3 className="font-semibold text-amber-800">{t('dashboard:center.verificationBanner.title')}</h3>
               <p className="text-sm text-amber-700 mt-1">
-                Your medical center account is awaiting verification. During this time:
+                {t('dashboard:center.verificationBanner.description')}
               </p>
               <ul className="mt-2 space-y-1 text-sm text-amber-600 list-disc list-inside">
-                <li>You cannot upload new studies</li>
-                <li>You cannot manage pricing</li>
-                <li>You cannot invite radiologists</li>
-                <li>You can view existing studies</li>
+                <li>{t('dashboard:center.verificationBanner.cannotUpload')}</li>
+                <li>{t('dashboard:center.verificationBanner.cannotManagePricing')}</li>
+                <li>{t('dashboard:center.verificationBanner.cannotInviteRadiologists')}</li>
+                <li>{t('dashboard:center.verificationBanner.canViewStudies')}</li>
               </ul>
               <p className="text-xs text-amber-500 mt-3">
-                Please contact support if you have questions about the verification process.
+                {t('dashboard:center.verificationBanner.contactSupport')}
               </p>
             </div>
           </div>
@@ -228,9 +230,9 @@ const CenterDashboard: React.FC = () => {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         <div data-tour="welcome" className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-secondary-900">Center Dashboard</h1>
+            <h1 className="text-3xl font-bold text-secondary-900">{t('dashboard:center.title')}</h1>
             <p className="text-secondary-500 mt-1">
-              Welcome back, {user?.firstName} {user?.lastName}
+              {t('dashboard:center.welcomeBack', { firstName: user?.firstName, lastName: user?.lastName })}
             </p>
           </div>
 
@@ -238,18 +240,18 @@ const CenterDashboard: React.FC = () => {
             <span className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-xl">
               <Activity size={18} />
               <span className="text-sm font-medium truncate max-w-[10rem] sm:max-w-xs">
-                {user?.medicalCenter?.name ?? 'Medical Center'}
+                {user?.medicalCenter?.name ?? t('dashboard:center.medicalCenterFallback')}
               </span>
             </span>
             {status?.isVerified ? (
               <span className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-700 rounded-xl">
                 <Shield size={18} />
-                <span className="text-sm font-medium">Verified</span>
+                <span className="text-sm font-medium">{t('dashboard:center.verified')}</span>
               </span>
             ) : (
               <span className="flex items-center gap-2 px-3 py-2 bg-amber-50 text-amber-700 rounded-xl">
                 <Clock size={18} />
-                <span className="text-sm font-medium">Pending Verification</span>
+                <span className="text-sm font-medium">{t('dashboard:center.pendingVerification')}</span>
               </span>
             )}
           </div>
@@ -258,17 +260,16 @@ const CenterDashboard: React.FC = () => {
         <div className="bg-linear-to-r from-blue-50 to-blue-100 border-l-4 border-blue-500 rounded-2xl p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold text-blue-700">Performance Snapshot</p>
+              <p className="text-sm font-semibold text-blue-700">{t('dashboard:center.performanceSnapshot.label')}</p>
               <p className="text-secondary-700 mt-1">
-                {stats.pendingStudies} pending studies and {stats.completedStudies} completed
-                reports across your center.
+                {t('dashboard:center.performanceSnapshot.description', { pending: stats.pendingStudies, completed: stats.completedStudies })}
               </p>
             </div>
             <Button variant="primary"
               onClick={() => navigate('/center/studies')}
               className="inline-flex items-center gap-2 self-start"
             >
-              View all studies
+              {t('dashboard:center.performanceSnapshot.viewAll')}
               <ArrowRight size={16} />
             </Button>
           </div>
@@ -305,14 +306,14 @@ const CenterDashboard: React.FC = () => {
           <div data-tour="studies" className="xl:col-span-2 card p-6">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-lg font-semibold text-secondary-900">Recent Studies</h2>
-                <p className="text-sm text-secondary-500 mt-1">Latest activity from your center</p>
+                <h2 className="text-lg font-semibold text-secondary-900">{t('dashboard:center.recentStudies.title')}</h2>
+                <p className="text-sm text-secondary-500 mt-1">{t('dashboard:center.recentStudies.subtitle')}</p>
               </div>
               <Button variant="secondary"
                 onClick={() => navigate('/center/studies')}
                 className="inline-flex items-center gap-2"
               >
-                View All
+                {t('dashboard:center.recentStudies.viewAll')}
                 <ArrowRight size={16} />
               </Button>
             </div>
@@ -321,12 +322,12 @@ const CenterDashboard: React.FC = () => {
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
-                    <th className="table-header text-start px-4 py-3">Study ID</th>
-                    <th className="table-header text-start px-4 py-3">Patient</th>
-                    <th className="table-header text-start px-4 py-3">Modality</th>
-                    <th className="table-header text-start px-4 py-3">Status</th>
-                    <th className="table-header text-start px-4 py-3">Deadline</th>
-                    <th className="table-header text-start px-4 py-3">Action</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.studyId')}</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.patient')}</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.modality')}</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.status')}</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.deadline')}</th>
+                    <th className="table-header text-start px-4 py-3">{t('dashboard:center.recentStudies.table.action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -339,7 +340,9 @@ const CenterDashboard: React.FC = () => {
                         <td className="px-4 py-4 text-sm text-secondary-700">{study.patientName}</td>
                         <td className="px-4 py-4 text-sm text-secondary-700">{study.modality}</td>
                         <td className="px-4 py-4">
-                          <span className={cn(getStatusTone(study.status))}>{study.status}</span>
+                          <span className={cn(getStatusTone(study.status))}>
+                            {t(`dashboard:center.studyStatus.${study.status}`, { defaultValue: study.status })}
+                          </span>
                         </td>
                         <td className="px-4 py-4 text-sm text-secondary-700">
                           {format(new Date(study.deadline), 'PPp')}
@@ -350,7 +353,7 @@ const CenterDashboard: React.FC = () => {
                             onClick={() => navigate(`/center/studies/${study.id}`)}
                             className="text-blue-600 hover:text-blue-700 text-sm font-medium gap-1"
                           >
-                            View
+                            {t('dashboard:center.recentStudies.view')}
                             <ArrowRight size={14} />
                           </Button>
                         </td>
@@ -359,7 +362,7 @@ const CenterDashboard: React.FC = () => {
                   ) : (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-secondary-500">
-                        No recent studies found.
+                        {t('dashboard:center.recentStudies.empty')}
                       </td>
                     </tr>
                   )}
@@ -370,7 +373,7 @@ const CenterDashboard: React.FC = () => {
 
           {/* Quick Actions */}
           <div data-tour="upload" className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
-            <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
+            <h2 className="text-lg font-semibold mb-4">{t('dashboard:center.quickActions.title')}</h2>
             <div className="space-y-3">
               {quickActions.map((action) => {
                 const Icon = action.icon;
@@ -386,7 +389,7 @@ const CenterDashboard: React.FC = () => {
                         ? 'bg-white/5 border border-white/10 opacity-50 cursor-not-allowed'
                         : 'bg-white/5 hover:bg-white/10 border border-white/10'
                     )}
-                    title={isDisabled ? 'Verification required to access this feature' : ''}
+                    title={isDisabled ? t('dashboard:center.quickActions.verificationRequired') : ''}
                   >
                     <div className="flex items-start gap-3">
                       <div
@@ -423,18 +426,18 @@ const CenterDashboard: React.FC = () => {
 
             <div className="pt-4 mt-4 border-t border-[#334155] space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#cbd5e1]">Center Status</span>
+                <span className="text-[#cbd5e1]">{t('dashboard:center.panel.centerStatus')}</span>
                 <span className={status?.isVerified ? 'text-green-400' : 'text-amber-400'}>
-                  {status?.isVerified ? 'Verified' : 'Pending Verification'}
+                  {status?.isVerified ? t('dashboard:center.verified') : t('dashboard:center.pendingVerification')}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#cbd5e1]">Pending Queue</span>
-                <span className="text-amber-400">{stats.pendingStudies} studies</span>
+                <span className="text-[#cbd5e1]">{t('dashboard:center.panel.pendingQueue')}</span>
+                <span className="text-amber-400">{t('dashboard:center.panel.pendingQueueValue', { count: stats.pendingStudies })}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#cbd5e1]">Completed Queue</span>
-                <span className="text-green-400">{stats.completedStudies} reports</span>
+                <span className="text-[#cbd5e1]">{t('dashboard:center.panel.completedQueue')}</span>
+                <span className="text-green-400">{t('dashboard:center.panel.completedQueueValue', { count: stats.completedStudies })}</span>
               </div>
             </div>
           </div>
@@ -443,7 +446,7 @@ const CenterDashboard: React.FC = () => {
 
       {/* Only auto-start the tour after onboarding is done */}
       <AppTour
-        steps={CENTER_TOUR_STEPS}
+        steps={centerTourSteps}
         tourKey="center-dashboard"
         autoStart={
           !!user?.onboardingComplete ||

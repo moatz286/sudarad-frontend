@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
@@ -24,7 +24,7 @@ export default function AuditLogPage() {
   const [from, setFrom] = useState('');
   const [to, setTo]     = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const data = await accountantApi.getAuditLog({
@@ -35,8 +35,11 @@ export default function AuditLogPage() {
       setLogs(data);
     } catch { toast.error('Failed to load audit log'); }
     finally { setLoading(false); }
-  };
+  }, [entityType, from, to]);
 
+  // Intentionally mount-only: filters start empty and are only applied
+  // when the user clicks Apply (load() below), not automatically as edited.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   return (

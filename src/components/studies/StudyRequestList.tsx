@@ -1,17 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { cancelStudyRequest, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest, StudyRequestStatus } from '../../types';
 import Button from '../common/Button';
-
-const STATUS_LABELS: Record<StudyRequestStatus, string> = {
-  PENDING: 'Pending',
-  UPLOADED: 'Uploaded',
-  CANCELLED: 'Cancelled',
-};
 
 const STATUS_COLORS: Record<StudyRequestStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-700',
@@ -30,12 +25,19 @@ const modalityClass = (modality: string) =>
   MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
 
 const StudyRequestList: React.FC = () => {
+  const { t } = useTranslation(['studies', 'common']);
   const navigate = useNavigate();
   const [requests, setRequests] = useState<StudyRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StudyRequestStatus | 'ALL'>('ALL');
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
+
+  const STATUS_LABELS: Record<StudyRequestStatus, string> = {
+    PENDING: t('studies:requestList.statusPending'),
+    UPLOADED: t('studies:requestList.statusUploaded'),
+    CANCELLED: t('studies:requestList.statusCancelled'),
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,22 +46,23 @@ const StudyRequestList: React.FC = () => {
       const data = await getStudyRequests(filter === 'ALL' ? undefined : filter);
       setRequests(data);
     } catch {
-      setError('Failed to load study requests.');
+      setError(t('studies:requestList.failedToLoad'));
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
   useEffect(() => { load(); }, [load]);
 
   const handleCancel = async (id: string) => {
-    if (!confirm('Cancel this study request?')) return;
+    if (!confirm(t('studies:requestList.confirmCancel'))) return;
     setCancelling(id);
     try {
       await cancelStudyRequest(id);
       setRequests(rs => rs.map(r => r.id === id ? { ...r, status: 'CANCELLED' } : r));
     } catch {
-      setError('Failed to cancel request.');
+      setError(t('studies:requestList.failedToCancel'));
     } finally {
       setCancelling(null);
     }
@@ -72,11 +75,11 @@ const StudyRequestList: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Study Requests</h1>
-          <p className="mt-1 text-secondary-500">Clinical requests submitted before DICOM upload</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('studies:requestList.title')}</h1>
+          <p className="mt-1 text-secondary-500">{t('studies:requestList.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" icon size="md" onClick={load} title="Refresh">
+          <Button variant="ghost" icon size="md" onClick={load} title={t('studies:requestList.refresh')}>
             <RefreshCw size={18} className="text-secondary-600" />
           </Button>
           <Button variant="primary"
@@ -84,7 +87,7 @@ const StudyRequestList: React.FC = () => {
             className="inline-flex items-center gap-2"
           >
             <Plus size={16} />
-            New Request
+            {t('studies:requestList.newRequest')}
           </Button>
         </div>
       </div>
@@ -109,7 +112,7 @@ const StudyRequestList: React.FC = () => {
                 : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200',
             )}
           >
-            {s === 'ALL' ? 'All' : STATUS_LABELS[s]}
+            {s === 'ALL' ? t('studies:requestList.all') : STATUS_LABELS[s]}
           </Button>
         ))}
       </div>
@@ -121,9 +124,9 @@ const StudyRequestList: React.FC = () => {
       ) : visible.length === 0 ? (
         <div className="card p-12 text-center space-y-3">
           <FileText size={40} className="mx-auto text-secondary-300" />
-          <p className="text-secondary-500">No study requests found.</p>
+          <p className="text-secondary-500">{t('studies:requestList.noRequestsFound')}</p>
           <Button variant="primary" onClick={() => navigate('/center/study-requests/new')} className="inline-flex items-center gap-2 mt-2">
-            <Plus size={16} /> New Request
+            <Plus size={16} /> {t('studies:requestList.newRequest')}
           </Button>
         </div>
       ) : (
@@ -161,10 +164,10 @@ const StudyRequestList: React.FC = () => {
                     size="xs"
                     onClick={() => navigate(`/center/upload?requestId=${req.id}`)}
                     className="gap-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100"
-                    title="Upload DICOM for this request"
+                    title={t('studies:requestList.uploadTitle')}
                   >
                     <UploadCloud size={15} />
-                    Upload
+                    {t('studies:requestList.upload')}
                   </Button>
                 )}
 
@@ -177,7 +180,7 @@ const StudyRequestList: React.FC = () => {
                     className="gap-1.5 bg-green-50 text-green-600 hover:bg-green-100"
                   >
                     <Eye size={15} />
-                    View Study
+                    {t('studies:requestList.viewStudy')}
                   </Button>
                 )}
 
@@ -190,7 +193,7 @@ const StudyRequestList: React.FC = () => {
                     onClick={() => handleCancel(req.id)}
                     disabled={cancelling === req.id}
                     className="hover:bg-red-50 text-secondary-400 hover:text-red-500"
-                    title="Cancel request"
+                    title={t('studies:requestList.cancelRequestTitle')}
                   >
                     {cancelling === req.id ? <LoaderCircle size={16} className="animate-spin" /> : <Trash2 size={16} />}
                   </Button>

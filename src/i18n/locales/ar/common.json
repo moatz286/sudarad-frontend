@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "سودارد",
+    "tagline": "منصة التصوير الطبي"
+  },
+  "footer": {
+    "copyright": "© {{year}} سودارد. جميع الحقوق محفوظة.",
+    "privacyPolicy": "سياسة الخصوصية",
+    "developedBy": "تطوير T2h2Soft"
+  },
+  "actions": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "submit": "إرسال",
+    "close": "إغلاق",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "search": "بحث",
+    "filters": "عوامل التصفية",
+    "back": "رجوع",
+    "next": "التالي",
+    "viewDetails": "عرض التفاصيل"
+  },
+  "language": {
+    "label": "اللغة",
+    "english": "English",
+    "arabic": "العربية"
+  }
+}

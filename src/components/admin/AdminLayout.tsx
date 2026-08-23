@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 import { useAuth } from '../../hooks/useAuth';
 import { canAccessPage, type AdminPage } from '../../lib/adminPermissions';
 import api from '../../api/axios';
@@ -392,6 +393,7 @@ const AdminLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher className="hidden sm:inline-flex" />
             <Button
               variant="ghost"
               icon

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 
 const NAV = [
   { to: '/accountant/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
@@ -153,16 +154,22 @@ export default function AccountantLayout() {
       {/* Main */}
       <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ml-20' : 'lg:ml-[260px]')}>
         {/* Top bar */}
-        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-slate-100 px-6">
+        <div
+          className="sticky z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-slate-100 px-6"
+          style={{ top: 'var(--email-verify-banner-h, 0px)' }}
+        >
           <Button variant="ghost" icon size="md" onClick={() => setMobileOpen(true)} className="text-slate-500 hover:bg-slate-100 lg:hidden">
             <Menu size={20} />
           </Button>
           <h1 className="text-base font-semibold text-slate-800 capitalize">
             {NAV.find(n => location.pathname.startsWith(n.to))?.label ?? 'Finance Portal'}
           </h1>
-          <Button variant="ghost" icon size="md" onClick={() => navigate('/notifications')} className="text-slate-500 hover:bg-slate-100">
-            <Bell size={20} />
-          </Button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher className="hidden sm:inline-flex" />
+            <Button variant="ghost" icon size="md" onClick={() => navigate('/notifications')} className="text-slate-500 hover:bg-slate-100">
+              <Bell size={20} />
+            </Button>
+          </div>
         </div>
         <div className="p-6">
           <Outlet />

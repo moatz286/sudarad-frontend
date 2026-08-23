@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Sudarad",
+    "tagline": "Medical Imaging Platform"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sudarad. All rights reserved.",
+    "privacyPolicy": "Privacy Policy",
+    "developedBy": "Developed by T2h2Soft"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "filters": "Filters",
+    "back": "Back",
+    "next": "Next",
+    "viewDetails": "View Details"
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "arabic": "العربية"
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle, CheckCircle2, FileText, LoaderCircle, MessageSquarePlus,
   X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter,
@@ -25,6 +26,7 @@ interface SecondOpinionModalProps {
 }
 
 const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose, onSubmitted }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [reason, setReason] = useState('');
   const [specificQuestions, setSpecificQuestions] = useState('');
   const [priority, setPriority] = useState<'NORMAL' | 'URGENT'>('NORMAL');
@@ -48,7 +50,7 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
       await requestSecondOpinion(payload);
       onSubmitted();
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to submit request.'));
+      setError(getErrorMessage(err, t('reports:secondOpinionModal.submitError')));
     } finally {
       setSubmitting(false);
     }
@@ -62,12 +64,12 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-lg rounded-2xl bg-slate-100 p-6 shadow-2xl"
       >
-        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute end-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
         </Button>
-        <h2 className="text-lg font-bold text-slate-900">Request Second Opinion</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t('reports:secondOpinionModal.title')}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Study ID: <span className="font-medium text-slate-700">{report.studyId}</span>
+          {t('reports:secondOpinionModal.studyId')} <span className="font-medium text-slate-700">{report.studyId}</span>
         </p>
         {error && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -77,42 +79,42 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
         )}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="second-opinion-reason" className="block text-xs font-medium text-slate-600 mb-1">Reason</label>
+            <label htmlFor="second-opinion-reason" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinionModal.reasonLabel')}</label>
             <textarea
               id="second-opinion-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
-              placeholder="Why is a second opinion needed?"
+              placeholder={t('reports:secondOpinionModal.reasonPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />
           </div>
           <div>
-            <label htmlFor="second-opinion-questions" className="block text-xs font-medium text-slate-600 mb-1">Specific Questions (optional)</label>
+            <label htmlFor="second-opinion-questions" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinionModal.questionsLabel')}</label>
             <textarea
               id="second-opinion-questions"
               value={specificQuestions}
               onChange={(e) => setSpecificQuestions(e.target.value)}
               rows={2}
-              placeholder="Any specific questions for the radiologist?"
+              placeholder={t('reports:secondOpinionModal.questionsPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
             />
           </div>
           <div className="flex gap-4">
             <div className="flex-1">
-              <label htmlFor="second-opinion-priority" className="block text-xs font-medium text-slate-600 mb-1">Priority</label>
+              <label htmlFor="second-opinion-priority" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinionModal.priorityLabel')}</label>
               <select
                 id="second-opinion-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as 'NORMAL' | 'URGENT')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
-                <option value="NORMAL">Normal</option>
-                <option value="URGENT">Urgent</option>
+                <option value="NORMAL">{t('reports:secondOpinionModal.priorityNormal')}</option>
+                <option value="URGENT">{t('reports:secondOpinionModal.priorityUrgent')}</option>
               </select>
             </div>
             <div className="flex-1">
-              <label htmlFor="second-opinion-price" className="block text-xs font-medium text-slate-600 mb-1">Offered Price (SDG, optional)</label>
+              <label htmlFor="second-opinion-price" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinionModal.priceLabel')}</label>
               <input
                 id="second-opinion-price"
                 type="number"
@@ -126,11 +128,11 @@ const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="primary" type="submit" disabled={submitting} className="text-sm flex items-center gap-2">
               {submitting && <LoaderCircle size={14} className="animate-spin" />}
-              Submit Request
+              {t('reports:secondOpinionModal.submitRequest')}
             </Button>
           </div>
         </form>
@@ -150,6 +152,7 @@ interface TemplateModalProps {
 }
 
 const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved }) => {
+  const { t } = useTranslation(['reports', 'common']);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [modality, setModality] = useState(initial?.modality ?? '');
   const [modalitySubtype, setModalitySubtype] = useState(initial?.modalitySubtype ?? '');
@@ -161,7 +164,7 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !modality.trim()) { setError('Title and modality are required.'); return; }
+    if (!title.trim() || !modality.trim()) { setError(t('reports:templateModal.validationError')); return; }
     setSaving(true);
     setError('');
     try {
@@ -178,7 +181,7 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
         : await createMyTemplate(payload);
       onSaved(saved);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to save template.'));
+      setError(getErrorMessage(err, t('reports:templateModal.saveError')));
     } finally {
       setSaving(false);
     }
@@ -192,10 +195,10 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
         exit={{ opacity: 0, scale: 0.95 }}
         className="relative w-full max-w-2xl rounded-2xl bg-slate-100 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
-        <Button variant="link" onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
+        <Button variant="link" onClick={onClose} className="absolute end-4 top-4 rounded-lg p-1 text-slate-400 hover:text-slate-700">
           <X size={18} />
         </Button>
-        <h2 className="text-lg font-bold text-slate-900">{initial ? 'Edit Template' : 'New Template'}</h2>
+        <h2 className="text-lg font-bold text-slate-900">{initial ? t('reports:templateModal.editTitle') : t('reports:templateModal.newTitle')}</h2>
 
         {error && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -206,61 +209,61 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="template-title" className="block text-xs font-medium text-slate-600 mb-1">Title *</label>
+            <label htmlFor="template-title" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.titleLabel')}</label>
             <input
               id="template-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Chest CT - Normal"
+              placeholder={t('reports:templateModal.titlePlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
           <div className="flex gap-4">
             <div className="flex-1">
-              <label htmlFor="template-modality" className="block text-xs font-medium text-slate-600 mb-1">Modality *</label>
+              <label htmlFor="template-modality" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.modalityLabel')}</label>
               <select
                 id="template-modality"
                 value={modality}
                 onChange={(e) => setModality(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
-                <option value="">Select modality</option>
+                <option value="">{t('reports:templateModal.modalityPlaceholder')}</option>
                 {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
             <div className="flex-1">
-              <label htmlFor="template-subtype" className="block text-xs font-medium text-slate-600 mb-1">Subtype / Region</label>
+              <label htmlFor="template-subtype" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.subtypeLabel')}</label>
               <input
                 id="template-subtype"
                 value={modalitySubtype}
                 onChange={(e) => setModalitySubtype(e.target.value)}
-                placeholder="e.g. Chest, Abdomen, Brain"
+                placeholder={t('reports:templateModal.subtypePlaceholder')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="template-content" className="block text-xs font-medium text-slate-600 mb-1">Findings / Content</label>
+            <label htmlFor="template-content" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.contentLabel')}</label>
             <textarea
               id="template-content"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={6}
-              placeholder="Standard findings text for this template..."
+              placeholder={t('reports:templateModal.contentPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y"
             />
           </div>
 
           <div>
-            <label htmlFor="template-impression" className="block text-xs font-medium text-slate-600 mb-1">Impression</label>
+            <label htmlFor="template-impression" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.impressionLabel')}</label>
             <textarea
               id="template-impression"
               value={impression}
               onChange={(e) => setImpression(e.target.value)}
               rows={3}
-              placeholder="Standard impression text..."
+              placeholder={t('reports:templateModal.impressionPlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y"
             />
           </div>
@@ -272,16 +275,16 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
               onChange={(e) => setIsDefault(e.target.checked)}
               className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-slate-700">Mark as default template</span>
+            <span className="text-sm text-slate-700">{t('reports:templateModal.markDefault')}</span>
           </label>
 
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="ghost" type="button" onClick={onClose} className="border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button variant="primary" type="submit" disabled={saving} className="text-sm flex items-center gap-2">
               {saving && <LoaderCircle size={14} className="animate-spin" />}
-              {initial ? 'Save Changes' : 'Create Template'}
+              {initial ? t('reports:templateModal.saveChanges') : t('reports:templateModal.createTemplate')}
             </Button>
           </div>
         </form>
@@ -293,6 +296,7 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
 /* ── Templates Tab ───────────────────────────────────────────────── */
 
 const TemplatesTab: React.FC = () => {
+  const { t } = useTranslation(['reports', 'common']);
   const [templates, setTemplates] = useState<SavedTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -305,11 +309,11 @@ const TemplatesTab: React.FC = () => {
     try {
       setTemplates(await listMyTemplates());
     } catch {
-      setError('Failed to load templates.');
+      setError(t('reports:templates.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -323,13 +327,13 @@ const TemplatesTab: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this template?')) return;
+    if (!window.confirm(t('reports:templates.deleteConfirm'))) return;
     setDeletingId(id);
     try {
       await deleteMyTemplate(id);
-      setTemplates(prev => prev.filter(t => t.id !== id));
+      setTemplates(prev => prev.filter(tpl => tpl.id !== id));
     } catch {
-      setError('Failed to delete template.');
+      setError(t('reports:templates.deleteError'));
     } finally {
       setDeletingId(null);
     }
@@ -347,11 +351,14 @@ const TemplatesTab: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">
-          {templates.length} saved {templates.length === 1 ? 'template' : 'templates'}
+          {t(
+            templates.length === 1 ? 'reports:templates.savedCountOne' : 'reports:templates.savedCountOther',
+            { count: templates.length }
+          )}
         </p>
         <Button variant="primary" onClick={() => setEditing(null)} className="text-sm flex items-center gap-2">
           <Plus size={15} />
-          New Template
+          {t('reports:templates.newTemplate')}
         </Button>
       </div>
 
@@ -365,32 +372,32 @@ const TemplatesTab: React.FC = () => {
       {templates.length === 0 && !error && (
         <div className="card flex flex-col items-center justify-center gap-3 py-14 text-center">
           <BookTemplate size={38} className="text-slate-300" />
-          <p className="font-semibold text-slate-700">No templates yet</p>
+          <p className="font-semibold text-slate-700">{t('reports:templates.emptyTitle')}</p>
           <p className="max-w-sm text-sm text-slate-500">
-            Create reusable report templates for common modalities.
+            {t('reports:templates.emptyDesc')}
           </p>
           <Button variant="primary" onClick={() => setEditing(null)} className="text-sm flex items-center gap-2 mt-1">
             <Plus size={15} />
-            Create First Template
+            {t('reports:templates.createFirst')}
           </Button>
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {templates.map(t => (
-          <div key={t.id} className="card p-5">
+        {templates.map(tpl => (
+          <div key={tpl.id} className="card p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-slate-900 truncate">{t.title}</span>
-                  {t.isDefault && (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">Default</span>
+                  <span className="font-semibold text-slate-900 truncate">{tpl.title}</span>
+                  {tpl.isDefault && (
+                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">{t('reports:templates.default')}</span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2 flex-wrap">
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{t.modality}</span>
-                  {t.modalitySubtype && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{t.modalitySubtype}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{tpl.modality}</span>
+                  {tpl.modalitySubtype && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{tpl.modalitySubtype}</span>
                   )}
                 </div>
               </div>
@@ -399,9 +406,9 @@ const TemplatesTab: React.FC = () => {
                   variant="ghost"
                   icon
                   size="sm"
-                  onClick={() => setEditing(t)}
+                  onClick={() => setEditing(tpl)}
                   className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"
-                  title="Edit"
+                  title={t('common:actions.edit')}
                 >
                   <Pencil size={15} />
                 </Button>
@@ -409,24 +416,24 @@ const TemplatesTab: React.FC = () => {
                   variant="ghost"
                   icon
                   size="sm"
-                  onClick={() => handleDelete(t.id)}
-                  disabled={deletingId === t.id}
+                  onClick={() => handleDelete(tpl.id)}
+                  disabled={deletingId === tpl.id}
                   className="rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
-                  title="Delete"
+                  title={t('common:actions.delete')}
                 >
-                  {deletingId === t.id ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  {deletingId === tpl.id ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
                 </Button>
               </div>
             </div>
 
-            {t.content && (
-              <p className="mt-3 text-sm text-slate-500 line-clamp-3">{t.content}</p>
+            {tpl.content && (
+              <p className="mt-3 text-sm text-slate-500 line-clamp-3">{tpl.content}</p>
             )}
-            {t.impression && (
-              <p className="mt-1 text-xs text-slate-400 line-clamp-2 italic">{t.impression}</p>
+            {tpl.impression && (
+              <p className="mt-1 text-xs text-slate-400 line-clamp-2 italic">{tpl.impression}</p>
             )}
             <p className="mt-3 text-xs text-slate-300">
-              Updated {new Date(t.updatedAt).toLocaleDateString()}
+              {t('reports:templates.updated', { date: new Date(tpl.updatedAt).toLocaleDateString() })}
             </p>
           </div>
         ))}
@@ -473,6 +480,7 @@ const applyFilters = (reports: Report[], f: ReportFilters): Report[] => {
 /* ── Main Page ────────────────────────────────────────────────────── */
 
 const ReportsPage: React.FC = () => {
+  const { t } = useTranslation(['reports', 'common']);
   const { user } = useAuth();
   const [tab, setTab] = useState<'reports' | 'templates'>('reports');
   const [reports, setReports] = useState<Report[]>([]);
@@ -504,11 +512,11 @@ const ReportsPage: React.FC = () => {
       );
       setApprovedIds(alreadyApproved);
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to load reports.'));
+      setError(getErrorMessage(err, t('reports:list.loadError')));
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, isRadiologist]);
+  }, [isAdmin, isRadiologist, t]);
 
   useEffect(() => {
     fetchReports();
@@ -519,9 +527,9 @@ const ReportsPage: React.FC = () => {
     try {
       await approveReport(report.id);
       setApprovedIds((prev) => new Set(prev).add(report.id));
-      showSuccess('Report approved successfully.');
+      showSuccess(t('reports:list.approveSuccess'));
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to approve report.'));
+      setError(getErrorMessage(err, t('reports:list.approveError')));
     } finally {
       setApprovingId(null);
     }
@@ -532,12 +540,12 @@ const ReportsPage: React.FC = () => {
     setTimeout(() => setSuccessMessage(''), 3000);
   };
 
-  const title = isAdmin ? 'All Reports' : isRadiologist ? 'My Reports' : 'Center Reports';
+  const title = isAdmin ? t('reports:list.titleAdmin') : isRadiologist ? t('reports:list.titleRadiologist') : t('reports:list.titleCenter');
   const description = isAdmin
-    ? 'Review all reports across the platform.'
+    ? t('reports:list.descriptionAdmin')
     : isRadiologist
-    ? 'Review reports you have authored and manage report templates.'
-    : 'Review the latest reports for your center and track report progress.';
+    ? t('reports:list.descriptionRadiologist')
+    : t('reports:list.descriptionCenter');
 
   const buildReportLink = (reportId: string) => {
     if (isRadiologist) return `/radiologist/reports/${reportId}`;
@@ -559,7 +567,7 @@ const ReportsPage: React.FC = () => {
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex items-center gap-3 text-slate-600">
           <LoaderCircle className="animate-spin" size={22} />
-          <span className="text-sm font-medium">Loading reports...</span>
+          <span className="text-sm font-medium">{t('reports:list.loading')}</span>
         </div>
       </div>
     );
@@ -575,17 +583,17 @@ const ReportsPage: React.FC = () => {
       {/* Tabs — only radiologist sees Templates */}
       {isRadiologist && (
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
-          {(['reports', 'templates'] as const).map(t => (
+          {(['reports', 'templates'] as const).map(tabKey => (
             <Button
-              key={t}
+              key={tabKey}
               variant="ghost"
               size="xs"
-              onClick={() => setTab(t)}
+              onClick={() => setTab(tabKey)}
               className={`rounded-lg capitalize ${
-                tab === t ? 'bg-slate-100 text-slate-900 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
+                tab === tabKey ? 'bg-slate-100 text-slate-900 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
               }`}
             >
-              {t === 'templates' ? 'Templates' : 'Reports'}
+              {tabKey === 'templates' ? t('reports:list.tabTemplates') : t('reports:list.tabReports')}
             </Button>
           ))}
         </div>
@@ -596,7 +604,7 @@ const ReportsPage: React.FC = () => {
           <AlertCircle size={16} className="shrink-0" />
           <span className="flex-1">{error}</span>
           <Button variant="link" onClick={fetchReports} className="shrink-0 text-sm font-medium text-red-700 underline hover:text-red-800">
-            Retry
+            {t('reports:list.retry')}
           </Button>
         </div>
       )}
@@ -626,9 +634,9 @@ const ReportsPage: React.FC = () => {
               }`}
             >
               <Filter size={14} />
-              Filters
+              {t('reports:list.filters.button')}
               {hasActiveFilters && (
-                <span className="ml-0.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-xs text-white leading-none">
+                <span className="ms-0.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-xs text-white leading-none">
                   {Object.values(filters).filter(Boolean).length}
                 </span>
               )}
@@ -641,12 +649,12 @@ const ReportsPage: React.FC = () => {
                 onClick={() => setFilters(EMPTY_FILTERS)}
                 className="text-xs text-slate-400 hover:text-slate-600 underline"
               >
-                Clear filters
+                {t('reports:list.filters.clear')}
               </Button>
             )}
 
-            <span className="ml-auto text-sm text-slate-400">
-              {filteredReports.length} of {reports.length} reports
+            <span className="ms-auto text-sm text-slate-400">
+              {t('reports:list.count', { filtered: filteredReports.length, total: reports.length })}
             </span>
           </div>
 
@@ -660,31 +668,31 @@ const ReportsPage: React.FC = () => {
               >
                 <div className="card p-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <div>
-                    <label htmlFor="reports-filter-status" className="block text-xs font-medium text-slate-500 mb-1">Status</label>
+                    <label htmlFor="reports-filter-status" className="block text-xs font-medium text-slate-500 mb-1">{t('reports:list.filters.status')}</label>
                     <select
                       id="reports-filter-status"
                       value={filters.status}
                       onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}
                       className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
                     >
-                      <option value="">All</option>
-                      <option value="DRAFT">Draft</option>
-                      <option value="FINAL">Final</option>
-                      <option value="AMENDED">Amended</option>
+                      <option value="">{t('reports:list.filters.statusAll')}</option>
+                      <option value="DRAFT">{t('reports:list.filters.statusDraft')}</option>
+                      <option value="FINAL">{t('reports:list.filters.statusFinal')}</option>
+                      <option value="AMENDED">{t('reports:list.filters.statusAmended')}</option>
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="reports-filter-modality" className="block text-xs font-medium text-slate-500 mb-1">Modality</label>
+                    <label htmlFor="reports-filter-modality" className="block text-xs font-medium text-slate-500 mb-1">{t('reports:list.filters.modality')}</label>
                     <input
                       id="reports-filter-modality"
                       value={filters.modality}
                       onChange={e => setFilters(f => ({ ...f, modality: e.target.value }))}
-                      placeholder="e.g. CT"
+                      placeholder={t('reports:list.filters.modalityPlaceholder')}
                       className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label htmlFor="reports-filter-from" className="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <label htmlFor="reports-filter-from" className="block text-xs font-medium text-slate-500 mb-1">{t('reports:list.filters.from')}</label>
                     <input
                       id="reports-filter-from"
                       type="date"
@@ -694,7 +702,7 @@ const ReportsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label htmlFor="reports-filter-to" className="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <label htmlFor="reports-filter-to" className="block text-xs font-medium text-slate-500 mb-1">{t('reports:list.filters.to')}</label>
                     <input
                       id="reports-filter-to"
                       type="date"
@@ -712,14 +720,14 @@ const ReportsPage: React.FC = () => {
             <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
               <FileText size={40} className="text-slate-300" />
               <p className="text-lg font-semibold text-slate-700">
-                {hasActiveFilters ? 'No reports match your filters' : 'No reports yet'}
+                {hasActiveFilters ? t('reports:list.emptyFilteredTitle') : t('reports:list.emptyDefaultTitle')}
               </p>
               <p className="max-w-sm text-sm text-slate-500">
                 {hasActiveFilters
-                  ? 'Try adjusting or clearing your filters.'
+                  ? t('reports:list.emptyFilteredDesc')
                   : isRadiologist
-                  ? 'Reports you author will appear here once studies are completed.'
-                  : 'Reports for your center studies will appear here.'}
+                  ? t('reports:list.emptyDescRadiologist')
+                  : t('reports:list.emptyDescOther')}
               </p>
             </div>
           )}
@@ -733,14 +741,14 @@ const ReportsPage: React.FC = () => {
                 <div key={report.id} className="card p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Report ID</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{t('reports:list.card.reportId')}</p>
                       <p className="truncate font-medium text-secondary-900">{report.id}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {isApproved && (
                         <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
                           <CheckCircle2 size={11} />
-                          Approved
+                          {t('reports:list.card.approved')}
                         </span>
                       )}
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(report.status)}`}>
@@ -751,15 +759,15 @@ const ReportsPage: React.FC = () => {
 
                   <dl className="mt-4 space-y-1.5 text-sm">
                     <div className="flex gap-2">
-                      <dt className="text-slate-400">Study:</dt>
-                      <dd className="font-medium text-slate-700">{report.studyId}</dd>
+                      <dt className="shrink-0 text-slate-400">{t('reports:list.card.study')}</dt>
+                      <dd className="min-w-0 break-all font-medium text-slate-700">{report.studyId}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="text-slate-400">Version:</dt>
+                      <dt className="shrink-0 text-slate-400">{t('reports:list.card.version')}</dt>
                       <dd className="font-medium text-slate-700">{report.version}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="text-slate-400">Date:</dt>
+                      <dt className="shrink-0 text-slate-400">{t('reports:list.card.date')}</dt>
                       <dd className="font-medium text-slate-700">
                         {new Date(report.createdAt).toLocaleDateString()}
                       </dd>
@@ -772,7 +780,7 @@ const ReportsPage: React.FC = () => {
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <Link to={buildReportLink(report.id)} className="btn-primary inline-block text-sm">
-                      View Report
+                      {t('reports:list.card.viewReport')}
                     </Link>
 
                     {isCenter && isFinal && (
@@ -793,7 +801,7 @@ const ReportsPage: React.FC = () => {
                           ) : (
                             <CheckCircle2 size={13} />
                           )}
-                          {isApproved ? 'Approved' : 'Approve'}
+                          {isApproved ? t('reports:list.card.approved') : t('reports:list.card.approve')}
                         </Button>
 
                         <Button
@@ -803,7 +811,7 @@ const ReportsPage: React.FC = () => {
                           className="gap-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
                         >
                           <MessageSquarePlus size={13} />
-                          2nd Opinion
+                          {t('reports:list.card.secondOpinion')}
                         </Button>
                       </>
                     )}
@@ -822,7 +830,7 @@ const ReportsPage: React.FC = () => {
             onClose={() => setSecondOpinionReport(null)}
             onSubmitted={() => {
               setSecondOpinionReport(null);
-              showSuccess('Second opinion request submitted successfully.');
+              showSuccess(t('reports:list.secondOpinionSuccess'));
             }}
           />
         )}

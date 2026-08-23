@@ -162,7 +162,7 @@ const TeachingPanel: React.FC = () => {
                     ({registrars.filter(r => r.isActive).length}/5 active)
                   </span>
                 </h3>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     value={searchQ}
                     onChange={e => setSearchQ(e.target.value)}
@@ -175,7 +175,7 @@ const TeachingPanel: React.FC = () => {
                     value={addRevenue}
                     onChange={e => setAddRevenue(e.target.value === '' ? '' : Number(e.target.value))}
                     placeholder="Revenue % (optional)"
-                    className="w-36 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 sm:w-36"
                     min={0}
                     max={100}
                   />
@@ -183,7 +183,7 @@ const TeachingPanel: React.FC = () => {
                     variant="primary"
                     onClick={handleSearch}
                     disabled={searching}
-                    className="rounded-lg text-sm gap-1"
+                    className="w-full rounded-lg text-sm gap-1 sm:w-auto"
                   >
                     <Search size={14} /> Search
                   </Button>

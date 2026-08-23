@@ -3,9 +3,11 @@ import axios from 'axios';
 import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -126,6 +128,7 @@ const MRIBackground: React.FC = () => {
 };
 
 const Login: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -154,8 +157,8 @@ const Login: React.FC = () => {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       setError(
         status === 401
-          ? 'Invalid email or password.'
-          : 'Something went wrong. Please try again.'
+          ? t('auth:login.invalidCredentials')
+          : t('auth:login.genericError')
       );
     } finally {
       setLoading(false);
@@ -166,6 +169,10 @@ const Login: React.FC = () => {
     <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gray-950">
       <MRIBackground />
       <div className="absolute inset-0 bg-gray-950/60 backdrop-blur-[2px]" />
+
+      <div className="absolute top-4 end-4 z-20">
+        <LanguageSwitcher className="border-white/10 bg-gray-900/60 text-gray-300 hover:bg-gray-800/80 hover:text-white" />
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -180,10 +187,10 @@ const Login: React.FC = () => {
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
             className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
           >
-            <img src="/sudarad-icon.png" alt="Sudarad" className="w-20 h-20 rounded-3xl shadow-xl shadow-blue-500/20" />
+            <img src="/sudarad-icon.png" alt={t('common:app.name')} className="w-20 h-20 rounded-3xl shadow-xl shadow-blue-500/20" />
           </motion.div>
-          <h1 className="text-4xl font-bold text-white tracking-tight">Sudarad</h1>
-          <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">Medical Imaging Platform</p>
+          <h1 className="text-4xl font-bold text-white tracking-tight">{t('common:app.name')}</h1>
+          <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">{t('common:app.tagline')}</p>
         </div>
 
         <motion.div
@@ -192,7 +199,7 @@ const Login: React.FC = () => {
           transition={{ delay: 0.3 }}
           className="bg-gray-900/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8"
         >
-          <h2 className="text-2xl font-bold text-white mb-6">Welcome Back</h2>
+          <h2 className="text-2xl font-bold text-white mb-6">{t('auth:login.welcomeBack')}</h2>
 
           {error && (
             <motion.div
@@ -206,9 +213,9 @@ const Login: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="login-email" className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+              <label htmlFor="login-email" className="block text-sm font-medium text-gray-300 mb-2">{t('auth:login.emailLabel')}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
                   id="login-email"
                   type="email"
@@ -217,17 +224,17 @@ const Login: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   aria-describedby={error ? 'login-error' : undefined}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
-                  placeholder="Enter your email"
+                  className="w-full ps-10 pe-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
+                  placeholder={t('auth:login.emailPlaceholder')}
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-gray-300 mb-2">{t('auth:login.passwordLabel')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
@@ -235,16 +242,16 @@ const Login: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-describedby={error ? 'login-error' : undefined}
-                  className="w-full pl-10 pr-10 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
-                  placeholder="Enter your password"
+                  className="w-full ps-10 pe-10 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
+                  placeholder={t('auth:login.passwordPlaceholder')}
                   required
                 />
                 <Button
                   type="button"
                   variant="link"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                  aria-label={showPassword ? t('auth:login.hidePassword') : t('auth:login.showPassword')}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -255,10 +262,10 @@ const Login: React.FC = () => {
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2">
                 <input type="checkbox" className="rounded border-gray-600 bg-gray-800 text-blue-500 focus:ring-blue-500/30" />
-                <span className="text-sm text-gray-400">Remember me</span>
+                <span className="text-sm text-gray-400">{t('auth:login.rememberMe')}</span>
               </label>
               <Link to="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                Forgot password?
+                {t('auth:login.forgotPassword')}
               </Link>
             </div>
 
@@ -279,35 +286,35 @@ const Login: React.FC = () => {
               {loading ? (
                 <>
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                  <span>Signing in...</span>
+                  <span>{t('auth:login.signingIn')}</span>
                 </>
               ) : (
                 <>
                   <LogIn size={18} />
-                  <span>Sign In</span>
+                  <span>{t('auth:login.signIn')}</span>
                 </>
               )}
             </motion.button>
           </form>
 
           <p className="text-center text-gray-500 text-sm mt-6">
-            Don't have an account?{' '}
+            {t('auth:login.noAccount')}{' '}
             <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
-              Sign up
+              {t('auth:login.signUp')}
             </Link>
           </p>
         </motion.div>
 
         <div className="text-center mt-8 space-y-2">
           <p className="text-gray-600 text-xs">
-            © {new Date().getFullYear()} Sudarad. All rights reserved. ·{' '}
+            {t('common:footer.copyright', { year: new Date().getFullYear() })} ·{' '}
             <Link to="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">
-              Privacy Policy
+              {t('common:footer.privacyPolicy')}
             </Link>
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 text-gray-500">
             <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-6 w-auto object-contain opacity-75" />
-            <span className="text-sm">Developed by T2h2Soft</span>
+            <span className="text-sm">{t('common:footer.developedBy')}</span>
           </div>
         </div>
       </motion.div>
