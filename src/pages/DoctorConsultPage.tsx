@@ -334,7 +334,7 @@ const DoctorConsultPage: React.FC = () => {
             </div>
             <div>
               <p className="text-white font-semibold">{consultInfo!.radiologistName}</p>
-              <p className="text-blue-100 text-sm">{consultInfo!.radiologistSpecialization}</p>
+              <p className="text-white/70 text-sm">{consultInfo!.radiologistSpecialization}</p>
             </div>
             <Stethoscope size={20} className="ms-auto text-white/60" />
           </div>
@@ -461,11 +461,11 @@ const DoctorConsultPage: React.FC = () => {
           </div>
           <div className="min-w-0">
             <p className="text-white font-semibold text-sm truncate">{consultInfo!.radiologistName}</p>
-            <p className="text-blue-100 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
+            <p className="text-white/70 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
           </div>
           <div className="ms-auto flex items-center gap-1.5 shrink-0">
             <span className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-blue-100 text-xs">Live</span>
+            <span className="text-white/70 text-xs">Live</span>
           </div>
         </div>
 

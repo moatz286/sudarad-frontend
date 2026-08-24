@@ -34,7 +34,7 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
         <div className="flex items-center gap-2 font-semibold text-lg">
           <Crown size={18} /> {t('library.subscription.unlockTitle')}
         </div>
-        <p className="text-sm text-blue-100 mt-1">
+        <p className="text-sm text-white/70 mt-1">
           {t('library.subscription.unlockDescription')}
         </p>
       </div>

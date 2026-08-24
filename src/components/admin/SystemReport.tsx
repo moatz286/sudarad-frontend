@@ -377,14 +377,14 @@ const SystemReport: React.FC = () => {
             <TrendingUp size={22} className="shrink-0" />
             <div>
               <p className="font-semibold">Platform Health</p>
-              <p className="text-sm text-blue-100">
+              <p className="text-sm text-white/70">
                 {completionRate}% study completion rate &middot; {verificationRate}% radiologist verification
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Clock size={15} />
-            <span className="text-blue-100">{format(lastUpdated, 'MMM d, HH:mm')}</span>
+            <span className="text-white/70">{format(lastUpdated, 'MMM d, HH:mm')}</span>
           </div>
         </div>
       </motion.div>

@@ -197,8 +197,8 @@ const CenterAdminProfile: React.FC = () => {
                   <h2 className="truncate text-2xl font-semibold">
                     {formData.firstName} {formData.lastName}
                   </h2>
-                  <p className="mt-1 truncate text-sm text-blue-100">{profile?.email || user?.email}</p>
-                  <p className="mt-2 text-sm text-blue-100">{formData.position}</p>
+                  <p className="mt-1 truncate text-sm text-white/70">{profile?.email || user?.email}</p>
+                  <p className="mt-2 text-sm text-white/70">{formData.position}</p>
                 </div>
               </div>
             </div>

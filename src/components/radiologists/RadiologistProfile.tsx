@@ -297,8 +297,8 @@ const RadiologistProfile: React.FC = () => {
                   <h2 className="truncate text-2xl font-semibold">
                     {[profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || t('profile:sidebar.defaultName')}
                   </h2>
-                  <p className="mt-1 truncate text-sm text-blue-100">{profile?.email || user?.email}</p>
-                  <p className="mt-2 text-sm text-blue-100">{profile?.title || t('profile:sidebar.defaultTitle')}</p>
+                  <p className="mt-1 truncate text-sm text-white/70">{profile?.email || user?.email}</p>
+                  <p className="mt-2 text-sm text-white/70">{profile?.title || t('profile:sidebar.defaultTitle')}</p>
                 </div>
               </div>
             </div>
