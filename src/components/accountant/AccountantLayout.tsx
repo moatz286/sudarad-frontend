@@ -162,7 +162,7 @@ export default function AccountantLayout() {
       </AnimatePresence>
 
       {/* Main */}
-      <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ms-20' : 'lg:ms-[260px]')}>
+      <main className={cn('min-w-0 flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ms-20' : 'lg:ms-[260px]')}>
         {/* Top bar */}
         <div
           className="sticky z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-slate-100 px-6"
