@@ -408,7 +408,7 @@ const SOCard: React.FC<{
 
   return (
     <>
-      <div className="card p-5 space-y-3">
+      <div className="card min-w-0 p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-400">

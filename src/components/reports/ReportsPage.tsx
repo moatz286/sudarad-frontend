@@ -382,7 +382,7 @@ const TemplatesTab: React.FC = () => {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {templates.map(tpl => (
-          <div key={tpl.id} className="card p-5">
+          <div key={tpl.id} className="card min-w-0 p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -735,7 +735,7 @@ const ReportsPage: React.FC = () => {
               const isFinal = report.status === 'FINAL';
 
               return (
-                <div key={report.id} className="card p-5">
+                <div key={report.id} className="card min-w-0 p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{t('reports:list.card.reportId')}</p>
