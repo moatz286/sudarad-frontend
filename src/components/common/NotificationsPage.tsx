@@ -164,14 +164,14 @@ const NotificationsPage: React.FC = () => {
                 <div className="p-2 rounded-xl bg-secondary-100">
                   {getIcon(notification.type)}
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between">
-                    <div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-secondary-900">{notification.title}</h3>
-                      <p className="text-secondary-600 text-sm mt-1">{notification.message}</p>
+                      <p className="text-secondary-600 text-sm mt-1 break-words">{notification.message}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-secondary-400 flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs text-secondary-400 flex items-center gap-1 whitespace-nowrap">
                         <Clock size={12} />
                         {format(new Date(notification.createdAt), 'MMM dd, HH:mm')}
                       </span>
