@@ -66,7 +66,19 @@
     },
     "performanceSnapshot": {
       "label": "لمحة عن الأداء",
-      "description": "{{pending}} دراسة قيد الانتظار و{{completed}} تقرير مكتمل عبر مركزك.",
+      "description": "{{pendingPhrase}} و{{completedPhrase}} عبر مركزك.",
+      "pendingCount_zero": "لا توجد دراسات قيد الانتظار",
+      "pendingCount_one": "دراسة واحدة قيد الانتظار",
+      "pendingCount_two": "دراستان قيد الانتظار",
+      "pendingCount_few": "{{count}} دراسات قيد الانتظار",
+      "pendingCount_many": "{{count}} دراسة قيد الانتظار",
+      "pendingCount_other": "{{count}} دراسة قيد الانتظار",
+      "completedCount_zero": "لا توجد تقارير مكتملة",
+      "completedCount_one": "تقرير واحد مكتمل",
+      "completedCount_two": "تقريران مكتملان",
+      "completedCount_few": "{{count}} تقارير مكتملة",
+      "completedCount_many": "{{count}} تقرير مكتمل",
+      "completedCount_other": "{{count}} تقرير مكتمل",
       "viewAll": "عرض جميع الدراسات"
     },
     "statCards": {

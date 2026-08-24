@@ -6,6 +6,7 @@ import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../hooks/useLanguage';
 import { canAccessPage, type AdminPage } from '../../lib/adminPermissions';
 import api from '../../api/axios';
 import {
@@ -57,6 +58,7 @@ const supportSubItems: { to: string; labelKey: string; icon: React.ElementType; 
 
 const AdminLayout: React.FC = () => {
   const { t } = useTranslation('common');
+  const { isRtl } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -235,7 +237,7 @@ const AdminLayout: React.FC = () => {
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
         style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-        className="fixed left-0 z-50 hidden border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full flex-col overflow-hidden">
           {/* Header */}
@@ -261,7 +263,7 @@ const AdminLayout: React.FC = () => {
               className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               aria-label={sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
-              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+              {sidebarCollapsed !== isRtl ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </Button>
           </div>
 
@@ -319,12 +321,12 @@ const AdminLayout: React.FC = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.aside
-            initial={{ x: -320 }}
+            initial={{ x: isRtl ? 320 : -320 }}
             animate={{ x: 0 }}
-            exit={{ x: -320 }}
+            exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
             style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-            className="fixed left-0 z-50 w-72 border-r border-slate-200 bg-slate-100 lg:hidden"
+            className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden"
           >
             <div className="flex h-full min-h-0 flex-col overflow-hidden">
               <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-200 px-4">

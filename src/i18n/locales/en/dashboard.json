@@ -66,7 +66,11 @@
     },
     "performanceSnapshot": {
       "label": "Performance Snapshot",
-      "description": "{{pending}} pending studies and {{completed}} completed reports across your center.",
+      "description": "{{pendingPhrase}} and {{completedPhrase}} across your center.",
+      "pendingCount_one": "{{count}} pending study",
+      "pendingCount_other": "{{count}} pending studies",
+      "completedCount_one": "{{count}} completed report",
+      "completedCount_other": "{{count}} completed reports",
       "viewAll": "View all studies"
     },
     "statCards": {

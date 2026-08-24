@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../hooks/useLanguage';
 import { cn } from '../../lib/utils';
 import Button from './Button';
 import type { Notification } from '../../types';
@@ -99,6 +100,7 @@ const systemAdminNavigationItems: NavigationItem[] = [
 
 const Layout: React.FC = () => {
   const { t } = useTranslation('common');
+  const { isRtl } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // ✅ NEW: live unread notification count for the bell badge
@@ -330,7 +332,7 @@ const Layout: React.FC = () => {
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
         style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-        className="fixed left-0 z-50 hidden border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
           <div
@@ -355,7 +357,7 @@ const Layout: React.FC = () => {
               className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               aria-label={sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
-              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+              {sidebarCollapsed !== isRtl ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </Button>
           </div>
 
@@ -374,7 +376,7 @@ const Layout: React.FC = () => {
                   {initials}
                 </div>
                 {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                  <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                  <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                 )}
               </div>
               {!sidebarCollapsed && (
@@ -418,12 +420,12 @@ const Layout: React.FC = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.aside
-            initial={{ x: -320 }}
+            initial={{ x: isRtl ? 320 : -320 }}
             animate={{ x: 0 }}
-            exit={{ x: -320 }}
+            exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
             style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-            className="fixed left-0 z-50 w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
+            className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
@@ -460,7 +462,7 @@ const Layout: React.FC = () => {
                       {initials}
                     </div>
                     {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                      <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                      <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                     )}
                   </div>
                   <div className="min-w-0">

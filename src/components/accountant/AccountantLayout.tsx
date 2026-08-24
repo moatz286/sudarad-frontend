@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../hooks/useLanguage';
 import {
   LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
   LogOut, Menu, X, ChevronLeft, ChevronRight, Bell,
@@ -42,6 +43,7 @@ const SidebarContent = ({
   onLogout,
 }: SidebarContentProps) => {
   const { t } = useTranslation('common');
+  const { isRtl } = useLanguage();
   return (
   <div className="flex h-full min-h-0 flex-col">
     {/* Header */}
@@ -56,7 +58,7 @@ const SidebarContent = ({
         <Button variant="ghost" icon size="md" onClick={onCloseMobile} className="text-slate-500 hover:bg-slate-100"><X size={18} /></Button>
       ) : (
         <Button variant="ghost" icon size="md" onClick={onToggleCollapsed} className="text-slate-500 hover:bg-slate-100">
-          {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          {collapsed !== isRtl ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </Button>
       )}
     </div>
@@ -112,6 +114,7 @@ const SidebarContent = ({
 
 export default function AccountantLayout() {
   const { t } = useTranslation('common');
+  const { isRtl } = useLanguage();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -138,7 +141,7 @@ export default function AccountantLayout() {
       <motion.aside
         animate={{ width: collapsed ? 80 : 260 }}
         style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-        className="fixed left-0 z-50 hidden border-r border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <SidebarContent {...sidebarProps} />
       </motion.aside>
@@ -149,9 +152,9 @@ export default function AccountantLayout() {
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
-            <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
+            <motion.aside initial={{ x: isRtl ? 280 : -280 }} animate={{ x: 0 }} exit={{ x: isRtl ? 280 : -280 }}
               style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-              className="fixed left-0 z-50 w-72 border-r border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
+              className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
               <SidebarContent mobile {...sidebarProps} />
             </motion.aside>
           </>
@@ -159,7 +162,7 @@ export default function AccountantLayout() {
       </AnimatePresence>
 
       {/* Main */}
-      <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ml-20' : 'lg:ml-[260px]')}>
+      <main className={cn('flex-1 min-h-screen transition-all duration-300', collapsed ? 'lg:ms-20' : 'lg:ms-[260px]')}>
         {/* Top bar */}
         <div
           className="sticky z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-slate-100 px-6"
