@@ -1,9 +1,14 @@
 import { arSA, enUS } from 'date-fns/locale';
 import i18n from '../i18n';
 
+// The `-u-nu-latn` extension keeps digits as plain 0-9: 'ar-SD' alone makes
+// Intl render Eastern Arabic-Indic numerals (٠١٢٣...), which would be the
+// only place in the app using them — every other number on screen (counts,
+// percentages passed straight through without going via these helpers)
+// stays in Latin digits regardless of language.
 const localeFor = (language?: string) => {
   const lang = language ?? i18n.language;
-  return lang === 'ar' ? 'ar-SD' : 'en-US';
+  return lang === 'ar' ? 'ar-SD-u-nu-latn' : 'en-US';
 };
 
 // For date-fns `format()`, which takes a Locale object rather than a BCP-47 tag.
