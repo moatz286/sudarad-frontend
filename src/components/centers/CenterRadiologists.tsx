@@ -15,7 +15,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { useAuth } from '../../hooks/useAuth';
+import { getMyCenter } from '../../api/centers';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
@@ -97,7 +97,7 @@ interface RawRadiologist {
 
 const CenterRadiologists: React.FC = () => {
   const { t } = useTranslation(['radiologists', 'common']);
-  const { user } = useAuth();
+  const [centerId, setCenterId] = useState<string | null>(null);
   const [contractedRadiologists, setContractedRadiologists] = useState<ContractedRadiologist[]>([]);
   const [availableRadiologists, setAvailableRadiologists] = useState<AvailableRadiologist[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,7 +121,9 @@ const CenterRadiologists: React.FC = () => {
     setLoading(true);
     setFetchError('');
     try {
-      const contractsRes = await api.get(`/centers/${user?.medicalCenter?.id}/contracts`);
+      const myCenterId = centerId ?? (await getMyCenter()).id;
+      if (!centerId) setCenterId(myCenterId);
+      const contractsRes = await api.get(`/centers/${myCenterId}/contracts`);
       const contracts = contractsRes.data?.data || contractsRes.data || [];
 
       const contractedData: ContractedRadiologist[] = Array.isArray(contracts)
@@ -178,7 +180,7 @@ const CenterRadiologists: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user?.medicalCenter?.id, t]);
+  }, [centerId, t]);
 
   useEffect(() => {
     fetchRadiologists();
@@ -245,7 +247,7 @@ const CenterRadiologists: React.FC = () => {
     setInviteError('');
     try {
       await api.post(
-        `/centers/${user?.medicalCenter?.id}/contracts/${selectedRadiologist.id}`,
+        `/centers/${centerId}/contracts/${selectedRadiologist.id}`,
         contractTerms
       );
       setInviteSuccess(t('radiologists:inviteModal.successMessage', { name: selectedRadiologist.name }));
