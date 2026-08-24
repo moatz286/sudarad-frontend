@@ -216,10 +216,6 @@ const StudyDetails: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (id) fetchStudyDetails();
-  }, [id, fetchStudyDetails]);
-
   // Load consultations for this study whenever the study changes
   useEffect(() => {
     if (study?.id && isRadiologist) loadConsultations(study.id);
@@ -342,6 +338,10 @@ const StudyDetails: React.FC = () => {
       setLoading(false);
     }
   }, [id, t]);
+
+  useEffect(() => {
+    if (id) fetchStudyDetails();
+  }, [id, fetchStudyDetails]);
 
   const selectedTemplate = useMemo(() => {
     if (selectedTemplateId.startsWith('saved:')) return null;
