@@ -56,5 +56,12 @@
     "durationMonths_other": "{{count}} months",
     "sending": "Sending...",
     "sendInvitation": "Send Invitation"
+  },
+  "profileModal": {
+    "title": "Radiologist Profile",
+    "phone": "Phone",
+    "noPhone": "No phone on file",
+    "specializations": "Specializations",
+    "noneListed": "None listed"
   }
 }

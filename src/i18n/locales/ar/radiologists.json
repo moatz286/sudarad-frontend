@@ -63,5 +63,12 @@
     "durationMonths_other": "{{count}} شهرًا",
     "sending": "جارٍ الإرسال...",
     "sendInvitation": "إرسال الدعوة"
+  },
+  "profileModal": {
+    "title": "الملف الشخصي لطبيب الأشعة",
+    "phone": "الهاتف",
+    "noPhone": "لا يوجد رقم هاتف مسجل",
+    "specializations": "التخصصات",
+    "noneListed": "لا يوجد"
   }
 }

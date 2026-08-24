@@ -18,7 +18,6 @@ import api from '../../api/axios';
 import { getMyCenter } from '../../api/centers';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
-import { Link } from 'react-router-dom';
 import VerificationGuard from '../common/VerificationGuard';
 import Button from '../common/Button';
 
@@ -108,6 +107,7 @@ const CenterRadiologists: React.FC = () => {
   const [filterSpecialization, setFilterSpecialization] = useState<string>('all');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [selectedRadiologist, setSelectedRadiologist] = useState<AvailableRadiologist | null>(null);
+  const [viewingRadiologist, setViewingRadiologist] = useState<ContractedRadiologist | null>(null);
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState('');
   const [inviteError, setInviteError] = useState('');
@@ -440,13 +440,14 @@ const CenterRadiologists: React.FC = () => {
                       >
                         {getStatusText(rad.status)}
                       </span>
-                      <Link
-                        to={`/center/radiologists/${rad.radiologistId}`}
+                      <button
+                        type="button"
+                        onClick={() => setViewingRadiologist(rad)}
                         className="p-2 hover:bg-secondary-100 rounded-lg"
                         title={t('radiologists:contracted.viewProfile')}
                       >
                         <Eye size={18} />
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -637,6 +638,99 @@ const CenterRadiologists: React.FC = () => {
                         <UserPlus size={16} />
                       )}
                       {inviteSending ? t('radiologists:inviteModal.sending') : t('radiologists:inviteModal.sendInvitation')}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {viewingRadiologist && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+              onClick={() => setViewingRadiologist(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.9 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0.9 }}
+                className="bg-slate-100 rounded-3xl max-w-md w-full"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="p-6">
+                  <h2 className="text-2xl font-bold text-secondary-900 mb-1">
+                    {t('radiologists:profileModal.title')}
+                  </h2>
+                  <p className="font-medium text-secondary-900 mb-4">{viewingRadiologist.name}</p>
+
+                  <div className="space-y-3 text-sm">
+                    <div className="flex items-center gap-2 text-secondary-700">
+                      <Mail size={16} className="shrink-0 text-secondary-400" />
+                      <span className="truncate">{viewingRadiologist.email || t('radiologists:contracted.noEmail')}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-secondary-700">
+                      <Phone size={16} className="shrink-0 text-secondary-400" />
+                      <span>{viewingRadiologist.phone || t('radiologists:profileModal.noPhone')}</span>
+                    </div>
+                    <div>
+                      <p className="text-secondary-500 mb-1">{t('radiologists:profileModal.specializations')}</p>
+                      {viewingRadiologist.specialization.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {viewingRadiologist.specialization.map((s) => (
+                            <span key={s} className="px-2 py-1 rounded-lg bg-secondary-200 text-secondary-700 text-xs">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-secondary-700">{t('radiologists:profileModal.noneListed')}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-secondary-200 text-center">
+                    <div>
+                      <p className="text-xs text-secondary-500 flex items-center justify-center gap-1">
+                        <Star size={12} /> {t('radiologists:contracted.rating')}
+                      </p>
+                      <p className="font-semibold">{viewingRadiologist.rating || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-secondary-500">{t('radiologists:contracted.cases')}</p>
+                      <p className="font-semibold">{viewingRadiologist.completedCases || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-secondary-500 flex items-center justify-center gap-1">
+                        <Clock size={12} /> {t('radiologists:contracted.avgTime')}
+                      </p>
+                      <p className="font-semibold">{viewingRadiologist.avgTurnaround || 0}h</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-4">
+                    <span className="text-xs text-secondary-500">
+                      {t('radiologists:contracted.contract')}:{' '}
+                      {viewingRadiologist.contractStart
+                        ? format(new Date(viewingRadiologist.contractStart), 'MMM yyyy', { locale: dateFnsLocale() })
+                        : t('radiologists:contracted.contractNA')}{' '}
+                      –{' '}
+                      {viewingRadiologist.contractEnd
+                        ? format(new Date(viewingRadiologist.contractEnd), 'MMM yyyy', { locale: dateFnsLocale() })
+                        : t('radiologists:contracted.contractNA')}
+                    </span>
+                    <span className={cn('px-3 py-1 rounded-full text-xs font-medium', getStatusBadge(viewingRadiologist.status))}>
+                      {getStatusText(viewingRadiologist.status)}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-end mt-6">
+                    <Button variant="secondary" onClick={() => setViewingRadiologist(null)}>
+                      {t('common:actions.close')}
                     </Button>
                   </div>
                 </div>
