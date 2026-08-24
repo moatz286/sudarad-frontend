@@ -156,7 +156,7 @@ const NewTicketForm: React.FC = () => {
                 {...field}
                 id="ticket-title"
                 aria-describedby={errors.title ? 'ticket-title-error' : undefined}
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-sm text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder={t('newTicket.titlePlaceholder')}
               />
               {errors.title && <p id="ticket-title-error" className="text-xs text-rose-400 mt-1">{errors.title.message}</p>}
@@ -174,7 +174,7 @@ const NewTicketForm: React.FC = () => {
                 id="ticket-description"
                 rows={5}
                 aria-describedby={errors.description ? 'ticket-description-error' : undefined}
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-sm text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 placeholder={t('newTicket.descriptionPlaceholder')}
               />
               {errors.description && <p id="ticket-description-error" className="text-xs text-rose-400 mt-1">{errors.description.message}</p>}
@@ -182,7 +182,7 @@ const NewTicketForm: React.FC = () => {
           )}
         />
 
-        <div className="flex items-start gap-2 text-xs text-secondary-500 bg-slate-800/50 rounded-xl p-3">
+        <div className="flex items-start gap-2 text-xs text-secondary-400 bg-slate-200/50 rounded-xl p-3">
           <Wrench size={14} className="mt-0.5 shrink-0" />
           <span>{t('newTicket.deviceInfoNote')}</span>
         </div>

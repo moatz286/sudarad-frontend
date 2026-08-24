@@ -89,13 +89,13 @@ const SupportTicketList: React.FC = () => {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search title, description, ticket #, center…"
-              className="w-full border border-slate-700 rounded-xl ps-9 pe-3 py-2 text-sm bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-slate-200 rounded-xl ps-9 pe-3 py-2 text-sm bg-slate-50 text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <select
             value={priority}
             onChange={(e) => { setPriority(e.target.value as TicketPriority | ''); setPage(1); }}
-            className="border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
+            className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
           >
             <option value="">All priorities</option>
             {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}

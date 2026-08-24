@@ -87,7 +87,7 @@ const CenterTicketList: React.FC = () => {
           </div>
           {detail.status !== 'CLOSED' && (
             <div className="border-t border-slate-800 p-3 flex gap-2">
-              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('tickets.typeMessagePlaceholder')} className="flex-1 text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500" onKeyDown={(e) => e.key === 'Enter' && send()} />
+              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('tickets.typeMessagePlaceholder')} className="flex-1 text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500" onKeyDown={(e) => e.key === 'Enter' && send()} />
               <Button variant="primary" onClick={send} disabled={!message.trim()} className="flex items-center gap-2 disabled:opacity-50"><Send size={15} /></Button>
             </div>
           )}

@@ -138,6 +138,7 @@ const Layout: React.FC = () => {
     ? t('nav.profile')
     : t(
         navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.labelKey ??
+          centerSupportSubItems.find((item) => matchesRoute(location.pathname, item.to))?.labelKey ??
           'nav.dashboard'
       );
 

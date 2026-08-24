@@ -34,7 +34,7 @@ const SystemAlerts: React.FC = () => {
         <h1 className="text-xl font-semibold text-secondary-900 flex items-center gap-2">
           <AlertTriangle size={22} className="text-amber-500" /> System Alerts
         </h1>
-        <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900">
+        <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900">
           <option value="">All severities</option>
           <option value="CRITICAL">Critical</option>
           <option value="WARNING">Warning</option>

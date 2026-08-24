@@ -129,7 +129,7 @@ const SupportTicketDetail: React.FC = () => {
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type a reply…"
               rows={2}
-              className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-xs text-secondary-400">
@@ -155,7 +155,7 @@ const SupportTicketDetail: React.FC = () => {
                 id="ticket-status"
                 value={ticket.status}
                 onChange={(e) => handleUpdate({ status: e.target.value as TicketStatus })}
-                className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
+                className="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
               >
                 {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
               </select>
@@ -166,7 +166,7 @@ const SupportTicketDetail: React.FC = () => {
                 id="ticket-priority"
                 value={ticket.priority}
                 onChange={(e) => handleUpdate({ priority: e.target.value as TicketPriority })}
-                className="w-full mt-1 border border-slate-700 rounded-xl px-3 py-2 text-sm bg-slate-900"
+                className="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
               >
                 {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
@@ -215,9 +215,9 @@ const SupportTicketDetail: React.FC = () => {
                 <Button variant="primary" onClick={() => setShowResolve(true)} className="w-full">Resolve ticket</Button>
               ) : (
                 <>
-                  <textarea placeholder="Resolution" value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
-                  <textarea placeholder="Root cause" value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
-                  <textarea placeholder="Prevention action" value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-700 rounded-xl px-3 py-2 bg-slate-900" rows={2} />
+                  <textarea placeholder="Resolution" value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
+                  <textarea placeholder="Root cause" value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
+                  <textarea placeholder="Prevention action" value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
                   <Button variant="primary" onClick={handleResolve} className="w-full">Confirm resolve</Button>
                 </>
               )}

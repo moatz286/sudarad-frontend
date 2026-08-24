@@ -88,11 +88,11 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-150 bg-slate-900 rounded-xl">
+      <div className="flex items-center justify-center h-150 bg-slate-50 rounded-xl">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent" />
-          <p className="text-slate-300">Loading DICOM Viewer from Cloud Run...</p>
-          <p className="text-slate-500 text-sm">This may take a few seconds</p>
+          <p className="text-secondary-900">Loading DICOM Viewer from Cloud Run...</p>
+          <p className="text-secondary-500 text-sm">This may take a few seconds</p>
         </div>
       </div>
     );

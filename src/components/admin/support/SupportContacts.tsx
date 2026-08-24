@@ -109,19 +109,19 @@ const SupportContacts: React.FC = () => {
               <h2 className="font-semibold text-secondary-100">{editing.center?.name ?? 'Edit contact'}</h2>
               <Button variant="link" onClick={() => setEditing(null)}><X size={18} className="text-secondary-500" /></Button>
             </div>
-            <input placeholder="WhatsApp number" value={editing.whatsappNumber ?? ''} onChange={(e) => setEditing({ ...editing, whatsappNumber: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-            <input placeholder="Primary phone" value={editing.primaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, primaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-            <input placeholder="Secondary phone" value={editing.secondaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, secondaryPhone: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-            <select value={editing.preferredChannel} onChange={(e) => setEditing({ ...editing, preferredChannel: e.target.value as 'WHATSAPP' | 'PHONE' | 'EMAIL' })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+            <input placeholder="WhatsApp number" value={editing.whatsappNumber ?? ''} onChange={(e) => setEditing({ ...editing, whatsappNumber: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+            <input placeholder="Primary phone" value={editing.primaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, primaryPhone: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+            <input placeholder="Secondary phone" value={editing.secondaryPhone ?? ''} onChange={(e) => setEditing({ ...editing, secondaryPhone: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+            <select value={editing.preferredChannel} onChange={(e) => setEditing({ ...editing, preferredChannel: e.target.value as 'WHATSAPP' | 'PHONE' | 'EMAIL' })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm">
               <option value="WHATSAPP">WhatsApp</option>
               <option value="PHONE">Phone</option>
               <option value="EMAIL">Email</option>
             </select>
-            <select value={editing.language} onChange={(e) => setEditing({ ...editing, language: e.target.value as 'AR' | 'EN' })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+            <select value={editing.language} onChange={(e) => setEditing({ ...editing, language: e.target.value as 'AR' | 'EN' })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm">
               <option value="AR">Arabic</option>
               <option value="EN">English</option>
             </select>
-            <textarea placeholder="Notes" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" rows={2} />
+            <textarea placeholder="Notes" value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" rows={2} />
             <Button variant="primary" onClick={save} className="w-full">Save</Button>
           </div>
         </div>

@@ -319,18 +319,18 @@ const RadiologistManagement: React.FC = () => {
 
                 <div className="space-y-6">
                   {/* Header */}
-                  <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white text-2xl font-bold">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white text-2xl font-bold shrink-0">
                       {selectedRadiologist.user.firstName[0]}{selectedRadiologist.user.lastName[0]}
                     </div>
-                    <div className="flex-1">
-                      <h3 className="text-xl font-semibold text-secondary-900">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="truncate text-xl font-semibold text-secondary-900">
                         Dr. {selectedRadiologist.user.firstName} {selectedRadiologist.user.lastName}
                       </h3>
-                      <p className="text-secondary-500">{selectedRadiologist.user.email}</p>
+                      <p className="truncate text-secondary-500">{selectedRadiologist.user.email}</p>
                     </div>
                     <span className={cn(
-                      "badge text-sm px-4 py-2",
+                      "badge text-sm px-4 py-2 shrink-0",
                       selectedRadiologist.isVerified ? "badge-success" : "badge-warning"
                     )}>
                       {selectedRadiologist.isVerified ? 'Verified' : 'Pending Verification'}

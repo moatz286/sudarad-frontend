@@ -61,24 +61,24 @@ const KnowledgeBaseManager: React.FC = () => {
         </div>
 
         <div className="card p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input placeholder="Slug" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-          <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm">
+          <input placeholder="Slug" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+          <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm">
             {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
           </select>
-          <input placeholder="Title (English)" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-          <input placeholder="Title (Arabic)" value={editing.titleAr ?? ''} onChange={(e) => setEditing({ ...editing, titleAr: e.target.value })} dir="rtl" className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-          <input placeholder="Tags (comma separated)" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
-          <input type="number" placeholder="Order" value={editing.order ?? 0} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) })} className="border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm" />
+          <input placeholder="Title (English)" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+          <input placeholder="Title (Arabic)" value={editing.titleAr ?? ''} onChange={(e) => setEditing({ ...editing, titleAr: e.target.value })} dir="rtl" className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+          <input placeholder="Tags (comma separated)" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
+          <input type="number" placeholder="Order" value={editing.order ?? 0} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) })} className="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="card p-4">
             <p className="text-xs text-secondary-500 mb-2">Content (Markdown, English)</p>
-            <textarea rows={14} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm font-mono" />
+            <textarea rows={14} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm font-mono" />
           </div>
           <div className="card p-4">
             <p className="text-xs text-secondary-500 mb-2">Content (Markdown, Arabic)</p>
-            <textarea rows={14} dir="rtl" value={editing.contentAr ?? ''} onChange={(e) => setEditing({ ...editing, contentAr: e.target.value })} className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm font-mono" />
+            <textarea rows={14} dir="rtl" value={editing.contentAr ?? ''} onChange={(e) => setEditing({ ...editing, contentAr: e.target.value })} className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 text-sm font-mono" />
           </div>
         </div>
 
