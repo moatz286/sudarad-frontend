@@ -31,7 +31,7 @@
       "doctorShare": "حصة الطبيب",
       "totalPaidOut": "إجمالي المدفوعات",
       "pendingPayouts": "المدفوعات المعلقة",
-      "completedStudies": "الدراسات المكتملة"
+      "completedStudies": "الحالات المكتملة"
     },
     "receiptStats": {
       "total": "إجمالي الإيصالات",
@@ -42,11 +42,11 @@
   },
   "center": {
     "tour": {
-      "welcome": { "title": "مرحباً بك في لوحة التحكم", "content": "هذا هو مركز التحكم الخاص بك. يمكنك رؤية جميع دراساتك وتقاريرك وأداء مركزك بنظرة واحدة." },
-      "stats": { "title": "إحصاءات الأداء", "content": "تتبع إجمالي دراساتك والأعمال المعلقة والتقارير المكتملة وإجمالي الإنفاق عبر مركزك." },
-      "upload": { "title": "رفع الدراسات", "content": "اضغط هنا لرفع دراسات DICOM جديدة لمراجعة الأخصائي. يدعم الرفع الجماعي." },
-      "studies": { "title": "الدراسات الأخيرة", "content": "تظهر هنا أحدث الدراسات المُرسلة مع حالتها الحالية — قيد الانتظار، قيد التنفيذ، أو مكتملة." },
-      "pricing": { "title": "إدارة التسعير", "content": "حدد وأدر تسعيرك لكل نوع فحص. يرى الأخصائيون أسعارك عند المطالبة بالدراسات." }
+      "welcome": { "title": "مرحباً بك في لوحة التحكم", "content": "هذا هو مركز التحكم الخاص بك. يمكنك رؤية جميع حالاتك وتقاريرك وأداء مركزك بنظرة واحدة." },
+      "stats": { "title": "إحصاءات الأداء", "content": "تتبع إجمالي حالاتك والأعمال المعلقة والتقارير المكتملة وإجمالي الإنفاق عبر مركزك." },
+      "upload": { "title": "رفع الحالات", "content": "اضغط هنا لرفع حالات DICOM جديدة لمراجعة الأخصائي. يدعم الرفع الجماعي." },
+      "studies": { "title": "الحالات الأخيرة", "content": "تظهر هنا أحدث الحالات المُرسلة مع حالتها الحالية — قيد الانتظار، قيد التنفيذ، أو مكتملة." },
+      "pricing": { "title": "إدارة التسعير", "content": "حدد وأدر تسعيرك لكل نوع فحص. يرى الأخصائيون أسعارك عند المطالبة بالحالات." }
     },
     "loadError": "فشل تحميل بيانات لوحة التحكم",
     "retry": "إعادة المحاولة",
@@ -58,43 +58,43 @@
     "verificationBanner": {
       "title": "الحساب بانتظار التوثيق",
       "description": "حساب مركزك الطبي بانتظار التوثيق. خلال هذه الفترة:",
-      "cannotUpload": "لا يمكنك رفع دراسات جديدة",
+      "cannotUpload": "لا يمكنك رفع حالات جديدة",
       "cannotManagePricing": "لا يمكنك إدارة التسعير",
       "cannotInviteRadiologists": "لا يمكنك دعوة أخصائيين",
-      "canViewStudies": "يمكنك عرض الدراسات الحالية",
+      "canViewStudies": "يمكنك عرض الحالات الحالية",
       "contactSupport": "يرجى التواصل مع الدعم إذا كانت لديك أسئلة حول عملية التوثيق."
     },
     "performanceSnapshot": {
       "label": "لمحة عن الأداء",
       "description": "{{pendingPhrase}} و{{completedPhrase}} عبر مركزك.",
-      "pendingCount_zero": "لا توجد دراسات قيد الانتظار",
-      "pendingCount_one": "دراسة واحدة قيد الانتظار",
-      "pendingCount_two": "دراستان قيد الانتظار",
-      "pendingCount_few": "{{count}} دراسات قيد الانتظار",
-      "pendingCount_many": "{{count}} دراسة قيد الانتظار",
-      "pendingCount_other": "{{count}} دراسة قيد الانتظار",
+      "pendingCount_zero": "لا توجد حالات قيد الانتظار",
+      "pendingCount_one": "حالة واحدة قيد الانتظار",
+      "pendingCount_two": "حالتان قيد الانتظار",
+      "pendingCount_few": "{{count}} حالات قيد الانتظار",
+      "pendingCount_many": "{{count}} حالة قيد الانتظار",
+      "pendingCount_other": "{{count}} حالة قيد الانتظار",
       "completedCount_zero": "لا توجد تقارير مكتملة",
       "completedCount_one": "تقرير واحد مكتمل",
       "completedCount_two": "تقريران مكتملان",
       "completedCount_few": "{{count}} تقارير مكتملة",
       "completedCount_many": "{{count}} تقرير مكتمل",
       "completedCount_other": "{{count}} تقرير مكتمل",
-      "viewAll": "عرض جميع الدراسات"
+      "viewAll": "عرض جميع الحالات"
     },
     "statCards": {
-      "totalStudies": { "title": "إجمالي الدراسات", "meta": "جميع الحالات المُرسلة" },
+      "totalStudies": { "title": "إجمالي الحالات", "meta": "جميع الحالات المُرسلة" },
       "pendingReviews": { "title": "مراجعات معلقة", "meta": "بانتظار الإسناد" },
       "completedReports": { "title": "تقارير مكتملة", "meta": "تفسيرات نهائية" },
       "totalSpend": { "title": "إجمالي الإنفاق", "meta": "الإنفاق التراكمي" }
     },
     "recentStudies": {
-      "title": "الدراسات الأخيرة",
+      "title": "الحالات الأخيرة",
       "subtitle": "أحدث الأنشطة من مركزك",
       "viewAll": "عرض الكل",
-      "empty": "لا توجد دراسات حديثة.",
+      "empty": "لا توجد حالات حديثة.",
       "view": "عرض",
       "table": {
-        "studyId": "معرّف الدراسة",
+        "studyId": "معرّف الحالة",
         "patient": "المريض",
         "modality": "نوع التصوير",
         "status": "الحالة",
@@ -112,32 +112,42 @@
     "quickActions": {
       "title": "إجراءات سريعة",
       "verificationRequired": "التوثيق مطلوب للوصول إلى هذه الميزة",
-      "upload": { "title": "رفع دراسة", "description": "إرسال حالة جديدة للتقرير" },
-      "viewStudies": { "title": "عرض الدراسات", "description": "تصفح جميع الدراسات المُرسلة" },
+      "upload": { "title": "رفع حالة", "description": "إرسال حالة جديدة للتقرير" },
+      "viewStudies": { "title": "عرض الحالات", "description": "تصفح جميع الحالات المُرسلة" },
       "radiologists": { "title": "الأخصائيون", "description": "مراجعة الأخصائيين المُسندين" }
     },
     "panel": {
       "centerStatus": "حالة المركز",
       "pendingQueue": "قائمة الانتظار",
-      "pendingQueueValue": "{{count}} دراسة",
+      "pendingQueueValue_zero": "لا توجد حالات",
+      "pendingQueueValue_one": "حالة واحدة",
+      "pendingQueueValue_two": "حالتان",
+      "pendingQueueValue_few": "{{count}} حالات",
+      "pendingQueueValue_many": "{{count}} حالة",
+      "pendingQueueValue_other": "{{count}} حالة",
       "completedQueue": "قائمة المكتملة",
-      "completedQueueValue": "{{count}} تقرير"
+      "completedQueueValue_zero": "لا توجد تقارير",
+      "completedQueueValue_one": "تقرير واحد",
+      "completedQueueValue_two": "تقريران",
+      "completedQueueValue_few": "{{count}} تقارير",
+      "completedQueueValue_many": "{{count}} تقرير",
+      "completedQueueValue_other": "{{count}} تقرير"
     }
   },
   "radiologist": {
     "tour": {
-      "welcome": { "title": "مرحباً أيها الأخصائي!", "content": "هذه هي لوحة التحكم الخاصة بك. تتبع أداءك وأرباحك وأدر مطالبات الدراسات، كل ذلك في مكان واحد." },
+      "welcome": { "title": "مرحباً أيها الأخصائي!", "content": "هذه هي لوحة التحكم الخاصة بك. تتبع أداءك وأرباحك وأدر مطالبات الحالات، كل ذلك في مكان واحد." },
       "metrics": { "title": "مقاييس أدائك", "content": "راقب معدل إنجازك ومتوسط تقييمك وإجمالي أرباحك ومستوى فئتك. يتم تحديث هذه القيم بعد كل تقرير." },
-      "available": { "title": "الدراسات المتاحة", "content": "تصفح الدراسات التي تنتظر أخصائياً. اضغط مطالبة لتولي الحالة — لديك موعد نهائي لتقديم التقرير." },
-      "slots": { "title": "فترات التوفر", "content": "حدد ساعات عملك ليعرف المراكز متى تكون متاحاً لقبول دراسات جديدة." },
+      "available": { "title": "الحالات المتاحة", "content": "تصفح الحالات التي تنتظر أخصائياً. اضغط مطالبة لتولي الحالة — لديك موعد نهائي لتقديم التقرير." },
+      "slots": { "title": "فترات التوفر", "content": "حدد ساعات عملك ليعرف المراكز متى تكون متاحاً لقبول حالات جديدة." },
       "consult": { "title": "استشارات الأطباء", "content": "قد يطلب الأطباء رأيك في حالات هنا. استجب خلال الموعد النهائي للحفاظ على تقييمك." }
     },
     "verificationBanner": {
       "title": "الملف الشخصي بانتظار التوثيق",
       "description": "ملفك الشخصي كأخصائي بانتظار التوثيق. خلال هذه الفترة:",
-      "cannotClaim": "لا يمكنك المطالبة بدراسات جديدة",
-      "viewOnly": "يمكنك عرض الدراسات المتاحة دون المطالبة بها",
-      "cannotSubmit": "لا يمكنك تقديم تقارير لدراسات جديدة",
+      "cannotClaim": "لا يمكنك المطالبة بحالات جديدة",
+      "viewOnly": "يمكنك عرض الحالات المتاحة دون المطالبة بها",
+      "cannotSubmit": "لا يمكنك تقديم تقارير لحالات جديدة",
       "contactSupport": "يرجى رفع شهادتك والتواصل مع الدعم لإكمال التوثيق."
     },
     "welcomeBack": "مرحباً بعودتك، د. {{lastName}}",
@@ -148,17 +158,25 @@
       "STARTING": "مبتدئ",
       "PERFORMANCE": "أداء متميز"
     },
-    "browseAvailableStudies": "تصفح الدراسات المتاحة",
+    "browseAvailableStudies": "تصفح الحالات المتاحة",
     "stats": {
-      "reports": { "label": "التقارير", "sub": "{{count}} مكتمل" },
+      "reports": {
+        "label": "التقارير",
+        "sub_zero": "لا توجد تقارير مكتملة",
+        "sub_one": "تقرير واحد مكتمل",
+        "sub_two": "تقريران مكتملان",
+        "sub_few": "{{count}} تقارير مكتملة",
+        "sub_many": "{{count}} تقرير مكتمل",
+        "sub_other": "{{count}} تقرير مكتمل"
+      },
       "rating": { "label": "التقييم" },
       "slots": { "label": "الفترات", "sub": "الفترات المتاحة" },
       "earnings": { "label": "الأرباح", "sub": "إجمالي الأرباح" }
     },
     "activeStudies": {
-      "title": "الدراسات النشطة",
+      "title": "الحالات النشطة",
       "viewAll": "عرض الكل",
-      "emptyTitle": "لا توجد دراسات نشطة",
+      "emptyTitle": "لا توجد حالات نشطة",
       "unknownPatient": "مريض غير معروف",
       "unknownModality": "نوع تصوير غير معروف",
       "deadline": "الموعد النهائي:",
@@ -167,8 +185,18 @@
     },
     "consultations": {
       "title": "الاستشارات",
-      "pendingCount": "{{count}} معلقة",
-      "activeCount": "{{count}} نشطة",
+      "pendingCount_zero": "لا توجد استشارات معلقة",
+      "pendingCount_one": "استشارة واحدة معلقة",
+      "pendingCount_two": "استشارتان معلقتان",
+      "pendingCount_few": "{{count}} استشارات معلقة",
+      "pendingCount_many": "{{count}} استشارة معلقة",
+      "pendingCount_other": "{{count}} استشارة معلقة",
+      "activeCount_zero": "لا توجد استشارات نشطة",
+      "activeCount_one": "استشارة واحدة نشطة",
+      "activeCount_two": "استشارتان نشطتان",
+      "activeCount_few": "{{count}} استشارات نشطة",
+      "activeCount_many": "{{count}} استشارة نشطة",
+      "activeCount_other": "{{count}} استشارة نشطة",
       "initialsFallback": "د",
       "drName": "د. {{firstName}} {{lastName}}",
       "specializationFallback": "أخصائي أشعة",
@@ -177,7 +205,7 @@
       "accepting": "جارٍ القبول…",
       "accept": "قبول",
       "openChat": "فتح المحادثة",
-      "viewStudy": "عرض الدراسة"
+      "viewStudy": "عرض الحالة"
     },
     "quickActions": {
       "title": "إجراءات سريعة",
@@ -201,7 +229,7 @@
         "amount": "المبلغ",
         "status": "الحالة",
         "reference": "المرجع",
-        "study": "الدراسة"
+        "study": "الحالة"
       },
       "status": {
         "COMPLETED": "مكتملة",
@@ -225,12 +253,22 @@
       "systemHealthy": "النظام سليم"
     },
     "alarms": {
-      "deadlineMessage": "{{count}} دراسة تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_zero": "لا توجد حالات تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_one": "حالة واحدة تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_two": "حالتان تقتربان من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_few": "{{count}} حالات تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_many": "{{count}} حالة تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_other": "{{count}} حالة تقترب من الموعد النهائي ({{threshold}})",
       "defaultThreshold": "ساعتان",
-      "overdueMessage": "{{count}} دراسة متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_zero": "لا توجد حالات متأخرة",
+      "overdueMessage_one": "حالة واحدة متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_two": "حالتان متأخرتان وسيتم إعادة إسنادهما",
+      "overdueMessage_few": "{{count}} حالات متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_many": "{{count}} حالة متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_other": "{{count}} حالة متأخرة وسيتم إعادة إسنادها",
       "now": "الآن",
       "action": {
-        "viewStudies": "عرض الدراسات",
+        "viewStudies": "عرض الحالات",
         "review": "مراجعة"
       }
     },
@@ -243,15 +281,55 @@
     },
     "statCards": {
       "totalUsers": { "title": "إجمالي المستخدمين", "change": "{{count}} إجمالي" },
-      "medicalCenters": { "title": "المراكز الطبية", "change": "{{count}} معلقة" },
-      "radiologists": { "title": "الأخصائيون", "change": "{{count}} معلقة" },
-      "activeStudies": { "title": "الدراسات النشطة", "change": "{{count}} قيد التنفيذ" }
+      "medicalCenters": {
+        "title": "المراكز الطبية",
+        "change_zero": "لا توجد مراكز معلقة",
+        "change_one": "مركز واحد معلق",
+        "change_two": "مركزان معلقان",
+        "change_few": "{{count}} مراكز معلقة",
+        "change_many": "{{count}} مركز معلق",
+        "change_other": "{{count}} مركز معلق"
+      },
+      "radiologists": {
+        "title": "الأخصائيون",
+        "change_zero": "لا يوجد أخصائيون معلَّقون",
+        "change_one": "أخصائي واحد معلَّق",
+        "change_two": "أخصائيان معلَّقان",
+        "change_few": "{{count}} أخصائيين معلَّقين",
+        "change_many": "{{count}} أخصائي معلَّق",
+        "change_other": "{{count}} أخصائي معلَّق"
+      },
+      "activeStudies": { "title": "الحالات النشطة", "change": "{{count}} قيد التنفيذ" }
     },
     "pendingApprovals": {
       "title": "الموافقات المعلقة",
-      "centers": { "title": "توثيق المراكز", "waiting": "{{count}} مركز بانتظار" },
-      "radiologists": { "title": "توثيق الأخصائيين", "waiting": "{{count}} أخصائي بانتظار" },
-      "pricing": { "title": "الموافقة على التسعير", "waiting": "{{count}} طلب معلق" },
+      "centers": {
+        "title": "توثيق المراكز",
+        "waiting_zero": "لا توجد مراكز بانتظار",
+        "waiting_one": "مركز واحد بانتظار",
+        "waiting_two": "مركزان بانتظار",
+        "waiting_few": "{{count}} مراكز بانتظار",
+        "waiting_many": "{{count}} مركز بانتظار",
+        "waiting_other": "{{count}} مركز بانتظار"
+      },
+      "radiologists": {
+        "title": "توثيق الأخصائيين",
+        "waiting_zero": "لا يوجد أخصائيون بانتظار",
+        "waiting_one": "أخصائي واحد بانتظار",
+        "waiting_two": "أخصائيان بانتظار",
+        "waiting_few": "{{count}} أخصائيين بانتظار",
+        "waiting_many": "{{count}} أخصائي بانتظار",
+        "waiting_other": "{{count}} أخصائي بانتظار"
+      },
+      "pricing": {
+        "title": "الموافقة على التسعير",
+        "waiting_zero": "لا توجد طلبات معلقة",
+        "waiting_one": "طلب واحد معلق",
+        "waiting_two": "طلبان معلقان",
+        "waiting_few": "{{count}} طلبات معلقة",
+        "waiting_many": "{{count}} طلب معلق",
+        "waiting_other": "{{count}} طلب معلق"
+      },
       "review": "مراجعة"
     },
     "infrastructure": {
@@ -303,7 +381,12 @@
     },
     "issues": {
       "title": "تقارير مشكلات المستخدمين",
-      "newCount": "{{count}} جديد",
+      "newCount_zero": "لا توجد تقارير جديدة",
+      "newCount_one": "تقرير واحد جديد",
+      "newCount_two": "تقريران جديدان",
+      "newCount_few": "{{count}} تقارير جديدة",
+      "newCount_many": "{{count}} تقرير جديد",
+      "newCount_other": "{{count}} تقرير جديد",
       "refresh": "تحديث",
       "empty": "لا توجد تقارير مشكلات بعد."
     }

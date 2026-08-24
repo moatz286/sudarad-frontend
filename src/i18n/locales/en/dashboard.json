@@ -111,9 +111,11 @@
     "panel": {
       "centerStatus": "Center Status",
       "pendingQueue": "Pending Queue",
-      "pendingQueueValue": "{{count}} studies",
+      "pendingQueueValue_one": "{{count}} study",
+      "pendingQueueValue_other": "{{count}} studies",
       "completedQueue": "Completed Queue",
-      "completedQueueValue": "{{count}} reports"
+      "completedQueueValue_one": "{{count}} report",
+      "completedQueueValue_other": "{{count}} reports"
     }
   },
   "radiologist": {
@@ -142,7 +144,7 @@
     },
     "browseAvailableStudies": "Browse Available Studies",
     "stats": {
-      "reports": { "label": "Reports", "sub": "{{count}} completed" },
+      "reports": { "label": "Reports", "sub_one": "{{count}} completed", "sub_other": "{{count}} completed" },
       "rating": { "label": "Rating" },
       "slots": { "label": "Slots", "sub": "Available slots" },
       "earnings": { "label": "Earnings", "sub": "Total earned" }
@@ -159,8 +161,10 @@
     },
     "consultations": {
       "title": "Consultations",
-      "pendingCount": "{{count}} pending",
-      "activeCount": "{{count}} active",
+      "pendingCount_one": "{{count}} pending",
+      "pendingCount_other": "{{count}} pending",
+      "activeCount_one": "{{count}} active",
+      "activeCount_other": "{{count}} active",
       "initialsFallback": "DR",
       "drName": "Dr. {{firstName}} {{lastName}}",
       "specializationFallback": "Radiologist",
@@ -217,9 +221,11 @@
       "systemHealthy": "System Healthy"
     },
     "alarms": {
-      "deadlineMessage": "{{count}} studies approaching deadline ({{threshold}})",
+      "deadlineMessage_one": "{{count}} study approaching deadline ({{threshold}})",
+      "deadlineMessage_other": "{{count}} studies approaching deadline ({{threshold}})",
       "defaultThreshold": "2 hours",
-      "overdueMessage": "{{count}} studies are overdue and will be reassigned",
+      "overdueMessage_one": "{{count}} study is overdue and will be reassigned",
+      "overdueMessage_other": "{{count}} studies are overdue and will be reassigned",
       "now": "Now",
       "action": {
         "viewStudies": "View studies",
@@ -235,15 +241,15 @@
     },
     "statCards": {
       "totalUsers": { "title": "Total Users", "change": "{{count}} total" },
-      "medicalCenters": { "title": "Medical Centers", "change": "{{count}} pending" },
-      "radiologists": { "title": "Radiologists", "change": "{{count}} pending" },
+      "medicalCenters": { "title": "Medical Centers", "change_one": "{{count}} pending", "change_other": "{{count}} pending" },
+      "radiologists": { "title": "Radiologists", "change_one": "{{count}} pending", "change_other": "{{count}} pending" },
       "activeStudies": { "title": "Active Studies", "change": "{{count}} in progress" }
     },
     "pendingApprovals": {
       "title": "Pending Approvals",
-      "centers": { "title": "Centers Verification", "waiting": "{{count}} centers waiting" },
-      "radiologists": { "title": "Radiologist Verification", "waiting": "{{count}} radiologists waiting" },
-      "pricing": { "title": "Pricing Approval", "waiting": "{{count}} requests pending" },
+      "centers": { "title": "Centers Verification", "waiting_one": "{{count}} center waiting", "waiting_other": "{{count}} centers waiting" },
+      "radiologists": { "title": "Radiologist Verification", "waiting_one": "{{count}} radiologist waiting", "waiting_other": "{{count}} radiologists waiting" },
+      "pricing": { "title": "Pricing Approval", "waiting_one": "{{count}} request pending", "waiting_other": "{{count}} requests pending" },
       "review": "Review"
     },
     "infrastructure": {
@@ -295,7 +301,8 @@
     },
     "issues": {
       "title": "User Issue Reports",
-      "newCount": "{{count}} new",
+      "newCount_one": "{{count}} new",
+      "newCount_other": "{{count}} new",
       "refresh": "Refresh",
       "empty": "No issue reports yet."
     }

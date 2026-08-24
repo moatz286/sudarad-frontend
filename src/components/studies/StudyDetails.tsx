@@ -1523,7 +1523,7 @@ const StudyDetails: React.FC = () => {
                                             onMouseEnter={() => setHoverRating(s)}
                                             onMouseLeave={() => setHoverRating(0)}
                                             className="p-0 hover:bg-transparent transition-transform hover:scale-110 active:scale-95"
-                                            aria-label={s > 1 ? t('studies:details.starRatingMany', { count: s }) : t('studies:details.starRatingOne', { count: s })}
+                                            aria-label={t('studies:details.starRating', { count: s })}
                                           >
                                             <Star size={26} className={cn(
                                               'transition-colors',
