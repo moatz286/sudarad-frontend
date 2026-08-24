@@ -21,7 +21,6 @@ i18n
       order: ['localStorage', 'navigator'],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
       caches: ['localStorage'],
-      lookupLocalStorageKey: LANGUAGE_STORAGE_KEY,
     },
   });
 
