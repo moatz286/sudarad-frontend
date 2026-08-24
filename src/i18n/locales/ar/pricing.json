@@ -1,12 +1,12 @@
 {
   "title": "إدارة التسعير",
-  "subtitle": "حدد الأسعار لكل نوع تصوير ونوع دراسة",
+  "subtitle": "حدد الأسعار لكل نوع تصوير ونوع حالة",
   "refresh": "تحديث",
   "addPricing": "إضافة تسعير",
   "noPricingConfigured": "لا يوجد تسعير مُعد بعد",
   "addFirstPricing": "أضف أول تسعير لك",
   "table": {
-    "studyType": "نوع الدراسة",
+    "studyType": "نوع الحالة",
     "price": "السعر (SDG)",
     "status": "الحالة",
     "approvedAt": "تاريخ الاعتماد",
@@ -20,8 +20,8 @@
     "title": "إضافة تسعير",
     "modalityLabel": "نوع التصوير",
     "selectModality": "اختر نوع التصوير",
-    "studyTypeLabel": "نوع الدراسة",
-    "selectStudyType": "اختر نوع الدراسة",
+    "studyTypeLabel": "نوع الحالة",
+    "selectStudyType": "اختر نوع الحالة",
     "priceLabel": "السعر (SDG)",
     "pricePlaceholder": "مثال: 150"
   },
@@ -30,7 +30,7 @@
     "centerLoadFailed": "تعذّر تحميل معلومات المركز.",
     "updateFailed": "فشل تحديث التسعير",
     "addFailed": "فشل إضافة التسعير",
-    "validation": "يرجى اختيار نوع التصوير ونوع الدراسة وإدخال السعر.",
+    "validation": "يرجى اختيار نوع التصوير ونوع الحالة وإدخال السعر.",
     "duplicate": "التسعير لـ {{modality}} — {{subtype}} موجود بالفعل."
   },
   "success": {

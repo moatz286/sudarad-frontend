@@ -341,10 +341,7 @@ const FeedbackModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void 
                   type="button"
                   variant="ghost"
                   className="p-0 hover:bg-transparent"
-                  aria-label={t(
-                    star === 1 ? 'reports:secondOpinions.feedbackModal.rateStarOne' : 'reports:secondOpinions.feedbackModal.rateStarOther',
-                    { count: star }
-                  )}
+                  aria-label={t('reports:secondOpinions.feedbackModal.rateStar', { count: star })}
                   aria-pressed={star <= rating}
                   onClick={() => setRating(star)}
                 >

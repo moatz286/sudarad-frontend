@@ -97,7 +97,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "notificationsAria": "Notifications",
-    "notificationsAriaUnread": "Notifications ({{count}} unread)"
+    "notificationsAriaUnread_one": "Notifications ({{count}} unread)",
+    "notificationsAriaUnread_other": "Notifications ({{count}} unread)"
   },
   "tour": {
     "step": "Step {{current}} / {{total}}",

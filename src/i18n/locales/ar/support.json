@@ -14,7 +14,7 @@
       "GETTING_STARTED": "البدء",
       "UPLOAD_METHODS": "طرق الرفع",
       "SCANNER_CONFIG": "إعداد الماسح الضوئي",
-      "STUDY_REQUESTS": "طلبات الدراسات",
+      "STUDY_REQUESTS": "طلبات الحالات",
       "VIEWER": "العارض",
       "TROUBLESHOOTING": "حل المشكلات",
       "BILLING": "الفوترة"
@@ -24,7 +24,7 @@
     "myTickets": "تذاكري",
     "newTicket": "تذكرة جديدة",
     "back": "رجوع",
-    "sudaradSupport": "دعم سودا راد",
+    "sudaradSupport": "دعم Sudarad",
     "typeMessagePlaceholder": "اكتب رسالة…",
     "loading": "جارٍ التحميل…",
     "noTicketsYet": "لا توجد تذاكر هنا بعد.",

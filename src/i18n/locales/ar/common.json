@@ -36,15 +36,15 @@
   },
   "nav": {
     "dashboard": "لوحة التحكم",
-    "studyRequests": "طلبات الدراسات",
-    "uploadStudy": "رفع دراسة",
-    "myStudies": "دراساتي",
+    "studyRequests": "طلبات الحالات",
+    "uploadStudy": "رفع حالة",
+    "myStudies": "حالاتي",
     "reports": "التقارير",
     "secondOpinions": "الآراء الثانية",
     "radiologists": "أطباء الأشعة",
     "pricing": "التسعير",
     "settings": "الإعدادات",
-    "availableStudies": "الدراسات المتاحة",
+    "availableStudies": "الحالات المتاحة",
     "teachingLibrary": "المكتبة التعليمية",
     "teachingPanel": "لوحة التدريس",
     "bookmarks": "المحفوظات",
@@ -97,7 +97,11 @@
     "openMenu": "فتح القائمة",
     "closeMenu": "إغلاق القائمة",
     "notificationsAria": "الإشعارات",
-    "notificationsAriaUnread": "الإشعارات ({{count}} غير مقروءة)"
+    "notificationsAriaUnread_one": "الإشعارات (إشعار واحد غير مقروء)",
+    "notificationsAriaUnread_two": "الإشعارات (إشعاران غير مقروءين)",
+    "notificationsAriaUnread_few": "الإشعارات ({{count}} إشعارات غير مقروءة)",
+    "notificationsAriaUnread_many": "الإشعارات ({{count}} إشعارًا غير مقروء)",
+    "notificationsAriaUnread_other": "الإشعارات ({{count}} إشعار غير مقروء)"
   },
   "tour": {
     "step": "خطوة {{current}} / {{total}}",

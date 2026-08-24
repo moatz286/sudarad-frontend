@@ -45,8 +45,8 @@
     }
   },
   "templates": {
-    "savedCountOne": "{{count}} saved template",
-    "savedCountOther": "{{count}} saved templates",
+    "savedCount_one": "{{count}} saved template",
+    "savedCount_other": "{{count}} saved templates",
     "newTemplate": "New Template",
     "createFirst": "Create First Template",
     "emptyTitle": "No templates yet",
@@ -206,8 +206,8 @@
       "title": "Rate Second Opinion",
       "error": "Failed to submit feedback.",
       "rating": "Rating",
-      "rateStarOne": "Rate {{count}} star",
-      "rateStarOther": "Rate {{count}} stars",
+      "rateStar_one": "Rate {{count}} star",
+      "rateStar_other": "Rate {{count}} stars",
       "feedbackLabel": "Feedback (optional)",
       "submit": "Submit Feedback"
     },

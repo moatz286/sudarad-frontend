@@ -351,10 +351,7 @@ const TemplatesTab: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">
-          {t(
-            templates.length === 1 ? 'reports:templates.savedCountOne' : 'reports:templates.savedCountOther',
-            { count: templates.length }
-          )}
+          {t('reports:templates.savedCount', { count: templates.length })}
         </p>
         <Button variant="primary" onClick={() => setEditing(null)} className="text-sm flex items-center gap-2">
           <Plus size={15} />

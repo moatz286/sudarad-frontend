@@ -32,7 +32,8 @@
     "emptyTitle": "No radiologists found matching your criteria",
     "unknownName": "Unknown",
     "noEmail": "No email",
-    "slotsAvailable": "{{count}} slots available",
+    "slotsAvailable_one": "{{count}} slot available",
+    "slotsAvailable_other": "{{count}} slots available",
     "rating": "Rating",
     "reviews": "Reviews",
     "rate": "Rate",
@@ -51,7 +52,8 @@
     "rate": "Rate (USD)",
     "ratePlaceholder": "Enter rate",
     "duration": "Contract Duration (months)",
-    "durationMonths": "{{count}} months",
+    "durationMonths_one": "{{count}} month",
+    "durationMonths_other": "{{count}} months",
     "sending": "Sending...",
     "sendInvitation": "Send Invitation"
   }
