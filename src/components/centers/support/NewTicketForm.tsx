@@ -4,6 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Upload, MessageCircle, Ticket as TicketIcon, Cpu, Monitor, User, FileText, CreditCard, GraduationCap, Wrench, HelpCircle } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import type { TicketCategory, TicketPriority } from '../../../api/support';
@@ -19,25 +20,26 @@ const schema = yup.object({
 
 type FormData = yup.InferType<typeof schema>;
 
-const CATEGORIES: { value: TicketCategory; label: string; icon: React.ElementType }[] = [
-  { value: 'UPLOAD', label: 'Upload Problem', icon: Upload },
-  { value: 'SCANNER_AGENT', label: 'Scanner / Agent', icon: Cpu },
-  { value: 'DICOM_VIEWER', label: 'DICOM Viewer', icon: Monitor },
-  { value: 'ACCOUNT', label: 'Account', icon: User },
-  { value: 'REPORT', label: 'Report', icon: FileText },
-  { value: 'BILLING', label: 'Billing', icon: CreditCard },
-  { value: 'TRAINING', label: 'Training', icon: GraduationCap },
-  { value: 'OTHER', label: 'Other', icon: HelpCircle },
+const CATEGORIES: { value: TicketCategory; labelKey: string; icon: React.ElementType }[] = [
+  { value: 'UPLOAD', labelKey: 'newTicket.categories.UPLOAD', icon: Upload },
+  { value: 'SCANNER_AGENT', labelKey: 'newTicket.categories.SCANNER_AGENT', icon: Cpu },
+  { value: 'DICOM_VIEWER', labelKey: 'newTicket.categories.DICOM_VIEWER', icon: Monitor },
+  { value: 'ACCOUNT', labelKey: 'newTicket.categories.ACCOUNT', icon: User },
+  { value: 'REPORT', labelKey: 'newTicket.categories.REPORT', icon: FileText },
+  { value: 'BILLING', labelKey: 'newTicket.categories.BILLING', icon: CreditCard },
+  { value: 'TRAINING', labelKey: 'newTicket.categories.TRAINING', icon: GraduationCap },
+  { value: 'OTHER', labelKey: 'newTicket.categories.OTHER', icon: HelpCircle },
 ];
 
-const PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
-  { value: 'LOW', label: 'Low', hint: 'No rush, general question' },
-  { value: 'NORMAL', label: 'Normal', hint: 'Standard issue' },
-  { value: 'HIGH', label: 'High', hint: 'Blocking part of your workflow' },
-  { value: 'URGENT', label: 'Urgent', hint: 'This will alert support immediately' },
+const PRIORITIES: { value: TicketPriority; labelKey: string; hintKey: string }[] = [
+  { value: 'LOW', labelKey: 'newTicket.priorities.LOW.label', hintKey: 'newTicket.priorities.LOW.hint' },
+  { value: 'NORMAL', labelKey: 'newTicket.priorities.NORMAL.label', hintKey: 'newTicket.priorities.NORMAL.hint' },
+  { value: 'HIGH', labelKey: 'newTicket.priorities.HIGH.label', hintKey: 'newTicket.priorities.HIGH.hint' },
+  { value: 'URGENT', labelKey: 'newTicket.priorities.URGENT.label', hintKey: 'newTicket.priorities.URGENT.hint' },
 ];
 
 const NewTicketForm: React.FC = () => {
+  const { t } = useTranslation('support');
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<{ ticketNumber: string; id: string } | null>(null);
@@ -67,17 +69,17 @@ const NewTicketForm: React.FC = () => {
     return (
       <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md mx-auto card p-8 text-center space-y-4 mt-12">
         <TicketIcon size={40} className="text-emerald-400 mx-auto" />
-        <p className="text-secondary-400 text-sm">Ticket created</p>
+        <p className="text-secondary-400 text-sm">{t('newTicket.ticketCreated')}</p>
         <p className="font-mono text-2xl font-bold text-secondary-100">{created.ticketNumber}</p>
-        <p className="text-sm text-secondary-400">We'll respond according to your ticket's priority SLA.</p>
+        <p className="text-sm text-secondary-400">{t('newTicket.slaNote')}</p>
         <div className="flex flex-col gap-2 pt-2">
-          <Button variant="primary" onClick={() => navigate(`/center/support/tickets/${created.id}`)} className="w-full">View Ticket</Button>
+          <Button variant="primary" onClick={() => navigate(`/center/support/tickets/${created.id}`)} className="w-full">{t('newTicket.viewTicket')}</Button>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`Hi, I need help with ticket ${created.ticketNumber}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(t('newTicket.whatsappMessage', { ticketNumber: created.ticketNumber }))}`}
             target="_blank" rel="noreferrer"
             className="btn-secondary w-full flex items-center justify-center gap-2"
           >
-            <MessageCircle size={16} /> Also message on WhatsApp
+            <MessageCircle size={16} /> {t('newTicket.alsoMessageWhatsapp')}
           </a>
         </div>
       </motion.div>
@@ -86,11 +88,11 @@ const NewTicketForm: React.FC = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto space-y-6">
-      <h1 className="text-xl font-semibold text-secondary-900">New Support Request</h1>
+      <h1 className="text-xl font-semibold text-secondary-900">{t('newTicket.title')}</h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <fieldset className="border-0 p-0 m-0">
-          <legend className="text-sm text-secondary-400 mb-2 block">Category</legend>
+          <legend className="text-sm text-secondary-400 mb-2 block">{t('newTicket.categoryLegend')}</legend>
           <Controller
             name="category"
             control={control}
@@ -108,7 +110,7 @@ const NewTicketForm: React.FC = () => {
                     )}
                   >
                     <c.icon size={20} />
-                    {c.label}
+                    {t(c.labelKey)}
                   </Button>
                 ))}
               </div>
@@ -117,7 +119,7 @@ const NewTicketForm: React.FC = () => {
         </fieldset>
 
         <fieldset className="border-0 p-0 m-0">
-          <legend className="text-sm text-secondary-400 mb-2 block">Priority</legend>
+          <legend className="text-sm text-secondary-400 mb-2 block">{t('newTicket.priorityLegend')}</legend>
           <Controller
             name="priority"
             control={control}
@@ -134,14 +136,14 @@ const NewTicketForm: React.FC = () => {
                       field.value === p.value ? 'border-blue-500 bg-blue-500/10 text-blue-300 hover:bg-blue-500/10' : 'border-slate-700 text-secondary-400 hover:bg-slate-800',
                     )}
                   >
-                    {p.label}
+                    {t(p.labelKey)}
                   </Button>
                 ))}
               </div>
             )}
           />
           {priority === 'URGENT' && (
-            <p className="text-xs text-amber-400 mt-2">⚠ This will alert support immediately.</p>
+            <p className="text-xs text-amber-400 mt-2">{t('newTicket.urgentWarning')}</p>
           )}
         </fieldset>
 
@@ -149,13 +151,13 @@ const NewTicketForm: React.FC = () => {
           name="title" control={control}
           render={({ field }) => (
             <div>
-              <label htmlFor="ticket-title" className="text-sm text-secondary-400 mb-1 block">Title</label>
+              <label htmlFor="ticket-title" className="text-sm text-secondary-400 mb-1 block">{t('newTicket.titleLabel')}</label>
               <input
                 {...field}
                 id="ticket-title"
                 aria-describedby={errors.title ? 'ticket-title-error' : undefined}
                 className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Brief summary"
+                placeholder={t('newTicket.titlePlaceholder')}
               />
               {errors.title && <p id="ticket-title-error" className="text-xs text-rose-400 mt-1">{errors.title.message}</p>}
             </div>
@@ -166,14 +168,14 @@ const NewTicketForm: React.FC = () => {
           name="description" control={control}
           render={({ field }) => (
             <div>
-              <label htmlFor="ticket-description" className="text-sm text-secondary-400 mb-1 block">Description</label>
+              <label htmlFor="ticket-description" className="text-sm text-secondary-400 mb-1 block">{t('newTicket.descriptionLabel')}</label>
               <textarea
                 {...field}
                 id="ticket-description"
                 rows={5}
                 aria-describedby={errors.description ? 'ticket-description-error' : undefined}
                 className="w-full border border-slate-700 rounded-xl px-3 py-2 bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                placeholder="What happened? What did you expect?"
+                placeholder={t('newTicket.descriptionPlaceholder')}
               />
               {errors.description && <p id="ticket-description-error" className="text-xs text-rose-400 mt-1">{errors.description.message}</p>}
             </div>
@@ -182,11 +184,11 @@ const NewTicketForm: React.FC = () => {
 
         <div className="flex items-start gap-2 text-xs text-secondary-500 bg-slate-800/50 rounded-xl p-3">
           <Wrench size={14} className="mt-0.5 shrink-0" />
-          <span>Device info will be auto-attached to help us diagnose faster.</span>
+          <span>{t('newTicket.deviceInfoNote')}</span>
         </div>
 
         <Button variant="primary" type="submit" disabled={submitting} className="w-full disabled:opacity-50">
-          {submitting ? 'Submitting…' : 'Submit Request'}
+          {submitting ? t('newTicket.submitting') : t('newTicket.submitRequest')}
         </Button>
       </form>
     </motion.div>

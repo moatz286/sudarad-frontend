@@ -1,0 +1,11 @@
+{
+  "subtitle": "Stay updated with your activity",
+  "markAllAsRead": "Mark all as read",
+  "tabs": {
+    "all": "All ({{count}})",
+    "unread": "Unread ({{count}})"
+  },
+  "emptyTitle": "No notifications yet",
+  "deleteTitle": "Delete notification",
+  "markAsRead": "Mark as read"
+}

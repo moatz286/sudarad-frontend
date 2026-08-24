@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "أطباء الأشعة",
+    "subtitle": "أدر أطباء الأشعة المتعاقدين وابحث عن أخصائيين جدد",
+    "refresh": "تحديث"
+  },
+  "loadError": "فشل تحميل بيانات أطباء الأشعة. يرجى المحاولة مرة أخرى.",
+  "tabs": {
+    "contracted": "متعاقدون",
+    "available": "متاحون"
+  },
+  "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني...",
+  "allSpecializations": "جميع التخصصات",
+  "contracted": {
+    "emptyTitle": "لا يوجد أطباء أشعة متعاقدون بعد",
+    "findButton": "البحث عن أطباء أشعة",
+    "unknownName": "غير معروف",
+    "noEmail": "لا يوجد بريد إلكتروني",
+    "rating": "التقييم",
+    "cases": "الحالات",
+    "avgTime": "متوسط الوقت",
+    "contract": "العقد",
+    "contractNA": "غير متوفر",
+    "viewProfile": "عرض الملف الشخصي",
+    "status": {
+      "active": "نشط",
+      "expiring": "ينتهي قريباً",
+      "expired": "منتهي"
+    }
+  },
+  "available": {
+    "emptyTitle": "لم يتم العثور على أطباء أشعة مطابقين لمعاييرك",
+    "unknownName": "غير معروف",
+    "noEmail": "لا يوجد بريد إلكتروني",
+    "slotsAvailable": "{{count}} فترة متاحة",
+    "rating": "التقييم",
+    "reviews": "التقييمات",
+    "rate": "السعر",
+    "ratePerCase": "{{rate}} جنيه سوداني/الحالة",
+    "ratePerHour": "{{rate}} جنيه سوداني/الساعة",
+    "invite": "دعوة"
+  },
+  "inviteModal": {
+    "title": "دعوة طبيب أشعة",
+    "descriptionPrefix": "إرسال دعوة تعاقد إلى",
+    "successMessage": "تم إرسال الدعوة إلى {{name}}",
+    "errorMessage": "فشل إرسال الدعوة. يرجى المحاولة مرة أخرى.",
+    "contractType": "نوع العقد",
+    "contractTypePerCase": "بالحالة",
+    "contractTypeContracted": "تعاقد (شهري)",
+    "rate": "السعر (دولار أمريكي)",
+    "ratePlaceholder": "أدخل السعر",
+    "duration": "مدة العقد (بالأشهر)",
+    "durationMonths": "{{count}} أشهر",
+    "sending": "جارٍ الإرسال...",
+    "sendInvitation": "إرسال الدعوة"
+  }
+}

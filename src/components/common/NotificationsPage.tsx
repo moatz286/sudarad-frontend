@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import {
   Bell,
@@ -18,6 +19,7 @@ import type { Notification } from '../../types';
 import Button from '../common/Button';
 
 const NotificationsPage: React.FC = () => {
+  const { t } = useTranslation(['notifications', 'common']);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -100,8 +102,8 @@ const NotificationsPage: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Notifications</h1>
-          <p className="mt-1 text-secondary-500">Stay updated with your activity</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('common:layout.notificationsAria')}</h1>
+          <p className="mt-1 text-secondary-500">{t('notifications:subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
@@ -110,7 +112,7 @@ const NotificationsPage: React.FC = () => {
               className="inline-flex items-center gap-2"
             >
               <CheckCheck size={16} />
-              Mark all as read
+              {t('notifications:markAllAsRead')}
             </Button>
           )}
         </div>
@@ -127,7 +129,7 @@ const NotificationsPage: React.FC = () => {
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          All ({notifications.length})
+          {t('notifications:tabs.all', { count: notifications.length })}
         </Button>
         <Button
           variant="ghost"
@@ -138,7 +140,7 @@ const NotificationsPage: React.FC = () => {
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          Unread ({unreadCount})
+          {t('notifications:tabs.unread', { count: unreadCount })}
         </Button>
       </div>
 
@@ -147,7 +149,7 @@ const NotificationsPage: React.FC = () => {
         {filteredNotifications.length === 0 ? (
           <div className="card p-12 text-center">
             <Bell size={48} className="mx-auto mb-4 text-secondary-300" />
-            <p className="text-secondary-500">No notifications yet</p>
+            <p className="text-secondary-500">{t('notifications:emptyTitle')}</p>
           </div>
         ) : (
           filteredNotifications.map((notification) => (
@@ -179,7 +181,7 @@ const NotificationsPage: React.FC = () => {
                         size="xs"
                         onClick={() => deleteNotification(notification.id)}
                         className="rounded-lg hover:bg-red-50 text-red-500"
-                        title="Delete notification"
+                        title={t('notifications:deleteTitle')}
                       >
                         <Trash2 size={16} />
                       </Button>
@@ -191,7 +193,7 @@ const NotificationsPage: React.FC = () => {
                       onClick={() => markAsRead(notification.id)}
                       className="mt-3 text-xs text-blue-600 hover:text-blue-700"
                     >
-                      Mark as read
+                      {t('notifications:markAsRead')}
                     </Button>
                   )}
                 </div>

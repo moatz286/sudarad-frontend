@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Users, Plus, Trash2, CheckCircle, XCircle, Search, Stethoscope } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
 import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile, PendingApprovalReport } from '../../api/registrars';
@@ -9,6 +10,7 @@ import Button from '../common/Button';
 type Tab = 'registrars' | 'cases' | 'approvals';
 
 const TeachingPanel: React.FC = () => {
+  const { t } = useTranslation(['teaching', 'common']);
   const [tab, setTab] = useState<Tab>('registrars');
   const [registrars, setRegistrars] = useState<SpecialistRegistrar[]>([]);
   const [cases, setCases] = useState<RegistrarCase[]>([]);
@@ -51,7 +53,7 @@ const TeachingPanel: React.FC = () => {
       const results = await registrarApi.searchRegistrars(searchQ);
       setSearchResults(results);
     } catch {
-      toast.error('Search failed');
+      toast.error(t('panel.registrars.searchFailed'));
     } finally {
       setSearching(false);
     }
@@ -60,24 +62,24 @@ const TeachingPanel: React.FC = () => {
   const handleAdd = async (registrarUserId: string) => {
     try {
       await registrarApi.addRegistrar(registrarUserId, addRevenue !== '' ? Number(addRevenue) : undefined);
-      toast.success('Registrar added');
+      toast.success(t('panel.registrars.addSuccess'));
       setSearchResults([]);
       setSearchQ('');
       setAddRevenue('');
       load();
     } catch (e) {
-      toast.error(getErrorMessage(e, 'Failed to add registrar'));
+      toast.error(getErrorMessage(e, t('panel.registrars.addFailed')));
     }
   };
 
   const handleRemove = async (registrarUserId: string) => {
-    if (!confirm('Remove this registrar from your teaching roster?')) return;
+    if (!confirm(t('panel.registrars.removeConfirm'))) return;
     try {
       await registrarApi.removeRegistrar(registrarUserId);
-      toast.success('Registrar removed');
+      toast.success(t('panel.registrars.removeSuccess'));
       load();
     } catch {
-      toast.error('Failed to remove');
+      toast.error(t('panel.registrars.removeFailed'));
     }
   };
 
@@ -85,12 +87,12 @@ const TeachingPanel: React.FC = () => {
     if (!studyIdInput.trim() || !assignRegistrarId) return;
     try {
       await registrarApi.assignCase(studyIdInput.trim(), assignRegistrarId);
-      toast.success('Case assigned');
+      toast.success(t('panel.cases.assignSuccess'));
       setStudyIdInput('');
       setAssignRegistrarId('');
       load();
     } catch (e) {
-      toast.error(getErrorMessage(e, 'Failed to assign case'));
+      toast.error(getErrorMessage(e, t('panel.cases.assignFailed')));
     }
   };
 
@@ -98,26 +100,26 @@ const TeachingPanel: React.FC = () => {
     if (!approveTarget) return;
     try {
       await registrarApi.approveReport(approveTarget.id, approveTarget.approve, approvalNote || undefined);
-      toast.success(approveTarget.approve ? 'Report approved' : 'Report rejected');
+      toast.success(approveTarget.approve ? t('panel.approvals.approveSuccess') : t('panel.approvals.rejectSuccess'));
       setApproveTarget(null);
       setApprovalNote('');
       load();
     } catch {
-      toast.error('Failed to process approval');
+      toast.error(t('panel.approvals.approveFailed'));
     }
   };
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: 'registrars', label: 'My Registrars', count: registrars.length },
-    { id: 'cases', label: 'Assigned Cases', count: cases.length },
-    { id: 'approvals', label: 'Pending Approvals', count: pendingApprovals.length },
+    { id: 'registrars', label: t('panel.tabs.registrars'), count: registrars.length },
+    { id: 'cases', label: t('panel.tabs.cases'), count: cases.length },
+    { id: 'approvals', label: t('panel.tabs.approvals'), count: pendingApprovals.length },
   ];
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-800">Teaching Panel</h1>
+      <h1 className="text-2xl font-bold text-slate-800">{t('panel.title')}</h1>
       <p className="text-slate-500 text-sm -mt-4">
-        Manage your registrars, assign cases, and approve their preliminary reports.
+        {t('panel.subtitle')}
       </p>
 
       {/* Tabs */}
@@ -157,9 +159,9 @@ const TeachingPanel: React.FC = () => {
               {/* Search & Add */}
               <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 space-y-4">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2">
-                  <Plus size={16} /> Add Registrar
+                  <Plus size={16} /> {t('panel.registrars.addRegistrar')}
                   <span className="text-xs font-normal text-slate-400 ms-1">
-                    ({registrars.filter(r => r.isActive).length}/5 active)
+                    {t('panel.registrars.activeCount', { active: registrars.filter(r => r.isActive).length })}
                   </span>
                 </h3>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -167,14 +169,14 @@ const TeachingPanel: React.FC = () => {
                     value={searchQ}
                     onChange={e => setSearchQ(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                    placeholder="Search by name or email..."
+                    placeholder={t('panel.registrars.searchPlaceholder') as string}
                     className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
                   />
                   <input
                     type="number"
                     value={addRevenue}
                     onChange={e => setAddRevenue(e.target.value === '' ? '' : Number(e.target.value))}
-                    placeholder="Revenue % (optional)"
+                    placeholder={t('panel.registrars.revenuePlaceholder') as string}
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 sm:w-36"
                     min={0}
                     max={100}
@@ -185,7 +187,7 @@ const TeachingPanel: React.FC = () => {
                     disabled={searching}
                     className="w-full rounded-lg text-sm gap-1 sm:w-auto"
                   >
-                    <Search size={14} /> Search
+                    <Search size={14} /> {t('common:actions.search')}
                   </Button>
                 </div>
                 {searchResults.length > 0 && (
@@ -204,7 +206,7 @@ const TeachingPanel: React.FC = () => {
                           onClick={() => handleAdd(r.userId)}
                           className="rounded-lg py-1"
                         >
-                          Add
+                          {t('panel.registrars.add')}
                         </Button>
                       </div>
                     ))}
@@ -217,17 +219,17 @@ const TeachingPanel: React.FC = () => {
                 {registrars.length === 0 ? (
                   <div className="p-12 text-center text-slate-400">
                     <Users size={36} className="mx-auto mb-3 opacity-40" />
-                    <p>No registrars added yet</p>
+                    <p>{t('panel.registrars.empty')}</p>
                   </div>
                 ) : (
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                       <tr>
-                        <th className="px-5 py-3 text-start">Registrar</th>
-                        <th className="px-5 py-3 text-start">Institution</th>
-                        <th className="px-5 py-3 text-start">Revenue %</th>
-                        <th className="px-5 py-3 text-start">Status</th>
-                        <th className="px-5 py-3 text-start">Action</th>
+                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.registrar')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.institution')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.revenue')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.status')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.action')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -240,13 +242,13 @@ const TeachingPanel: React.FC = () => {
                             {r.registrar.institution ?? '—'}
                           </td>
                           <td className="px-5 py-3 text-slate-600">
-                            {r.revenueSharePercent != null ? `${r.revenueSharePercent}%` : 'None'}
+                            {r.revenueSharePercent != null ? `${r.revenueSharePercent}%` : t('panel.registrars.noRevenue')}
                           </td>
                           <td className="px-5 py-3">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                               r.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
                             }`}>
-                              {r.isActive ? 'Active' : 'Inactive'}
+                              {r.isActive ? t('panel.registrars.active') : t('panel.registrars.inactive')}
                             </span>
                           </td>
                           <td className="px-5 py-3">
@@ -256,7 +258,7 @@ const TeachingPanel: React.FC = () => {
                               size="xs"
                               onClick={() => handleRemove(r.registrar.userId)}
                               className="text-red-500 hover:text-red-700 hover:bg-transparent"
-                              title="Remove"
+                              title={t('panel.registrars.remove') as string}
                             >
                               <Trash2 size={15} />
                             </Button>
@@ -276,13 +278,13 @@ const TeachingPanel: React.FC = () => {
               {/* Assign form */}
               <div className="bg-slate-100 rounded-xl border border-slate-200 p-5 space-y-3">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2">
-                  <Stethoscope size={16} /> Assign Case to Registrar
+                  <Stethoscope size={16} /> {t('panel.cases.assignTitle')}
                 </h3>
                 <div className="flex gap-2">
                   <input
                     value={studyIdInput}
                     onChange={e => setStudyIdInput(e.target.value)}
-                    placeholder="Study ID"
+                    placeholder={t('panel.cases.studyIdPlaceholder') as string}
                     className="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
                   />
                   <select
@@ -290,7 +292,7 @@ const TeachingPanel: React.FC = () => {
                     onChange={e => setAssignRegistrarId(e.target.value)}
                     className="w-48 border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
                   >
-                    <option value="">Select registrar</option>
+                    <option value="">{t('panel.cases.selectRegistrar')}</option>
                     {registrars.filter(r => r.isActive).map(r => (
                       <option key={r.id} value={r.registrar.userId}>
                         {r.registrar.user.firstName} {r.registrar.user.lastName}
@@ -303,7 +305,7 @@ const TeachingPanel: React.FC = () => {
                     disabled={!studyIdInput.trim() || !assignRegistrarId}
                     className="rounded-lg text-sm"
                   >
-                    Assign
+                    {t('panel.cases.assign')}
                   </Button>
                 </div>
               </div>
@@ -312,16 +314,16 @@ const TeachingPanel: React.FC = () => {
                 {cases.length === 0 ? (
                   <div className="p-12 text-center text-slate-400">
                     <Stethoscope size={36} className="mx-auto mb-3 opacity-40" />
-                    <p>No cases assigned yet</p>
+                    <p>{t('panel.cases.empty')}</p>
                   </div>
                 ) : (
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
                       <tr>
-                        <th className="px-5 py-3 text-start">Patient</th>
-                        <th className="px-5 py-3 text-start">Modality</th>
-                        <th className="px-5 py-3 text-start">Center</th>
-                        <th className="px-5 py-3 text-start">Status</th>
+                        <th className="px-5 py-3 text-start">{t('panel.cases.table.patient')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.cases.table.modality')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.cases.table.center')}</th>
+                        <th className="px-5 py-3 text-start">{t('panel.cases.table.status')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -352,7 +354,7 @@ const TeachingPanel: React.FC = () => {
               {pendingApprovals.length === 0 ? (
                 <div className="bg-slate-100 rounded-xl border border-slate-200 p-12 text-center text-slate-400">
                   <CheckCircle size={36} className="mx-auto mb-3 opacity-40" />
-                  <p>No pending approvals</p>
+                  <p>{t('panel.approvals.empty')}</p>
                 </div>
               ) : (
                 pendingApprovals.map((r) => (
@@ -360,10 +362,14 @@ const TeachingPanel: React.FC = () => {
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-slate-800">
-                          {r.study?.patientName ?? 'Unknown Patient'}
+                          {r.study?.patientName ?? t('panel.approvals.unknownPatient')}
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {r.study?.modality} • Submitted by {r.registrar?.user?.firstName} {r.registrar?.user?.lastName}
+                          {t('panel.approvals.submittedBy', {
+                            modality: r.study?.modality,
+                            firstName: r.registrar?.user?.firstName,
+                            lastName: r.registrar?.user?.lastName,
+                          })}
                         </p>
                         {r.content && (
                           <p className="mt-2 text-sm text-slate-600 line-clamp-3 whitespace-pre-wrap">
@@ -378,7 +384,7 @@ const TeachingPanel: React.FC = () => {
                           onClick={() => setApproveTarget({ id: r.id, approve: true })}
                           className="gap-1 rounded-lg"
                         >
-                          <CheckCircle size={13} /> Approve
+                          <CheckCircle size={13} /> {t('panel.approvals.approve')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -386,7 +392,7 @@ const TeachingPanel: React.FC = () => {
                           onClick={() => setApproveTarget({ id: r.id, approve: false })}
                           className="gap-1 rounded-lg bg-red-500 text-white hover:bg-red-600"
                         >
-                          <XCircle size={13} /> Reject
+                          <XCircle size={13} /> {t('panel.approvals.reject')}
                         </Button>
                       </div>
                     </div>
@@ -403,12 +409,12 @@ const TeachingPanel: React.FC = () => {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="font-semibold text-slate-800 text-lg">
-              {approveTarget.approve ? 'Approve Report' : 'Reject Report'}
+              {approveTarget.approve ? t('panel.approvals.approveTitle') : t('panel.approvals.rejectTitle')}
             </h3>
             <textarea
               value={approvalNote}
               onChange={e => setApprovalNote(e.target.value)}
-              placeholder={approveTarget.approve ? 'Optional feedback...' : 'Reason for rejection (optional)...'}
+              placeholder={approveTarget.approve ? (t('panel.approvals.feedbackPlaceholder') as string) : (t('panel.approvals.rejectReasonPlaceholder') as string)}
               rows={3}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none"
             />
@@ -418,7 +424,7 @@ const TeachingPanel: React.FC = () => {
                 onClick={() => { setApproveTarget(null); setApprovalNote(''); }}
                 className="text-sm text-slate-600 hover:text-slate-800"
               >
-                Cancel
+                {t('common:actions.cancel')}
               </Button>
               <Button
                 variant="ghost"
@@ -427,7 +433,7 @@ const TeachingPanel: React.FC = () => {
                   approveTarget.approve ? 'bg-green-600 hover:bg-green-700' : 'bg-red-500 hover:bg-red-600'
                 }`}
               >
-                {approveTarget.approve ? 'Confirm Approve' : 'Confirm Reject'}
+                {approveTarget.approve ? t('panel.approvals.confirmApprove') : t('panel.approvals.confirmReject')}
               </Button>
             </div>
           </div>

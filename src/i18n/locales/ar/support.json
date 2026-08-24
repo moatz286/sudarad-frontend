@@ -1,0 +1,71 @@
+{
+  "helpCenter": {
+    "backToHelpCenter": "← العودة إلى مركز المساعدة",
+    "title": "مركز المساعدة",
+    "searchPlaceholder": "البحث في المقالات…",
+    "wasThisHelpful": "هل كانت هذه المقالة مفيدة؟",
+    "yes": "نعم",
+    "no": "لا",
+    "loading": "جارٍ التحميل…",
+    "noArticlesFound": "لم يتم العثور على مقالات — تواصل مع الدعم.",
+    "helpfulPercent": "{{percent}}٪ وجدوها مفيدة",
+    "categoryAll": "الكل",
+    "categories": {
+      "GETTING_STARTED": "البدء",
+      "UPLOAD_METHODS": "طرق الرفع",
+      "SCANNER_CONFIG": "إعداد الماسح الضوئي",
+      "STUDY_REQUESTS": "طلبات الدراسات",
+      "VIEWER": "العارض",
+      "TROUBLESHOOTING": "حل المشكلات",
+      "BILLING": "الفوترة"
+    }
+  },
+  "tickets": {
+    "myTickets": "تذاكري",
+    "newTicket": "تذكرة جديدة",
+    "back": "رجوع",
+    "sudaradSupport": "دعم سودا راد",
+    "typeMessagePlaceholder": "اكتب رسالة…",
+    "loading": "جارٍ التحميل…",
+    "noTicketsYet": "لا توجد تذاكر هنا بعد.",
+    "tabs": {
+      "open": "مفتوحة",
+      "resolved": "محلولة",
+      "all": "الكل"
+    }
+  },
+  "newTicket": {
+    "title": "طلب دعم جديد",
+    "categoryLegend": "الفئة",
+    "priorityLegend": "الأولوية",
+    "titleLabel": "العنوان",
+    "titlePlaceholder": "ملخص موجز",
+    "descriptionLabel": "الوصف",
+    "descriptionPlaceholder": "ماذا حدث؟ وما الذي كنت تتوقعه؟",
+    "urgentWarning": "⚠ سيؤدي هذا إلى تنبيه الدعم فورًا.",
+    "deviceInfoNote": "سيتم إرفاق معلومات الجهاز تلقائيًا لمساعدتنا على التشخيص بشكل أسرع.",
+    "submitting": "جارٍ الإرسال…",
+    "submitRequest": "إرسال الطلب",
+    "ticketCreated": "تم إنشاء التذكرة",
+    "slaNote": "سنرد وفقًا لمستوى أولوية تذكرتك.",
+    "viewTicket": "عرض التذكرة",
+    "alsoMessageWhatsapp": "راسلنا أيضًا عبر واتساب",
+    "whatsappMessage": "مرحبًا، أحتاج مساعدة بخصوص التذكرة {{ticketNumber}}",
+    "categories": {
+      "UPLOAD": "مشكلة في الرفع",
+      "SCANNER_AGENT": "الماسح الضوئي / الوكيل",
+      "DICOM_VIEWER": "عارض DICOM",
+      "ACCOUNT": "الحساب",
+      "REPORT": "التقرير",
+      "BILLING": "الفوترة",
+      "TRAINING": "التدريب",
+      "OTHER": "أخرى"
+    },
+    "priorities": {
+      "LOW": { "label": "منخفض", "hint": "لا داعي للاستعجال، سؤال عام" },
+      "NORMAL": { "label": "عادي", "hint": "مشكلة اعتيادية" },
+      "HIGH": { "label": "مرتفع", "hint": "يعطّل جزءًا من سير عملك" },
+      "URGENT": { "label": "عاجل", "hint": "سيؤدي هذا إلى تنبيه الدعم فورًا" }
+    }
+  }
+}

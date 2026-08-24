@@ -1,0 +1,40 @@
+{
+  "title": "Pricing Management",
+  "subtitle": "Set prices per modality and study type",
+  "refresh": "Refresh",
+  "addPricing": "Add Pricing",
+  "noPricingConfigured": "No pricing configured yet",
+  "addFirstPricing": "Add Your First Pricing",
+  "table": {
+    "studyType": "Study Type",
+    "price": "Price (SDG)",
+    "status": "Status",
+    "approvedAt": "Approved At",
+    "actions": "Actions"
+  },
+  "status": {
+    "approved": "Approved",
+    "pendingApproval": "Pending Approval"
+  },
+  "addForm": {
+    "title": "Add Pricing",
+    "modalityLabel": "Modality",
+    "selectModality": "Select modality",
+    "studyTypeLabel": "Study Type",
+    "selectStudyType": "Select study type",
+    "priceLabel": "Price (SDG)",
+    "pricePlaceholder": "e.g. 150"
+  },
+  "errors": {
+    "loadFailed": "Failed to load pricing data",
+    "centerLoadFailed": "Unable to load center information.",
+    "updateFailed": "Failed to update pricing",
+    "addFailed": "Failed to add pricing",
+    "validation": "Please select a modality, subtype, and enter a price.",
+    "duplicate": "Pricing for {{modality}} — {{subtype}} already exists."
+  },
+  "success": {
+    "updated": "Pricing updated. Waiting for admin approval.",
+    "added": "Pricing added. Waiting for admin approval."
+  }
+}

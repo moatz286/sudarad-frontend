@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import api from '../../api/axios';
 import { cn, getErrorMessage } from '../../lib/utils';
@@ -44,6 +45,7 @@ interface NotificationSettings {
 }
 
 const CenterSettings: React.FC = () => {
+  const { t } = useTranslation(['settings', 'common']);
   const [center, setCenter] = useState<CenterData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -65,35 +67,35 @@ const CenterSettings: React.FC = () => {
     dateFormat: 'MM/DD/YYYY',
   });
 
-  useEffect(() => {
-    fetchCenter();
-  }, []);
-
-  const fetchCenter = async () => {
+  const fetchCenter = useCallback(async () => {
     try {
       setLoading(true);
       const response = await api.get('/centers/my-center');
       const data = response.data?.data || response.data;
       setCenter(data);
       if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
-      
+
       // Load saved preferences from localStorage
       const savedPrefs = localStorage.getItem('center_preferences');
       if (savedPrefs) {
         setPreferences(JSON.parse(savedPrefs));
       }
-      
+
       const savedNotifications = localStorage.getItem('center_notifications');
       if (savedNotifications) {
         setNotifications(JSON.parse(savedNotifications));
       }
     } catch (err) {
       console.error('Failed to fetch center:', err);
-      setError('Failed to load center data');
+      setError(t('settings:loadError'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchCenter();
+  }, [fetchCenter]);
 
   const handleSaveGeneral = async () => {
     if (!center) return;
@@ -122,11 +124,11 @@ const CenterSettings: React.FC = () => {
       if (center.iban !== undefined) updateData.iban = center.iban;
 
       await api.patch(`/centers/${center.id}`, updateData);
-      setSuccess('Settings saved successfully');
+      setSuccess(t('settings:general.saveSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       console.error('Failed to save settings:', err);
-      setError(getErrorMessage(err, 'Failed to save settings'));
+      setError(getErrorMessage(err, t('settings:general.saveError')));
     } finally {
       setSaving(false);
     }
@@ -137,10 +139,10 @@ const CenterSettings: React.FC = () => {
     setError('');
     try {
       await api.patch('/centers/my', { availableScans });
-      setSuccess('Available scans updated');
+      setSuccess(t('settings:services.saveSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch {
-      setError('Failed to save');
+      setError(t('settings:services.saveError'));
     } finally {
       setSaving(false);
     }
@@ -151,18 +153,18 @@ const CenterSettings: React.FC = () => {
 
   const handleSaveNotifications = () => {
     localStorage.setItem('center_notifications', JSON.stringify(notifications));
-    setSuccess('Notification settings saved');
+    setSuccess(t('settings:notifications.saveSuccess'));
     setTimeout(() => setSuccess(''), 3000);
   };
 
   const handleSavePreferences = () => {
     localStorage.setItem('center_preferences', JSON.stringify(preferences));
-    const t = preferences.theme;
+    const themeValue = preferences.theme;
     const preferLight =
-      t === 'light' ||
-      (t === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+      themeValue === 'light' ||
+      (themeValue === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
     document.documentElement.classList.toggle('light', preferLight);
-    setSuccess('Preferences saved');
+    setSuccess(t('settings:preferences.saveSuccess'));
     setTimeout(() => setSuccess(''), 3000);
   };
 
@@ -181,8 +183,8 @@ const CenterSettings: React.FC = () => {
   if (!center) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
-        <p className="text-red-700">Failed to load center data</p>
-        <Button onClick={fetchCenter} className="mt-4">Retry</Button>
+        <p className="text-red-700">{t('settings:loadError')}</p>
+        <Button onClick={fetchCenter} className="mt-4">{t('settings:retry')}</Button>
       </div>
     );
   }
@@ -190,8 +192,8 @@ const CenterSettings: React.FC = () => {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-secondary-900">Center Settings</h1>
-        <p className="mt-1 text-secondary-500">Manage your center profile and preferences</p>
+        <h1 className="text-3xl font-bold text-secondary-900">{t('settings:title')}</h1>
+        <p className="mt-1 text-secondary-500">{t('settings:subtitle')}</p>
       </div>
 
       {error && (
@@ -209,11 +211,11 @@ const CenterSettings: React.FC = () => {
       <div className="border-b border-secondary-200 overflow-x-auto">
         <nav className="flex gap-6 whitespace-nowrap">
           {([
-            { id: 'general', label: 'General', icon: Building2 },
-            { id: 'services', label: 'Services', icon: Scan },
-            { id: 'notifications', label: 'Notifications', icon: Bell },
-            { id: 'preferences', label: 'Preferences', icon: Settings },
-            { id: 'agent', label: 'DICOM Agent', icon: Bot },
+            { id: 'general', labelKey: 'settings:tabs.general', icon: Building2 },
+            { id: 'services', labelKey: 'settings:tabs.services', icon: Scan },
+            { id: 'notifications', labelKey: 'settings:tabs.notifications', icon: Bell },
+            { id: 'preferences', labelKey: 'settings:tabs.preferences', icon: Settings },
+            { id: 'agent', labelKey: 'settings:tabs.agent', icon: Bot },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -227,7 +229,7 @@ const CenterSettings: React.FC = () => {
                 )}
               >
                 <Icon size={16} />
-                {tab.label}
+                {t(tab.labelKey)}
                 {activeTab === tab.id && (
                   <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
                 )}
@@ -243,7 +245,7 @@ const CenterSettings: React.FC = () => {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Center Name */}
-              <FormField id="center-name" label="Center Name" required hint="This is the official name displayed to radiologists and on reports.">
+              <FormField id="center-name" label={t('settings:general.centerNameLabel')} required hint={t('settings:general.centerNameHint')}>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
@@ -251,13 +253,13 @@ const CenterSettings: React.FC = () => {
                     value={center.name}
                     onChange={(e) => setCenter({ ...center, name: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                    placeholder="e.g. Khartoum Imaging Center"
+                    placeholder={t('settings:general.centerNamePlaceholder')}
                   />
                 </div>
               </FormField>
 
               {/* Phone */}
-              <FormField id="center-phone" label="Phone" hint="Include country code. This appears on the public map so patients can contact you." helper="Format: +249 9X XXX XXXX">
+              <FormField id="center-phone" label={t('settings:general.phoneLabel')} hint={t('settings:general.phoneHint')} helper={t('settings:general.phoneHelper')}>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
@@ -266,13 +268,13 @@ const CenterSettings: React.FC = () => {
                     onChange={(e) => setCenter({ ...center, phone: e.target.value })}
                     aria-describedby="center-phone-description"
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                    placeholder="+249 9X XXX XXXX"
+                    placeholder={t('settings:general.phonePlaceholder')}
                   />
                 </div>
               </FormField>
 
               {/* City */}
-              <FormField id="center-city" label="City" hint="Your city helps radiologists and patients find you on the interactive map.">
+              <FormField id="center-city" label={t('settings:general.cityLabel')} hint={t('settings:general.cityHint')}>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <select
@@ -281,14 +283,14 @@ const CenterSettings: React.FC = () => {
                     onChange={(e) => setCenter({ ...center, city: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-slate-100"
                   >
-                    <option value="">Select city…</option>
+                    <option value="">{t('settings:general.cityPlaceholder')}</option>
                     {SUDAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
               </FormField>
 
               {/* Street Address */}
-              <FormField id="center-address" label="Street Address" hint="Full street address used in formal documents and reports.">
+              <FormField id="center-address" label={t('settings:general.addressLabel')} hint={t('settings:general.addressHint')}>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
@@ -296,7 +298,7 @@ const CenterSettings: React.FC = () => {
                     value={center.address}
                     onChange={(e) => setCenter({ ...center, address: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                    placeholder="Street, district, building number"
+                    placeholder={t('settings:general.addressPlaceholder')}
                   />
                 </div>
               </FormField>
@@ -304,8 +306,8 @@ const CenterSettings: React.FC = () => {
               {/* Coordinates */}
               <FormField
                 id="center-latitude"
-                label="Latitude"
-                hint="GPS latitude for precise map placement. Find it on Google Maps by right-clicking your location."
+                label={t('settings:general.latitudeLabel')}
+                hint={t('settings:general.latitudeHint')}
               >
                 <input
                   id="center-latitude"
@@ -314,13 +316,13 @@ const CenterSettings: React.FC = () => {
                   value={center.latitude ?? ''}
                   onChange={(e) => setCenter({ ...center, latitude: e.target.value ? parseFloat(e.target.value) : null })}
                   className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
-                  placeholder="e.g. 15.5007"
+                  placeholder={t('settings:general.latitudePlaceholder')}
                 />
               </FormField>
               <FormField
                 id="center-longitude"
-                label="Longitude"
-                hint="GPS longitude for precise map placement. Find it on Google Maps by right-clicking your location."
+                label={t('settings:general.longitudeLabel')}
+                hint={t('settings:general.longitudeHint')}
               >
                 <input
                   id="center-longitude"
@@ -329,12 +331,12 @@ const CenterSettings: React.FC = () => {
                   value={center.longitude ?? ''}
                   onChange={(e) => setCenter({ ...center, longitude: e.target.value ? parseFloat(e.target.value) : null })}
                   className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
-                  placeholder="e.g. 32.5599"
+                  placeholder={t('settings:general.longitudePlaceholder')}
                 />
               </FormField>
 
               {/* Email */}
-              <FormField id="center-email" label="Email" hint="Login email — cannot be changed here. Contact support to update it.">
+              <FormField id="center-email" label={t('settings:general.emailLabel')} hint={t('settings:general.emailHint')}>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
@@ -347,7 +349,7 @@ const CenterSettings: React.FC = () => {
               </FormField>
 
               {/* Website */}
-              <FormField id="center-website" label="Website" hint="Your center's website URL. Include https:// prefix.">
+              <FormField id="center-website" label={t('settings:general.websiteLabel')} hint={t('settings:general.websiteHint')}>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
@@ -355,7 +357,7 @@ const CenterSettings: React.FC = () => {
                     value={center.website || ''}
                     onChange={(e) => setCenter({ ...center, website: e.target.value })}
                     className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                    placeholder="https://yourcenter.sd"
+                    placeholder={t('settings:general.websitePlaceholder')}
                   />
                 </div>
               </FormField>
@@ -363,10 +365,10 @@ const CenterSettings: React.FC = () => {
               {/* Payment section */}
               <div className="md:col-span-2 pt-2">
                 <p className="text-sm font-semibold text-secondary-700 mb-4 flex items-center gap-2">
-                  <CreditCard size={16} className="text-blue-500" /> Payment Details
+                  <CreditCard size={16} className="text-blue-500" /> {t('settings:general.paymentDetails')}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <FormField id="center-account-number" label="Account Number" hint="Bank account used to receive payments from Sudarad for completed studies.">
+                  <FormField id="center-account-number" label={t('settings:general.accountNumberLabel')} hint={t('settings:general.accountNumberHint')}>
                     <div className="relative">
                       <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
@@ -374,11 +376,11 @@ const CenterSettings: React.FC = () => {
                         value={center.accountNumber || ''}
                         onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                        placeholder="Bank account number"
+                        placeholder={t('settings:general.accountNumberPlaceholder')}
                       />
                     </div>
                   </FormField>
-                  <FormField id="center-bank-name" label="Bank Name" hint="Name of the bank where your account is held.">
+                  <FormField id="center-bank-name" label={t('settings:general.bankNameLabel')} hint={t('settings:general.bankNameHint')}>
                     <div className="relative">
                       <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
@@ -386,11 +388,11 @@ const CenterSettings: React.FC = () => {
                         value={center.bankName || ''}
                         onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                        placeholder="e.g. Sudan Commerce Bank"
+                        placeholder={t('settings:general.bankNamePlaceholder')}
                       />
                     </div>
                   </FormField>
-                  <FormField id="center-iban" label="IBAN" className="md:col-span-2" hint="International Bank Account Number — required for international transfers. Format: SD followed by 22 digits." helper="Format: SD00 0000 0000 0000 0000 0000">
+                  <FormField id="center-iban" label={t('settings:general.ibanLabel')} className="md:col-span-2" hint={t('settings:general.ibanHint')} helper={t('settings:general.ibanHelper')}>
                     <div className="relative">
                       <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
@@ -399,7 +401,7 @@ const CenterSettings: React.FC = () => {
                         onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
                         aria-describedby="center-iban-description"
                         className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono tracking-wider"
-                        placeholder="SD00 0000 0000 0000 0000 0000"
+                        placeholder={t('settings:general.ibanPlaceholder')}
                       />
                     </div>
                   </FormField>
@@ -410,7 +412,7 @@ const CenterSettings: React.FC = () => {
             <div className="flex justify-end">
               <Button onClick={handleSaveGeneral} disabled={saving}>
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('settings:general.saving') : t('settings:general.saveChanges')}
               </Button>
             </div>
           </div>
@@ -420,8 +422,8 @@ const CenterSettings: React.FC = () => {
       {/* Services Tab */}
       {activeTab === 'services' && (
         <div className="card p-6">
-          <h3 className="text-lg font-semibold text-secondary-900 mb-2">Available Scan Types</h3>
-          <p className="text-sm text-secondary-500 mb-4">Select the imaging services your center currently offers. These appear on the public map.</p>
+          <h3 className="text-lg font-semibold text-secondary-900 mb-2">{t('settings:services.title')}</h3>
+          <p className="text-sm text-secondary-500 mb-4">{t('settings:services.description')}</p>
           <div className="flex flex-wrap gap-2 mb-6">
             {ALL_SCAN_TYPES.map(s => (
               <Button
@@ -444,7 +446,7 @@ const CenterSettings: React.FC = () => {
           <div className="flex justify-end">
             <Button onClick={handleSaveScans} disabled={saving}>
               {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
-              {saving ? 'Saving...' : 'Save Services'}
+              {saving ? t('settings:services.saving') : t('settings:services.saveServices')}
             </Button>
           </div>
         </div>
@@ -456,8 +458,8 @@ const CenterSettings: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
-                <p className="font-medium text-secondary-900">Study Claimed</p>
-                <p className="text-sm text-secondary-500">Get notified when a radiologist claims your study</p>
+                <p className="font-medium text-secondary-900">{t('settings:notifications.studyClaimedTitle')}</p>
+                <p className="text-sm text-secondary-500">{t('settings:notifications.studyClaimedDesc')}</p>
               </div>
               <Button
                 variant="ghost"
@@ -475,8 +477,8 @@ const CenterSettings: React.FC = () => {
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
-                <p className="font-medium text-secondary-900">Report Submitted</p>
-                <p className="text-sm text-secondary-500">Get notified when a report is submitted</p>
+                <p className="font-medium text-secondary-900">{t('settings:notifications.reportSubmittedTitle')}</p>
+                <p className="text-sm text-secondary-500">{t('settings:notifications.reportSubmittedDesc')}</p>
               </div>
               <Button
                 variant="ghost"
@@ -494,8 +496,8 @@ const CenterSettings: React.FC = () => {
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
-                <p className="font-medium text-secondary-900">Deadline Reminders</p>
-                <p className="text-sm text-secondary-500">Get reminders before study deadlines</p>
+                <p className="font-medium text-secondary-900">{t('settings:notifications.deadlineRemindersTitle')}</p>
+                <p className="text-sm text-secondary-500">{t('settings:notifications.deadlineRemindersDesc')}</p>
               </div>
               <Button
                 variant="ghost"
@@ -513,8 +515,8 @@ const CenterSettings: React.FC = () => {
             </div>
             <div className="flex items-center justify-between py-3 border-b border-secondary-100">
               <div>
-                <p className="font-medium text-secondary-900">Payment Confirmations</p>
-                <p className="text-sm text-secondary-500">Get notified about payment transactions</p>
+                <p className="font-medium text-secondary-900">{t('settings:notifications.paymentConfirmationsTitle')}</p>
+                <p className="text-sm text-secondary-500">{t('settings:notifications.paymentConfirmationsDesc')}</p>
               </div>
               <Button
                 variant="ghost"
@@ -534,7 +536,7 @@ const CenterSettings: React.FC = () => {
           <div className="flex justify-end mt-6">
             <Button onClick={handleSaveNotifications}>
               <Save size={16} />
-              Save Notification Settings
+              {t('settings:notifications.saveNotificationSettings')}
             </Button>
           </div>
         </div>
@@ -560,9 +562,9 @@ const CenterSettings: React.FC = () => {
                   <Bot size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-secondary-900">Center JWT Token</h3>
+                  <h3 className="font-semibold text-secondary-900">{t('settings:agent.tokenTitle')}</h3>
                   <p className="text-sm text-secondary-500 mt-0.5">
-                    Used to authenticate the Sudarad DICOM Agent. Paste this token into the agent's <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">.env</code> file as <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">CENTER_TOKEN</code>.
+                    {t('settings:agent.tokenDescBefore')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">.env</code> {t('settings:agent.tokenDescMiddle')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">CENTER_TOKEN</code>{t('settings:agent.tokenDescAfter')}
                   </p>
                 </div>
               </div>
@@ -578,7 +580,7 @@ const CenterSettings: React.FC = () => {
                     size="md"
                     onClick={() => setTokenVisible(v => !v)}
                     className="rounded-lg hover:bg-secondary-200 text-secondary-500"
-                    title={tokenVisible ? 'Hide token' : 'Reveal token'}
+                    title={tokenVisible ? t('settings:agent.hideToken') : t('settings:agent.revealToken')}
                   >
                     {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
                   </Button>
@@ -594,22 +596,22 @@ const CenterSettings: React.FC = () => {
                     )}
                   >
                     {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
-                    {tokenCopied ? 'Copied!' : 'Copy'}
+                    {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copy')}
                   </Button>
                 </div>
               </div>
 
               <p className="mt-3 text-xs text-secondary-400">
-                Keep this token confidential. Anyone with this token can upload studies on behalf of your center.
+                {t('settings:agent.tokenConfidentialityWarning')}
               </p>
             </div>
 
             {/* Quick setup reference */}
             <div className="card p-6">
-              <h3 className="font-semibold text-secondary-900 mb-4">Quick Setup Reference</h3>
+              <h3 className="font-semibold text-secondary-900 mb-4">{t('settings:agent.quickSetupTitle')}</h3>
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">Linux — paste into <code className="normal-case font-mono">/opt/sudarad-agent/.env</code></p>
+                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.linuxPasteInto')} <code className="normal-case font-mono">/opt/sudarad-agent/.env</code></p>
                   <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
 {`SUDARAD_API=https://api.sudarad.io
 CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
@@ -618,7 +620,7 @@ LISTEN_PORT=11112`}
                   </pre>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">Windows — paste into <code className="normal-case font-mono">C:\Program Files\Sudarad Agent\.env</code></p>
+                  <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.windowsPasteInto')} <code className="normal-case font-mono">C:\Program Files\Sudarad Agent\.env</code></p>
                   <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
 {`SUDARAD_API=https://api.sudarad.io
 CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
@@ -631,14 +633,14 @@ LISTEN_PORT=11112`}
 
             {/* Scanner config reference */}
             <div className="card p-6">
-              <h3 className="font-semibold text-secondary-900 mb-3">Scanner DICOM Send Settings</h3>
-              <p className="text-sm text-secondary-500 mb-4">Configure these values on your MRI/CT scanner's DICOM Send or Storage SCU screen.</p>
+              <h3 className="font-semibold text-secondary-900 mb-3">{t('settings:agent.scannerConfigTitle')}</h3>
+              <p className="text-sm text-secondary-500 mb-4">{t('settings:agent.scannerConfigDesc')}</p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: 'Remote AE Title', value: 'SUDARAD_AGENT' },
-                  { label: 'Remote Port', value: '11112' },
-                  { label: 'Remote Host / IP', value: 'IP of agent machine' },
-                  { label: 'Called AE', value: 'SUDARAD_AGENT' },
+                  { label: t('settings:agent.remoteAeTitle'), value: 'SUDARAD_AGENT' },
+                  { label: t('settings:agent.remotePort'), value: '11112' },
+                  { label: t('settings:agent.remoteHostIp'), value: t('settings:agent.remoteHostIpValue') },
+                  { label: t('settings:agent.calledAe'), value: 'SUDARAD_AGENT' },
                 ].map(({ label, value }) => (
                   <div key={label} className="bg-secondary-50 border border-secondary-200 rounded-xl p-3">
                     <p className="text-xs font-semibold text-secondary-400 uppercase tracking-wider mb-1">{label}</p>
@@ -656,20 +658,20 @@ LISTEN_PORT=11112`}
         <div className="card p-6">
           <div className="space-y-6">
             <div>
-              <label htmlFor="center-pref-theme" className="block text-sm font-medium text-secondary-700 mb-1">Theme</label>
+              <label htmlFor="center-pref-theme" className="block text-sm font-medium text-secondary-700 mb-1">{t('settings:preferences.themeLabel')}</label>
               <select
                 id="center-pref-theme"
                 value={preferences.theme}
                 onChange={(e) => setPreferences({ ...preferences, theme: e.target.value as 'light' | 'dark' | 'system' })}
                 className="w-full md:w-64 px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-                <option value="system">System</option>
+                <option value="light">{t('settings:preferences.themeLight')}</option>
+                <option value="dark">{t('settings:preferences.themeDark')}</option>
+                <option value="system">{t('settings:preferences.themeSystem')}</option>
               </select>
             </div>
             <div>
-              <label htmlFor="center-pref-timezone" className="block text-sm font-medium text-secondary-700 mb-1">Time Zone</label>
+              <label htmlFor="center-pref-timezone" className="block text-sm font-medium text-secondary-700 mb-1">{t('settings:preferences.timezoneLabel')}</label>
               <select
                 id="center-pref-timezone"
                 value={preferences.timezone}
@@ -684,7 +686,7 @@ LISTEN_PORT=11112`}
               </select>
             </div>
             <div>
-              <label htmlFor="center-pref-date-format" className="block text-sm font-medium text-secondary-700 mb-1">Date Format</label>
+              <label htmlFor="center-pref-date-format" className="block text-sm font-medium text-secondary-700 mb-1">{t('settings:preferences.dateFormatLabel')}</label>
               <select
                 id="center-pref-date-format"
                 value={preferences.dateFormat}
@@ -700,7 +702,7 @@ LISTEN_PORT=11112`}
           <div className="flex justify-end mt-6">
             <Button onClick={handleSavePreferences}>
               <Save size={16} />
-              Save Preferences
+              {t('settings:preferences.savePreferences')}
             </Button>
           </div>
         </div>

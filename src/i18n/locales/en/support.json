@@ -1,0 +1,71 @@
+{
+  "helpCenter": {
+    "backToHelpCenter": "← Back to Help Center",
+    "title": "Help Center",
+    "searchPlaceholder": "Search articles…",
+    "wasThisHelpful": "Was this helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "loading": "Loading…",
+    "noArticlesFound": "No articles found — contact support.",
+    "helpfulPercent": "{{percent}}% helpful",
+    "categoryAll": "All",
+    "categories": {
+      "GETTING_STARTED": "Getting Started",
+      "UPLOAD_METHODS": "Upload Methods",
+      "SCANNER_CONFIG": "Scanner Config",
+      "STUDY_REQUESTS": "Study Requests",
+      "VIEWER": "Viewer",
+      "TROUBLESHOOTING": "Troubleshooting",
+      "BILLING": "Billing"
+    }
+  },
+  "tickets": {
+    "myTickets": "My Tickets",
+    "newTicket": "New Ticket",
+    "back": "Back",
+    "sudaradSupport": "Sudarad Support",
+    "typeMessagePlaceholder": "Type a message…",
+    "loading": "Loading…",
+    "noTicketsYet": "No tickets here yet.",
+    "tabs": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "all": "All"
+    }
+  },
+  "newTicket": {
+    "title": "New Support Request",
+    "categoryLegend": "Category",
+    "priorityLegend": "Priority",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Brief summary",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "What happened? What did you expect?",
+    "urgentWarning": "⚠ This will alert support immediately.",
+    "deviceInfoNote": "Device info will be auto-attached to help us diagnose faster.",
+    "submitting": "Submitting…",
+    "submitRequest": "Submit Request",
+    "ticketCreated": "Ticket created",
+    "slaNote": "We'll respond according to your ticket's priority SLA.",
+    "viewTicket": "View Ticket",
+    "alsoMessageWhatsapp": "Also message on WhatsApp",
+    "whatsappMessage": "Hi, I need help with ticket {{ticketNumber}}",
+    "categories": {
+      "UPLOAD": "Upload Problem",
+      "SCANNER_AGENT": "Scanner / Agent",
+      "DICOM_VIEWER": "DICOM Viewer",
+      "ACCOUNT": "Account",
+      "REPORT": "Report",
+      "BILLING": "Billing",
+      "TRAINING": "Training",
+      "OTHER": "Other"
+    },
+    "priorities": {
+      "LOW": { "label": "Low", "hint": "No rush, general question" },
+      "NORMAL": { "label": "Normal", "hint": "Standard issue" },
+      "HIGH": { "label": "High", "hint": "Blocking part of your workflow" },
+      "URGENT": { "label": "Urgent", "hint": "This will alert support immediately" }
+    }
+  }
+}

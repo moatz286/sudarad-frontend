@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import {
   Award,
@@ -39,11 +40,6 @@ const specializationOptions = [
   'EMERGENCY',
 ];
 
-const workPreferenceOptions: Array<{ value: 'PER_CASE' | 'CONTRACTED'; label: string }> = [
-  { value: 'PER_CASE', label: 'Per Case' },
-  { value: 'CONTRACTED', label: 'Contracted' },
-];
-
 const formatList = (items: string[] = []) => items.filter(Boolean).join(', ');
 
 const parseCommaSeparated = (value: string) =>
@@ -80,6 +76,7 @@ const normalizeProfile = (raw: RawRadiologistProfile): RadiologistProfileData =>
 });
 
 const RadiologistProfile: React.FC = () => {
+  const { t } = useTranslation(['profile', 'common']);
   const { user } = useAuth();
   const [profile, setProfile] = useState<RadiologistProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,6 +113,14 @@ const RadiologistProfile: React.FC = () => {
 
   const selectedSpecializations = watch('specialization') || [];
 
+  const workPreferenceOptions: Array<{ value: 'PER_CASE' | 'CONTRACTED'; label: string }> = useMemo(
+    () => [
+      { value: 'PER_CASE', label: t('profile:form.workPreferencePerCase') },
+      { value: 'CONTRACTED', label: t('profile:form.workPreferenceContracted') },
+    ],
+    [t]
+  );
+
   const applyProfile = useCallback((raw: RawRadiologistProfile) => {
     const data = normalizeProfile(raw);
     setProfile(data);
@@ -145,11 +150,11 @@ const RadiologistProfile: React.FC = () => {
       applyProfile(raw);
     } catch (fetchError) {
       console.error('Failed to fetch radiologist profile:', fetchError);
-      setError(getErrorMessage(fetchError, 'Failed to load profile data.'));
+      setError(getErrorMessage(fetchError, t('profile:loadError')));
     } finally {
       setLoading(false);
     }
-  }, [applyProfile]);
+  }, [applyProfile, t]);
 
   useEffect(() => {
     fetchProfile();
@@ -183,10 +188,10 @@ const RadiologistProfile: React.FC = () => {
 
       const updated = await radiologistsApi.updateProfile(payload);
       applyProfile(updated);
-      setSuccess('Profile updated successfully.');
+      setSuccess(t('profile:updateSuccess'));
     } catch (submitError) {
       console.error('Failed to update radiologist profile:', submitError);
-      setError(getErrorMessage(submitError, 'Failed to update profile.'));
+      setError(getErrorMessage(submitError, t('profile:updateError')));
     } finally {
       setSaving(false);
     }
@@ -203,11 +208,11 @@ const RadiologistProfile: React.FC = () => {
       setError('');
       setSuccess('');
       await radiologistsApi.uploadCertificate(file);
-      setSuccess('Certificate uploaded successfully.');
+      setSuccess(t('profile:certificateUploadSuccess'));
       await fetchProfile();
     } catch (uploadError) {
       console.error('Certificate upload failed:', uploadError);
-      setError(getErrorMessage(uploadError, 'Failed to upload certificate.'));
+      setError(getErrorMessage(uploadError, t('profile:certificateUploadError')));
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -217,31 +222,31 @@ const RadiologistProfile: React.FC = () => {
   const profileHighlights = useMemo(
     () => [
       {
-        label: 'Verification',
-        value: profile?.isVerified ? 'Verified' : 'Pending review',
+        label: t('profile:highlights.verification'),
+        value: profile?.isVerified ? t('profile:highlights.verified') : t('profile:highlights.pendingReview'),
         tone: profile?.isVerified ? 'badge-success' : 'badge-warning',
         icon: profile?.isVerified ? BadgeCheck : ShieldCheck,
       },
       {
-        label: 'Tier',
-        value: profile?.tier || 'General',
+        label: t('profile:highlights.tier'),
+        value: profile?.tier || t('profile:highlights.tierGeneral'),
         tone: 'badge-info',
         icon: Award,
       },
       {
-        label: 'Reviews',
-        value: `${profile?.totalReviews ?? 0} total`,
+        label: t('profile:highlights.reviews'),
+        value: t('profile:highlights.reviewsTotal', { count: profile?.totalReviews ?? 0 }),
         tone: 'badge-info',
         icon: Sparkles,
       },
       {
-        label: 'Rating',
-        value: profile?.rating ? `${profile.rating.toFixed(1)}/5` : 'Not rated yet',
+        label: t('profile:highlights.rating'),
+        value: profile?.rating ? t('profile:highlights.ratingValue', { rating: profile.rating.toFixed(1) }) : t('profile:highlights.notRated'),
         tone: profile?.rating ? 'badge-success' : 'badge-warning',
         icon: Stethoscope,
       },
     ],
-    [profile]
+    [profile, t]
   );
 
   if (loading) {
@@ -249,7 +254,7 @@ const RadiologistProfile: React.FC = () => {
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex items-center gap-3 text-slate-600">
           <LoaderCircle className="animate-spin" size={22} />
-          <span className="text-sm font-medium">Loading profile...</span>
+          <span className="text-sm font-medium">{t('profile:loading')}</span>
         </div>
       </div>
     );
@@ -261,13 +266,13 @@ const RadiologistProfile: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Radiologist Profile</h1>
-          <p className="mt-1 text-secondary-500">Manage credentials, preferences, and profile presentation.</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('profile:header.title')}</h1>
+          <p className="mt-1 text-secondary-500">{t('profile:header.subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="badge-info inline-flex items-center gap-2">
             <Stethoscope size={16} />
-            {profile?.workPreference === 'CONTRACTED' ? 'Contracted workflow' : 'Per-case workflow'}
+            {profile?.workPreference === 'CONTRACTED' ? t('profile:header.contractedWorkflow') : t('profile:header.perCaseWorkflow')}
           </span>
         </div>
       </div>
@@ -290,10 +295,10 @@ const RadiologistProfile: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <h2 className="truncate text-2xl font-semibold">
-                    {[profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || 'Radiologist'}
+                    {[profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || t('profile:sidebar.defaultName')}
                   </h2>
                   <p className="mt-1 truncate text-sm text-blue-100">{profile?.email || user?.email}</p>
-                  <p className="mt-2 text-sm text-blue-100">{profile?.title || 'Consultant Radiologist'}</p>
+                  <p className="mt-2 text-sm text-blue-100">{profile?.title || t('profile:sidebar.defaultTitle')}</p>
                 </div>
               </div>
             </div>
@@ -317,28 +322,28 @@ const RadiologistProfile: React.FC = () => {
               <div className="space-y-3 rounded-2xl border border-slate-100 p-4">
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <Mail size={16} />
-                  <span className="truncate">{profile?.email || user?.email || 'No email provided'}</span>
+                  <span className="truncate">{profile?.email || user?.email || t('profile:sidebar.noEmail')}</span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <Phone size={16} />
-                  <span>{profile?.phone || 'No phone number added'}</span>
+                  <span>{profile?.phone || t('profile:sidebar.noPhone')}</span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <FileBadge2 size={16} />
-                  <span>License: {profile?.licenseNumber || 'Not provided'}</span>
+                  <span>{t('profile:sidebar.licensePrefix')} {profile?.licenseNumber || t('profile:sidebar.licenseNotProvided')}</span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <BriefcaseBusiness size={16} />
-                  <span>{profile?.workPreference === 'CONTRACTED' ? 'Contracted coverage' : 'Per-case assignments'}</span>
+                  <span>{profile?.workPreference === 'CONTRACTED' ? t('profile:sidebar.contractedCoverage') : t('profile:sidebar.perCaseAssignments')}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-900">Credential files</p>
+                <p className="text-sm font-semibold text-slate-900">{t('profile:sidebar.credentialFiles')}</p>
                 <p className="mt-1 text-sm text-slate-500">
                   {profile?.certificate
-                    ? 'Certificate is on file. Upload a new file to replace it.'
-                    : 'Upload your credential certificate for verification.'}
+                    ? t('profile:sidebar.certificateOnFile')
+                    : t('profile:sidebar.certificateMissing')}
                 </p>
                 {profile?.certificate && (
                   <a
@@ -348,12 +353,12 @@ const RadiologistProfile: React.FC = () => {
                     className="mt-2 inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
                   >
                     <FileBadge2 size={12} />
-                    View current certificate
+                    {t('profile:sidebar.viewCurrentCertificate')}
                   </a>
                 )}
                 <label className="btn-secondary mt-3 inline-flex cursor-pointer items-center gap-2">
                   {uploading ? <LoaderCircle className="animate-spin" size={16} /> : <FileBadge2 size={16} />}
-                  {uploading ? 'Uploading...' : profile?.certificate ? 'Replace Certificate' : 'Upload Certificate'}
+                  {uploading ? t('profile:sidebar.uploading') : profile?.certificate ? t('profile:sidebar.replaceCertificate') : t('profile:sidebar.uploadCertificate')}
                   <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" onChange={handleCertificateUpload} />
                 </label>
               </div>
@@ -365,62 +370,62 @@ const RadiologistProfile: React.FC = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="card p-6">
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-xl font-semibold text-secondary-900">Professional information</h2>
-                <p className="text-sm text-secondary-500">Keep your public-facing identity and reporting preferences up to date.</p>
+                <h2 className="text-xl font-semibold text-secondary-900">{t('profile:form.sectionTitle')}</h2>
+                <p className="text-sm text-secondary-500">{t('profile:form.sectionSubtitle')}</p>
               </div>
               <Button variant="primary" type="submit" disabled={saving} className="inline-flex items-center gap-2 self-start">
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('profile:form.saving') : t('profile:form.saveChanges')}
               </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <label htmlFor="radiologist-first-name" className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
+                <label htmlFor="radiologist-first-name" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.firstName')}</label>
                 <input
                   id="radiologist-first-name"
-                  {...register('firstName', { required: 'First name is required' })}
+                  {...register('firstName', { required: t('profile:form.firstNameRequired') })}
                   aria-describedby={errors.firstName ? 'radiologist-first-name-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Enter first name"
+                  placeholder={t('profile:form.firstNamePlaceholder')}
                 />
                 {errors.firstName ? <p id="radiologist-first-name-error" className="mt-1 text-sm text-red-600">{errors.firstName.message}</p> : null}
               </div>
 
               <div>
-                <label htmlFor="radiologist-last-name" className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
+                <label htmlFor="radiologist-last-name" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.lastName')}</label>
                 <input
                   id="radiologist-last-name"
-                  {...register('lastName', { required: 'Last name is required' })}
+                  {...register('lastName', { required: t('profile:form.lastNameRequired') })}
                   aria-describedby={errors.lastName ? 'radiologist-last-name-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Enter last name"
+                  placeholder={t('profile:form.lastNamePlaceholder')}
                 />
                 {errors.lastName ? <p id="radiologist-last-name-error" className="mt-1 text-sm text-red-600">{errors.lastName.message}</p> : null}
               </div>
 
               <div>
-                <label htmlFor="radiologist-title" className="mb-2 block text-sm font-medium text-slate-700">Professional Title</label>
+                <label htmlFor="radiologist-title" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.title')}</label>
                 <input
                   id="radiologist-title"
                   {...register('title')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Consultant Radiologist"
+                  placeholder={t('profile:form.titlePlaceholder')}
                 />
               </div>
 
               <div>
-                <label htmlFor="radiologist-phone" className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
+                <label htmlFor="radiologist-phone" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.phone')}</label>
                 <input
                   id="radiologist-phone"
                   {...register('phone')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="+20 100 000 0000"
+                  placeholder={t('profile:form.phonePlaceholder')}
                 />
               </div>
 
               <div>
-                <label htmlFor="radiologist-email" className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
+                <label htmlFor="radiologist-email" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.email')}</label>
                 <input
                   id="radiologist-email"
                   value={profile?.email || user?.email || ''}
@@ -430,29 +435,29 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="radiologist-license-number" className="mb-2 block text-sm font-medium text-slate-700">License Number</label>
+                <label htmlFor="radiologist-license-number" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.licenseNumber')}</label>
                 <input
                   id="radiologist-license-number"
-                  {...register('licenseNumber', { required: 'License number is required' })}
+                  {...register('licenseNumber', { required: t('profile:form.licenseNumberRequired') })}
                   aria-describedby={errors.licenseNumber ? 'radiologist-license-number-error' : undefined}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="License number"
+                  placeholder={t('profile:form.licenseNumberPlaceholder')}
                 />
                 {errors.licenseNumber ? <p id="radiologist-license-number-error" className="mt-1 text-sm text-red-600">{errors.licenseNumber.message}</p> : null}
               </div>
 
               <div>
-                <label htmlFor="radiologist-national-id" className="mb-2 block text-sm font-medium text-slate-700">National ID</label>
+                <label htmlFor="radiologist-national-id" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.nationalId')}</label>
                 <input
                   id="radiologist-national-id"
                   {...register('nationalId')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="National ID number"
+                  placeholder={t('profile:form.nationalIdPlaceholder')}
                 />
               </div>
 
               <div>
-                <label htmlFor="radiologist-work-preference" className="mb-2 block text-sm font-medium text-slate-700">Work Preference</label>
+                <label htmlFor="radiologist-work-preference" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.workPreference')}</label>
                 <select
                   id="radiologist-work-preference"
                   {...register('workPreference')}
@@ -467,17 +472,17 @@ const RadiologistProfile: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="radiologist-avatar-url" className="mb-2 block text-sm font-medium text-slate-700">Avatar URL</label>
+                <label htmlFor="radiologist-avatar-url" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.avatarUrl')}</label>
                 <input
                   id="radiologist-avatar-url"
                   {...register('avatarUrl')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="https://..."
+                  placeholder={t('profile:form.urlPlaceholder')}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-slate-700">Specializations</label>
+                <label className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.specializations')}</label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {specializationOptions.map((option) => {
                     const checked = selectedSpecializations.includes(option);
@@ -509,53 +514,53 @@ const RadiologistProfile: React.FC = () => {
                   })}
                 </div>
                 {selectedSpecializations.length === 0 ? (
-                  <p className="mt-2 text-sm text-amber-600">Select at least one specialization.</p>
+                  <p className="mt-2 text-sm text-amber-600">{t('profile:form.specializationsRequired')}</p>
                 ) : null}
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="radiologist-special-interests" className="mb-2 block text-sm font-medium text-slate-700">Special Interests</label>
+                <label htmlFor="radiologist-special-interests" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.specialInterests')}</label>
                 <input
                   id="radiologist-special-interests"
                   {...register('specialInterestsInput')}
                   aria-describedby="radiologist-special-interests-hint"
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Brain tumors, trauma, stroke imaging"
+                  placeholder={t('profile:form.specialInterestsPlaceholder')}
                 />
-                <p id="radiologist-special-interests-hint" className="mt-1 text-xs text-slate-500">Separate topics with commas.</p>
+                <p id="radiologist-special-interests-hint" className="mt-1 text-xs text-slate-500">{t('profile:form.specialInterestsHint')}</p>
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="radiologist-bio" className="mb-2 block text-sm font-medium text-slate-700">Bio</label>
+                <label htmlFor="radiologist-bio" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.bio')}</label>
                 <textarea
                   id="radiologist-bio"
                   {...register('bio')}
                   rows={5}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Share your expertise, reporting interests, and turnaround strengths."
+                  placeholder={t('profile:form.bioPlaceholder')}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="radiologist-signature-url" className="mb-2 block text-sm font-medium text-slate-700">Signature URL</label>
+                <label htmlFor="radiologist-signature-url" className="mb-2 block text-sm font-medium text-slate-700">{t('profile:form.signatureUrl')}</label>
                 <input
                   id="radiologist-signature-url"
                   {...register('signatureUrl')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="https://..."
+                  placeholder={t('profile:form.urlPlaceholder')}
                 />
               </div>
 
               <div className="md:col-span-2">
                 <label htmlFor="radiologist-account-number" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
                   <CreditCard size={14} />
-                  Account Number
+                  {t('profile:form.accountNumber')}
                 </label>
                 <input
                   id="radiologist-account-number"
                   {...register('accountNumber')}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
-                  placeholder="Bank account number for receiving payments"
+                  placeholder={t('profile:form.accountNumberPlaceholder')}
                 />
               </div>
             </div>
@@ -568,27 +573,27 @@ const RadiologistProfile: React.FC = () => {
                   <UserCircle2 size={20} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-secondary-900">Profile Summary</h3>
-                  <p className="text-sm text-secondary-500">Quick overview of your account data.</p>
+                  <h3 className="text-lg font-semibold text-secondary-900">{t('profile:summary.title')}</h3>
+                  <p className="text-sm text-secondary-500">{t('profile:summary.subtitle')}</p>
                 </div>
               </div>
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
-                  <dt className="text-slate-500">Specializations</dt>
+                  <dt className="text-slate-500">{t('profile:summary.specializations')}</dt>
                   <dd className="text-end font-medium text-slate-900">
-                    {profile?.specialization?.length ? profile.specialization.join(', ') : 'Not set'}
+                    {profile?.specialization?.length ? profile.specialization.join(', ') : t('profile:summary.notSet')}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
-                  <dt className="text-slate-500">Special Interests</dt>
+                  <dt className="text-slate-500">{t('profile:summary.specialInterests')}</dt>
                   <dd className="text-end font-medium text-slate-900">
-                    {profile?.specialInterests?.length ? profile.specialInterests.join(', ') : 'Not set'}
+                    {profile?.specialInterests?.length ? profile.specialInterests.join(', ') : t('profile:summary.notSet')}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4">
-                  <dt className="text-slate-500">Bio Status</dt>
+                  <dt className="text-slate-500">{t('profile:summary.bioStatus')}</dt>
                   <dd className="text-end font-medium text-slate-900">
-                    {profile?.bio ? 'Completed' : 'Awaiting summary'}
+                    {profile?.bio ? t('profile:summary.bioCompleted') : t('profile:summary.bioAwaiting')}
                   </dd>
                 </div>
               </dl>
@@ -600,25 +605,25 @@ const RadiologistProfile: React.FC = () => {
                   <Building2 size={20} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold">Reporting Readiness</h3>
-                  <p className="text-sm text-[#cbd5e1]">Signals used to support case assignment quality.</p>
+                  <h3 className="text-lg font-semibold">{t('profile:readiness.title')}</h3>
+                  <p className="text-sm text-[#cbd5e1]">{t('profile:readiness.subtitle')}</p>
                 </div>
               </div>
               <div className="space-y-4 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#cbd5e1]">Verification</span>
+                  <span className="text-[#cbd5e1]">{t('profile:readiness.verification')}</span>
                   <span className={profile?.isVerified ? 'text-green-400' : 'text-amber-400'}>
-                    {profile?.isVerified ? 'Approved' : 'Pending'}
+                    {profile?.isVerified ? t('profile:readiness.approved') : t('profile:readiness.pending')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#cbd5e1]">Certificate</span>
+                  <span className="text-[#cbd5e1]">{t('profile:readiness.certificate')}</span>
                   <span className={profile?.certificate ? 'text-green-400' : 'text-amber-400'}>
-                    {profile?.certificate ? 'Uploaded' : 'Missing'}
+                    {profile?.certificate ? t('profile:readiness.uploaded') : t('profile:readiness.missing')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#cbd5e1]">Profile completeness</span>
+                  <span className="text-[#cbd5e1]">{t('profile:readiness.completeness')}</span>
                   <span className="text-blue-300">
                     {Math.round(
                       [

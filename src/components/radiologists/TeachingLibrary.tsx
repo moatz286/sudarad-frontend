@@ -1,6 +1,7 @@
 // src/components/radiologists/TeachingLibrary.tsx
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   GraduationCap,
   Search,
@@ -39,6 +40,7 @@ interface TeachingCase {
 }
 
 const TeachingLibrary: React.FC = () => {
+  const { t } = useTranslation('teaching');
   const [cases, setCases] = useState<TeachingCase[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,11 +76,11 @@ const TeachingLibrary: React.FC = () => {
     try {
       await api.post('/teaching-library/favorites', { studyId });
       setBookmarkedIds((prev) => new Set(prev).add(studyId));
-      showToast('Case saved to your bookmarks', 'success');
+      showToast(t('cases.bookmarkSuccess'), 'success');
     } catch (error) {
       console.error('Failed to add to favorites:', error);
       showToast(
-        getErrorMessage(error, 'Failed to save bookmark. Please try again.'),
+        getErrorMessage(error, t('cases.bookmarkError')),
         'error'
       );
     }
@@ -124,8 +126,8 @@ const TeachingLibrary: React.FC = () => {
       </AnimatePresence>
 
       <div>
-        <h1 className="text-3xl font-bold text-secondary-900">Teaching Library</h1>
-        <p className="mt-1 text-secondary-500">Educational cases shared by radiologists</p>
+        <h1 className="text-3xl font-bold text-secondary-900">{t('cases.title')}</h1>
+        <p className="mt-1 text-secondary-500">{t('cases.subtitle')}</p>
       </div>
 
       <div className="card p-4">
@@ -137,7 +139,7 @@ const TeachingLibrary: React.FC = () => {
             />
             <input
               type="text"
-              placeholder="Search by patient or modality..."
+              placeholder={t('cases.searchPlaceholder') as string}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border rounded-xl"
@@ -148,7 +150,7 @@ const TeachingLibrary: React.FC = () => {
             onChange={(e) => setFilterModality(e.target.value)}
             className="px-4 py-2 border rounded-xl bg-slate-100"
           >
-            <option value="all">All Modalities</option>
+            <option value="all">{t('cases.allModalities')}</option>
             {modalities.map((mod) => (
               <option key={mod} value={mod}>
                 {mod}
@@ -161,7 +163,7 @@ const TeachingLibrary: React.FC = () => {
       {filteredCases.length === 0 ? (
         <div className="card p-12 text-center">
           <GraduationCap size={48} className="mx-auto mb-4 text-secondary-300" />
-          <p className="text-secondary-500">No teaching cases found</p>
+          <p className="text-secondary-500">{t('cases.empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -208,7 +210,7 @@ const TeachingLibrary: React.FC = () => {
                   <div className="flex items-center justify-between pt-3 border-t border-secondary-100">
                     <div className="flex items-center gap-1 text-xs text-secondary-400">
                       <Calendar size={12} />
-                      <span>Added {format(new Date(case_.createdAt), 'MMM dd, yyyy')}</span>
+                      <span>{t('cases.addedOn', { date: format(new Date(case_.createdAt), 'MMM dd, yyyy') })}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {/* ✅ NEW: visual state for already-bookmarked cases */}
@@ -223,7 +225,7 @@ const TeachingLibrary: React.FC = () => {
                             ? 'text-blue-600 bg-blue-50 cursor-default hover:bg-blue-50 disabled:opacity-100 disabled:cursor-default'
                             : 'hover:bg-blue-50 text-blue-600'
                         }
-                        title={isBookmarked ? 'Already bookmarked' : 'Bookmark this case'}
+                        title={isBookmarked ? (t('cases.alreadyBookmarked') as string) : (t('cases.bookmarkThisCase') as string)}
                       >
                         {isBookmarked ? (
                           <BookmarkCheck size={16} />
@@ -234,7 +236,7 @@ const TeachingLibrary: React.FC = () => {
                       <Link
                         to={`/radiologist/studies/${case_.studyId}`}
                         className="p-1 hover:bg-secondary-100 rounded-lg text-secondary-600"
-                        title="View study"
+                        title={t('cases.viewStudy') as string}
                       >
                         <Eye size={16} />
                       </Link>
@@ -242,8 +244,10 @@ const TeachingLibrary: React.FC = () => {
                   </div>
 
                   <div className="mt-3 text-xs text-secondary-400">
-                    Shared by Dr. {case_.radiologist.user.firstName}{' '}
-                    {case_.radiologist.user.lastName}
+                    {t('cases.sharedBy', {
+                      firstName: case_.radiologist.user.firstName,
+                      lastName: case_.radiologist.user.lastName,
+                    })}
                   </div>
                 </div>
               </div>
