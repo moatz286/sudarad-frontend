@@ -7,6 +7,7 @@ import type { Radiologist } from '../../types';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import Button from '../../components/common/Button';
+import { formatCurrency } from '../../lib/formatters';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   'bg-amber-100 text-amber-700',
@@ -96,7 +97,7 @@ export default function PayoutsPage() {
                 <tr key={p.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3 text-slate-600">{format(new Date(p.createdAt), 'dd MMM yyyy')}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{p.radiologist?.user?.firstName} {p.radiologist?.user?.lastName}</td>
-                  <td className="px-4 py-3 font-mono text-slate-700">SDG {p.amount.toLocaleString()}</td>
+                  <td className="px-4 py-3 font-mono text-slate-700">{formatCurrency(p.amount)}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
                   </td>
@@ -129,7 +130,7 @@ export default function PayoutsPage() {
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm text-slate-700">SDG {p.amount.toLocaleString()}</span>
+                  <span className="font-mono text-sm text-slate-700">{formatCurrency(p.amount)}</span>
                   {p.status === 'PENDING' && (
                     <div className="flex shrink-0 gap-1.5">
                       <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>

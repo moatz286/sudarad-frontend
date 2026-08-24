@@ -6,6 +6,7 @@ import * as supportApi from '../../../api/support';
 import { agentStatusBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
+import { formatDateTime } from '../../../lib/formatters';
 
 type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[number];
 
@@ -72,7 +73,7 @@ const AgentHealthMonitor: React.FC = () => {
             <tbody>
               {(detail?.logs ?? []).slice(-20).reverse().map((log) => (
                 <tr key={log.id} className="table-row">
-                  <td className="px-4 py-3 text-secondary-400">{new Date(log.checkedAt).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-secondary-400">{formatDateTime(log.checkedAt)}</td>
                   <td className="px-4 py-3"><span className={agentStatusBadge(log.status)}>{log.status}</span></td>
                   <td className="px-4 py-3 text-secondary-400">{log.agentVersion}</td>
                   <td className="px-4 py-3 text-secondary-400">
@@ -89,7 +90,7 @@ const AgentHealthMonitor: React.FC = () => {
             {(detail?.logs ?? []).slice(-20).reverse().map((log) => (
               <div key={log.id} className="space-y-2 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="truncate text-sm text-secondary-200">{new Date(log.checkedAt).toLocaleString()}</p>
+                  <p className="truncate text-sm text-secondary-200">{formatDateTime(log.checkedAt)}</p>
                   <span className={`shrink-0 ${agentStatusBadge(log.status)}`}>{log.status}</span>
                 </div>
                 <div className="text-xs text-secondary-400">

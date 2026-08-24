@@ -6,8 +6,9 @@ import { accountantApi } from '../../api/accountant';
 import type { AccountantDashboardStats } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
+import { formatNumber } from '../../lib/formatters';
 
-const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => formatNumber(n, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AccountantDashboard() {
   const { t } = useTranslation(['dashboard', 'common']);

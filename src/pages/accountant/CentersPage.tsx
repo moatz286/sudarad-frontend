@@ -5,6 +5,7 @@ import { accountantApi } from '../../api/accountant';
 import type { MedicalCenter } from '../../types';
 import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
+import { formatCurrency } from '../../lib/formatters';
 
 export default function CentersPage() {
   const [centers, setCenters] = useState<MedicalCenter[]>([]);
@@ -84,7 +85,7 @@ export default function CentersPage() {
                         <tr key={p.id} className="hover:bg-slate-50/60">
                           <td className="py-2 text-slate-700 font-medium">{p.modality}</td>
                           <td className="py-2 text-slate-500">{p.modalitySubtype}</td>
-                          <td className="py-2 font-mono text-slate-800">{p.price.toLocaleString()}</td>
+                          <td className="py-2 font-mono text-slate-800">{formatCurrency(p.price)}</td>
                           <td className="py-2">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.isApproved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                               {p.isApproved ? 'Approved' : 'Pending'}
@@ -113,7 +114,7 @@ export default function CentersPage() {
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-mono text-sm text-slate-800">SDG {p.price.toLocaleString()}</span>
+                          <span className="font-mono text-sm text-slate-800">{formatCurrency(p.price)}</span>
                           <Button variant="ghost" icon size="xs" onClick={() => setEditPricing({ id: p.id, price: p.price, reason: '' })}
                             className="shrink-0 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"><Pencil size={13} /></Button>
                         </div>

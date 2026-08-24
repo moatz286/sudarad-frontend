@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 import PaymentOtpModal from '../common/PaymentOtpModal';
 import { paymentsApi } from '../../api/payments';
 import {
@@ -434,7 +435,7 @@ const SOCard: React.FC<{
           {so.price && <span>{t('reports:secondOpinions.offered')} <strong>{so.price} {t('reports:secondOpinions.sdg')}</strong></span>}
           {expiresAt && (
             <span className={isExpired ? 'text-red-500' : ''}>
-              {isExpired ? t('reports:secondOpinions.expired') : t('reports:secondOpinions.expires', { date: expiresAt.toLocaleDateString() })}
+              {isExpired ? t('reports:secondOpinions.expired') : t('reports:secondOpinions.expires', { date: formatDate(expiresAt) })}
             </span>
           )}
           {so.assignedRadiologist && (

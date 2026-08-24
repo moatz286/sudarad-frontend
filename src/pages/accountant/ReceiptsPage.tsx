@@ -6,6 +6,7 @@ import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import Button from '../../components/common/Button';
+import { formatCurrency } from '../../lib/formatters';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:  'bg-amber-100 text-amber-700',
@@ -77,7 +78,7 @@ export default function ReceiptsPage() {
                 <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
                   <td className="px-4 py-3 text-slate-600">{format(new Date(r.createdAt), 'dd MMM yyyy')}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{r.center?.name ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-700 font-mono">SDG {r.amount.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-slate-700 font-mono">{formatCurrency(r.amount)}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[r.status]}`}>{r.status}</span>
                   </td>
@@ -114,7 +115,7 @@ export default function ReceiptsPage() {
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[r.status]}`}>{r.status}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm text-slate-700">SDG {r.amount.toLocaleString()}</span>
+                  <span className="font-mono text-sm text-slate-700">{formatCurrency(r.amount)}</span>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <Button variant="ghost" icon size="sm" onClick={() => setSelected(r)} className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="View"><Eye size={15} /></Button>
                     {r.status === 'PENDING' && (

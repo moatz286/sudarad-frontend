@@ -31,6 +31,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { isFullAdmin } from '../../lib/adminPermissions';
 import type { MedicalCenter, Radiologist } from '../../types';
 import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 
 interface DashboardStats {
   totalUsers: number;
@@ -871,7 +872,7 @@ const AdminDashboard: React.FC = () => {
                     <p className="font-medium text-secondary-900 text-sm mt-1">{issue.title}</p>
                     <p className="text-xs text-secondary-500 mt-0.5 line-clamp-2">{issue.message}</p>
                     <p className="text-xs text-secondary-400 mt-1">
-                      {issue.data?.reporterName} · {issue.data?.reporterRole} · {new Date(issue.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
+                      {issue.data?.reporterName} · {issue.data?.reporterRole} · {formatDate(issue.createdAt)}
                     </p>
                   </div>
                 </div>

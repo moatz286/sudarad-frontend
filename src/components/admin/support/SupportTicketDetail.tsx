@@ -7,6 +7,7 @@ import type { SupportTicket, TicketStatus, TicketPriority } from '../../../api/s
 import { ticketStatusBadge, ticketPriorityBadge, slaStatusBadge } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
+import { formatDateTime } from '../../../lib/formatters';
 
 const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', 'RESOLVED', 'CLOSED'];
 const PRIORITIES: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
@@ -101,7 +102,7 @@ const SupportTicketDetail: React.FC = () => {
                         <MessageSquareLock size={12} /> Internal
                       </div>
                       {m.message}
-                      <p className="text-[10px] text-amber-500/70 mt-1">{new Date(m.createdAt).toLocaleString()}</p>
+                      <p className="text-[10px] text-amber-500/70 mt-1">{formatDateTime(m.createdAt)}</p>
                     </div>
                   </div>
                 );
@@ -115,7 +116,7 @@ const SupportTicketDetail: React.FC = () => {
                     )}>
                       {m.message}
                     </div>
-                    <p className="text-[10px] text-secondary-500">{new Date(m.createdAt).toLocaleString()}</p>
+                    <p className="text-[10px] text-secondary-500">{formatDateTime(m.createdAt)}</p>
                   </div>
                 </div>
               );
@@ -194,8 +195,8 @@ const SupportTicketDetail: React.FC = () => {
           <div className="card p-4 space-y-2">
             <p className="text-xs text-secondary-500 uppercase tracking-wide">SLA</p>
             <span className={slaStatusBadge(ticket.slaStatus)}>{ticket.slaStatus.replace('_', ' ')}</span>
-            <p className="text-xs text-secondary-400">Response due: {new Date(ticket.responseDeadline).toLocaleString()}</p>
-            <p className="text-xs text-secondary-400">Resolution due: {new Date(ticket.resolutionDeadline).toLocaleString()}</p>
+            <p className="text-xs text-secondary-400">Response due: {formatDateTime(ticket.responseDeadline)}</p>
+            <p className="text-xs text-secondary-400">Resolution due: {formatDateTime(ticket.resolutionDeadline)}</p>
           </div>
 
           {ticket.attachments.length > 0 && (

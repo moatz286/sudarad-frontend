@@ -22,6 +22,7 @@ import { useUpload } from '../../hooks/useUpload';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dicomParser from 'dicom-parser';
 import { cn } from '../../lib/utils';
+import { formatDate } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
 import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
@@ -781,7 +782,7 @@ const StudyUpload: React.FC = () => {
                         )}
                       </div>
                       <span className="text-xs text-secondary-400 shrink-0">
-                        {new Date(req.createdAt).toLocaleDateString()}
+                        {formatDate(req.createdAt)}
                       </span>
                     </div>
                   </Button>

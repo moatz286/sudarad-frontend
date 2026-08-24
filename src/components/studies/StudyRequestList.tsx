@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { formatDate } from '../../lib/formatters';
 import { cancelStudyRequest, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest, StudyRequestStatus } from '../../types';
 import Button from '../common/Button';
@@ -152,7 +153,7 @@ const StudyRequestList: React.FC = () => {
                   <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(req.modality))}>{req.modality}</span>
                 </div>
                 <p className="text-sm text-secondary-500 mt-1 line-clamp-1">{req.clinicalQuestion}</p>
-                <p className="text-xs text-secondary-400 mt-1">{new Date(req.createdAt).toLocaleDateString()}</p>
+                <p className="text-xs text-secondary-400 mt-1">{formatDate(req.createdAt)}</p>
               </div>
 
               {/* Actions */}

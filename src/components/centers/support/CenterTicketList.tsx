@@ -8,6 +8,7 @@ import type { SupportTicket, TicketStatus } from '../../../api/support';
 import { ticketStatusBadge, ticketPriorityBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
+import { formatDateTime } from '../../../lib/formatters';
 
 const TABS: { labelKey: string; value: 'OPEN' | 'RESOLVED' | 'ALL' }[] = [
   { labelKey: 'tickets.tabs.open', value: 'OPEN' },
@@ -79,7 +80,7 @@ const CenterTicketList: React.FC = () => {
                       {!isOwn && <p className="text-[10px] font-semibold text-blue-300 mb-0.5">{t('tickets.sudaradSupport')}</p>}
                       {m.message}
                     </div>
-                    <p className="text-[10px] text-secondary-500">{new Date(m.createdAt).toLocaleString()}</p>
+                    <p className="text-[10px] text-secondary-500">{formatDateTime(m.createdAt)}</p>
                   </div>
                 </div>
               );

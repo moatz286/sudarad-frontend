@@ -19,6 +19,7 @@ import {
 import { cn } from '../../lib/utils';
 import { getAppStats, getCentersReport, type AppStats, type CenterStat } from '../../api/admin';
 import { format } from 'date-fns';
+import { formatNumber } from '../../lib/formatters';
 
 const StatCard: React.FC<{
   icon: React.ElementType;
@@ -204,7 +205,7 @@ const SystemReport: React.FC = () => {
         <StatCard
           icon={DollarSign}
           label="Revenue (SDG)"
-          value={(stats?.revenue.total ?? 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}
+          value={formatNumber(stats?.revenue.total ?? 0, undefined, { maximumFractionDigits: 0 })}
           sub="Total platform revenue"
           color="bg-amber-500"
           delay={0.15}

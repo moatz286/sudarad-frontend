@@ -35,6 +35,7 @@ import { format } from 'date-fns';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
 import { toast } from 'react-toastify';
 import Button from '../common/Button';
+import { formatCurrency } from '../../lib/formatters';
 
 interface MedicalCenter {
   id: string;
@@ -350,7 +351,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
               </div>
               <div>
                 <p className="text-sm text-secondary-500">Total Spent</p>
-                <p className="text-xl font-semibold text-secondary-900">SDG {stats.totalSpent.toLocaleString()}</p>
+                <p className="text-xl font-semibold text-secondary-900">{formatCurrency(stats.totalSpent)}</p>
               </div>
             </div>
           </div>

@@ -16,6 +16,7 @@ import {
 } from '../../api/reports';
 import type { Report } from '../../types';
 import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 
 /* ── Second Opinion Modal ─────────────────────────────────────────── */
 
@@ -430,7 +431,7 @@ const TemplatesTab: React.FC = () => {
               <p className="mt-1 text-xs text-slate-400 line-clamp-2 italic">{tpl.impression}</p>
             )}
             <p className="mt-3 text-xs text-slate-300">
-              {t('reports:templates.updated', { date: new Date(tpl.updatedAt).toLocaleDateString() })}
+              {t('reports:templates.updated', { date: formatDate(tpl.updatedAt) })}
             </p>
           </div>
         ))}
@@ -766,7 +767,7 @@ const ReportsPage: React.FC = () => {
                     <div className="flex gap-2">
                       <dt className="shrink-0 text-slate-400">{t('reports:list.card.date')}</dt>
                       <dd className="font-medium text-slate-700">
-                        {new Date(report.createdAt).toLocaleDateString()}
+                        {formatDate(report.createdAt)}
                       </dd>
                     </div>
                   </dl>

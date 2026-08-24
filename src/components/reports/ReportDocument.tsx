@@ -2,6 +2,7 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import type { Report, Study } from '../../types';
+import { formatDateTime, formatDateLong } from '../../lib/formatters';
 
 export interface ReportRadiologist {
   firstName: string;
@@ -169,9 +170,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
               </div>
             )}
             <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-              {new Date(reportDate).toLocaleString('en-US', {
-                dateStyle: 'long', timeStyle: 'short',
-              })}
+              {formatDateTime(reportDate)}
             </div>
           </div>
         </div>
@@ -211,7 +210,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
         <Section title={t('reports:document.studyInformation')}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>
             <InfoRow label={t('reports:document.modality')} value={study.modality} />
-            <InfoRow label={t('reports:document.studyDate')} value={new Date(study.createdAt).toLocaleDateString('en-US', { dateStyle: 'long' })} />
+            <InfoRow label={t('reports:document.studyDate')} value={formatDateLong(study.createdAt)} />
             <InfoRow label={t('reports:document.requestingCenter')} value={study.center?.name} />
             <InfoRow label={t('reports:document.studyInstanceUID')} value={study.studyInstanceUID} />
             {study.description && <InfoRow label={t('reports:document.clinicalIndication')} value={study.description} />}
@@ -353,7 +352,7 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
             </div>
             <div style={{ textAlign: 'right', fontSize: '11px', color: '#64748b' }}>
               <div>{t('reports:document.generatedVia')}</div>
-              <div>{new Date(reportDate).toLocaleDateString('en-US', { dateStyle: 'long' })}</div>
+              <div>{formatDateLong(reportDate)}</div>
             </div>
           </div>
         </Section>

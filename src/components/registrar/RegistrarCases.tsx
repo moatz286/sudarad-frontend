@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { registrarApi } from '../../api/registrars';
 import type { RegistrarCase } from '../../api/registrars';
 import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 
 const RegistrarCases: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
@@ -59,7 +60,7 @@ const RegistrarCases: React.FC = () => {
                     <td className="px-5 py-3 text-slate-600">{c.study.modality}</td>
                     <td className="px-5 py-3 text-slate-500">{c.study.center?.name ?? '—'}</td>
                     <td className="px-5 py-3 text-slate-500">
-                      {new Date(c.study.createdAt).toLocaleDateString()}
+                      {formatDate(c.study.createdAt)}
                     </td>
                     <td className="px-5 py-3">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -94,7 +95,7 @@ const RegistrarCases: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-slate-800">{c.study.patientName}</p>
-                      <p className="text-xs text-slate-500">{new Date(c.study.createdAt).toLocaleDateString()}</p>
+                      <p className="text-xs text-slate-500">{formatDate(c.study.createdAt)}</p>
                     </div>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                       c.study.status === 'COMPLETED'

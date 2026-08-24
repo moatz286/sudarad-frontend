@@ -23,6 +23,7 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
 import Button from '../common/Button';
+import { formatCurrency } from '../../lib/formatters';
 
 interface CenterStats {
   totalStudies: number;
@@ -137,7 +138,7 @@ const CenterDashboard: React.FC = () => {
       },
       {
         title: t('dashboard:center.statCards.totalSpend.title'),
-        value: `SDG ${stats.totalSpent.toLocaleString()}`,
+        value: `${formatCurrency(stats.totalSpent)}`,
         icon: CircleDollarSign,
         accent: 'bg-purple-50 text-purple-600',
         meta: t('dashboard:center.statCards.totalSpend.meta'),

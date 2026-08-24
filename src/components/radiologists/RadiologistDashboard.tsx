@@ -27,6 +27,7 @@ import type { TourStep } from '../common/AppTour';
 import DoctorConsultInbox from './DoctorConsultInbox';
 import type { Consultation } from '../../api/collaboration';
 import Button from '../common/Button';
+import { formatDate, formatDateTime, formatCurrency } from '../../lib/formatters';
 
 interface Payout {
   id: string;
@@ -222,7 +223,7 @@ const RadiologistDashboard: React.FC = () => {
             icon: <Banknote className="text-green-600" size={20} />,
             bg: 'bg-green-100',
             label: t('dashboard:radiologist.stats.earnings.label'),
-            value: `SDG ${metrics?.totalEarnings?.toLocaleString() || 0}`,
+            value: `${formatCurrency(metrics?.totalEarnings || 0)}`,
             sub: t('dashboard:radiologist.stats.earnings.sub'),
           },
         ].map((card, i) => (
@@ -288,7 +289,7 @@ const RadiologistDashboard: React.FC = () => {
                       <p className="text-sm text-secondary-600">
                         {t('dashboard:radiologist.activeStudies.deadline')}{' '}
                         {claim.study?.deadline
-                          ? new Date(claim.study.deadline).toLocaleString()
+                          ? formatDateTime(claim.study.deadline)
                           : t('dashboard:radiologist.activeStudies.deadlineNA')}
                       </p>
                     </div>
@@ -523,9 +524,9 @@ const RadiologistDashboard: React.FC = () => {
                 {payouts.slice(0, 10).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/50">
                     <td className="py-2 pe-4 text-secondary-500">
-                      {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {formatDate(p.createdAt)}
                     </td>
-                    <td className="py-2 pe-4 font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</td>
+                    <td className="py-2 pe-4 font-mono font-semibold text-secondary-900">{formatCurrency(p.amount)}</td>
                     <td className="py-2 pe-4">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         p.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' :
@@ -547,9 +548,9 @@ const RadiologistDashboard: React.FC = () => {
               <div key={p.id} className="space-y-2 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</p>
+                    <p className="truncate font-mono font-semibold text-secondary-900">{formatCurrency(p.amount)}</p>
                     <p className="text-xs text-secondary-500">
-                      {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {formatDate(p.createdAt)}
                     </p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${

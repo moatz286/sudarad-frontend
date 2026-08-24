@@ -9,6 +9,7 @@ import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } 
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import type { CenterPricing as CenterPricingType } from '../../types';
 import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
@@ -191,7 +192,7 @@ const CenterPricing: React.FC = () => {
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-secondary-500 text-sm">
-                                                    {item.approvedAt ? new Date(item.approvedAt).toLocaleDateString() : '-'}
+                                                    {item.approvedAt ? formatDate(item.approvedAt) : '-'}
                                                 </td>
                                                 <td className="px-6 py-4 text-end">
                                                     {editingId === item.id ? (
@@ -257,7 +258,7 @@ const CenterPricing: React.FC = () => {
                                                 )}
                                             </div>
                                             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
-                                                <span>{t('pricing:table.approvedAt')}: {item.approvedAt ? new Date(item.approvedAt).toLocaleDateString() : '-'}</span>
+                                                <span>{t('pricing:table.approvedAt')}: {item.approvedAt ? formatDate(item.approvedAt) : '-'}</span>
                                             </div>
                                         </div>
                                     ))}
