@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -14,6 +15,7 @@ import type { AvailableStudiesResponse } from '../../api/slots';
 import { format } from 'date-fns';
 
 const AvailableStudies: React.FC = () => {
+  const { t } = useTranslation(['studies', 'common']);
   const [studies, setStudies] = useState<AvailableStudiesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ const AvailableStudies: React.FC = () => {
       const data = await slotsApi.getAvailableStudies();
       setStudies(data);
     } catch (err) {
-      if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') setError('Failed to load available studies.');
+      if (!axios.isAxiosError(err) || err.code !== 'ERR_CANCELED') setError(t('studies:available.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -49,7 +51,7 @@ const AvailableStudies: React.FC = () => {
       await studiesApi.claimStudy(studyId);
       navigate(`/radiologist/studies/${studyId}`);
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to claim study. Please try again.');
+      const msg = getErrorMessage(err, t('studies:available.claimFailed'));
       setClaimErrors(prev => ({ ...prev, [studyId]: msg }));
       setClaiming(null);
     }
@@ -72,14 +74,14 @@ const AvailableStudies: React.FC = () => {
           </span>
           {study.isUrgent && (
             <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-bold text-red-700">
-              URGENT
+              {t('studies:list.urgent')}
             </span>
           )}
         </div>
 
         <div>
           <p className="font-semibold text-secondary-900">{study.patientName}</p>
-          <p className="mt-0.5 text-xs text-secondary-500">ID: {study.patientId}</p>
+          <p className="mt-0.5 text-xs text-secondary-500">{t('studies:list.patientIdPrefix', { id: study.patientId })}</p>
           {study.description && (
             <p className="mt-2 line-clamp-2 text-sm text-secondary-600">{study.description}</p>
           )}
@@ -88,7 +90,7 @@ const AvailableStudies: React.FC = () => {
         <div className="space-y-1.5 text-sm text-secondary-600">
           <div className="flex items-center gap-2">
             <Clock size={14} className="shrink-0" />
-            <span>Deadline: {format(new Date(study.deadline), 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
+            <span>{t('studies:list.deadlineColumn')}: {format(new Date(study.deadline), 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
           </div>
           <div className="flex items-center gap-2">
             <Banknote size={14} className="shrink-0" />
@@ -107,7 +109,7 @@ const AvailableStudies: React.FC = () => {
           variant="ghost"
           onClick={() => handleClaim(study.id)}
           disabled={!status.canClaimStudies || isClaiming}
-          title={!status.canClaimStudies ? 'Complete profile verification to claim studies' : undefined}
+          title={!status.canClaimStudies ? t('studies:available.completeVerificationTitle') : undefined}
           className={cn(
             'mt-auto w-full py-2.5 text-sm',
             status.canClaimStudies
@@ -118,15 +120,15 @@ const AvailableStudies: React.FC = () => {
           {isClaiming ? (
             <span className="flex items-center justify-center gap-2">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Claiming...
+              {t('studies:available.claiming')}
             </span>
           ) : !status.canClaimStudies ? (
             <span className="flex items-center justify-center gap-1.5">
               <ZapOff size={14} />
-              Verification Required
+              {t('studies:available.verificationRequiredShort')}
             </span>
           ) : (
-            'Claim Study'
+            t('studies:list.claimStudy')
           )}
         </Button>
       </motion.div>
@@ -158,11 +160,10 @@ const AvailableStudies: React.FC = () => {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-secondary-900">Available Studies</h1>
+        <h1 className="text-3xl font-bold text-secondary-900">{t('studies:available.title')}</h1>
         {studies?.totalAvailableSlots != null && (
           <p className="mt-1 text-secondary-500">
-            You have {studies.totalAvailableSlots} available slot
-            {studies.totalAvailableSlots !== 1 ? 's' : ''}
+            {t('studies:available.slotsAvailable', { count: studies.totalAvailableSlots })}
           </p>
         )}
       </div>
@@ -171,7 +172,7 @@ const AvailableStudies: React.FC = () => {
         <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <Shield className="mt-0.5 shrink-0 text-amber-600" size={20} />
           <div>
-            <p className="font-medium text-amber-800">Verification required to claim studies</p>
+            <p className="font-medium text-amber-800">{t('studies:details.verificationRequiredToClaim')}</p>
             <p className="mt-1 text-sm text-amber-700">{status.message}</p>
           </div>
         </div>
@@ -180,14 +181,14 @@ const AvailableStudies: React.FC = () => {
       {!hasAny ? (
         <div className="card p-12 text-center">
           <Stethoscope size={48} className="mx-auto mb-4 text-secondary-300" />
-          <h3 className="mb-2 text-xl font-semibold text-secondary-900">No Available Studies</h3>
-          <p className="text-secondary-500">Check back later for new studies to claim.</p>
+          <h3 className="mb-2 text-xl font-semibold text-secondary-900">{t('studies:available.emptyTitle')}</h3>
+          <p className="text-secondary-500">{t('studies:available.emptySubtitle')}</p>
         </div>
       ) : (
         <>
           {contractedStudies.length > 0 && (
             <section>
-              <h2 className="mb-3 text-lg font-semibold text-secondary-900">Contracted Center Studies</h2>
+              <h2 className="mb-3 text-lg font-semibold text-secondary-900">{t('studies:available.contractedSection')}</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {contractedStudies.map(renderStudyCard)}
               </div>
@@ -196,7 +197,7 @@ const AvailableStudies: React.FC = () => {
 
           {publicStudies.length > 0 && (
             <section>
-              <h2 className="mb-3 text-lg font-semibold text-secondary-900">Public Marketplace</h2>
+              <h2 className="mb-3 text-lg font-semibold text-secondary-900">{t('studies:available.publicSection')}</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {publicStudies.map(renderStudyCard)}
               </div>

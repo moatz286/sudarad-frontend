@@ -351,5 +351,19 @@
     "cancel": "Cancel",
     "submitting": "Submitting…",
     "submitRequest": "Submit Request"
+  },
+  "available": {
+    "title": "Available Studies",
+    "slotsAvailable_one": "You have {{count}} available slot",
+    "slotsAvailable_other": "You have {{count}} available slots",
+    "loadFailed": "Failed to load available studies.",
+    "claimFailed": "Failed to claim study. Please try again.",
+    "claiming": "Claiming...",
+    "verificationRequiredShort": "Verification Required",
+    "completeVerificationTitle": "Complete profile verification to claim studies",
+    "emptyTitle": "No Available Studies",
+    "emptySubtitle": "Check back later for new studies to claim.",
+    "contractedSection": "Contracted Center Studies",
+    "publicSection": "Public Marketplace"
   }
 }

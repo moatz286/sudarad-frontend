@@ -10,7 +10,8 @@ import Button from '../../common/Button';
 const CATEGORIES = ['GETTING_STARTED', 'UPLOAD_METHODS', 'SCANNER_CONFIG', 'STUDY_REQUESTS', 'VIEWER', 'TROUBLESHOOTING', 'BILLING'] as const;
 
 const HelpCenterPage: React.FC = () => {
-  const { t } = useTranslation('support');
+  const { t, i18n } = useTranslation('support');
+  const isArabic = i18n.language === 'ar';
   const [articles, setArticles] = useState<KbArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -35,8 +36,8 @@ const HelpCenterPage: React.FC = () => {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto space-y-4">
         <Button variant="link" onClick={() => setSelected(null)} className="text-sm text-secondary-400 hover:text-secondary-200">{t('helpCenter.backToHelpCenter')}</Button>
-        <h1 className="text-xl font-semibold text-secondary-900">{selected.title}</h1>
-        <div className="card p-6 whitespace-pre-wrap text-sm text-secondary-300 leading-relaxed">{selected.content}</div>
+        <h1 className="text-xl font-semibold text-secondary-900">{isArabic && selected.titleAr ? selected.titleAr : selected.title}</h1>
+        <div className="card p-6 whitespace-pre-wrap text-sm text-secondary-300 leading-relaxed">{isArabic && selected.contentAr ? selected.contentAr : selected.content}</div>
         <div className="flex items-center gap-3">
           <span className="text-sm text-secondary-400">{t('helpCenter.wasThisHelpful')}</span>
           <Button variant="secondary" onClick={() => supportApi.markArticleHelpful(selected.slug, true)} className="text-xs py-1.5 px-3 flex items-center gap-1"><ThumbsUp size={12} /> {t('helpCenter.yes')}</Button>
@@ -76,7 +77,7 @@ const HelpCenterPage: React.FC = () => {
           return (
             <div key={a.id} onClick={() => openArticle(a.slug)} className="card p-4 space-y-2 cursor-pointer hover:border-blue-500/50">
               <span className="badge-info">{t(`helpCenter.categories.${a.category}`)}</span>
-              <p className="font-medium text-secondary-100 text-sm">{a.title}</p>
+              <p className="font-medium text-secondary-100 text-sm">{isArabic && a.titleAr ? a.titleAr : a.title}</p>
               <div className="flex items-center gap-3 text-xs text-secondary-500">
                 <span className="flex items-center gap-1"><Eye size={12} /> {a.viewCount}</span>
                 {ratio !== null && <span>{t('helpCenter.helpfulPercent', { percent: ratio })}</span>}

@@ -107,5 +107,21 @@
     "finish": "Finish",
     "startTour": "Start guided tour",
     "tourButton": "Tour"
+  },
+  "accountDeletion": {
+    "title": "Delete Account",
+    "description": "Permanently remove your account and all associated data. This action cannot be undone.",
+    "submittedMessage": "Your deletion request has been submitted. An administrator will process it and contact you if needed.",
+    "requestDeletion": "Request Deletion",
+    "requestSent": "Request sent",
+    "submitFailed": "Failed to submit request. Please try again.",
+    "confirmTitle": "Confirm Deletion Request",
+    "confirmIntro": "You are about to request permanent deletion of your account. This will:",
+    "consequenceData": "Remove all your personal data and profile information",
+    "consequenceAccess": "Revoke access to all studies and reports",
+    "consequenceSubscriptions": "Cancel any active subscriptions or pending payments",
+    "reviewNotice": "An administrator will review and process your request. You may be contacted for verification.",
+    "submitting": "Submitting…",
+    "submitRequest": "Submit Request"
   }
 }

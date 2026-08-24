@@ -367,5 +367,23 @@
     "cancel": "إلغاء",
     "submitting": "جارٍ الإرسال…",
     "submitRequest": "إرسال الطلب"
+  },
+  "available": {
+    "title": "الحالات المتاحة",
+    "slotsAvailable_zero": "ليس لديك أي مقاعد متاحة",
+    "slotsAvailable_one": "لديك مقعد واحد متاح",
+    "slotsAvailable_two": "لديك مقعدان متاحان",
+    "slotsAvailable_few": "لديك {{count}} مقاعد متاحة",
+    "slotsAvailable_many": "لديك {{count}} مقعدًا متاحًا",
+    "slotsAvailable_other": "لديك {{count}} مقعد متاح",
+    "loadFailed": "فشل تحميل الحالات المتاحة.",
+    "claimFailed": "فشل استلام الحالة. يرجى المحاولة مرة أخرى.",
+    "claiming": "جارٍ الاستلام...",
+    "verificationRequiredShort": "التحقق مطلوب",
+    "completeVerificationTitle": "أكمل التحقق من ملفك الشخصي لاستلام الحالات",
+    "emptyTitle": "لا توجد حالات متاحة",
+    "emptySubtitle": "تحقق لاحقًا من وجود حالات جديدة يمكن استلامها.",
+    "contractedSection": "حالات المراكز المتعاقدة",
+    "publicSection": "السوق العام"
   }
 }
