@@ -360,13 +360,13 @@ const LibraryPage: React.FC = () => {
 
       {/* Tabs + filter */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+        <div className="flex gap-1 bg-slate-100 rounded-xl p-1 overflow-x-auto max-w-full">
           {tabs.map(t => (
             <Button
               key={t.id}
               variant="ghost"
               onClick={() => setTab(t.id)}
-              className={`gap-1.5 rounded-lg text-sm ${
+              className={`shrink-0 gap-1.5 rounded-lg text-sm whitespace-nowrap ${
                 tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
               }`}
             >

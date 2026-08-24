@@ -63,5 +63,13 @@
     "noPhone": "No phone on file",
     "specializations": "Specializations",
     "noneListed": "None listed"
+  },
+  "bookmarks": {
+    "title": "My Bookmarks",
+    "subtitle": "Saved cases for teaching and reference",
+    "emptyTitle": "No bookmarks yet",
+    "browseStudies": "Browse Studies",
+    "savedOn": "Saved {{date}}",
+    "view": "View"
   }
 }

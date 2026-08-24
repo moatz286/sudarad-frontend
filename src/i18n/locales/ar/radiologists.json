@@ -70,5 +70,13 @@
     "noPhone": "لا يوجد رقم هاتف مسجل",
     "specializations": "التخصصات",
     "noneListed": "لا يوجد"
+  },
+  "bookmarks": {
+    "title": "المحفوظات",
+    "subtitle": "حالات محفوظة للتعليم والمرجعية",
+    "emptyTitle": "لا توجد عناصر محفوظة بعد",
+    "browseStudies": "تصفح الفحوصات",
+    "savedOn": "حُفظ في {{date}}",
+    "view": "عرض"
   }
 }
