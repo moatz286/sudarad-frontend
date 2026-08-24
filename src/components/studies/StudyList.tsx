@@ -394,7 +394,7 @@ const StudyList: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
@@ -485,6 +485,77 @@ const StudyList: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="divide-y divide-slate-50 sm:hidden">
+              {paginatedStudies.length > 0 ? (
+                paginatedStudies.map((study) => (
+                  <div key={study.id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-secondary-900">{study.patientName}</p>
+                        <p className="text-xs text-secondary-500">{t('studies:list.patientIdPrefix', { id: study.patientId })}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <span className={getStatusTone(study.status)}>{study.status}</span>
+                        {study.isUrgent && <span className="badge-error">{t('studies:list.urgent')}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
+                          {study.modality}
+                        </span>
+                        <span className="text-sm font-medium text-secondary-900">SDG {study.price}</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="md"
+                        onClick={(e) => handleMenuOpen(e, study)}
+                        className="shrink-0 border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label={t('studies:list.studyActions')}
+                      >
+                        <MoreHorizontal size={18} />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span className="truncate">{study.studyInstanceUID}</span>
+                      <span className={new Date(study.deadline) < new Date() ? 'text-red-600' : undefined}>
+                        {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="px-4 py-12 text-center">
+                  {studies.length === 0 ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <p className="text-secondary-500">{t('studies:list.noStudiesYet')}</p>
+                      {isCenterAdmin && (
+                        <Button variant="primary"
+                          onClick={() => navigate('/center/upload')}
+                          className="inline-flex items-center gap-2"
+                        >
+                          <FilePlus2 size={16} />
+                          {t('studies:list.uploadFirstStudy')}
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2">
+                      <p className="text-secondary-500">{t('studies:list.noStudiesMatch')}</p>
+                      <Button
+                        variant="link"
+                        onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
+                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                      >
+                        {t('studies:list.clearFilters')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="border-t border-slate-100">

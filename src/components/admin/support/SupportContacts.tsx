@@ -33,6 +33,7 @@ const SupportContacts: React.FC = () => {
       <h1 className="text-xl font-semibold text-secondary-900">Support Contacts</h1>
 
       <div className="card overflow-hidden">
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead><tr className="table-header">
             <th className="px-4 py-3 text-start">Center</th>
@@ -70,6 +71,35 @@ const SupportContacts: React.FC = () => {
             ))}
           </tbody>
         </table>
+        </div>
+
+        <div className="divide-y divide-secondary-800 sm:hidden">
+          {loading && <div className="px-4 py-8 text-center text-secondary-500">Loading…</div>}
+          {!loading && contacts.map((c) => (
+            <div key={c.centerId} className="space-y-2 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="truncate font-medium text-secondary-200">{c.center?.name ?? c.centerId}</p>
+                <Button variant="secondary" onClick={() => setEditing(c)} className="shrink-0 flex items-center gap-1 text-xs py-1.5"><Pencil size={12} /> Edit</Button>
+              </div>
+              <div className="flex flex-col gap-1 text-sm">
+                {c.whatsappNumber ? (
+                  <a href={`https://wa.me/${c.whatsappNumber}`} target="_blank" rel="noreferrer" className="text-emerald-400 flex items-center gap-1 hover:underline">
+                    <MessageCircle size={14} /> {c.whatsappNumber}
+                  </a>
+                ) : null}
+                {c.primaryPhone ? (
+                  <a href={`tel:${c.primaryPhone}`} className="text-blue-400 flex items-center gap-1 hover:underline">
+                    <Phone size={14} /> {c.primaryPhone}
+                  </a>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                <span>Preferred: {c.preferredChannel}</span>
+                <span>Language: {c.language}</span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {editing && (

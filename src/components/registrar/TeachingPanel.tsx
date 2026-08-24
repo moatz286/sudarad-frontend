@@ -222,51 +222,90 @@ const TeachingPanel: React.FC = () => {
                     <p>{t('panel.registrars.empty')}</p>
                   </div>
                 ) : (
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-                      <tr>
-                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.registrar')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.institution')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.revenue')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.status')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.registrars.table.action')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
+                  <>
+                    <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                        <tr>
+                          <th className="px-5 py-3 text-start">{t('panel.registrars.table.registrar')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.registrars.table.institution')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.registrars.table.revenue')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.registrars.table.status')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.registrars.table.action')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {registrars.map(r => (
+                          <tr key={r.id} className="hover:bg-slate-50">
+                            <td className="px-5 py-3 font-medium text-slate-800">
+                              {r.registrar.user.firstName} {r.registrar.user.lastName}
+                            </td>
+                            <td className="px-5 py-3 text-slate-500">
+                              {r.registrar.institution ?? '—'}
+                            </td>
+                            <td className="px-5 py-3 text-slate-600">
+                              {r.revenueSharePercent != null ? `${r.revenueSharePercent}%` : t('panel.registrars.noRevenue')}
+                            </td>
+                            <td className="px-5 py-3">
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                r.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
+                              }`}>
+                                {r.isActive ? t('panel.registrars.active') : t('panel.registrars.inactive')}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3">
+                              <Button
+                                variant="ghost"
+                                icon
+                                size="xs"
+                                onClick={() => handleRemove(r.registrar.userId)}
+                                className="text-red-500 hover:text-red-700 hover:bg-transparent"
+                                title={t('panel.registrars.remove') as string}
+                              >
+                                <Trash2 size={15} />
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 sm:hidden">
                       {registrars.map(r => (
-                        <tr key={r.id} className="hover:bg-slate-50">
-                          <td className="px-5 py-3 font-medium text-slate-800">
-                            {r.registrar.user.firstName} {r.registrar.user.lastName}
-                          </td>
-                          <td className="px-5 py-3 text-slate-500">
-                            {r.registrar.institution ?? '—'}
-                          </td>
-                          <td className="px-5 py-3 text-slate-600">
-                            {r.revenueSharePercent != null ? `${r.revenueSharePercent}%` : t('panel.registrars.noRevenue')}
-                          </td>
-                          <td className="px-5 py-3">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        <div key={r.id} className="space-y-2 p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-slate-800">
+                                {r.registrar.user.firstName} {r.registrar.user.lastName}
+                              </p>
+                              <p className="truncate text-xs text-slate-500">{r.registrar.institution ?? '—'}</p>
+                            </div>
+                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                               r.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
                             }`}>
                               {r.isActive ? t('panel.registrars.active') : t('panel.registrars.inactive')}
                             </span>
-                          </td>
-                          <td className="px-5 py-3">
+                          </div>
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-sm text-slate-600">
+                              {r.revenueSharePercent != null ? `${r.revenueSharePercent}%` : t('panel.registrars.noRevenue')}
+                            </span>
                             <Button
                               variant="ghost"
                               icon
                               size="xs"
                               onClick={() => handleRemove(r.registrar.userId)}
-                              className="text-red-500 hover:text-red-700 hover:bg-transparent"
+                              className="shrink-0 text-red-500 hover:text-red-700 hover:bg-transparent"
                               title={t('panel.registrars.remove') as string}
                             >
                               <Trash2 size={15} />
                             </Button>
-                          </td>
-                        </tr>
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -317,32 +356,55 @@ const TeachingPanel: React.FC = () => {
                     <p>{t('panel.cases.empty')}</p>
                   </div>
                 ) : (
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-                      <tr>
-                        <th className="px-5 py-3 text-start">{t('panel.cases.table.patient')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.cases.table.modality')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.cases.table.center')}</th>
-                        <th className="px-5 py-3 text-start">{t('panel.cases.table.status')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
+                  <>
+                    <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                        <tr>
+                          <th className="px-5 py-3 text-start">{t('panel.cases.table.patient')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.cases.table.modality')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.cases.table.center')}</th>
+                          <th className="px-5 py-3 text-start">{t('panel.cases.table.status')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cases.map(c => (
+                          <tr key={c.id} className="hover:bg-slate-50">
+                            <td className="px-5 py-3 font-medium text-slate-800">{c.study.patientName}</td>
+                            <td className="px-5 py-3 text-slate-600">{c.study.modality}</td>
+                            <td className="px-5 py-3 text-slate-500">{c.study.center?.name ?? '—'}</td>
+                            <td className="px-5 py-3">
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                c.study.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                              }`}>
+                                {c.study.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 sm:hidden">
                       {cases.map(c => (
-                        <tr key={c.id} className="hover:bg-slate-50">
-                          <td className="px-5 py-3 font-medium text-slate-800">{c.study.patientName}</td>
-                          <td className="px-5 py-3 text-slate-600">{c.study.modality}</td>
-                          <td className="px-5 py-3 text-slate-500">{c.study.center?.name ?? '—'}</td>
-                          <td className="px-5 py-3">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        <div key={c.id} className="space-y-1 p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="truncate font-medium text-slate-800">{c.study.patientName}</p>
+                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                               c.study.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
                             }`}>
                               {c.study.status}
                             </span>
-                          </td>
-                        </tr>
+                          </div>
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                            <span>{c.study.modality}</span>
+                            <span>{c.study.center?.name ?? '—'}</span>
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>

@@ -553,35 +553,62 @@ const LibraryManagement: React.FC = () => {
             posts.length === 0 ? (
               <div className="p-12 text-center text-slate-400"><BookOpen size={36} className="mx-auto mb-3 opacity-40" /><p>No posts yet. Add the first one.</p></div>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-                  <tr>
-                    <th className="px-5 py-3 text-start">Title</th>
-                    <th className="px-5 py-3 text-start">Category</th>
-                    <th className="px-5 py-3 text-start">Status</th>
-                    <th className="px-5 py-3 text-start">Pinned</th>
-                    <th className="px-5 py-3 text-start">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                      <tr>
+                        <th className="px-5 py-3 text-start">Title</th>
+                        <th className="px-5 py-3 text-start">Category</th>
+                        <th className="px-5 py-3 text-start">Status</th>
+                        <th className="px-5 py-3 text-start">Pinned</th>
+                        <th className="px-5 py-3 text-start">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {posts.map(p => (
+                        <tr key={p.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-3 font-medium text-slate-800 max-w-xs truncate">{p.title}</td>
+                          <td className="px-5 py-3 text-slate-500">{p.category ?? '—'}</td>
+                          <td className="px-5 py-3">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {p.isPublished ? 'Published' : 'Draft'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3">{p.isPinned ? '📌' : '—'}</td>
+                          <td className="px-5 py-3 flex gap-2">
+                            <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="divide-y divide-slate-100 sm:hidden">
                   {posts.map(p => (
-                    <tr key={p.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-3 font-medium text-slate-800 max-w-xs truncate">{p.title}</td>
-                      <td className="px-5 py-3 text-slate-500">{p.category ?? '—'}</td>
-                      <td className="px-5 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${p.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                    <div key={p.id} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-800">{p.title}</p>
+                          <p className="text-xs text-slate-500">{p.category ?? '—'}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${p.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
                           {p.isPublished ? 'Published' : 'Draft'}
                         </span>
-                      </td>
-                      <td className="px-5 py-3">{p.isPinned ? '📌' : '—'}</td>
-                      <td className="px-5 py-3 flex gap-2">
-                        <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
-                        <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
-                      </td>
-                    </tr>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs text-slate-500">{p.isPinned ? '📌 Pinned' : 'Not pinned'}</span>
+                        <div className="flex shrink-0 gap-2">
+                          <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                          <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
+                        </div>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </>
             )
           )}
 
@@ -590,35 +617,59 @@ const LibraryManagement: React.FC = () => {
             questions.length === 0 ? (
               <div className="p-12 text-center text-slate-400"><HelpCircle size={36} className="mx-auto mb-3 opacity-40" /><p>No questions yet.</p></div>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-                  <tr>
-                    <th className="px-5 py-3 text-start">Question</th>
-                    <th className="px-5 py-3 text-start">Category</th>
-                    <th className="px-5 py-3 text-start">Difficulty</th>
-                    <th className="px-5 py-3 text-start">Premium</th>
-                    <th className="px-5 py-3 text-start">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                      <tr>
+                        <th className="px-5 py-3 text-start">Question</th>
+                        <th className="px-5 py-3 text-start">Category</th>
+                        <th className="px-5 py-3 text-start">Difficulty</th>
+                        <th className="px-5 py-3 text-start">Premium</th>
+                        <th className="px-5 py-3 text-start">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {questions.map(q => (
+                        <tr key={q.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-3 text-slate-800 max-w-sm truncate">{q.question}</td>
+                          <td className="px-5 py-3 text-slate-500">{q.category}</td>
+                          <td className="px-5 py-3">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.difficulty === 'HARD' ? 'bg-red-100 text-red-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-green-600'}`}>
+                              {q.difficulty}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3">{q.isPremium ? '🔒' : '—'}</td>
+                          <td className="px-5 py-3 flex gap-2">
+                            <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="divide-y divide-slate-100 sm:hidden">
                   {questions.map(q => (
-                    <tr key={q.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-3 text-slate-800 max-w-sm truncate">{q.question}</td>
-                      <td className="px-5 py-3 text-slate-500">{q.category}</td>
-                      <td className="px-5 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${q.difficulty === 'HARD' ? 'bg-red-100 text-red-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-green-600'}`}>
+                    <div key={q.id} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 truncate text-slate-800">{q.question}</p>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${q.difficulty === 'HARD' ? 'bg-red-100 text-red-600' : q.difficulty === 'MEDIUM' ? 'bg-amber-100 text-amber-600' : 'bg-green-100 text-green-600'}`}>
                           {q.difficulty}
                         </span>
-                      </td>
-                      <td className="px-5 py-3">{q.isPremium ? '🔒' : '—'}</td>
-                      <td className="px-5 py-3 flex gap-2">
-                        <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
-                        <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
-                      </td>
-                    </tr>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs text-slate-500">{q.category}{q.isPremium ? ' · 🔒 Premium' : ''}</span>
+                        <div className="flex shrink-0 gap-2">
+                          <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                          <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
+                        </div>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </>
             )
           )}
 
@@ -627,29 +678,51 @@ const LibraryManagement: React.FC = () => {
             mindMaps.length === 0 ? (
               <div className="p-12 text-center text-slate-400"><Brain size={36} className="mx-auto mb-3 opacity-40" /><p>No mind maps yet.</p></div>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-                  <tr>
-                    <th className="px-5 py-3 text-start">Title</th>
-                    <th className="px-5 py-3 text-start">Category</th>
-                    <th className="px-5 py-3 text-start">Premium</th>
-                    <th className="px-5 py-3 text-start">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                      <tr>
+                        <th className="px-5 py-3 text-start">Title</th>
+                        <th className="px-5 py-3 text-start">Category</th>
+                        <th className="px-5 py-3 text-start">Premium</th>
+                        <th className="px-5 py-3 text-start">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {mindMaps.map(m => (
+                        <tr key={m.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-3 font-medium text-slate-800">{m.title}</td>
+                          <td className="px-5 py-3 text-slate-500">{m.category ?? '—'}</td>
+                          <td className="px-5 py-3">{m.isPremium ? '🔒' : '—'}</td>
+                          <td className="px-5 py-3 flex gap-2">
+                            <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => handleDeleteMindMap(m.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="divide-y divide-slate-100 sm:hidden">
                   {mindMaps.map(m => (
-                    <tr key={m.id} className="hover:bg-slate-50">
-                      <td className="px-5 py-3 font-medium text-slate-800">{m.title}</td>
-                      <td className="px-5 py-3 text-slate-500">{m.category ?? '—'}</td>
-                      <td className="px-5 py-3">{m.isPremium ? '🔒' : '—'}</td>
-                      <td className="px-5 py-3 flex gap-2">
+                    <div key={m.id} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-800">{m.title}</p>
+                          <p className="text-xs text-slate-500">{m.category ?? '—'}</p>
+                        </div>
+                        {m.isPremium && <span className="shrink-0 text-xs text-slate-500">🔒 Premium</span>}
+                      </div>
+                      <div className="flex justify-end gap-2">
                         <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
                         <Button variant="ghost" icon size="xs" onClick={() => handleDeleteMindMap(m.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </>
             )
           )}
         </div>

@@ -154,6 +154,7 @@ const CenterPricing: React.FC = () => {
                                 <div className="px-6 py-3 bg-secondary-50 border-b border-secondary-100">
                                     <span className="font-semibold text-secondary-800 text-sm tracking-wide">{modality}</span>
                                 </div>
+                                <div className="hidden overflow-x-auto sm:block">
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-secondary-100">
@@ -213,6 +214,54 @@ const CenterPricing: React.FC = () => {
                                         ))}
                                     </tbody>
                                 </table>
+                                </div>
+
+                                <div className="divide-y divide-secondary-100 sm:hidden">
+                                    {items.map(item => (
+                                        <div key={item.id} className="space-y-2 p-4">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <p className="truncate text-secondary-900 font-medium">{item.modalitySubtype}</p>
+                                                <span className={cn(
+                                                    'shrink-0 px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1',
+                                                    item.isApproved ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                                                )}>
+                                                    {item.isApproved ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                                                    {item.isApproved ? t('pricing:status.approved') : t('pricing:status.pendingApproval')}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-3">
+                                                {editingId === item.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editPrice}
+                                                        onChange={e => setEditPrice(parseFloat(e.target.value))}
+                                                        className="w-32 px-3 py-1 border border-secondary-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                                    />
+                                                ) : (
+                                                    <span className="text-secondary-900">SDG {item.price}</span>
+                                                )}
+                                                {editingId === item.id ? (
+                                                    <Button variant="ghost" icon size="xs" onClick={() => handleUpdate(item)} disabled={saving} className="shrink-0 text-green-600 hover:text-green-700 hover:bg-transparent">
+                                                        {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={18} />}
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        variant="ghost"
+                                                        icon
+                                                        size="xs"
+                                                        onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
+                                                        className="shrink-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                                                    >
+                                                        <Edit2 size={18} />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                                                <span>{t('pricing:table.approvedAt')}: {item.approvedAt ? new Date(item.approvedAt).toLocaleDateString() : '-'}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         ))}
                     </div>

@@ -105,7 +105,7 @@ const SupportTicketList: React.FC = () => {
 
       {/* Table */}
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
@@ -147,6 +147,43 @@ const SupportTicketList: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+        <div className="divide-y divide-secondary-800 sm:hidden">
+          {loading && (
+            <div className="px-4 py-8 text-center text-secondary-500">Loading…</div>
+          )}
+          {!loading && error && (
+            <div className="px-4 py-8 text-center text-rose-400">{error}</div>
+          )}
+          {!loading && !error && tickets.length === 0 && (
+            <div className="px-4 py-8 text-center text-secondary-500">No tickets found.</div>
+          )}
+          {!loading && tickets.map((t) => (
+            <div
+              key={t.id}
+              className="cursor-pointer space-y-2 p-4"
+              onClick={() => navigate(`/admin/support/tickets/${t.id}`)}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-secondary-200">{t.title}</p>
+                  <p className="font-mono text-xs text-blue-400">{t.ticketNumber}</p>
+                </div>
+                <span className={cn('shrink-0', ticketStatusBadge(t.status))}>{t.status.replace(/_/g, ' ')}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="truncate text-sm text-secondary-300">{t.center?.name ?? '—'}</span>
+                <span className={ticketPriorityBadge(t.priority)}>{t.priority}</span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                <span>{t.category}</span>
+                <span className={slaStatusBadge(t.slaStatus)}>{t.slaStatus.replace('_', ' ')}</span>
+                <span>{timeAgo(t.createdAt)}</span>
+              </div>
+            </div>
+          ))}
         </div>
 
         {meta.totalPages > 1 && (

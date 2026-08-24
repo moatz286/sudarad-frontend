@@ -504,7 +504,8 @@ const RadiologistDashboard: React.FC = () => {
         <motion.div custom={7} variants={cardVariants} initial="hidden" animate="visible"
           className="bg-slate-100 rounded-2xl shadow-sm border border-secondary-100 p-6">
           <h3 className="font-semibold text-secondary-900 mb-4">{t('dashboard:radiologist.paymentHistory.title')}</h3>
-          <div className="overflow-x-auto">
+          {/* Table — sm and up */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead className="text-xs text-secondary-500 uppercase border-b border-secondary-100">
                 <tr>
@@ -538,6 +539,33 @@ const RadiologistDashboard: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-secondary-50 sm:hidden">
+            {payouts.slice(0, 10).map((p) => (
+              <div key={p.id} className="space-y-2 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono font-semibold text-secondary-900">SDG {p.amount.toLocaleString()}</p>
+                    <p className="text-xs text-secondary-500">
+                      {new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    p.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' :
+                    p.status === 'PENDING'   ? 'bg-amber-100 text-amber-700' :
+                    'bg-slate-100 text-slate-600'
+                  }`}>{t(`dashboard:radiologist.paymentHistory.status.${p.status}`, { defaultValue: p.status })}</span>
+                </div>
+                <div className="text-sm text-secondary-700">{p.study?.modality ?? '—'}</div>
+                {p.referenceId && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                    <span className="font-mono">{p.referenceId}</span>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </motion.div>
       )}

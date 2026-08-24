@@ -68,6 +68,7 @@ export default function CentersPage() {
               <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
                 <div className="border-t border-slate-100 px-5 pb-4">
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-3 mb-2">Service Pricing</p>
+                  <div className="hidden overflow-x-auto sm:block">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-xs text-slate-500">
@@ -97,6 +98,28 @@ export default function CentersPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
+
+                  <div className="divide-y divide-slate-50 sm:hidden">
+                    {c.pricing?.map((p) => (
+                      <div key={p.id} className="space-y-1 py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-slate-700">{p.modality}</p>
+                            <p className="truncate text-xs text-slate-500">{p.modalitySubtype}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${p.isApproved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {p.isApproved ? 'Approved' : 'Pending'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono text-sm text-slate-800">SDG {p.price.toLocaleString()}</span>
+                          <Button variant="ghost" icon size="xs" onClick={() => setEditPricing({ id: p.id, price: p.price, reason: '' })}
+                            className="shrink-0 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"><Pencil size={13} /></Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </motion.div>
             )}

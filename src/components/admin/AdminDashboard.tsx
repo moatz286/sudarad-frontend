@@ -586,7 +586,8 @@ const AdminDashboard: React.FC = () => {
         {!Array.isArray(subAdmins) || subAdmins.length === 0 ? (
           <p className="text-sm text-secondary-400 text-center py-6">{t('dashboard:admin.subAdmins.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-secondary-100">
@@ -616,6 +617,27 @@ const AdminDashboard: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-secondary-50 sm:hidden">
+            {subAdmins.map((sa) => (
+              <div key={sa.id} className="space-y-2 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-medium text-secondary-900">{sa.user.firstName} {sa.user.lastName}</p>
+                  <span className={cn('shrink-0 rounded-lg px-2 py-0.5 text-xs font-medium', sa.user.isActive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600')}>
+                    {sa.user.isActive ? t('dashboard:admin.subAdmins.active') : t('dashboard:admin.subAdmins.inactive')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="truncate text-sm text-secondary-600">{sa.user.email}</span>
+                  <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                    {t(`dashboard:admin.roleLabels.${sa.adminRole}`, { defaultValue: sa.adminRole })}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
 
         {/* Add Admin Modal */}

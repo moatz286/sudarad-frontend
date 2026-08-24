@@ -64,7 +64,8 @@ export default function ReceiptsPage() {
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
         <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Table — sm and up */}
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Date', 'Center', 'Amount', 'Status', 'Uploaded By', 'Actions'].map(h => (
@@ -99,6 +100,37 @@ export default function ReceiptsPage() {
               )}
             </tbody>
           </table>
+          </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-slate-50 sm:hidden">
+            {receipts.map(r => (
+              <div key={r.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-800">{r.center?.name ?? '—'}</p>
+                    <p className="text-xs text-slate-500">{format(new Date(r.createdAt), 'dd MMM yyyy')}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[r.status]}`}>{r.status}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-sm text-slate-700">SDG {r.amount.toLocaleString()}</span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button variant="ghost" icon size="sm" onClick={() => setSelected(r)} className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="View"><Eye size={15} /></Button>
+                    {r.status === 'PENDING' && (
+                      <>
+                        <Button variant="ghost" icon size="sm" onClick={() => approve(r.id)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
+                        <Button variant="ghost" icon size="sm" onClick={() => setRejectId(r.id)} className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Reject"><XCircle size={15} /></Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span>By: {r.uploadedBy?.firstName} {r.uploadedBy?.lastName}</span>
+                </div>
+              </div>
+            ))}
+            {receipts.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No receipts found</div>}
           </div>
         </div>
       )}

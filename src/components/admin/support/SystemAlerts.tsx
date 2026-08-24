@@ -43,6 +43,7 @@ const SystemAlerts: React.FC = () => {
       </div>
 
       <div className="card overflow-hidden">
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead><tr className="table-header">
             <th className="px-4 py-3 text-start">Type</th>
@@ -76,6 +77,35 @@ const SystemAlerts: React.FC = () => {
             ))}
           </tbody>
         </table>
+        </div>
+
+        <div className="divide-y divide-secondary-800 sm:hidden">
+          {loading && <div className="px-4 py-8 text-center text-secondary-500">Loading…</div>}
+          {!loading && alerts.length === 0 && <div className="px-4 py-8 text-center text-secondary-500">No unacknowledged alerts 🎉</div>}
+          {!loading && alerts.map((a) => (
+            <div key={a.id} className={cn('space-y-2 p-4', !a.acknowledged && 'bg-rose-500/5')}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-secondary-200">{a.title}</p>
+                  <p className="text-xs text-secondary-500">{a.type.replace(/_/g, ' ')}</p>
+                </div>
+                <span className={`shrink-0 ${alertSeverityBadge(a.severity)}`}>{a.severity}</span>
+              </div>
+              <p className="text-sm text-secondary-400">{a.message}</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-secondary-500">
+                  <span>{a.center?.name ?? '—'}</span>
+                  <span>{timeAgo(a.createdAt)}</span>
+                </div>
+                {!a.acknowledged && (
+                  <Button variant="secondary" onClick={() => acknowledge(a.id)} className="shrink-0 flex items-center gap-1 text-xs py-1.5">
+                    <Check size={12} /> Acknowledge
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </motion.div>
   );

@@ -321,7 +321,8 @@ const CenterDashboard: React.FC = () => {
               </Button>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Table — sm and up */}
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
@@ -371,6 +372,43 @@ const CenterDashboard: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+            <div className="divide-y divide-secondary-50 sm:hidden">
+              {studies.length > 0 ? (
+                studies.map((study) => (
+                  <div key={study.id} className="space-y-2 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-secondary-900">{study.patientName}</p>
+                        <p className="truncate text-xs text-secondary-500">{study.studyInstanceUID}</p>
+                      </div>
+                      <span className={cn('shrink-0', getStatusTone(study.status))}>
+                        {t(`dashboard:center.studyStatus.${study.status}`, { defaultValue: study.status })}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm text-secondary-700">{study.modality}</span>
+                      <Button
+                        variant="link"
+                        onClick={() => navigate(`/center/studies/${study.id}`)}
+                        className="shrink-0 gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
+                      >
+                        {t('dashboard:center.recentStudies.view')}
+                        <ArrowRight size={14} />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                      <span>{format(new Date(study.deadline), 'PPp')}</span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="px-4 py-8 text-center text-secondary-500">
+                  {t('dashboard:center.recentStudies.empty')}
+                </div>
+              )}
             </div>
           </div>
 

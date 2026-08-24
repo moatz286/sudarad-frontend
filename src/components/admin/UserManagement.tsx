@@ -161,7 +161,7 @@ const fetchUsers = async () => {
 
       {/* Users Table */}
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full">
             <thead className="table-header">
               <tr>
@@ -255,6 +255,75 @@ const fetchUsers = async () => {
               </AnimatePresence>
             </tbody>
           </table>
+        </div>
+
+        <div className="divide-y divide-slate-50 sm:hidden">
+          <AnimatePresence>
+            {paginatedUsers.map((user, index) => (
+              <motion.div
+                key={user.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="space-y-2 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-semibold">
+                      {user.firstName[0]}{user.lastName[0]}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-secondary-900">
+                        {user.firstName} {user.lastName}
+                      </p>
+                      <p className="truncate text-xs text-secondary-500">{user.email}</p>
+                    </div>
+                  </div>
+                  <span className={cn(
+                    "badge shrink-0",
+                    user.isActive ? "badge-success" : "badge-error"
+                  )}>
+                    {user.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className={cn("badge", getRoleBadgeColor(user.role))}>
+                    {user.role.replace('_', ' ')}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => setSelectedUser(user)}
+                      className="rounded-lg"
+                    >
+                      <Eye size={18} className="text-secondary-600" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => handleToggleUserStatus(user.id, user.isActive)}
+                      className={cn(
+                        "rounded-lg",
+                        user.isActive
+                          ? "hover:bg-red-50 text-red-600"
+                          : "hover:bg-green-50 text-green-600"
+                      )}
+                    >
+                      {user.isActive ? <UserX size={18} /> : <UserCheck size={18} />}
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-secondary-500">
+                  <Calendar size={14} className="text-secondary-400" />
+                  <span>Joined {format(new Date(user.createdAt), 'MMM dd, yyyy')}</span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
 
         {/* Pagination */}

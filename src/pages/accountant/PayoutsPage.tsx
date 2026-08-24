@@ -83,7 +83,8 @@ export default function PayoutsPage() {
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
         <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Table — sm and up */}
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Date', 'Radiologist', 'Amount', 'Status', 'Reference', 'Paid At', 'Actions'].map(h => (
@@ -114,6 +115,37 @@ export default function PayoutsPage() {
               {payouts.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400">No payouts found</td></tr>}
             </tbody>
           </table>
+          </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-slate-50 sm:hidden">
+            {payouts.map(p => (
+              <div key={p.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-800">{p.radiologist?.user?.firstName} {p.radiologist?.user?.lastName}</p>
+                    <p className="text-xs text-slate-500">{format(new Date(p.createdAt), 'dd MMM yyyy')}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-sm text-slate-700">SDG {p.amount.toLocaleString()}</span>
+                  {p.status === 'PENDING' && (
+                    <div className="flex shrink-0 gap-1.5">
+                      <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
+                      <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
+                    </div>
+                  )}
+                </div>
+                {(p.referenceId || p.paidAt) && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    {p.referenceId && <span className="font-mono">Ref: {p.referenceId}</span>}
+                    {p.paidAt && <span>Paid: {format(new Date(p.paidAt), 'dd MMM yyyy')}</span>}
+                  </div>
+                )}
+              </div>
+            ))}
+            {payouts.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No payouts found</div>}
           </div>
         </div>
       )}

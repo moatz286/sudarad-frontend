@@ -60,6 +60,7 @@ const AgentHealthMonitor: React.FC = () => {
         </div>
 
         <div className="card overflow-hidden">
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead><tr className="table-header">
               <th className="px-4 py-3 text-start">Checked At</th>
@@ -82,6 +83,25 @@ const AgentHealthMonitor: React.FC = () => {
               ))}
             </tbody>
           </table>
+          </div>
+
+          <div className="divide-y divide-secondary-800 sm:hidden">
+            {(detail?.logs ?? []).slice(-20).reverse().map((log) => (
+              <div key={log.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="truncate text-sm text-secondary-200">{new Date(log.checkedAt).toLocaleString()}</p>
+                  <span className={`shrink-0 ${agentStatusBadge(log.status)}`}>{log.status}</span>
+                </div>
+                <div className="text-xs text-secondary-400">
+                  {log.queue?.pending ?? 0} pending / {log.queue?.uploading ?? 0} uploading / {log.queue?.failed ?? 0} failed
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                  <span>Version: {log.agentVersion}</span>
+                  <span>Unlinked: {log.unlinked}</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </motion.div>
     );

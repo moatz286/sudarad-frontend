@@ -571,7 +571,8 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <p>No pricing configured for this center</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
@@ -602,6 +603,30 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   </tbody>
                 </table>
               </div>
+
+              {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+              <div className="divide-y divide-secondary-100 sm:hidden">
+                {center.pricing.map((price) => (
+                  <div key={price.id} className="space-y-2 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 truncate font-medium text-secondary-900">{price.modality}</p>
+                      <span className={cn(
+                        "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
+                        price.isApproved ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+                      )}>
+                        {price.isApproved ? 'Approved' : 'Pending'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm text-secondary-900">SDG {price.price}</span>
+                      <span className="text-xs text-secondary-500">
+                        {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy') : '-'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
           </motion.div>
         )}
@@ -664,7 +689,8 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <p>No recent studies</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
@@ -697,6 +723,34 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   </tbody>
                 </table>
               </div>
+
+              {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+              <div className="divide-y divide-secondary-100 sm:hidden">
+                {center.recentStudies.map((study) => (
+                  <div key={study.id} className="space-y-2 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-secondary-900">{study.patientName}</p>
+                        <p className="font-mono text-xs text-secondary-500">{study.studyId}</p>
+                      </div>
+                      <span className={cn(
+                        "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
+                        getStatusColor(study.status)
+                      )}>
+                        {study.status.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm text-secondary-600">{study.modality}</span>
+                      <span className="font-medium text-secondary-900">SDG {study.price}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                      <span>{format(new Date(study.date), 'MMM dd, HH:mm')}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
           </motion.div>
         )}

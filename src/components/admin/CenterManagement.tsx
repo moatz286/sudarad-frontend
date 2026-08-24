@@ -336,7 +336,8 @@ const CenterManagement: React.FC = () => {
       ) : (
         /* Table View */
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Table — sm and up */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full">
               <thead className="table-header">
                 <tr>
@@ -425,6 +426,76 @@ const CenterManagement: React.FC = () => {
                 </AnimatePresence>
               </tbody>
             </table>
+          </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-secondary-100 sm:hidden">
+            <AnimatePresence>
+              {paginatedCenters.map((center, index) => (
+                <motion.div
+                  key={center.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  className="cursor-pointer space-y-2 p-4 hover:bg-secondary-50"
+                  onClick={() => handleViewDetails(center.id)}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-blue-500 to-blue-800 font-semibold text-white">
+                        {center.logo ? (
+                          <img src={center.logo} alt={center.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <Building2 size={20} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-secondary-900">{center.name}</p>
+                        <p className="truncate text-xs text-secondary-500">{center.licenseNumber}</p>
+                      </div>
+                    </div>
+                    <span className={cn(
+                      "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
+                      center.isVerified
+                        ? "bg-green-100 text-green-700"
+                        : "bg-amber-100 text-amber-700"
+                    )}>
+                      {center.isVerified ? 'Verified' : 'Pending'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-col">
+                      <span className="text-sm text-secondary-900">{center.admin?.name || 'N/A'}</span>
+                      <span className="text-xs text-secondary-500">{center.admin?.email || 'N/A'}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDetails(center.id);
+                      }}
+                      className="shrink-0 rounded-lg hover:bg-secondary-200"
+                    >
+                      <Eye size={18} className="text-secondary-600" />
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                    <span className="flex items-center gap-1">
+                      <FileText size={14} className="text-secondary-400" />
+                      {center.stats?.totalStudies || 0} studies
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Star size={14} className="text-amber-400" />
+                      {center.stats?.averageRating || 0}
+                    </span>
+                    <span>Joined {format(new Date(center.createdAt), 'MMM dd, yyyy')}</span>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         </div>
       )}

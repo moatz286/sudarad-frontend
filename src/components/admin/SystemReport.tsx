@@ -326,7 +326,7 @@ const SystemReport: React.FC = () => {
             <h3 className="font-semibold text-slate-800">Medical Centers Overview</h3>
             <span className="ms-auto text-xs text-slate-400">{centers.length} centers</span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
@@ -361,6 +361,32 @@ const SystemReport: React.FC = () => {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="divide-y divide-slate-100 sm:hidden">
+            {centers.map((c) => {
+              const rate = c.totalStudies > 0 ? ((c.completedStudies / c.totalStudies) * 100).toFixed(0) : '0';
+              return (
+                <div key={c.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="truncate font-medium text-slate-800">{c.name}</p>
+                    <span className={cn(
+                      'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                      Number(rate) >= 80 ? 'bg-emerald-50 text-emerald-700'
+                      : Number(rate) >= 50 ? 'bg-amber-50 text-amber-700'
+                      : 'bg-red-50 text-red-700'
+                    )}>
+                      {rate}% completion
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span>Total: <span className="text-slate-700">{c.totalStudies}</span></span>
+                    <span>Completed: <span className="text-emerald-600">{c.completedStudies}</span></span>
+                    <span>Pending: <span className="text-amber-600">{c.pendingStudies}</span></span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </motion.div>
       )}

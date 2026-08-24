@@ -39,28 +39,64 @@ const RegistrarCases: React.FC = () => {
             <p className="text-sm mt-1">{t('dashboard:registrar.cases.emptySubtitle')}</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
-              <tr>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.patient')}</th>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.modality')}</th>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.center')}</th>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.date')}</th>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.status')}</th>
-                <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.action')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <>
+            <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-xs">
+                <tr>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.patient')}</th>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.modality')}</th>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.center')}</th>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.date')}</th>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.status')}</th>
+                  <th className="px-5 py-3 text-start">{t('dashboard:registrar.cases.table.action')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {cases.map(c => (
+                  <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-5 py-3 font-medium text-slate-800">{c.study.patientName}</td>
+                    <td className="px-5 py-3 text-slate-600">{c.study.modality}</td>
+                    <td className="px-5 py-3 text-slate-500">{c.study.center?.name ?? '—'}</td>
+                    <td className="px-5 py-3 text-slate-500">
+                      {new Date(c.study.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-5 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        c.study.status === 'COMPLETED'
+                          ? 'bg-green-100 text-green-700'
+                          : c.study.status === 'IN_PROGRESS'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {t(`dashboard:registrar.cases.status.${c.study.status}`, { defaultValue: c.study.status })}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <Button
+                        variant="primary"
+                        size="xs"
+                        onClick={() => navigate(`/registrar/cases/${c.studyId}`)}
+                        className="rounded-lg py-1"
+                      >
+                        {t('dashboard:registrar.cases.writeReport')}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+
+            <div className="divide-y divide-slate-100 sm:hidden">
               {cases.map(c => (
-                <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-5 py-3 font-medium text-slate-800">{c.study.patientName}</td>
-                  <td className="px-5 py-3 text-slate-600">{c.study.modality}</td>
-                  <td className="px-5 py-3 text-slate-500">{c.study.center?.name ?? '—'}</td>
-                  <td className="px-5 py-3 text-slate-500">
-                    {new Date(c.study.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                <div key={c.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-800">{c.study.patientName}</p>
+                      <p className="text-xs text-slate-500">{new Date(c.study.createdAt).toLocaleDateString()}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                       c.study.status === 'COMPLETED'
                         ? 'bg-green-100 text-green-700'
                         : c.study.status === 'IN_PROGRESS'
@@ -69,21 +105,25 @@ const RegistrarCases: React.FC = () => {
                     }`}>
                       {t(`dashboard:registrar.cases.status.${c.study.status}`, { defaultValue: c.study.status })}
                     </span>
-                  </td>
-                  <td className="px-5 py-3">
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                      <span>{c.study.modality}</span>
+                      <span>{c.study.center?.name ?? '—'}</span>
+                    </div>
                     <Button
                       variant="primary"
                       size="xs"
                       onClick={() => navigate(`/registrar/cases/${c.studyId}`)}
-                      className="rounded-lg py-1"
+                      className="shrink-0 rounded-lg py-1"
                     >
                       {t('dashboard:registrar.cases.writeReport')}
                     </Button>
-                  </td>
-                </tr>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </>
         )}
       </div>
     </div>

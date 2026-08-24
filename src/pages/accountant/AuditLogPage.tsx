@@ -68,7 +68,8 @@ export default function AuditLogPage() {
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
         <div className="bg-slate-100 rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Table — sm and up */}
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>{['Timestamp', 'Action', 'Entity', 'Performed By', 'Change'].map(h => (
@@ -101,6 +102,35 @@ export default function AuditLogPage() {
               {logs.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">No audit entries</td></tr>}
             </tbody>
           </table>
+          </div>
+
+          {/* Cards — below sm, every column stays visible without horizontal scrolling */}
+          <div className="divide-y divide-slate-50 sm:hidden">
+            {logs.map(log => (
+              <div key={log.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-800">
+                      {log.entityType}
+                      <span className="ms-1.5 font-mono text-xs text-slate-400">{log.entityId.slice(0, 8)}…</span>
+                    </p>
+                    <p className="text-xs text-slate-500">{log.performedBy?.firstName} {log.performedBy?.lastName}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${ACTION_COLORS[log.action] ?? 'bg-slate-100 text-slate-600'}`}>
+                    {log.action.replace(/_/g, ' ')}
+                  </span>
+                </div>
+                {!!log.oldValue && !!log.newValue && (
+                  <div className="text-sm text-slate-600">
+                    {JSON.stringify(log.oldValue).slice(0, 30)} → {JSON.stringify(log.newValue).slice(0, 30)}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span>{format(new Date(log.createdAt), 'dd MMM yyyy HH:mm')}</span>
+                </div>
+              </div>
+            ))}
+            {logs.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No audit entries</div>}
           </div>
         </div>
       )}
