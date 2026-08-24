@@ -6,7 +6,7 @@ import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import Button from '../../components/common/Button';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:  'bg-amber-100 text-amber-700',
@@ -76,7 +76,7 @@ export default function ReceiptsPage() {
             <tbody className="divide-y divide-slate-50">
               {receipts.map(r => (
                 <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="px-4 py-3 text-slate-600">{format(new Date(r.createdAt), 'dd MMM yyyy')}</td>
+                  <td className="px-4 py-3 text-slate-600">{format(new Date(r.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{r.center?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-slate-700 font-mono">{formatCurrency(r.amount)}</td>
                   <td className="px-4 py-3">
@@ -110,7 +110,7 @@ export default function ReceiptsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-slate-800">{r.center?.name ?? '—'}</p>
-                    <p className="text-xs text-slate-500">{format(new Date(r.createdAt), 'dd MMM yyyy')}</p>
+                    <p className="text-xs text-slate-500">{format(new Date(r.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[r.status]}`}>{r.status}</span>
                 </div>
@@ -148,7 +148,7 @@ export default function ReceiptsPage() {
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 {[['Amount', `SDG ${selected.amount}`], ['Status', selected.status], ['Center', selected.center?.name ?? '—'],
                   ['Uploaded By', `${selected.uploadedBy?.firstName} ${selected.uploadedBy?.lastName}`],
-                  ['Date', format(new Date(selected.createdAt), 'dd MMM yyyy HH:mm')],
+                  ['Date', format(new Date(selected.createdAt), 'dd MMM yyyy HH:mm', { locale: dateFnsLocale() })],
                   ...(selected.rejectionReason ? [['Rejection Reason', selected.rejectionReason]] : []),
                 ].map(([k, v]) => (
                   <div key={k}><dt className="text-xs text-slate-400 font-medium">{k}</dt><dd className="text-slate-800 font-medium">{v}</dd></div>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import Button from '../common/Button';
 
 interface User {
@@ -219,7 +220,7 @@ const fetchUsers = async () => {
                       <div className="flex items-center gap-2">
                         <Calendar size={16} className="text-secondary-400" />
                         <span className="text-secondary-600">
-                          {format(new Date(user.createdAt), 'MMM dd, yyyy')}
+                          {format(new Date(user.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}
                         </span>
                       </div>
                     </td>
@@ -319,7 +320,7 @@ const fetchUsers = async () => {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-secondary-500">
                   <Calendar size={14} className="text-secondary-400" />
-                  <span>Joined {format(new Date(user.createdAt), 'MMM dd, yyyy')}</span>
+                  <span>Joined {format(new Date(user.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                 </div>
               </motion.div>
             ))}
@@ -418,14 +419,14 @@ const fetchUsers = async () => {
                     <div className="p-4 bg-secondary-50 rounded-xl">
                       <p className="text-sm text-secondary-500 mb-1">Joined</p>
                       <p className="font-medium">
-                        {format(new Date(selectedUser.createdAt), 'MMMM dd, yyyy')}
+                        {format(new Date(selectedUser.createdAt), 'MMMM dd, yyyy', { locale: dateFnsLocale() })}
                       </p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl">
                       <p className="text-sm text-secondary-500 mb-1">Last Login</p>
                       <p className="font-medium">
                         {selectedUser.lastLogin 
-                          ? format(new Date(selectedUser.lastLogin), 'MMMM dd, yyyy HH:mm')
+                          ? format(new Date(selectedUser.lastLogin), 'MMMM dd, yyyy HH:mm', { locale: dateFnsLocale() })
                           : 'Never'}
                       </p>
                     </div>

@@ -19,7 +19,7 @@ import {
 import { cn } from '../../lib/utils';
 import { getAppStats, getCentersReport, type AppStats, type CenterStat } from '../../api/admin';
 import { format } from 'date-fns';
-import { formatNumber } from '../../lib/formatters';
+import { formatNumber, dateFnsLocale } from '../../lib/formatters';
 
 const StatCard: React.FC<{
   icon: React.ElementType;
@@ -102,7 +102,7 @@ const SystemReport: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sudarad-report-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.download = `sudarad-report-${format(new Date(), 'yyyy-MM-dd', { locale: dateFnsLocale() })}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -138,7 +138,7 @@ const SystemReport: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">System Report</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Last updated: {format(lastUpdated, 'MMM d, yyyy HH:mm')}
+            Last updated: {format(lastUpdated, 'MMM d, yyyy HH:mm', { locale: dateFnsLocale() })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -411,7 +411,7 @@ const SystemReport: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Clock size={15} />
-            <span className="text-white/70">{format(lastUpdated, 'MMM d, HH:mm')}</span>
+            <span className="text-white/70">{format(lastUpdated, 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
           </div>
         </div>
       </motion.div>

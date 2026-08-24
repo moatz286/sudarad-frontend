@@ -27,6 +27,7 @@ import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import type { Study } from '../../types';
 import * as studiesApi from '../../api/studies';
 import { useAuth } from '../../hooks/useAuth';
@@ -434,7 +435,7 @@ const StudyList: React.FC = () => {
                             className={`text-sm ${new Date(study.deadline) < new Date() ? 'text-red-600' : 'text-secondary-700'
                               }`}
                           >
-                            {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
+                            {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
                           </p>
                         </td>
                         <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
@@ -522,7 +523,7 @@ const StudyList: React.FC = () => {
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span className="truncate">{study.studyInstanceUID}</span>
                       <span className={new Date(study.deadline) < new Date() ? 'text-red-600' : undefined}>
-                        {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
+                        {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
                       </span>
                     </div>
                   </div>

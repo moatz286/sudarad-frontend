@@ -15,6 +15,7 @@ import {
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import type { Notification } from '../../types';
 import Button from '../common/Button';
 
@@ -173,7 +174,7 @@ const NotificationsPage: React.FC = () => {
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-xs text-secondary-400 flex items-center gap-1 whitespace-nowrap">
                         <Clock size={12} />
-                        {format(new Date(notification.createdAt), 'MMM dd, HH:mm')}
+                        {format(new Date(notification.createdAt), 'MMM dd, HH:mm', { locale: dateFnsLocale() })}
                       </span>
                       <Button
                         variant="ghost"

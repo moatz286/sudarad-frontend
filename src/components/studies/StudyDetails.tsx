@@ -34,6 +34,7 @@ import * as reportsApi from '../../api/reports';
 import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
+import { dateFnsLocale } from '../../lib/formatters';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
@@ -787,7 +788,7 @@ const StudyDetails: React.FC = () => {
               {t('studies:details.caseSummaryText', {
                 patientName: study.patientName,
                 modality: study.modality,
-                deadline: format(new Date(study.deadline), 'PPpp'),
+                deadline: format(new Date(study.deadline), 'PPpp', { locale: dateFnsLocale() }),
               })}
             </p>
           </div>
@@ -850,7 +851,7 @@ const StudyDetails: React.FC = () => {
                       : 'text-secondary-900'
                   )}
                 >
-                  {format(new Date(study.deadline), 'PPpp')}
+                  {format(new Date(study.deadline), 'PPpp', { locale: dateFnsLocale() })}
                 </p>
               </div>
               <div className="md:col-span-2">
@@ -1088,7 +1089,7 @@ const StudyDetails: React.FC = () => {
                           <p className="font-semibold text-secondary-900">{t('studies:details.reportVersion', { version: report.version })}</p>
                           <p className="text-sm text-secondary-500">
                             {report.createdAt
-                              ? format(new Date(report.createdAt), 'PPpp')
+                              ? format(new Date(report.createdAt), 'PPpp', { locale: dateFnsLocale() })
                               : t('studies:details.recentlySubmitted')}
                           </p>
                         </div>
@@ -1357,9 +1358,9 @@ const StudyDetails: React.FC = () => {
 
                         const fmt = (dateStr: string) => {
                           const d = new Date(dateStr);
-                          if (isToday(d)) return format(d, 'HH:mm');
-                          if (isYesterday(d)) return `${t('studies:details.yesterday')} · ${format(d, 'HH:mm')}`;
-                          return format(d, 'MMM d · HH:mm');
+                          if (isToday(d)) return format(d, 'HH:mm', { locale: dateFnsLocale() });
+                          if (isYesterday(d)) return `${t('studies:details.yesterday')} · ${format(d, 'HH:mm', { locale: dateFnsLocale() })}`;
+                          return format(d, 'MMM d · HH:mm', { locale: dateFnsLocale() });
                         };
 
                         const otherRad = isConsultantRole

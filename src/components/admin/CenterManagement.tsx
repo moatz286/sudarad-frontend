@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import CenterDetails from './CenterDetails';
 
 interface MedicalCenter {
@@ -315,7 +316,7 @@ const CenterManagement: React.FC = () => {
                   <div className="flex items-center justify-between mt-4 pt-4 border-t border-secondary-100">
                     <div className="flex items-center gap-1 text-xs text-secondary-400">
                       <Calendar size={12} />
-                      <span>Joined {format(new Date(center.createdAt), 'MMM yyyy')}</span>
+                      <span>Joined {format(new Date(center.createdAt), 'MMM yyyy', { locale: dateFnsLocale() })}</span>
                     </div>
                     <Button
                       variant="link"
@@ -405,7 +406,7 @@ const CenterManagement: React.FC = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-secondary-600">
-                        {format(new Date(center.createdAt), 'MMM dd, yyyy')}
+                        {format(new Date(center.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}
                       </td>
                       <td className="px-6 py-4 text-end">
                         <Button
@@ -491,7 +492,7 @@ const CenterManagement: React.FC = () => {
                       <Star size={14} className="text-amber-400" />
                       {center.stats?.averageRating || 0}
                     </span>
-                    <span>Joined {format(new Date(center.createdAt), 'MMM dd, yyyy')}</span>
+                    <span>Joined {format(new Date(center.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                   </div>
                 </motion.div>
               ))}

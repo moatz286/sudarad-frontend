@@ -4,6 +4,7 @@ import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucid
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { cn, getErrorMessage } from '../../lib/utils';
+import { dateFnsLocale } from '../../lib/formatters';
 import Button from '../common/Button';
 import * as slotsApi from '../../api/slots';
 import * as studiesApi from '../../api/studies';
@@ -87,7 +88,7 @@ const AvailableStudies: React.FC = () => {
         <div className="space-y-1.5 text-sm text-secondary-600">
           <div className="flex items-center gap-2">
             <Clock size={14} className="shrink-0" />
-            <span>Deadline: {format(new Date(study.deadline), 'MMM d, HH:mm')}</span>
+            <span>Deadline: {format(new Date(study.deadline), 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
           </div>
           <div className="flex items-center gap-2">
             <Banknote size={14} className="shrink-0" />

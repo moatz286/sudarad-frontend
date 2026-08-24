@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import Button from '../common/Button';
 
 interface Radiologist {
@@ -357,7 +358,7 @@ const RadiologistManagement: React.FC = () => {
                     <div className="p-4 bg-secondary-50 rounded-xl text-center">
                       <Calendar size={24} className="mx-auto mb-2 text-green-600" />
                       <p className="text-sm font-medium text-secondary-900">
-                        {format(new Date(selectedRadiologist.createdAt), 'MMM yyyy')}
+                        {format(new Date(selectedRadiologist.createdAt), 'MMM yyyy', { locale: dateFnsLocale() })}
                       </p>
                       <p className="text-xs text-secondary-500">Joined</p>
                     </div>

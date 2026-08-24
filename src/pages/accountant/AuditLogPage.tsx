@@ -3,6 +3,7 @@ import { accountantApi } from '../../api/accountant';
 import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import { Filter } from 'lucide-react';
 import Button from '../../components/common/Button';
 
@@ -79,7 +80,7 @@ export default function AuditLogPage() {
             <tbody className="divide-y divide-slate-50">
               {logs.map(log => (
                 <tr key={log.id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{format(new Date(log.createdAt), 'dd MMM yyyy HH:mm')}</td>
+                  <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{format(new Date(log.createdAt), 'dd MMM yyyy HH:mm', { locale: dateFnsLocale() })}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${ACTION_COLORS[log.action] ?? 'bg-slate-100 text-slate-600'}`}>
                       {log.action.replace(/_/g, ' ')}
@@ -126,7 +127,7 @@ export default function AuditLogPage() {
                   </div>
                 )}
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                  <span>{format(new Date(log.createdAt), 'dd MMM yyyy HH:mm')}</span>
+                  <span>{format(new Date(log.createdAt), 'dd MMM yyyy HH:mm', { locale: dateFnsLocale() })}</span>
                 </div>
               </div>
             ))}

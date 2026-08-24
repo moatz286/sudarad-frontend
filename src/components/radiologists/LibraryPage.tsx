@@ -6,6 +6,7 @@ import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription 
 import { paymentsApi } from '../../api/payments';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';
 import Button from '../common/Button';
@@ -24,7 +25,7 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
     return (
       <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700">
         <Crown size={14} className="text-amber-500" />
-        {t('library.subscription.premiumActiveUntil', { date: format(new Date(sub!.expiresAt), 'dd MMM yyyy') })}
+        {t('library.subscription.premiumActiveUntil', { date: format(new Date(sub!.expiresAt), 'dd MMM yyyy', { locale: dateFnsLocale() }) })}
       </div>
     );
   }
@@ -86,7 +87,7 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
               {t('library.posts.byAuthor', {
                 firstName: post.author.firstName,
                 lastName: post.author.lastName,
-                date: format(new Date(post.createdAt), 'dd MMM yyyy'),
+                date: format(new Date(post.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() }),
               })}
             </p>
           </div>

@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
 import { cn, getErrorMessage } from '../lib/utils';
+import { dateFnsLocale } from '../lib/formatters';
 import { format } from 'date-fns';
 import Button from '../components/common/Button';
 
@@ -496,7 +497,7 @@ const DoctorConsultPage: React.FC = () => {
                   )}
                   {msg.fileUrl && <FileAttachment msg={msg} isDoctor={isDoctor} />}
                   <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-end me-1' : 'ms-1')}>
-                    {format(new Date(msg.sentAt), 'HH:mm')}
+                    {format(new Date(msg.sentAt), 'HH:mm', { locale: dateFnsLocale() })}
                   </p>
                 </div>
               </motion.div>

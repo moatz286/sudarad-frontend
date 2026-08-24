@@ -17,6 +17,7 @@ import {
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
 import VerificationGuard from '../common/VerificationGuard';
 import Button from '../common/Button';
@@ -421,11 +422,11 @@ const CenterRadiologists: React.FC = () => {
                         <p className="text-xs text-secondary-500">{t('radiologists:contracted.contract')}</p>
                         <p className="text-xs">
                           {rad.contractStart
-                            ? format(new Date(rad.contractStart), 'MMM yyyy')
+                            ? format(new Date(rad.contractStart), 'MMM yyyy', { locale: dateFnsLocale() })
                             : t('radiologists:contracted.contractNA')}{' '}
                           –{' '}
                           {rad.contractEnd
-                            ? format(new Date(rad.contractEnd), 'MMM yyyy')
+                            ? format(new Date(rad.contractEnd), 'MMM yyyy', { locale: dateFnsLocale() })
                             : t('radiologists:contracted.contractNA')}
                         </p>
                       </div>

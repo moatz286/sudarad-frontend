@@ -40,6 +40,7 @@ import {
   Event,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import api from '../../api/axios';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -264,7 +265,7 @@ const AuditLogs: React.FC = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           <Event fontSize="small" color="action" />
                           <Typography variant="body2">
-                            {format(new Date(log.createdAt), 'PPpp')}
+                            {format(new Date(log.createdAt), 'PPpp', { locale: dateFnsLocale() })}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -339,7 +340,7 @@ const AuditLogs: React.FC = () => {
                       <Grid container spacing={2}>
                         <Grid size={{ xs: 6 }}>
                           <Typography variant="body2" color="textSecondary">Timestamp</Typography>
-                          <Typography variant="body1">{format(new Date(selectedLog.createdAt), 'PPpp')}</Typography>
+                          <Typography variant="body1">{format(new Date(selectedLog.createdAt), 'PPpp', { locale: dateFnsLocale() })}</Typography>
                         </Grid>
                         <Grid size={{ xs: 6 }}>
                           <Typography variant="body2" color="textSecondary">Action</Typography>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import Button from '../common/Button';
 
 interface PricingRequest {
@@ -243,7 +244,7 @@ const PricingApproval: React.FC = () => {
                           </span>
                           <span className="flex items-center gap-1 text-secondary-500">
                             <Calendar size={14} />
-                            {format(new Date(request.createdAt), 'MMM dd, yyyy')}
+                            {format(new Date(request.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mt-2 text-sm text-secondary-500">

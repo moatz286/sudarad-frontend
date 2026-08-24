@@ -1,9 +1,14 @@
+import { arSA, enUS } from 'date-fns/locale';
 import i18n from '../i18n';
 
 const localeFor = (language?: string) => {
   const lang = language ?? i18n.language;
   return lang === 'ar' ? 'ar-SD' : 'en-US';
 };
+
+// For date-fns `format()`, which takes a Locale object rather than a BCP-47 tag.
+export const dateFnsLocale = (language?: string) =>
+  (language ?? i18n.language) === 'ar' ? arSA : enUS;
 
 export const formatDate = (date: string | Date, language?: string): string =>
   new Date(date).toLocaleDateString(localeFor(language), {

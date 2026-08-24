@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Send, ChevronDown, ChevronUp, User, Clock, Paperclip, FileText, LoaderCircle } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '../../lib/utils';
+import { dateFnsLocale } from '../../lib/formatters';
 import api from '../../api/axios';
 import Button from '../common/Button';
 
@@ -243,7 +244,7 @@ const DoctorConsultInbox: React.FC = () => {
                               )
                             )}
                             <p className={cn('text-xs text-secondary-400', isRad ? 'text-end me-1' : 'ms-1')}>
-                              {format(new Date(msg.sentAt), 'HH:mm')}
+                              {format(new Date(msg.sentAt), 'HH:mm', { locale: dateFnsLocale() })}
                             </p>
                           </div>
                         </div>

@@ -7,7 +7,7 @@ import type { Radiologist } from '../../types';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import Button from '../../components/common/Button';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   'bg-amber-100 text-amber-700',
@@ -95,14 +95,14 @@ export default function PayoutsPage() {
             <tbody className="divide-y divide-slate-50">
               {payouts.map(p => (
                 <tr key={p.id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 text-slate-600">{format(new Date(p.createdAt), 'dd MMM yyyy')}</td>
+                  <td className="px-4 py-3 text-slate-600">{format(new Date(p.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{p.radiologist?.user?.firstName} {p.radiologist?.user?.lastName}</td>
                   <td className="px-4 py-3 font-mono text-slate-700">{formatCurrency(p.amount)}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
                   </td>
                   <td className="px-4 py-3 text-slate-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-500">{p.paidAt ? format(new Date(p.paidAt), 'dd MMM yyyy') : '—'}</td>
+                  <td className="px-4 py-3 text-slate-500">{p.paidAt ? format(new Date(p.paidAt), 'dd MMM yyyy', { locale: dateFnsLocale() }) : '—'}</td>
                   <td className="px-4 py-3">
                     {p.status === 'PENDING' && (
                       <div className="flex gap-1.5">
@@ -125,7 +125,7 @@ export default function PayoutsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-slate-800">{p.radiologist?.user?.firstName} {p.radiologist?.user?.lastName}</p>
-                    <p className="text-xs text-slate-500">{format(new Date(p.createdAt), 'dd MMM yyyy')}</p>
+                    <p className="text-xs text-slate-500">{format(new Date(p.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
                 </div>
@@ -141,7 +141,7 @@ export default function PayoutsPage() {
                 {(p.referenceId || p.paidAt) && (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                     {p.referenceId && <span className="font-mono">Ref: {p.referenceId}</span>}
-                    {p.paidAt && <span>Paid: {format(new Date(p.paidAt), 'dd MMM yyyy')}</span>}
+                    {p.paidAt && <span>Paid: {format(new Date(p.paidAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</span>}
                   </div>
                 )}
               </div>

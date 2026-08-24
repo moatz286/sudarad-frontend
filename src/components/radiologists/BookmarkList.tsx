@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Bookmark, FileText, Trash2, Eye, Calendar, Activity } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
 import Button from '../common/Button';
 
@@ -97,7 +98,7 @@ const BookmarkList: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-secondary-400">
                 <div className="flex items-center gap-1">
                   <Calendar size={12} />
-                  <span>Saved {format(new Date(bookmark.createdAt), 'MMM dd, yyyy')}</span>
+                  <span>Saved {format(new Date(bookmark.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                 </div>
                 <Link to={`/radiologist/studies/${bookmark.studyId}`} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
                   View <Eye size={14} />

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Wifi, WifiOff, Users, AlertCircle, MessageSquare, LogIn } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { dateFnsLocale } from '../../lib/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import { format } from 'date-fns';
@@ -182,7 +183,7 @@ const Collaboration: React.FC = () => {
                         {msg.message.text}
                       </div>
                       <p className={cn('text-xs text-secondary-400', isOwn ? 'text-end' : 'text-start')}>
-                        {format(new Date(msg.message.sentAt), 'HH:mm')}
+                        {format(new Date(msg.message.sentAt), 'HH:mm', { locale: dateFnsLocale() })}
                       </p>
                     </div>
                   </motion.div>

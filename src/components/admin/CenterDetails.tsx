@@ -35,7 +35,7 @@ import { format } from 'date-fns';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
 import { toast } from 'react-toastify';
 import Button from '../common/Button';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
 interface MedicalCenter {
   id: string;
@@ -506,12 +506,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <div className="mt-4 pt-4 border-t border-secondary-100">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-secondary-500">Joined</span>
-                    <span className="text-secondary-900">{format(new Date(center.createdAt), 'MMM dd, yyyy')}</span>
+                    <span className="text-secondary-900">{format(new Date(center.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                   </div>
                   {center.verifiedAt && (
                     <div className="flex items-center justify-between text-sm mt-2">
                       <span className="text-secondary-500">Verified</span>
-                      <span className="text-secondary-900">{format(new Date(center.verifiedAt), 'MMM dd, yyyy')}</span>
+                      <span className="text-secondary-900">{format(new Date(center.verifiedAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                     </div>
                   )}
                 </div>
@@ -597,7 +597,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                           </span>
                         </td>
                         <td className="px-4 py-3 text-secondary-500">
-                          {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy') : '-'}
+                          {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) : '-'}
                         </td>
                       </tr>
                     ))}
@@ -621,7 +621,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm text-secondary-900">SDG {price.price}</span>
                       <span className="text-xs text-secondary-500">
-                        {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy') : '-'}
+                        {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) : '-'}
                       </span>
                     </div>
                   </div>
@@ -665,7 +665,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     <div className="flex items-center gap-4 mt-3 text-sm text-secondary-500">
                       <div className="flex items-center gap-1">
                         <Calendar size={14} />
-                        <span>{format(new Date(contract.startDate), 'MMM dd, yyyy')} - {format(new Date(contract.endDate), 'MMM dd, yyyy')}</span>
+                        <span>{format(new Date(contract.startDate), 'MMM dd, yyyy', { locale: dateFnsLocale() })} - {format(new Date(contract.endDate), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                       </div>
                     </div>
                   </div>
@@ -709,7 +709,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                         <td className="px-4 py-3 font-mono text-sm text-secondary-600">{study.studyId}</td>
                         <td className="px-4 py-3 font-medium text-secondary-900">{study.patientName}</td>
                         <td className="px-4 py-3 text-secondary-600">{study.modality}</td>
-                        <td className="px-4 py-3 text-secondary-600">{format(new Date(study.date), 'MMM dd, HH:mm')}</td>
+                        <td className="px-4 py-3 text-secondary-600">{format(new Date(study.date), 'MMM dd, HH:mm', { locale: dateFnsLocale() })}</td>
                         <td className="px-4 py-3">
                           <span className={cn(
                             "px-2 py-1 rounded-full text-xs font-medium",
@@ -746,7 +746,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                       <span className="font-medium text-secondary-900">SDG {study.price}</span>
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
-                      <span>{format(new Date(study.date), 'MMM dd, HH:mm')}</span>
+                      <span>{format(new Date(study.date), 'MMM dd, HH:mm', { locale: dateFnsLocale() })}</span>
                     </div>
                   </div>
                 ))}

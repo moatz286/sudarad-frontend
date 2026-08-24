@@ -16,6 +16,7 @@ import {
 import api from '../../api/axios';
 import { getErrorMessage } from '../../lib/utils';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
 import Button from '../common/Button';
 
@@ -210,7 +211,7 @@ const TeachingLibrary: React.FC = () => {
                   <div className="flex items-center justify-between pt-3 border-t border-secondary-100">
                     <div className="flex items-center gap-1 text-xs text-secondary-400">
                       <Calendar size={12} />
-                      <span>{t('cases.addedOn', { date: format(new Date(case_.createdAt), 'MMM dd, yyyy') })}</span>
+                      <span>{t('cases.addedOn', { date: format(new Date(case_.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) })}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {/* ✅ NEW: visual state for already-bookmarked cases */}

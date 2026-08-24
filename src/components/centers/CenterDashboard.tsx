@@ -23,7 +23,7 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
 import Button from '../common/Button';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
 interface CenterStats {
   totalStudies: number;
@@ -350,7 +350,7 @@ const CenterDashboard: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-4 py-4 text-sm text-secondary-700">
-                          {format(new Date(study.deadline), 'PPp')}
+                          {format(new Date(study.deadline), 'PPp', { locale: dateFnsLocale() })}
                         </td>
                         <td className="px-4 py-4">
                           <Button
@@ -401,7 +401,7 @@ const CenterDashboard: React.FC = () => {
                       </Button>
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
-                      <span>{format(new Date(study.deadline), 'PPp')}</span>
+                      <span>{format(new Date(study.deadline), 'PPp', { locale: dateFnsLocale() })}</span>
                     </div>
                   </div>
                 ))
