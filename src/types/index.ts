@@ -374,7 +374,9 @@ export interface Notification {
   userId: string;
   type: string;
   title: string;
+  titleAr?: string;
   message: string;
+  messageAr?: string;
   data?: Record<string, unknown>;
   isRead: boolean;
   readAt?: string;

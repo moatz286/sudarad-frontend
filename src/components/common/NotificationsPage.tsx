@@ -20,7 +20,7 @@ import type { Notification } from '../../types';
 import Button from '../common/Button';
 
 const NotificationsPage: React.FC = () => {
-  const { t } = useTranslation(['notifications', 'common']);
+  const { t, i18n } = useTranslation(['notifications', 'common']);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -168,8 +168,12 @@ const NotificationsPage: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-secondary-900">{notification.title}</h3>
-                      <p className="text-secondary-600 text-sm mt-1 break-words">{notification.message}</p>
+                      <h3 className="font-semibold text-secondary-900">
+                        {i18n.language === 'ar' && notification.titleAr ? notification.titleAr : notification.title}
+                      </h3>
+                      <p className="text-secondary-600 text-sm mt-1 break-words">
+                        {i18n.language === 'ar' && notification.messageAr ? notification.messageAr : notification.message}
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-xs text-secondary-400 flex items-center gap-1 whitespace-nowrap">
