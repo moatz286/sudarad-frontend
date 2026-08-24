@@ -52,7 +52,7 @@ export default function ReceiptsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Filter size={16} className="text-slate-400" />
         {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
           <Button key={s} variant="ghost" size="xs" onClick={() => setFilter(s)}
