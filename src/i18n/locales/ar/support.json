@@ -32,6 +32,18 @@
       "open": "مفتوحة",
       "resolved": "محلولة",
       "all": "الكل"
+    },
+    "statuses": {
+      "OPEN": "مفتوحة",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "WAITING_FOR_CENTER": "بانتظار المركز",
+      "RESOLVED": "محلولة",
+      "CLOSED": "مغلقة"
+    },
+    "slaStatuses": {
+      "ON_TRACK": "ضمن الوقت",
+      "AT_RISK": "معرّضة للخطر",
+      "OVERDUE": "متأخرة"
     }
   },
   "newTicket": {
@@ -58,7 +70,9 @@
       "ACCOUNT": "الحساب",
       "REPORT": "التقرير",
       "BILLING": "الفوترة",
+      "ONBOARDING": "التهيئة الأولية",
       "TRAINING": "التدريب",
+      "TECHNICAL": "مشكلة تقنية",
       "OTHER": "أخرى"
     },
     "priorities": {
@@ -67,5 +81,171 @@
       "HIGH": { "label": "مرتفع", "hint": "يعطّل جزءًا من سير عملك" },
       "URGENT": { "label": "عاجل", "hint": "سيؤدي هذا إلى تنبيه الدعم فورًا" }
     }
+  },
+  "agentHealthMonitor": {
+    "title": "حالة الوكيل",
+    "backToAllCenters": "العودة إلى جميع المراكز",
+    "centerHeading": "{{name}} — حالة الوكيل",
+    "defaultCenterName": "المركز",
+    "allCentersOnline": "✓ جميع المراكز متصلة",
+    "uptimeLabel": "نسبة التشغيل خلال 24 ساعة",
+    "currentStatusLabel": "الحالة الحالية",
+    "unlinkedStudiesLabel": "الحالات غير المرتبطة",
+    "table": {
+      "checkedAt": "وقت الفحص",
+      "status": "الحالة",
+      "version": "الإصدار",
+      "queue": "قائمة الانتظار",
+      "unlinked": "غير مرتبطة"
+    },
+    "queueSummary": "{{pending}} قيد الانتظار / {{uploading}} قيد الرفع / {{failed}} فاشلة",
+    "versionLabel": "الإصدار: {{version}}",
+    "unlinkedCountLabel": "غير مرتبطة: {{count}}",
+    "pendingCountLabel": "قيد الانتظار: {{count}}",
+    "failedCountLabel": "فاشلة: {{count}}",
+    "lastSeenLabel": "آخر ظهور {{time}}",
+    "offlineSinceLabel": "غير متصل — {{time}}",
+    "statuses": {
+      "ONLINE": "متصل",
+      "DEGRADED": "متدهور",
+      "OFFLINE": "غير متصل",
+      "UNKNOWN": "غير معروف"
+    }
+  },
+  "knowledgeBaseManager": {
+    "title": "قاعدة المعرفة",
+    "newArticleButton": "مقالة جديدة",
+    "newArticleHeading": "مقالة جديدة",
+    "editArticleHeading": "تعديل المقالة",
+    "categoryCount": "{{category}} ({{count}})",
+    "publishedBadge": "منشورة",
+    "draftBadge": "مسودة",
+    "saveAsDraft": "حفظ كمسودة",
+    "fields": {
+      "slug": "الرابط المختصر",
+      "titleEnglish": "العنوان (بالإنجليزية)",
+      "titleArabic": "العنوان (بالعربية)",
+      "tags": "الوسوم (مفصولة بفواصل)",
+      "order": "الترتيب",
+      "contentEnglish": "المحتوى (Markdown، بالإنجليزية)",
+      "contentArabic": "المحتوى (Markdown، بالعربية)"
+    }
+  },
+  "supportContacts": {
+    "title": "جهات اتصال الدعم",
+    "editContactTitle": "تعديل جهة الاتصال",
+    "table": {
+      "center": "المركز",
+      "whatsapp": "واتساب",
+      "phone": "الهاتف",
+      "preferred": "المفضّلة",
+      "language": "اللغة",
+      "actions": "الإجراءات"
+    },
+    "preferredLabel": "المفضّلة: {{value}}",
+    "languageLabel": "اللغة: {{value}}",
+    "fields": {
+      "whatsappNumber": "رقم واتساب",
+      "primaryPhone": "الهاتف الأساسي",
+      "secondaryPhone": "الهاتف الثانوي",
+      "notes": "ملاحظات"
+    },
+    "preferredChannels": {
+      "WHATSAPP": "واتساب",
+      "PHONE": "الهاتف",
+      "EMAIL": "البريد الإلكتروني"
+    },
+    "languages": {
+      "AR": "العربية",
+      "EN": "الإنجليزية"
+    }
+  },
+  "supportDashboard": {
+    "title": "لوحة تحكم الدعم",
+    "loading": "جارٍ تحميل اللوحة…",
+    "openTickets": "التذاكر المفتوحة",
+    "inProgressCount": "{{count}} قيد التنفيذ",
+    "slaCompliance": "الالتزام بمستوى الخدمة",
+    "slaBreached": "تجاوز مستوى الخدمة",
+    "avgResponseTime": "متوسط وقت الاستجابة",
+    "noAlerts": "لا توجد تنبيهات غير مؤكدة.",
+    "ticketsTrend": "التذاكر (آخر 14 يومًا)",
+    "topCategories": "أهم الفئات"
+  },
+  "supportTicketDetail": {
+    "loading": "جارٍ تحميل التذكرة…",
+    "notFound": "التذكرة غير موجودة.",
+    "backToTickets": "العودة إلى التذاكر",
+    "internal": "داخلية",
+    "internalNoteLabel": "ملاحظة داخلية (لا تظهر للمركز)",
+    "replyPlaceholder": "اكتب ردًا…",
+    "attachFile": "إرفاق ملف",
+    "send": "إرسال",
+    "fields": {
+      "status": "الحالة",
+      "priority": "الأولوية",
+      "category": "الفئة"
+    },
+    "center": "المركز",
+    "submittedBy": "مقدَّمة من",
+    "device": "الجهاز",
+    "sla": "مستوى الخدمة",
+    "responseDue": "موعد الاستجابة: {{date}}",
+    "resolutionDue": "موعد الحل: {{date}}",
+    "attachments": "المرفقات",
+    "attachmentLabel": "مرفق {{index}}",
+    "resolveTicket": "حل التذكرة",
+    "confirmResolve": "تأكيد الحل",
+    "resolutionPlaceholder": "الحل",
+    "rootCausePlaceholder": "السبب الجذري",
+    "preventionActionPlaceholder": "إجراء الوقاية",
+    "notAvailable": "غير متوفر"
+  },
+  "supportTicketList": {
+    "title": "تذاكر الدعم",
+    "statusTabs": {
+      "ALL": "الكل",
+      "OPEN": "مفتوحة",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "WAITING_FOR_CENTER": "بانتظار المركز",
+      "RESOLVED": "محلولة",
+      "CLOSED": "مغلقة"
+    },
+    "allPriorities": "كل الأولويات",
+    "searchPlaceholder": "ابحث بالعنوان أو الوصف أو رقم التذكرة أو المركز…",
+    "table": {
+      "ticketNumber": "رقم التذكرة",
+      "priority": "الأولوية",
+      "category": "الفئة",
+      "center": "المركز",
+      "title": "العنوان",
+      "status": "الحالة",
+      "sla": "مستوى الخدمة",
+      "created": "تاريخ الإنشاء"
+    },
+    "error": "فشل تحميل التذاكر.",
+    "noTickets": "لا توجد تذاكر.",
+    "pagination": "صفحة {{page}} من {{totalPages}} ({{total}} إجمالاً)",
+    "prev": "السابق",
+    "next": "التالي"
+  },
+  "systemAlerts": {
+    "title": "تنبيهات النظام",
+    "allSeverities": "كل درجات الخطورة",
+    "severities": {
+      "CRITICAL": "حرجة",
+      "WARNING": "تحذير",
+      "INFO": "معلومة"
+    },
+    "table": {
+      "type": "النوع",
+      "severity": "الخطورة",
+      "center": "المركز",
+      "message": "الرسالة",
+      "created": "تاريخ الإنشاء",
+      "actions": "الإجراءات"
+    },
+    "noAlerts": "لا توجد تنبيهات غير مؤكدة 🎉",
+    "acknowledge": "تأكيد الاطلاع"
   }
 }

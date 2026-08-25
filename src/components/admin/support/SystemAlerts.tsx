@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check } from 'lucide-react';
 import * as supportApi from '../../../api/support';
 import type { SystemAlert } from '../../../api/support';
@@ -8,6 +9,7 @@ import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
 
 const SystemAlerts: React.FC = () => {
+  const { t } = useTranslation('support');
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [severity, setSeverity] = useState('');
@@ -32,13 +34,13 @@ const SystemAlerts: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-secondary-900 flex items-center gap-2">
-          <AlertTriangle size={22} className="text-amber-500" /> System Alerts
+          <AlertTriangle size={22} className="text-amber-500" /> {t('systemAlerts.title')}
         </h1>
         <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900">
-          <option value="">All severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="WARNING">Warning</option>
-          <option value="INFO">Info</option>
+          <option value="">{t('systemAlerts.allSeverities')}</option>
+          <option value="CRITICAL">{t('systemAlerts.severities.CRITICAL')}</option>
+          <option value="WARNING">{t('systemAlerts.severities.WARNING')}</option>
+          <option value="INFO">{t('systemAlerts.severities.INFO')}</option>
         </select>
       </div>
 
@@ -46,20 +48,20 @@ const SystemAlerts: React.FC = () => {
         <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead><tr className="table-header">
-            <th className="px-4 py-3 text-start">Type</th>
-            <th className="px-4 py-3 text-start">Severity</th>
-            <th className="px-4 py-3 text-start">Center</th>
-            <th className="px-4 py-3 text-start">Message</th>
-            <th className="px-4 py-3 text-start">Created</th>
-            <th className="px-4 py-3 text-start">Actions</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.type')}</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.severity')}</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.center')}</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.message')}</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.created')}</th>
+            <th className="px-4 py-3 text-start">{t('systemAlerts.table.actions')}</th>
           </tr></thead>
           <tbody>
-            {loading && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">Loading…</td></tr>}
-            {!loading && alerts.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">No unacknowledged alerts 🎉</td></tr>}
+            {loading && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">{t('helpCenter.loading')}</td></tr>}
+            {!loading && alerts.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-secondary-500">{t('systemAlerts.noAlerts')}</td></tr>}
             {!loading && alerts.map((a) => (
               <tr key={a.id} className={cn('table-row', !a.acknowledged && 'bg-rose-500/5')}>
                 <td className="px-4 py-3 text-secondary-300">{a.type.replace(/_/g, ' ')}</td>
-                <td className="px-4 py-3"><span className={alertSeverityBadge(a.severity)}>{a.severity}</span></td>
+                <td className="px-4 py-3"><span className={alertSeverityBadge(a.severity)}>{t(`systemAlerts.severities.${a.severity}`, { defaultValue: a.severity })}</span></td>
                 <td className="px-4 py-3 text-secondary-400">{a.center?.name ?? '—'}</td>
                 <td className="px-4 py-3 text-secondary-200 max-w-md">
                   <p className="font-medium">{a.title}</p>
@@ -69,7 +71,7 @@ const SystemAlerts: React.FC = () => {
                 <td className="px-4 py-3">
                   {!a.acknowledged && (
                     <Button variant="secondary" onClick={() => acknowledge(a.id)} className="flex items-center gap-1 text-xs py-1.5">
-                      <Check size={12} /> Acknowledge
+                      <Check size={12} /> {t('systemAlerts.acknowledge')}
                     </Button>
                   )}
                 </td>
@@ -80,8 +82,8 @@ const SystemAlerts: React.FC = () => {
         </div>
 
         <div className="divide-y divide-secondary-800 sm:hidden">
-          {loading && <div className="px-4 py-8 text-center text-secondary-500">Loading…</div>}
-          {!loading && alerts.length === 0 && <div className="px-4 py-8 text-center text-secondary-500">No unacknowledged alerts 🎉</div>}
+          {loading && <div className="px-4 py-8 text-center text-secondary-500">{t('helpCenter.loading')}</div>}
+          {!loading && alerts.length === 0 && <div className="px-4 py-8 text-center text-secondary-500">{t('systemAlerts.noAlerts')}</div>}
           {!loading && alerts.map((a) => (
             <div key={a.id} className={cn('space-y-2 p-4', !a.acknowledged && 'bg-rose-500/5')}>
               <div className="flex items-start justify-between gap-3">
@@ -89,7 +91,7 @@ const SystemAlerts: React.FC = () => {
                   <p className="truncate font-medium text-secondary-200">{a.title}</p>
                   <p className="text-xs text-secondary-500">{a.type.replace(/_/g, ' ')}</p>
                 </div>
-                <span className={`shrink-0 ${alertSeverityBadge(a.severity)}`}>{a.severity}</span>
+                <span className={`shrink-0 ${alertSeverityBadge(a.severity)}`}>{t(`systemAlerts.severities.${a.severity}`, { defaultValue: a.severity })}</span>
               </div>
               <p className="text-sm text-secondary-400">{a.message}</p>
               <div className="flex items-center justify-between gap-3">
@@ -99,7 +101,7 @@ const SystemAlerts: React.FC = () => {
                 </div>
                 {!a.acknowledged && (
                   <Button variant="secondary" onClick={() => acknowledge(a.id)} className="shrink-0 flex items-center gap-1 text-xs py-1.5">
-                    <Check size={12} /> Acknowledge
+                    <Check size={12} /> {t('systemAlerts.acknowledge')}
                   </Button>
                 )}
               </div>

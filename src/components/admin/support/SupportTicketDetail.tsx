@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Send, Paperclip, ArrowLeft, MessageSquareLock } from 'lucide-react';
 import * as supportApi from '../../../api/support';
@@ -13,6 +14,7 @@ const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', '
 const PRIORITIES: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 
 const SupportTicketDetail: React.FC = () => {
+  const { t } = useTranslation('support');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
@@ -72,20 +74,20 @@ const SupportTicketDetail: React.FC = () => {
     fetchTicket();
   };
 
-  if (loading) return <div className="p-8 text-center text-secondary-500">Loading ticket…</div>;
-  if (!ticket) return <div className="p-8 text-center text-rose-400">Ticket not found.</div>;
+  if (loading) return <div className="p-8 text-center text-secondary-500">{t('supportTicketDetail.loading')}</div>;
+  if (!ticket) return <div className="p-8 text-center text-rose-400">{t('supportTicketDetail.notFound')}</div>;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
       <Button variant="link" onClick={() => navigate('/admin/support/tickets')} className="gap-1 text-sm text-secondary-400 hover:text-secondary-200">
-        <ArrowLeft size={16} /> Back to tickets
+        <ArrowLeft size={16} /> {t('supportTicketDetail.backToTickets')}
       </Button>
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono text-sm text-blue-400">{ticket.ticketNumber}</span>
         <h1 className="text-lg font-semibold text-secondary-900 flex-1">{ticket.title}</h1>
-        <span className={ticketStatusBadge(ticket.status)}>{ticket.status.replace(/_/g, ' ')}</span>
-        <span className={ticketPriorityBadge(ticket.priority)}>{ticket.priority}</span>
+        <span className={ticketStatusBadge(ticket.status)}>{t(`tickets.statuses.${ticket.status}`)}</span>
+        <span className={ticketPriorityBadge(ticket.priority)}>{t(`newTicket.priorities.${ticket.priority}.label`)}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -99,7 +101,7 @@ const SupportTicketDetail: React.FC = () => {
                   <div key={m.id} className="flex justify-end">
                     <div className="max-w-[80%] rounded-2xl px-4 py-2 text-sm bg-amber-500/10 border border-amber-500/30 text-amber-200">
                       <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-amber-400 mb-1">
-                        <MessageSquareLock size={12} /> Internal
+                        <MessageSquareLock size={12} /> {t('supportTicketDetail.internal')}
                       </div>
                       {m.message}
                       <p className="text-[10px] text-amber-500/70 mt-1">{formatDateTime(m.createdAt)}</p>
@@ -128,19 +130,19 @@ const SupportTicketDetail: React.FC = () => {
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Type a reply…"
+              placeholder={t('supportTicketDetail.replyPlaceholder')}
               rows={2}
               className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-xs text-secondary-400">
                 <input type="checkbox" checked={isInternal} onChange={(e) => setIsInternal(e.target.checked)} />
-                Internal note (not shown to center)
+                {t('supportTicketDetail.internalNoteLabel')}
               </label>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" className="p-2" title="Attach file"><Paperclip size={16} /></Button>
+                <Button variant="secondary" className="p-2" title={t('supportTicketDetail.attachFile')} aria-label={t('supportTicketDetail.attachFile')}><Paperclip size={16} /></Button>
                 <Button variant="primary" onClick={handleSend} disabled={sending || !message.trim()} className="flex items-center gap-2 disabled:opacity-50">
-                  <Send size={15} /> Send
+                  <Send size={15} /> {t('supportTicketDetail.send')}
                 </Button>
               </div>
             </div>
@@ -151,60 +153,60 @@ const SupportTicketDetail: React.FC = () => {
         <div className="space-y-4">
           <div className="card p-4 space-y-3">
             <div>
-              <label htmlFor="ticket-status" className="text-xs text-secondary-500">Status</label>
+              <label htmlFor="ticket-status" className="text-xs text-secondary-500">{t('supportTicketDetail.fields.status')}</label>
               <select
                 id="ticket-status"
                 value={ticket.status}
                 onChange={(e) => handleUpdate({ status: e.target.value as TicketStatus })}
                 className="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
               >
-                {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                {STATUSES.map((s) => <option key={s} value={s}>{t(`tickets.statuses.${s}`)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="ticket-priority" className="text-xs text-secondary-500">Priority</label>
+              <label htmlFor="ticket-priority" className="text-xs text-secondary-500">{t('supportTicketDetail.fields.priority')}</label>
               <select
                 id="ticket-priority"
                 value={ticket.priority}
                 onChange={(e) => handleUpdate({ priority: e.target.value as TicketPriority })}
                 className="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
               >
-                {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+                {PRIORITIES.map((p) => <option key={p} value={p}>{t(`newTicket.priorities.${p}.label`)}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-xs text-secondary-500">Category</label>
-              <p className="text-sm text-secondary-200 mt-1">{ticket.category}</p>
+              <label className="text-xs text-secondary-500">{t('supportTicketDetail.fields.category')}</label>
+              <p className="text-sm text-secondary-200 mt-1">{t(`newTicket.categories.${ticket.category}`, { defaultValue: ticket.category })}</p>
             </div>
           </div>
 
           <div className="card p-4 space-y-2">
-            <p className="text-xs text-secondary-500 uppercase tracking-wide">Center</p>
-            <p className="text-sm text-secondary-200">{ticket.center?.name ?? 'N/A'}</p>
-            <p className="text-xs text-secondary-500 uppercase tracking-wide pt-2">Submitted by</p>
+            <p className="text-xs text-secondary-500 uppercase tracking-wide">{t('supportTicketDetail.center')}</p>
+            <p className="text-sm text-secondary-200">{ticket.center?.name ?? t('supportTicketDetail.notAvailable')}</p>
+            <p className="text-xs text-secondary-500 uppercase tracking-wide pt-2">{t('supportTicketDetail.submittedBy')}</p>
             <p className="text-sm text-secondary-200">{ticket.user ? `${ticket.user.firstName} ${ticket.user.lastName}` : '—'}</p>
           </div>
 
           {ticket.deviceInfo && (
             <div className="card p-4 space-y-1">
-              <p className="text-xs text-secondary-500 uppercase tracking-wide">Device</p>
+              <p className="text-xs text-secondary-500 uppercase tracking-wide">{t('supportTicketDetail.device')}</p>
               <pre className="text-xs text-secondary-300 whitespace-pre-wrap break-words">{JSON.stringify(ticket.deviceInfo, null, 2)}</pre>
             </div>
           )}
 
           <div className="card p-4 space-y-2">
-            <p className="text-xs text-secondary-500 uppercase tracking-wide">SLA</p>
-            <span className={slaStatusBadge(ticket.slaStatus)}>{ticket.slaStatus.replace('_', ' ')}</span>
-            <p className="text-xs text-secondary-400">Response due: {formatDateTime(ticket.responseDeadline)}</p>
-            <p className="text-xs text-secondary-400">Resolution due: {formatDateTime(ticket.resolutionDeadline)}</p>
+            <p className="text-xs text-secondary-500 uppercase tracking-wide">{t('supportTicketDetail.sla')}</p>
+            <span className={slaStatusBadge(ticket.slaStatus)}>{t(`tickets.slaStatuses.${ticket.slaStatus}`)}</span>
+            <p className="text-xs text-secondary-400">{t('supportTicketDetail.responseDue', { date: formatDateTime(ticket.responseDeadline) })}</p>
+            <p className="text-xs text-secondary-400">{t('supportTicketDetail.resolutionDue', { date: formatDateTime(ticket.resolutionDeadline) })}</p>
           </div>
 
           {ticket.attachments.length > 0 && (
             <div className="card p-4 space-y-2">
-              <p className="text-xs text-secondary-500 uppercase tracking-wide">Attachments</p>
+              <p className="text-xs text-secondary-500 uppercase tracking-wide">{t('supportTicketDetail.attachments')}</p>
               {ticket.attachments.map((url, i) => (
                 <a key={i} href={url} target="_blank" rel="noreferrer" className="block text-xs text-blue-400 hover:underline truncate">
-                  Attachment {i + 1}
+                  {t('supportTicketDetail.attachmentLabel', { index: i + 1 })}
                 </a>
               ))}
             </div>
@@ -213,13 +215,13 @@ const SupportTicketDetail: React.FC = () => {
           {ticket.status !== 'RESOLVED' && ticket.status !== 'CLOSED' && (
             <div className="card p-4 space-y-3">
               {!showResolve ? (
-                <Button variant="primary" onClick={() => setShowResolve(true)} className="w-full">Resolve ticket</Button>
+                <Button variant="primary" onClick={() => setShowResolve(true)} className="w-full">{t('supportTicketDetail.resolveTicket')}</Button>
               ) : (
                 <>
-                  <textarea placeholder="Resolution" value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
-                  <textarea placeholder="Root cause" value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
-                  <textarea placeholder="Prevention action" value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
-                  <Button variant="primary" onClick={handleResolve} className="w-full">Confirm resolve</Button>
+                  <textarea placeholder={t('supportTicketDetail.resolutionPlaceholder')} value={resolution.resolution} onChange={(e) => setResolution((r) => ({ ...r, resolution: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
+                  <textarea placeholder={t('supportTicketDetail.rootCausePlaceholder')} value={resolution.rootCause} onChange={(e) => setResolution((r) => ({ ...r, rootCause: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
+                  <textarea placeholder={t('supportTicketDetail.preventionActionPlaceholder')} value={resolution.preventionAction} onChange={(e) => setResolution((r) => ({ ...r, preventionAction: e.target.value }))} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-secondary-900" rows={2} />
+                  <Button variant="primary" onClick={handleResolve} className="w-full">{t('supportTicketDetail.confirmResolve')}</Button>
                 </>
               )}
             </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Ticket, AlertTriangle, Clock, Activity } from 'lucide-react';
@@ -20,6 +21,7 @@ const CHART_COLORS = {
 type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[number];
 
 const SupportDashboard: React.FC = () => {
+  const { t } = useTranslation('support');
   const navigate = useNavigate();
   const [stats, setStats] = useState<supportApi.SupportStats | null>(null);
   const [alerts, setAlerts] = useState<supportApi.SystemAlert[]>([]);
@@ -41,13 +43,17 @@ const SupportDashboard: React.FC = () => {
     }).finally(() => setLoading(false));
   }, []);
 
-  if (loading || !stats) return <div className="p-8 text-center text-secondary-500">Loading dashboard…</div>;
+  if (loading || !stats) return <div className="p-8 text-center text-secondary-500">{t('supportDashboard.loading')}</div>;
 
   const allOnline = health.length > 0 && health.every((c) => c.status === 'ONLINE');
+  const topCategories = stats.topCategories.map((c) => ({
+    ...c,
+    category: t(`newTicket.categories.${c.category}`, { defaultValue: c.category }),
+  }));
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-      <h1 className="text-xl font-semibold text-secondary-900">Support Dashboard</h1>
+      <h1 className="text-xl font-semibold text-secondary-900">{t('supportDashboard.title')}</h1>
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -56,35 +62,35 @@ const SupportDashboard: React.FC = () => {
             <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-400"><Ticket size={20} /></div>
           </div>
           <p className="text-2xl font-bold text-secondary-100">{stats.tickets.open}</p>
-          <p className="text-secondary-500 text-sm">Open Tickets</p>
+          <p className="text-secondary-500 text-sm">{t('supportDashboard.openTickets')}</p>
           <div className="flex gap-2 mt-2 text-xs">
-            <span className="flex items-center gap-1 text-secondary-400"><span className="h-1.5 w-1.5 rounded-full bg-blue-400" /> {stats.tickets.inProgress} in progress</span>
+            <span className="flex items-center gap-1 text-secondary-400"><span className="h-1.5 w-1.5 rounded-full bg-blue-400" /> {t('supportDashboard.inProgressCount', { count: stats.tickets.inProgress })}</span>
           </div>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="stat-card">
           <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 w-fit mb-3"><Clock size={20} /></div>
           <p className="text-2xl font-bold text-secondary-100">{stats.slaComplianceRate.toFixed(0)}%</p>
-          <p className="text-secondary-500 text-sm">SLA Compliance</p>
+          <p className="text-secondary-500 text-sm">{t('supportDashboard.slaCompliance')}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="stat-card">
           <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-400 w-fit mb-3"><AlertTriangle size={20} /></div>
           <p className={cn('text-2xl font-bold', stats.tickets.slaBreached > 0 ? 'text-rose-400 animate-pulse' : 'text-secondary-100')}>{stats.tickets.slaBreached}</p>
-          <p className="text-secondary-500 text-sm">SLA Breached</p>
+          <p className="text-secondary-500 text-sm">{t('supportDashboard.slaBreached')}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="stat-card">
           <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 w-fit mb-3"><Activity size={20} /></div>
           <p className="text-2xl font-bold text-secondary-100">{stats.avgResponseTimeHours.toFixed(1)}h</p>
-          <p className="text-secondary-500 text-sm">Avg Response Time</p>
+          <p className="text-secondary-500 text-sm">{t('supportDashboard.avgResponseTime')}</p>
         </motion.div>
       </div>
 
       {/* Agent health overview */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">Agent Health</h2>
-        {allOnline && <div className="card p-3 bg-emerald-500/10 border-emerald-500/30 text-emerald-300 text-sm">✓ All centers online</div>}
+        <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">{t('common:nav.agentHealth')}</h2>
+        {allOnline && <div className="card p-3 bg-emerald-500/10 border-emerald-500/30 text-emerald-300 text-sm">{t('agentHealthMonitor.allCentersOnline')}</div>}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {health.map((c) => (
             <div key={c.centerId} onClick={() => navigate(`/admin/support/agent-health/${c.centerId}`)} className="card p-3 cursor-pointer hover:border-blue-500/50">
@@ -101,17 +107,17 @@ const SupportDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Open tickets */}
         <div className="card p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">Open Tickets</h2>
+          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">{t('supportDashboard.openTickets')}</h2>
           <div className="space-y-2">
-            {tickets.map((t) => (
-              <div key={t.id} onClick={() => navigate(`/admin/support/tickets/${t.id}`)} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 cursor-pointer">
+            {tickets.map((ticket) => (
+              <div key={ticket.id} onClick={() => navigate(`/admin/support/tickets/${ticket.id}`)} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 cursor-pointer">
                 <div className="min-w-0">
-                  <p className="text-sm text-secondary-200 truncate">{t.title}</p>
-                  <p className="text-xs text-secondary-500">{t.center?.name ?? '—'} · {timeAgo(t.createdAt)}</p>
+                  <p className="text-sm text-secondary-200 truncate">{ticket.title}</p>
+                  <p className="text-xs text-secondary-500">{ticket.center?.name ?? '—'} · {timeAgo(ticket.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={ticketPriorityBadge(t.priority)}>{t.priority}</span>
-                  <span className={slaStatusBadge(t.slaStatus)}>{t.slaStatus.replace('_', ' ')}</span>
+                  <span className={ticketPriorityBadge(ticket.priority)}>{t(`newTicket.priorities.${ticket.priority}.label`)}</span>
+                  <span className={slaStatusBadge(ticket.slaStatus)}>{t(`tickets.slaStatuses.${ticket.slaStatus}`)}</span>
                 </div>
               </div>
             ))}
@@ -120,9 +126,9 @@ const SupportDashboard: React.FC = () => {
 
         {/* Alerts */}
         <div className="card p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">System Alerts</h2>
+          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide">{t('systemAlerts.title')}</h2>
           <div className="space-y-2">
-            {alerts.length === 0 && <p className="text-sm text-secondary-500">No unacknowledged alerts.</p>}
+            {alerts.length === 0 && <p className="text-sm text-secondary-500">{t('supportDashboard.noAlerts')}</p>}
             {alerts.map((a) => (
               <div key={a.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/50">
                 <div className="min-w-0">
@@ -130,7 +136,7 @@ const SupportDashboard: React.FC = () => {
                   <p className="text-xs text-secondary-500">{timeAgo(a.createdAt)}</p>
                 </div>
                 <Button variant="secondary" onClick={async () => { await supportApi.acknowledgeAlert(a.id); setAlerts((prev) => prev.filter((x) => x.id !== a.id)); }} className="text-xs py-1 px-2 shrink-0">
-                  Acknowledge
+                  {t('systemAlerts.acknowledge')}
                 </Button>
               </div>
             ))}
@@ -140,7 +146,7 @@ const SupportDashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card p-4">
-          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">Tickets (last 14 days)</h2>
+          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">{t('supportDashboard.ticketsTrend')}</h2>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={stats.ticketsTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #1e2d45)" />
@@ -153,9 +159,9 @@ const SupportDashboard: React.FC = () => {
         </div>
 
         <div className="card p-4">
-          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">Top Categories</h2>
+          <h2 className="text-sm font-semibold text-secondary-400 uppercase tracking-wide mb-3">{t('supportDashboard.topCategories')}</h2>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={stats.topCategories} layout="vertical">
+            <BarChart data={topCategories} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200, #1e2d45)" horizontal={false} />
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />
               <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11, fill: 'var(--color-slate-400, #64748b)' }} />

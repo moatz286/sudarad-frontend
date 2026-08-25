@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import Button from '../common/Button';
 import {
   BarChart3,
@@ -47,6 +48,7 @@ const StatCard: React.FC<{
 );
 
 const SystemReport: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [stats, setStats] = useState<AppStats | null>(null);
   const [centers, setCenters] = useState<CenterStat[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,12 +71,12 @@ const SystemReport: React.FC = () => {
       setCenters(Array.isArray(centersData) ? centersData : (centersData?.centers ?? []));
       setLastUpdated(new Date());
     } catch {
-      setError('Failed to load system report data.');
+      setError(t('admin:systemReport.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, t]);
 
   // Intentionally mount-only: fromDate/toDate start empty and are only
   // applied when the user clicks Refresh (fetchData(true) below), not
@@ -85,16 +87,16 @@ const SystemReport: React.FC = () => {
   const handleExportCSV = () => {
     if (!stats) return;
     const rows = [
-      ['Metric', 'Value'],
-      ['Total Studies', stats.studies.total],
-      ['Completed Studies', stats.studies.completed],
-      ['Pending Studies', stats.studies.pending],
-      ['Total Radiologists', stats.radiologists.total],
-      ['Verified Radiologists', stats.radiologists.verified],
-      ['Medical Centers', stats.centers.total],
-      ['Total Revenue (SDG)', stats.revenue.total.toFixed(2)],
+      [t('admin:systemReport.csv.metric'), t('admin:systemReport.csv.value')],
+      [t('admin:systemReport.csv.totalStudies'), stats.studies.total],
+      [t('admin:systemReport.csv.completedStudies'), stats.studies.completed],
+      [t('admin:systemReport.csv.pendingStudies'), stats.studies.pending],
+      [t('admin:systemReport.csv.totalRadiologists'), stats.radiologists.total],
+      [t('admin:systemReport.csv.verifiedRadiologists'), stats.radiologists.verified],
+      [t('admin:systemReport.csv.medicalCenters'), stats.centers.total],
+      [t('admin:systemReport.csv.totalRevenue'), stats.revenue.total.toFixed(2)],
       [],
-      ['Modality', 'Count'],
+      [t('admin:systemReport.csv.modality'), t('admin:systemReport.csv.count')],
       ...(stats.studiesByModality?.map((m) => [m.modality, m.count]) ?? []),
     ];
     const csv = rows.map((r) => r.join(',')).join('\n');
@@ -136,9 +138,9 @@ const SystemReport: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">System Report</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('admin:systemReport.title')}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Last updated: {format(lastUpdated, 'MMM d, yyyy HH:mm', { locale: dateFnsLocale() })}
+            {t('admin:systemReport.lastUpdated', { date: format(lastUpdated, 'MMM d, yyyy HH:mm', { locale: dateFnsLocale() }) })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -147,14 +149,14 @@ const SystemReport: React.FC = () => {
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
             className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            title="From date"
+            title={t('admin:systemReport.fromDateLabel')}
           />
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
             className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            title="To date"
+            title={t('admin:systemReport.toDateLabel')}
           />
           <Button
             variant="ghost"
@@ -163,7 +165,7 @@ const SystemReport: React.FC = () => {
             className="gap-2 border border-slate-200 bg-slate-100 text-sm text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw size={15} className={cn(refreshing && 'animate-spin')} />
-            Refresh
+            {t('admin:systemReport.refresh')}
           </Button>
           <Button
             variant="primary"
@@ -171,7 +173,7 @@ const SystemReport: React.FC = () => {
             className="gap-2 text-sm"
           >
             <Download size={15} />
-            Export CSV
+            {t('admin:systemReport.exportCsv')}
           </Button>
         </div>
       </div>
@@ -180,33 +182,33 @@ const SystemReport: React.FC = () => {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           icon={FileText}
-          label="Total Studies"
+          label={t('admin:systemReport.totalStudies')}
           value={stats?.studies.total ?? 0}
-          sub={`${completionRate}% completion rate`}
+          sub={t('admin:systemReport.completionRateSub', { rate: completionRate })}
           color="bg-blue-500"
           delay={0}
         />
         <StatCard
           icon={CheckCircle2}
-          label="Completed"
+          label={t('admin:systemReport.completed')}
           value={stats?.studies.completed ?? 0}
-          sub={`${stats?.studies.pending ?? 0} pending`}
+          sub={t('admin:systemReport.pendingSub', { count: stats?.studies.pending ?? 0 })}
           color="bg-emerald-500"
           delay={0.05}
         />
         <StatCard
           icon={Stethoscope}
-          label="Radiologists"
+          label={t('admin:systemReport.radiologists')}
           value={stats?.radiologists.total ?? 0}
-          sub={`${verificationRate}% verified`}
+          sub={t('admin:systemReport.verifiedSub', { rate: verificationRate })}
           color="bg-violet-500"
           delay={0.1}
         />
         <StatCard
           icon={DollarSign}
-          label="Revenue (SDG)"
+          label={t('admin:systemReport.revenue')}
           value={formatNumber(stats?.revenue.total ?? 0, undefined, { maximumFractionDigits: 0 })}
-          sub="Total platform revenue"
+          sub={t('admin:systemReport.totalPlatformRevenue')}
           color="bg-amber-500"
           delay={0.15}
         />
@@ -222,14 +224,14 @@ const SystemReport: React.FC = () => {
         >
           <div className="flex items-center gap-2 mb-4">
             <Activity size={18} className="text-blue-600" />
-            <h3 className="font-semibold text-slate-800">Study Status</h3>
+            <h3 className="font-semibold text-slate-800">{t('admin:systemReport.studyStatus')}</h3>
           </div>
           <div className="space-y-3">
             {[
-              { label: 'Completed', value: stats?.studies.completed ?? 0, color: 'bg-emerald-500' },
-              { label: 'Pending', value: stats?.studies.pending ?? 0, color: 'bg-amber-400' },
+              { label: t('admin:systemReport.completedLabel'), value: stats?.studies.completed ?? 0, color: 'bg-emerald-500' },
+              { label: t('admin:systemReport.pendingLabel'), value: stats?.studies.pending ?? 0, color: 'bg-amber-400' },
               {
-                label: 'In Progress',
+                label: t('admin:systemReport.inProgress'),
                 value: (stats?.studies.total ?? 0) - (stats?.studies.completed ?? 0) - (stats?.studies.pending ?? 0),
                 color: 'bg-blue-500',
               },
@@ -258,7 +260,7 @@ const SystemReport: React.FC = () => {
         >
           <div className="flex items-center gap-2 mb-4">
             <BarChart3 size={18} className="text-violet-600" />
-            <h3 className="font-semibold text-slate-800">Studies by Modality</h3>
+            <h3 className="font-semibold text-slate-800">{t('admin:systemReport.studiesByModality')}</h3>
           </div>
           <div className="space-y-2">
             {(stats?.studiesByModality ?? []).slice(0, 6).map((m) => {
@@ -277,7 +279,7 @@ const SystemReport: React.FC = () => {
               );
             })}
             {(stats?.studiesByModality?.length ?? 0) === 0 && (
-              <p className="text-sm text-slate-400">No data available</p>
+              <p className="text-sm text-slate-400">{t('admin:systemReport.noDataAvailable')}</p>
             )}
           </div>
         </motion.div>
@@ -290,7 +292,7 @@ const SystemReport: React.FC = () => {
         >
           <div className="flex items-center gap-2 mb-4">
             <Users size={18} className="text-emerald-600" />
-            <h3 className="font-semibold text-slate-800">Radiologist Verification</h3>
+            <h3 className="font-semibold text-slate-800">{t('admin:systemReport.radiologistVerification')}</h3>
           </div>
           <div className="flex flex-col items-center justify-center h-32 gap-2">
             <div className="relative h-24 w-24">
@@ -308,7 +310,7 @@ const SystemReport: React.FC = () => {
               </div>
             </div>
             <p className="text-sm text-slate-500">
-              {stats?.radiologists.verified ?? 0} of {stats?.radiologists.total ?? 0} verified
+              {t('admin:systemReport.verifiedOfTotal', { verified: stats?.radiologists.verified ?? 0, total: stats?.radiologists.total ?? 0 })}
             </p>
           </div>
         </motion.div>
@@ -324,18 +326,18 @@ const SystemReport: React.FC = () => {
         >
           <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-100">
             <Building2 size={18} className="text-blue-600" />
-            <h3 className="font-semibold text-slate-800">Medical Centers Overview</h3>
-            <span className="ms-auto text-xs text-slate-400">{centers.length} centers</span>
+            <h3 className="font-semibold text-slate-800">{t('admin:systemReport.medicalCentersOverview')}</h3>
+            <span className="ms-auto text-xs text-slate-400">{t('admin:systemReport.centersCount', { count: centers.length })}</span>
           </div>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-6 py-3 text-start font-medium text-slate-500">Center</th>
-                  <th className="px-4 py-3 text-end font-medium text-slate-500">Total Studies</th>
-                  <th className="px-4 py-3 text-end font-medium text-slate-500">Completed</th>
-                  <th className="px-4 py-3 text-end font-medium text-slate-500">Pending</th>
-                  <th className="px-4 py-3 text-end font-medium text-slate-500">Completion %</th>
+                  <th className="px-6 py-3 text-start font-medium text-slate-500">{t('admin:systemReport.centerColumn')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">{t('admin:systemReport.totalStudiesColumn')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">{t('admin:systemReport.completedColumn')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">{t('admin:systemReport.pendingColumn')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-slate-500">{t('admin:systemReport.completionPercentColumn')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -377,13 +379,13 @@ const SystemReport: React.FC = () => {
                       : Number(rate) >= 50 ? 'bg-amber-50 text-amber-700'
                       : 'bg-red-50 text-red-700'
                     )}>
-                      {rate}% completion
+                      {t('admin:systemReport.completionPercent', { rate })}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                    <span>Total: <span className="text-slate-700">{c.totalStudies}</span></span>
-                    <span>Completed: <span className="text-emerald-600">{c.completedStudies}</span></span>
-                    <span>Pending: <span className="text-amber-600">{c.pendingStudies}</span></span>
+                    <span>{t('admin:systemReport.totalLabel')}: <span className="text-slate-700">{c.totalStudies}</span></span>
+                    <span>{t('admin:systemReport.completedLabel')}: <span className="text-emerald-600">{c.completedStudies}</span></span>
+                    <span>{t('admin:systemReport.pendingLabel')}: <span className="text-amber-600">{c.pendingStudies}</span></span>
                   </div>
                 </div>
               );
@@ -403,9 +405,9 @@ const SystemReport: React.FC = () => {
           <div className="flex items-center gap-3">
             <TrendingUp size={22} className="shrink-0" />
             <div>
-              <p className="font-semibold">Platform Health</p>
+              <p className="font-semibold">{t('admin:systemReport.platformHealth')}</p>
               <p className="text-sm text-white/70">
-                {completionRate}% study completion rate &middot; {verificationRate}% radiologist verification
+                {t('admin:systemReport.healthSummary', { completionRate, verificationRate })}
               </p>
             </div>
           </div>

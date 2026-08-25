@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import {
   Search,
@@ -44,6 +45,7 @@ interface Radiologist {
 }
 
 const RadiologistManagement: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [radiologists, setRadiologists] = useState<Radiologist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -66,7 +68,7 @@ const RadiologistManagement: React.FC = () => {
       setRadiologists(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch radiologists:', error);
-      setError('Failed to load radiologists');
+      setError(t('admin:radiologistManagement.loadError'));
     } finally {
       setLoading(false);
     }
@@ -83,7 +85,7 @@ const RadiologistManagement: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to verify radiologist:', error);
-      setError('Failed to verify radiologist');
+      setError(t('admin:radiologistManagement.verifyError'));
     }
   };
 
@@ -125,8 +127,8 @@ const RadiologistManagement: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Radiologist Management</h1>
-          <p className="text-secondary-500 mt-1">Verify and manage radiologist profiles</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('admin:radiologistManagement.title')}</h1>
+          <p className="text-secondary-500 mt-1">{t('admin:radiologistManagement.subtitle')}</p>
         </div>
         <Button variant="ghost" icon size="md" onClick={fetchRadiologists}>
           <RefreshCw size={20} className="text-secondary-600" />
@@ -143,13 +145,13 @@ const RadiologistManagement: React.FC = () => {
       <div className="card p-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+            <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
             <input
               type="text"
-              placeholder="Search radiologists by name, email, or license..."
+              placeholder={t('admin:radiologistManagement.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
           <div className="flex gap-2">
@@ -162,7 +164,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              All ({radiologists.length})
+              {t('admin:radiologistManagement.filterAll', { count: radiologists.length })}
             </Button>
             <Button
               variant="ghost"
@@ -173,7 +175,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              Verified ({radiologists.filter(r => r.isVerified).length})
+              {t('admin:radiologistManagement.filterVerified', { count: radiologists.filter(r => r.isVerified).length })}
             </Button>
             <Button
               variant="ghost"
@@ -184,7 +186,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              Pending ({radiologists.filter(r => !r.isVerified).length})
+              {t('admin:radiologistManagement.filterPending', { count: radiologists.filter(r => !r.isVerified).length })}
             </Button>
           </div>
         </div>
@@ -210,7 +212,7 @@ const RadiologistManagement: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-secondary-900">
-                      Dr. {rad.user.firstName} {rad.user.lastName}
+                      {t('admin:radiologistManagement.drName', { firstName: rad.user.firstName, lastName: rad.user.lastName })}
                     </h3>
                     <p className="text-sm text-secondary-500">{rad.user.email}</p>
                   </div>
@@ -231,7 +233,7 @@ const RadiologistManagement: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Star size={16} className="text-amber-400" />
                   <span className="text-sm font-medium">{rad.rating.toFixed(1)}</span>
-                  <span className="text-sm text-secondary-500">({rad.totalReviews} reviews)</span>
+                  <span className="text-sm text-secondary-500">({t('admin:radiologistManagement.reviewsCount', { count: rad.totalReviews })})</span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -252,7 +254,7 @@ const RadiologistManagement: React.FC = () => {
                     {rad.tier}
                   </span>
                   <span className="text-sm text-secondary-500">
-                    {rad.slots} slots
+                    {t('admin:radiologistManagement.slotsCount', { count: rad.slots })}
                   </span>
                 </div>
               </div>
@@ -264,7 +266,11 @@ const RadiologistManagement: React.FC = () => {
       {/* Pagination */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-secondary-500">
-          Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredRadiologists.length)} of {filteredRadiologists.length} radiologists
+          {t('admin:radiologistManagement.showingRange', {
+            from: page * rowsPerPage + 1,
+            to: Math.min((page + 1) * rowsPerPage, filteredRadiologists.length),
+            count: filteredRadiologists.length,
+          })}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -278,7 +284,7 @@ const RadiologistManagement: React.FC = () => {
             <ChevronLeft size={20} />
           </Button>
           <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-            Page {page + 1} of {Math.ceil(filteredRadiologists.length / rowsPerPage)}
+            {t('admin:radiologistManagement.pageOf', { page: page + 1, total: Math.ceil(filteredRadiologists.length / rowsPerPage) })}
           </span>
           <Button
             variant="ghost"
@@ -312,7 +318,7 @@ const RadiologistManagement: React.FC = () => {
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-secondary-900">Radiologist Profile</h2>
+                  <h2 className="text-2xl font-bold text-secondary-900">{t('admin:radiologistManagement.profileTitle')}</h2>
                   <Button variant="ghost" icon size="md" onClick={() => setSelectedRadiologist(null)}>
                     <XCircle size={20} />
                   </Button>
@@ -326,7 +332,7 @@ const RadiologistManagement: React.FC = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="truncate text-xl font-semibold text-secondary-900">
-                        Dr. {selectedRadiologist.user.firstName} {selectedRadiologist.user.lastName}
+                        {t('admin:radiologistManagement.drName', { firstName: selectedRadiologist.user.firstName, lastName: selectedRadiologist.user.lastName })}
                       </h3>
                       <p className="truncate text-secondary-500">{selectedRadiologist.user.email}</p>
                     </div>
@@ -334,7 +340,9 @@ const RadiologistManagement: React.FC = () => {
                       "badge text-sm px-4 py-2 shrink-0",
                       selectedRadiologist.isVerified ? "badge-success" : "badge-warning"
                     )}>
-                      {selectedRadiologist.isVerified ? 'Verified' : 'Pending Verification'}
+                      {selectedRadiologist.isVerified
+                        ? t('admin:radiologistManagement.statusVerified')
+                        : t('admin:radiologistManagement.statusPendingVerification')}
                     </span>
                   </div>
 
@@ -343,42 +351,42 @@ const RadiologistManagement: React.FC = () => {
                     <div className="p-4 bg-secondary-50 rounded-xl text-center">
                       <Award size={24} className="mx-auto mb-2 text-blue-600" />
                       <p className="text-2xl font-bold text-secondary-900">{selectedRadiologist.rating}</p>
-                      <p className="text-xs text-secondary-500">Rating</p>
+                      <p className="text-xs text-secondary-500">{t('admin:radiologistManagement.statRating')}</p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl text-center">
                       <Star size={24} className="mx-auto mb-2 text-amber-600" />
                       <p className="text-2xl font-bold text-secondary-900">{selectedRadiologist.totalReviews}</p>
-                      <p className="text-xs text-secondary-500">Reviews</p>
+                      <p className="text-xs text-secondary-500">{t('admin:radiologistManagement.statReviews')}</p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl text-center">
                       <GraduationCap size={24} className="mx-auto mb-2 text-purple-600" />
                       <p className="text-2xl font-bold text-secondary-900">{selectedRadiologist.slots}</p>
-                      <p className="text-xs text-secondary-500">Slots</p>
+                      <p className="text-xs text-secondary-500">{t('admin:radiologistManagement.statSlots')}</p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl text-center">
                       <Calendar size={24} className="mx-auto mb-2 text-green-600" />
                       <p className="text-sm font-medium text-secondary-900">
                         {format(new Date(selectedRadiologist.createdAt), 'MMM yyyy', { locale: dateFnsLocale() })}
                       </p>
-                      <p className="text-xs text-secondary-500">Joined</p>
+                      <p className="text-xs text-secondary-500">{t('admin:radiologistManagement.statJoined')}</p>
                     </div>
                   </div>
 
                   {/* Details */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-2">License Number</p>
+                      <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.licenseNumber')}</p>
                       <p className="font-medium">{selectedRadiologist.licenseNumber}</p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-2">Work Preference</p>
+                      <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.workPreference')}</p>
                       <p className="font-medium">{selectedRadiologist.workPreference}</p>
                     </div>
                   </div>
 
                   {/* Specializations */}
                   <div className="p-4 bg-secondary-50 rounded-xl">
-                    <p className="text-sm text-secondary-500 mb-2">Specializations</p>
+                    <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.specializations')}</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedRadiologist.specialization.map((spec, i) => (
                         <span key={i} className="px-3 py-1 bg-slate-100 rounded-lg text-sm">
@@ -391,7 +399,7 @@ const RadiologistManagement: React.FC = () => {
                   {/* Special Interests */}
                   {selectedRadiologist.specialInterests?.length > 0 && (
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-2">Special Interests</p>
+                      <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.specialInterests')}</p>
                       <p>{selectedRadiologist.specialInterests.join(', ')}</p>
                     </div>
                   )}
@@ -399,14 +407,14 @@ const RadiologistManagement: React.FC = () => {
                   {/* Bio */}
                   {selectedRadiologist.bio && (
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-2">Biography</p>
+                      <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.biography')}</p>
                       <p className="text-secondary-700">{selectedRadiologist.bio}</p>
                     </div>
                   )}
 
                   {/* Certificate */}
                   <div className="p-4 bg-secondary-50 rounded-xl">
-                    <p className="text-sm text-secondary-500 mb-2">Certificate</p>
+                    <p className="text-sm text-secondary-500 mb-2">{t('admin:radiologistManagement.certificate')}</p>
                     <a
                       href={selectedRadiologist.certificate}
                       target="_blank"
@@ -414,7 +422,7 @@ const RadiologistManagement: React.FC = () => {
                       className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700"
                     >
                       <FileText size={18} />
-                      View Certificate
+                      {t('admin:radiologistManagement.viewCertificate')}
                       <Download size={16} />
                     </a>
                   </div>
@@ -425,13 +433,13 @@ const RadiologistManagement: React.FC = () => {
                       <Button variant="secondary"
                         onClick={() => setSelectedRadiologist(null)}
                       >
-                        Close
+                        {t('common:actions.close')}
                       </Button>
                       <Button variant="primary"
                         onClick={() => handleVerifyRadiologist(selectedRadiologist.id)}
                         className="bg-green-600 hover:bg-green-700"
                       >
-                        Verify Radiologist
+                        {t('admin:radiologistManagement.verifyRadiologist')}
                       </Button>
                     </div>
                   )}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import * as profilesApi from '../../api/profiles';
 import { Save, Shield, Mail, Phone, LoaderCircle, BadgeCheck, UserCircle2, Building2 } from 'lucide-react';
@@ -14,6 +15,7 @@ interface SystemAdminProfileData {
 }
 
 const SystemAdminProfile: React.FC = () => {
+  const { t } = useTranslation(['admin']);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -64,10 +66,10 @@ const SystemAdminProfile: React.FC = () => {
     setSuccess('');
     try {
       await profilesApi.updateSystemAdminProfile(formData);
-      setSuccess('Profile updated successfully');
+      setSuccess(t('admin:systemAdminProfile.updateSuccess'));
     } catch (err) {
       console.error('Failed to update profile:', err);
-      setError('Failed to update profile');
+      setError(t('admin:systemAdminProfile.updateError'));
     } finally {
       setSaving(false);
     }
@@ -91,13 +93,13 @@ const SystemAdminProfile: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">System Admin Profile</h1>
-          <p className="mt-1 text-secondary-500">Manage your administrator profile</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('admin:systemAdminProfile.title')}</h1>
+          <p className="mt-1 text-secondary-500">{t('admin:systemAdminProfile.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="badge-success inline-flex items-center gap-2">
             <BadgeCheck size={16} />
-            System Administrator
+            {t('admin:systemAdminProfile.badge')}
           </span>
         </div>
       </div>
@@ -140,7 +142,7 @@ const SystemAdminProfile: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <Phone size={16} />
-                  <span>{formData.phone || 'No phone number added'}</span>
+                  <span>{formData.phone || t('admin:systemAdminProfile.noPhone')}</span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <Building2 size={16} />
@@ -151,9 +153,9 @@ const SystemAdminProfile: React.FC = () => {
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Shield size={16} className="text-purple-600" />
-                  <p className="text-sm font-semibold text-slate-900">Permissions</p>
+                  <p className="text-sm font-semibold text-slate-900">{t('admin:systemAdminProfile.permissionsLabel')}</p>
                 </div>
-                <p className="text-sm text-slate-600">Full system access with all administrative privileges.</p>
+                <p className="text-sm text-slate-600">{t('admin:systemAdminProfile.permissionsDescription')}</p>
               </div>
             </div>
           </div>
@@ -164,42 +166,42 @@ const SystemAdminProfile: React.FC = () => {
           <form onSubmit={handleSubmit} className="card p-6">
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-xl font-semibold text-secondary-900">Administrator Information</h2>
-                <p className="text-sm text-secondary-500">Update your personal and contact details.</p>
+                <h2 className="text-xl font-semibold text-secondary-900">{t('admin:systemAdminProfile.form.title')}</h2>
+                <p className="text-sm text-secondary-500">{t('admin:systemAdminProfile.form.subtitle')}</p>
               </div>
               <Button variant="primary" type="submit" disabled={saving} className="inline-flex items-center gap-2 self-start">
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('admin:systemAdminProfile.form.saving') : t('admin:systemAdminProfile.form.save')}
               </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="sysadmin-first-name" className="mb-2 block text-sm font-medium text-slate-700">First Name</label>
+                <label htmlFor="sysadmin-first-name" className="mb-2 block text-sm font-medium text-slate-700">{t('admin:systemAdminProfile.form.firstName')}</label>
                 <input
                   id="sysadmin-first-name"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleChange}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Enter first name"
+                  placeholder={t('admin:systemAdminProfile.form.firstNamePlaceholder')}
                   required
                 />
               </div>
               <div>
-                <label htmlFor="sysadmin-last-name" className="mb-2 block text-sm font-medium text-slate-700">Last Name</label>
+                <label htmlFor="sysadmin-last-name" className="mb-2 block text-sm font-medium text-slate-700">{t('admin:systemAdminProfile.form.lastName')}</label>
                 <input
                   id="sysadmin-last-name"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleChange}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Enter last name"
+                  placeholder={t('admin:systemAdminProfile.form.lastNamePlaceholder')}
                   required
                 />
               </div>
               <div>
-                <label htmlFor="sysadmin-email" className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
+                <label htmlFor="sysadmin-email" className="mb-2 block text-sm font-medium text-slate-700">{t('admin:systemAdminProfile.form.email')}</label>
                 <input
                   id="sysadmin-email"
                   value={formData.email}
@@ -208,25 +210,25 @@ const SystemAdminProfile: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="sysadmin-phone" className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
+                <label htmlFor="sysadmin-phone" className="mb-2 block text-sm font-medium text-slate-700">{t('admin:systemAdminProfile.form.phone')}</label>
                 <input
                   id="sysadmin-phone"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Enter phone number"
+                  placeholder={t('admin:systemAdminProfile.form.phonePlaceholder')}
                 />
               </div>
               <div className="md:col-span-2">
-                <label htmlFor="sysadmin-department" className="mb-2 block text-sm font-medium text-slate-700">Department</label>
+                <label htmlFor="sysadmin-department" className="mb-2 block text-sm font-medium text-slate-700">{t('admin:systemAdminProfile.form.department')}</label>
                 <input
                   id="sysadmin-department"
                   name="department"
                   value={formData.department}
                   onChange={handleChange}
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Enter department"
+                  placeholder={t('admin:systemAdminProfile.form.departmentPlaceholder')}
                 />
               </div>
             </div>
@@ -239,22 +241,22 @@ const SystemAdminProfile: React.FC = () => {
                 <UserCircle2 size={20} />
               </div>
               <div>
-                <h3 className="text-lg font-semibold">Admin Status</h3>
-                <p className="text-sm text-[#cbd5e1]">Your account has full system access</p>
+                <h3 className="text-lg font-semibold">{t('admin:systemAdminProfile.summary.title')}</h3>
+                <p className="text-sm text-[#cbd5e1]">{t('admin:systemAdminProfile.summary.subtitle')}</p>
               </div>
             </div>
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[#cbd5e1]">Account Type</span>
-                <span className="text-purple-300">System Administrator</span>
+                <span className="text-[#cbd5e1]">{t('admin:systemAdminProfile.summary.accountType')}</span>
+                <span className="text-purple-300">{t('admin:systemAdminProfile.badge')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#cbd5e1]">Permissions</span>
-                <span className="text-green-400">Full Access</span>
+                <span className="text-[#cbd5e1]">{t('admin:systemAdminProfile.permissionsLabel')}</span>
+                <span className="text-green-400">{t('admin:systemAdminProfile.summary.fullAccess')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#cbd5e1]">Profile Status</span>
-                <span className="text-blue-300">Active</span>
+                <span className="text-[#cbd5e1]">{t('admin:systemAdminProfile.summary.profileStatus')}</span>
+                <span className="text-blue-300">{t('admin:userManagement.active')}</span>
               </div>
             </div>
           </div>

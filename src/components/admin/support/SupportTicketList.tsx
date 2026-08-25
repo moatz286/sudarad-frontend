@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Search, Ticket as TicketIcon } from 'lucide-react';
 import * as supportApi from '../../../api/support';
@@ -8,18 +9,12 @@ import { ticketStatusBadge, ticketPriorityBadge, slaStatusBadge, timeAgo } from 
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
 
-const STATUS_TABS: { label: string; value: TicketStatus | 'ALL' }[] = [
-  { label: 'All', value: 'ALL' },
-  { label: 'Open', value: 'OPEN' },
-  { label: 'In Progress', value: 'IN_PROGRESS' },
-  { label: 'Waiting', value: 'WAITING_FOR_CENTER' },
-  { label: 'Resolved', value: 'RESOLVED' },
-  { label: 'Closed', value: 'CLOSED' },
-];
+const STATUS_TABS: (TicketStatus | 'ALL')[] = ['ALL', 'OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', 'RESOLVED', 'CLOSED'];
 
 const PRIORITIES: TicketPriority[] = ['URGENT', 'HIGH', 'NORMAL', 'LOW'];
 
 const SupportTicketList: React.FC = () => {
+  const { t } = useTranslation('support');
   const navigate = useNavigate();
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
@@ -50,16 +45,16 @@ const SupportTicketList: React.FC = () => {
         setTickets(res.data);
         setMeta(res.meta);
       })
-      .catch(() => !cancelled && setError('Failed to load tickets.'))
+      .catch(() => !cancelled && setError(t('supportTicketList.error')))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, [status, priority, search, page]);
+  }, [status, priority, search, page, t]);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-secondary-900 flex items-center gap-2">
-          <TicketIcon size={22} className="text-blue-500" /> Support Tickets
+          <TicketIcon size={22} className="text-blue-500" /> {t('supportTicketList.title')}
         </h1>
       </div>
 
@@ -68,27 +63,27 @@ const SupportTicketList: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {STATUS_TABS.map((tab) => (
             <Button
-              key={tab.value}
+              key={tab}
               variant="ghost"
               size="xs"
-              onClick={() => { setStatus(tab.value); setPage(1); }}
+              onClick={() => { setStatus(tab); setPage(1); }}
               className={cn(
                 'rounded-xl',
-                status === tab.value ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700',
+                status === tab ? 'bg-blue-600 text-white hover:bg-blue-600' : 'bg-slate-800 text-secondary-400 hover:bg-slate-700',
               )}
             >
-              {tab.label}
+              {t(`supportTicketList.statusTabs.${tab}`)}
             </Button>
           ))}
         </div>
 
         <div className="flex flex-wrap gap-3 items-center">
           <div className="relative flex-1 min-w-[220px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-500" />
+            <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-500" />
             <input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder="Search title, description, ticket #, center…"
+              placeholder={t('supportTicketList.searchPlaceholder')}
               className="w-full border border-slate-200 rounded-xl ps-9 pe-3 py-2 text-sm bg-slate-50 text-secondary-900 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -97,8 +92,8 @@ const SupportTicketList: React.FC = () => {
             onChange={(e) => { setPriority(e.target.value as TicketPriority | ''); setPage(1); }}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 text-secondary-900"
           >
-            <option value="">All priorities</option>
-            {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+            <option value="">{t('supportTicketList.allPriorities')}</option>
+            {PRIORITIES.map((p) => <option key={p} value={p}>{t(`newTicket.priorities.${p}.label`)}</option>)}
           </select>
         </div>
       </div>
@@ -109,40 +104,40 @@ const SupportTicketList: React.FC = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-start">Ticket #</th>
-                <th className="px-4 py-3 text-start">Priority</th>
-                <th className="px-4 py-3 text-start">Category</th>
-                <th className="px-4 py-3 text-start">Center</th>
-                <th className="px-4 py-3 text-start">Title</th>
-                <th className="px-4 py-3 text-start">Status</th>
-                <th className="px-4 py-3 text-start">SLA</th>
-                <th className="px-4 py-3 text-start">Created</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.ticketNumber')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.priority')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.category')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.center')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.title')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.status')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.sla')}</th>
+                <th className="px-4 py-3 text-start">{t('supportTicketList.table.created')}</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-secondary-500">Loading…</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-secondary-500">{t('helpCenter.loading')}</td></tr>
               )}
               {!loading && error && (
                 <tr><td colSpan={8} className="px-4 py-8 text-center text-rose-400">{error}</td></tr>
               )}
               {!loading && !error && tickets.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-secondary-500">No tickets found.</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-secondary-500">{t('supportTicketList.noTickets')}</td></tr>
               )}
-              {!loading && tickets.map((t) => (
+              {!loading && tickets.map((ticket) => (
                 <tr
-                  key={t.id}
+                  key={ticket.id}
                   className="table-row cursor-pointer"
-                  onClick={() => navigate(`/admin/support/tickets/${t.id}`)}
+                  onClick={() => navigate(`/admin/support/tickets/${ticket.id}`)}
                 >
-                  <td className="px-4 py-3 font-mono text-xs text-blue-400">{t.ticketNumber}</td>
-                  <td className="px-4 py-3"><span className={ticketPriorityBadge(t.priority)}>{t.priority}</span></td>
-                  <td className="px-4 py-3 text-secondary-400">{t.category}</td>
-                  <td className="px-4 py-3 text-secondary-300">{t.center?.name ?? '—'}</td>
-                  <td className="px-4 py-3 max-w-[240px] truncate text-secondary-200">{t.title}</td>
-                  <td className="px-4 py-3"><span className={ticketStatusBadge(t.status)}>{t.status.replace(/_/g, ' ')}</span></td>
-                  <td className="px-4 py-3"><span className={slaStatusBadge(t.slaStatus)}>{t.slaStatus.replace('_', ' ')}</span></td>
-                  <td className="px-4 py-3 text-secondary-500">{timeAgo(t.createdAt)}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-blue-400">{ticket.ticketNumber}</td>
+                  <td className="px-4 py-3"><span className={ticketPriorityBadge(ticket.priority)}>{t(`newTicket.priorities.${ticket.priority}.label`)}</span></td>
+                  <td className="px-4 py-3 text-secondary-400">{t(`newTicket.categories.${ticket.category}`, { defaultValue: ticket.category })}</td>
+                  <td className="px-4 py-3 text-secondary-300">{ticket.center?.name ?? '—'}</td>
+                  <td className="px-4 py-3 max-w-[240px] truncate text-secondary-200">{ticket.title}</td>
+                  <td className="px-4 py-3"><span className={ticketStatusBadge(ticket.status)}>{t(`tickets.statuses.${ticket.status}`)}</span></td>
+                  <td className="px-4 py-3"><span className={slaStatusBadge(ticket.slaStatus)}>{t(`tickets.slaStatuses.${ticket.slaStatus}`)}</span></td>
+                  <td className="px-4 py-3 text-secondary-500">{timeAgo(ticket.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -152,35 +147,35 @@ const SupportTicketList: React.FC = () => {
         {/* Cards — below sm, every column stays visible without horizontal scrolling */}
         <div className="divide-y divide-secondary-800 sm:hidden">
           {loading && (
-            <div className="px-4 py-8 text-center text-secondary-500">Loading…</div>
+            <div className="px-4 py-8 text-center text-secondary-500">{t('helpCenter.loading')}</div>
           )}
           {!loading && error && (
             <div className="px-4 py-8 text-center text-rose-400">{error}</div>
           )}
           {!loading && !error && tickets.length === 0 && (
-            <div className="px-4 py-8 text-center text-secondary-500">No tickets found.</div>
+            <div className="px-4 py-8 text-center text-secondary-500">{t('supportTicketList.noTickets')}</div>
           )}
-          {!loading && tickets.map((t) => (
+          {!loading && tickets.map((ticket) => (
             <div
-              key={t.id}
+              key={ticket.id}
               className="cursor-pointer space-y-2 p-4"
-              onClick={() => navigate(`/admin/support/tickets/${t.id}`)}
+              onClick={() => navigate(`/admin/support/tickets/${ticket.id}`)}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-secondary-200">{t.title}</p>
-                  <p className="font-mono text-xs text-blue-400">{t.ticketNumber}</p>
+                  <p className="truncate font-medium text-secondary-200">{ticket.title}</p>
+                  <p className="font-mono text-xs text-blue-400">{ticket.ticketNumber}</p>
                 </div>
-                <span className={cn('shrink-0', ticketStatusBadge(t.status))}>{t.status.replace(/_/g, ' ')}</span>
+                <span className={cn('shrink-0', ticketStatusBadge(ticket.status))}>{t(`tickets.statuses.${ticket.status}`)}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-sm text-secondary-300">{t.center?.name ?? '—'}</span>
-                <span className={ticketPriorityBadge(t.priority)}>{t.priority}</span>
+                <span className="truncate text-sm text-secondary-300">{ticket.center?.name ?? '—'}</span>
+                <span className={ticketPriorityBadge(ticket.priority)}>{t(`newTicket.priorities.${ticket.priority}.label`)}</span>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
-                <span>{t.category}</span>
-                <span className={slaStatusBadge(t.slaStatus)}>{t.slaStatus.replace('_', ' ')}</span>
-                <span>{timeAgo(t.createdAt)}</span>
+                <span>{t(`newTicket.categories.${ticket.category}`, { defaultValue: ticket.category })}</span>
+                <span className={slaStatusBadge(ticket.slaStatus)}>{t(`tickets.slaStatuses.${ticket.slaStatus}`)}</span>
+                <span>{timeAgo(ticket.createdAt)}</span>
               </div>
             </div>
           ))}
@@ -188,10 +183,10 @@ const SupportTicketList: React.FC = () => {
 
         {meta.totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 text-sm text-secondary-400">
-            <span>Page {meta.page} of {meta.totalPages} ({meta.total} total)</span>
+            <span>{t('supportTicketList.pagination', { page: meta.page, totalPages: meta.totalPages, total: meta.total })}</span>
             <div className="flex gap-2">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="disabled:opacity-40 px-3 py-1.5">Prev</Button>
-              <Button variant="secondary" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)} className="disabled:opacity-40 px-3 py-1.5">Next</Button>
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="disabled:opacity-40 px-3 py-1.5">{t('supportTicketList.prev')}</Button>
+              <Button variant="secondary" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)} className="disabled:opacity-40 px-3 py-1.5">{t('supportTicketList.next')}</Button>
             </div>
           </div>
         )}

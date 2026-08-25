@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { cn, getErrorMessage } from '../../lib/utils';
 import {
@@ -98,6 +99,7 @@ interface CenterDetailsProps {
 }
 
 const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVerified, isModal = false }) => {
+  const { t } = useTranslation(['admin', 'common', 'studies']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [center, setCenter] = useState<MedicalCenter | null>(null);
@@ -134,11 +136,11 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       });
     } catch (error) {
       console.error('Failed to fetch center details:', error);
-      setError('Failed to load center details');
+      setError(t('admin:centerDetails.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [effectiveId]);
+  }, [effectiveId, t]);
 
   useEffect(() => {
     if (effectiveId) {
@@ -154,9 +156,9 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       await setAgentKeyApi(effectiveId, agentKeyInput.trim());
       setAgentKeyConfigured(true);
       setAgentKeyInput('');
-      toast.success('Agent key saved');
+      toast.success(t('admin:centerDetails.agentKeySaved'));
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to save agent key'));
+      toast.error(getErrorMessage(err, t('admin:centerDetails.agentKeySaveError')));
     } finally {
       setSavingAgentKey(false);
     }
@@ -173,7 +175,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       setError('');
     } catch (err) {
       console.error('Failed to verify center:', err);
-      setError('Failed to verify center. Please try again.');
+      setError(t('admin:centerDetails.verifyError'));
     } finally {
       setVerifying(false);
     }
@@ -202,6 +204,17 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      active: t('studies:details.active'),
+      completed: t('studies:list.statusCompleted'),
+      pending: t('studies:list.statusPending'),
+      in_progress: t('studies:list.statusInProgress'),
+      urgent: t('admin:centerDetails.status.urgent'),
+    };
+    return labels[status] ?? status.replace('_', ' ');
+  };
+
   const stats = center?.stats || {
     totalStudies: 0,
     activeStudies: 0,
@@ -223,14 +236,14 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center">
         <AlertCircle size={48} className="mx-auto mb-4 text-red-500" />
-        <h3 className="text-xl font-semibold text-red-700 mb-2">Error Loading Center</h3>
-        <p className="text-red-600 mb-4">{error || 'Center not found'}</p>
+        <h3 className="text-xl font-semibold text-red-700 mb-2">{t('admin:centerDetails.errorTitle')}</h3>
+        <p className="text-red-600 mb-4">{error || t('admin:centerDetails.notFound')}</p>
         <Button
           variant="destructive"
           onClick={handleBack}
           className="px-6 py-2"
         >
-          Go Back
+          {t('admin:centerDetails.goBack')}
         </Button>
       </div>
     );
@@ -246,7 +259,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
           className="gap-2 text-secondary-600 hover:text-secondary-900"
         >
           <ArrowLeft size={20} />
-          <span>Back to Centers</span>
+          <span>{t('admin:centerDetails.backToCenters')}</span>
         </Button>
         <div className="flex items-center gap-2">
           <Button
@@ -254,7 +267,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             icon
             size="md"
             onClick={() => window.print()}
-            title="Print"
+            title={t('admin:centerDetails.print')}
           >
             <Printer size={20} className="text-secondary-600" />
           </Button>
@@ -262,7 +275,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             variant="ghost"
             icon
             size="md"
-            title="Share"
+            title={t('admin:centerDetails.share')}
           >
             <Share2 size={20} className="text-secondary-600" />
           </Button>
@@ -270,7 +283,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             variant="ghost"
             icon
             size="md"
-            title="More"
+            title={t('admin:centerDetails.more')}
           >
             <MoreVertical size={20} className="text-secondary-600" />
           </Button>
@@ -297,7 +310,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <div className="flex items-center gap-3 mt-2">
                   <span className="text-secondary-500">{center.licenseNumber}</span>
                   <span className="w-1 h-1 bg-secondary-300 rounded-full"></span>
-                  <span className="text-secondary-500">ID: {center.id.slice(0, 8)}</span>
+                  <span className="text-secondary-500">{t('admin:centerDetails.centerIdLabel', { id: center.id.slice(0, 8) })}</span>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -313,17 +326,17 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     ) : (
                       <Shield size={16} />
                     )}
-                    {verifying ? 'Verifying...' : 'Verify Center'}
+                    {verifying ? t('admin:centerDetails.verifying') : t('admin:centerDetails.verifyCenter')}
                   </Button>
                 )}
                 <span className={cn(
                   "px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2",
-                  center.isVerified 
-                    ? "bg-green-100 text-green-700" 
+                  center.isVerified
+                    ? "bg-green-100 text-green-700"
                     : "bg-amber-100 text-amber-700"
                 )}>
                   {center.isVerified ? <Verified size={16} /> : <AlertCircle size={16} />}
-                  {center.isVerified ? 'Verified' : 'Pending Verification'}
+                  {center.isVerified ? t('admin:centerDetails.verified') : t('admin:centerDetails.pendingVerification')}
                 </span>
               </div>
             </div>
@@ -331,26 +344,26 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             {/* Quick Stats */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
               <div>
-                <p className="text-sm text-secondary-500">Total Studies</p>
+                <p className="text-sm text-secondary-500">{t('admin:centerDetails.quickStats.totalStudies')}</p>
                 <p className="text-xl font-semibold text-secondary-900">{stats.totalStudies}</p>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Active</p>
+                <p className="text-sm text-secondary-500">{t('admin:centerDetails.quickStats.active')}</p>
                 <p className="text-xl font-semibold text-secondary-900">{stats.activeStudies}</p>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Radiologists</p>
+                <p className="text-sm text-secondary-500">{t('admin:centerDetails.quickStats.radiologists')}</p>
                 <p className="text-xl font-semibold text-secondary-900">{stats.totalRadiologists}</p>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Rating</p>
+                <p className="text-sm text-secondary-500">{t('admin:centerDetails.quickStats.rating')}</p>
                 <div className="flex items-center gap-1">
                   <Star size={18} className="text-amber-400 fill-amber-400" />
                   <span className="text-xl font-semibold text-secondary-900">{stats.averageRating}</span>
                 </div>
               </div>
               <div>
-                <p className="text-sm text-secondary-500">Total Spent</p>
+                <p className="text-sm text-secondary-500">{t('admin:centerDetails.quickStats.totalSpent')}</p>
                 <p className="text-xl font-semibold text-secondary-900">{formatCurrency(stats.totalSpent)}</p>
               </div>
             </div>
@@ -369,10 +382,10 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       <div className="border-b border-secondary-200">
         <nav className="flex gap-6 overflow-x-auto pb-4">
           {([
-            { id: 'overview', label: 'Overview', icon: Eye },
-            { id: 'pricing', label: 'Pricing', icon: DollarSign },
-            { id: 'contracts', label: 'Contracts', icon: Briefcase },
-            { id: 'studies', label: 'Recent Studies', icon: FileText },
+            { id: 'overview', label: t('admin:centerDetails.tabs.overview'), icon: Eye },
+            { id: 'pricing', label: t('admin:centerDetails.tabs.pricing'), icon: DollarSign },
+            { id: 'contracts', label: t('admin:centerDetails.tabs.contracts'), icon: Briefcase },
+            { id: 'studies', label: t('admin:centerDetails.tabs.studies'), icon: FileText },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -419,7 +432,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <div className="p-2 bg-blue-100 rounded-lg">
                     <Target className="text-blue-600" size={20} />
                   </div>
-                  <span className="text-sm text-secondary-500">Completion Rate</span>
+                  <span className="text-sm text-secondary-500">{t('admin:centerDetails.metrics.completionRate')}</span>
                 </div>
                 <p className="text-2xl font-bold text-secondary-900">
                   {stats.totalStudies > 0 ? Math.round((stats.completedStudies / stats.totalStudies) * 100) : 0}%
@@ -431,7 +444,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <div className="p-2 bg-purple-100 rounded-lg">
                     <Activity className="text-purple-600" size={20} />
                   </div>
-                  <span className="text-sm text-secondary-500">Active Studies</span>
+                  <span className="text-sm text-secondary-500">{t('admin:centerDetails.metrics.activeStudies')}</span>
                 </div>
                 <p className="text-2xl font-bold text-secondary-900">{stats.activeStudies}</p>
               </div>
@@ -441,7 +454,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <div className="p-2 bg-green-100 rounded-lg">
                     <TrendingUp className="text-green-600" size={20} />
                   </div>
-                  <span className="text-sm text-secondary-500">Completed</span>
+                  <span className="text-sm text-secondary-500">{t('admin:centerDetails.metrics.completed')}</span>
                 </div>
                 <p className="text-2xl font-bold text-secondary-900">{stats.completedStudies}</p>
               </div>
@@ -451,7 +464,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <div className="p-2 bg-amber-100 rounded-lg">
                     <Award className="text-amber-600" size={20} />
                   </div>
-                  <span className="text-sm text-secondary-500">Radiologists</span>
+                  <span className="text-sm text-secondary-500">{t('admin:centerDetails.metrics.radiologists')}</span>
                 </div>
                 <p className="text-2xl font-bold text-secondary-900">{stats.totalRadiologists}</p>
               </div>
@@ -462,7 +475,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
               <div className="card p-6">
                 <h3 className="font-semibold text-secondary-900 mb-4 flex items-center gap-2">
                   <Info size={18} className="text-blue-600" />
-                  Contact Information
+                  {t('admin:centerDetails.contactInformation')}
                 </h3>
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
@@ -496,21 +509,21 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
               <div className="card p-6">
                 <h3 className="font-semibold text-secondary-900 mb-4 flex items-center gap-2">
                   <User size={18} className="text-purple-600" />
-                  Administrator
+                  {t('admin:centerDetails.administrator')}
                 </h3>
                 <div className="space-y-3">
-                  <p className="font-medium text-secondary-900">{center.admin?.name || 'N/A'}</p>
-                  <p className="text-secondary-600">{center.admin?.email || 'N/A'}</p>
+                  <p className="font-medium text-secondary-900">{center.admin?.name || t('studies:details.notAvailable')}</p>
+                  <p className="text-secondary-600">{center.admin?.email || t('studies:details.notAvailable')}</p>
                   {center.admin?.phone && <p className="text-secondary-600">{center.admin.phone}</p>}
                 </div>
                 <div className="mt-4 pt-4 border-t border-secondary-100">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-secondary-500">Joined</span>
+                    <span className="text-secondary-500">{t('admin:centerDetails.joined')}</span>
                     <span className="text-secondary-900">{format(new Date(center.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                   </div>
                   {center.verifiedAt && (
                     <div className="flex items-center justify-between text-sm mt-2">
-                      <span className="text-secondary-500">Verified</span>
+                      <span className="text-secondary-500">{t('admin:centerDetails.verifiedOn')}</span>
                       <span className="text-secondary-900">{format(new Date(center.verifiedAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}</span>
                     </div>
                   )}
@@ -522,19 +535,19 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             <div className="card p-6">
               <h3 className="font-semibold text-secondary-900 mb-1 flex items-center gap-2">
                 <Key size={18} className="text-amber-600" />
-                Agent Key
+                {t('admin:centerDetails.agentKey.title')}
               </h3>
               <p className="text-sm text-secondary-500 mb-4">
-                Paste the key the sudarad-agent installer displayed at this center to enable scanner-agent health reporting.
+                {t('admin:centerDetails.agentKey.description')}
               </p>
               <div className="flex items-center gap-3 mb-3">
-                <span className="text-sm text-secondary-600">Status:</span>
+                <span className="text-sm text-secondary-600">{t('admin:centerDetails.agentKey.statusLabel')}</span>
                 {agentKeyConfigured === null ? (
-                  <span className="text-sm text-secondary-400">Checking…</span>
+                  <span className="text-sm text-secondary-400">{t('admin:centerDetails.agentKey.checking')}</span>
                 ) : agentKeyConfigured ? (
-                  <span className="badge-success flex items-center gap-1"><Check size={12} /> Configured</span>
+                  <span className="badge-success flex items-center gap-1"><Check size={12} /> {t('admin:centerDetails.agentKey.configured')}</span>
                 ) : (
-                  <span className="badge-warning">Not set</span>
+                  <span className="badge-warning">{t('admin:centerDetails.agentKey.notSet')}</span>
                 )}
               </div>
               <div className="flex gap-2">
@@ -542,7 +555,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   type="text"
                   value={agentKeyInput}
                   onChange={(e) => setAgentKeyInput(e.target.value)}
-                  placeholder="Paste agent key…"
+                  placeholder={t('admin:centerDetails.agentKey.placeholder')}
                   className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <Button variant="primary"
@@ -550,7 +563,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   disabled={savingAgentKey || !agentKeyInput.trim()}
                   className="disabled:opacity-50"
                 >
-                  {savingAgentKey ? 'Saving…' : agentKeyConfigured ? 'Replace' : 'Save'}
+                  {savingAgentKey ? t('admin:centerDetails.agentKey.saving') : agentKeyConfigured ? t('admin:centerDetails.agentKey.replace') : t('admin:centerDetails.agentKey.save')}
                 </Button>
               </div>
             </div>
@@ -564,12 +577,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             animate={{ opacity: 1 }}
             className="card p-6"
           >
-            <h3 className="text-lg font-semibold text-secondary-900 mb-4">Pricing Configuration</h3>
-            
+            <h3 className="text-lg font-semibold text-secondary-900 mb-4">{t('admin:centerDetails.pricingTab.title')}</h3>
+
             {!center.pricing || center.pricing.length === 0 ? (
               <div className="text-center py-8 text-secondary-500">
                 <DollarSign size={48} className="mx-auto mb-3 text-secondary-300" />
-                <p>No pricing configured for this center</p>
+                <p>{t('admin:centerDetails.pricingTab.empty')}</p>
               </div>
             ) : (
               <>
@@ -577,23 +590,23 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Modality</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Price</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Status</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Approved At</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.modalityColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.priceColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.statusColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('admin:centerDetails.pricingTab.approvedAtColumn')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-secondary-100">
                     {center.pricing.map((price) => (
                       <tr key={price.id} className="hover:bg-secondary-50 transition-colors">
                         <td className="px-4 py-3 font-medium text-secondary-900">{price.modality}</td>
-                        <td className="px-4 py-3 text-secondary-900">SDG {price.price}</td>
+                        <td className="px-4 py-3 text-secondary-900">{formatCurrency(price.price)}</td>
                         <td className="px-4 py-3">
                           <span className={cn(
                             "px-2 py-1 rounded-full text-xs font-medium",
                             price.isApproved ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                           )}>
-                            {price.isApproved ? 'Approved' : 'Pending'}
+                            {price.isApproved ? t('studies:upload.approved') : t('studies:list.statusPending')}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-secondary-500">
@@ -615,11 +628,11 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                         "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
                         price.isApproved ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                       )}>
-                        {price.isApproved ? 'Approved' : 'Pending'}
+                        {price.isApproved ? t('studies:upload.approved') : t('studies:list.statusPending')}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-secondary-900">SDG {price.price}</span>
+                      <span className="text-sm text-secondary-900">{formatCurrency(price.price)}</span>
                       <span className="text-xs text-secondary-500">
                         {price.approvedAt ? format(new Date(price.approvedAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) : '-'}
                       </span>
@@ -639,12 +652,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             animate={{ opacity: 1 }}
             className="card p-6"
           >
-            <h3 className="text-lg font-semibold text-secondary-900 mb-4">Active Contracts</h3>
-            
+            <h3 className="text-lg font-semibold text-secondary-900 mb-4">{t('admin:centerDetails.contractsTab.title')}</h3>
+
             {!center.contracts || center.contracts.length === 0 ? (
               <div className="text-center py-8 text-secondary-500">
                 <Briefcase size={48} className="mx-auto mb-3 text-secondary-300" />
-                <p>No active contracts</p>
+                <p>{t('admin:centerDetails.contractsTab.empty')}</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -653,13 +666,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                     <div className="flex items-start justify-between">
                       <div>
                         <h4 className="font-semibold text-secondary-900">{contract.radiologistName}</h4>
-                        <p className="text-sm text-secondary-500 mt-1">{contract.specialization?.join(', ') || 'No specializations'}</p>
+                        <p className="text-sm text-secondary-500 mt-1">{contract.specialization?.join(', ') || t('admin:centerDetails.contractsTab.noSpecializations')}</p>
                       </div>
                       <span className={cn(
                         "px-2 py-1 rounded-full text-xs font-medium",
                         getStatusColor(contract.status)
                       )}>
-                        {contract.status}
+                        {getStatusLabel(contract.status)}
                       </span>
                     </div>
                     <div className="flex items-center gap-4 mt-3 text-sm text-secondary-500">
@@ -682,12 +695,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             animate={{ opacity: 1 }}
             className="card p-6"
           >
-            <h3 className="text-lg font-semibold text-secondary-900 mb-4">Recent Studies</h3>
-            
+            <h3 className="text-lg font-semibold text-secondary-900 mb-4">{t('admin:centerDetails.studiesTab.title')}</h3>
+
             {!center.recentStudies || center.recentStudies.length === 0 ? (
               <div className="text-center py-8 text-secondary-500">
                 <FileText size={48} className="mx-auto mb-3 text-secondary-300" />
-                <p>No recent studies</p>
+                <p>{t('admin:centerDetails.studiesTab.empty')}</p>
               </div>
             ) : (
               <>
@@ -695,12 +708,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Study ID</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Patient</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Modality</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Date</th>
-                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">Status</th>
-                      <th className="px-4 py-3 text-end text-sm font-medium text-secondary-600">Price</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('admin:centerDetails.studiesTab.studyIdColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.patientColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.modalityColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('admin:centerDetails.studiesTab.dateColumn')}</th>
+                      <th className="px-4 py-3 text-start text-sm font-medium text-secondary-600">{t('studies:list.statusColumn')}</th>
+                      <th className="px-4 py-3 text-end text-sm font-medium text-secondary-600">{t('studies:list.priceColumn')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-secondary-100">
@@ -715,10 +728,10 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                             "px-2 py-1 rounded-full text-xs font-medium",
                             getStatusColor(study.status)
                           )}>
-                            {study.status.replace('_', ' ')}
+                            {getStatusLabel(study.status)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-end font-medium text-secondary-900">SDG {study.price}</td>
+                        <td className="px-4 py-3 text-end font-medium text-secondary-900">{formatCurrency(study.price)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -738,12 +751,12 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                         "shrink-0 rounded-full px-2 py-1 text-xs font-medium",
                         getStatusColor(study.status)
                       )}>
-                        {study.status.replace('_', ' ')}
+                        {getStatusLabel(study.status)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm text-secondary-600">{study.modality}</span>
-                      <span className="font-medium text-secondary-900">SDG {study.price}</span>
+                      <span className="font-medium text-secondary-900">{formatCurrency(study.price)}</span>
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
                       <span>{format(new Date(study.date), 'MMM dd, HH:mm', { locale: dateFnsLocale() })}</span>
