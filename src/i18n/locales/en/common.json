@@ -19,7 +19,8 @@
     "filters": "Filters",
     "back": "Back",
     "next": "Next",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "skipForNow": "Skip for now"
   },
   "language": {
     "label": "Language",

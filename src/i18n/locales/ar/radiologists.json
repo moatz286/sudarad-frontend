@@ -78,5 +78,43 @@
     "browseStudies": "تصفح الفحوصات",
     "savedOn": "حُفظ في {{date}}",
     "view": "عرض"
+  },
+  "onboarding": {
+    "welcomeTitle": "!مرحبًا دكتور",
+    "welcomeSubtitle": "أكمل ملفك الشخصي المهني لتبدأ بمراجعة الحالات وإحداث فرق في حياة المرضى في جميع أنحاء السودان.",
+    "letsGo": "لنبدأ",
+    "basicInfoTitle": "المعلومات الأساسية",
+    "phoneLabel": "رقم الهاتف",
+    "nationalIdLabel": "الرقم الوطني",
+    "nationalIdPlaceholder": "رقمك الوطني",
+    "accountNumberLabel": "رقم الحساب البنكي",
+    "accountNumberPlaceholder": "لإيداع المدفوعات",
+    "bioLabel": "نبذة مهنية",
+    "bioPlaceholder": "ملخص مهني موجز…",
+    "specialtiesTitle": "التخصصات والشهادة",
+    "specialInterestsLabel": "الاهتمامات الخاصة",
+    "certificateLabel": "الشهادة الطبية / وثيقة الترخيص",
+    "certificateUploadPrompt": "رفع الشهادة أو الترخيص",
+    "certificateUploadHint": "صورة أو PDF",
+    "completeProfile": "إكمال الملف الشخصي",
+    "completeSuccess": "تم إكمال الملف الشخصي! أنت الآن جاهز لبدء مراجعة الحالات.",
+    "saveFailed": "فشل الحفظ. يرجى المحاولة مرة أخرى.",
+    "specializations": {
+      "CT": "الأشعة المقطعية",
+      "MRI": "الرنين المغناطيسي",
+      "X-Ray": "أشعة سينية",
+      "Ultrasound": "الموجات فوق الصوتية",
+      "Nuclear Medicine": "الطب النووي",
+      "Interventional": "التداخلية",
+      "Mammography": "تصوير الثدي",
+      "Fluoroscopy": "تنظير تألقي",
+      "PET-CT": "PET-CT",
+      "Neuroradiology": "أشعة الأعصاب",
+      "Chest": "الصدر",
+      "Musculoskeletal": "العضلات والعظام",
+      "Pediatric": "الأطفال",
+      "Cardiac": "القلب",
+      "Oncology": "الأورام"
+    }
   }
 }

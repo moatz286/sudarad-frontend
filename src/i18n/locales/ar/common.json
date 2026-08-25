@@ -19,7 +19,8 @@
     "filters": "عوامل التصفية",
     "back": "رجوع",
     "next": "التالي",
-    "viewDetails": "عرض التفاصيل"
+    "viewDetails": "عرض التفاصيل",
+    "skipForNow": "تخطي الآن"
   },
   "language": {
     "label": "اللغة",

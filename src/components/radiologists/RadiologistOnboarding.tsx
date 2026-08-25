@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Upload, ChevronRight, CheckCircle2, X, Phone, CreditCard, Star } from 'lucide-react';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
@@ -14,6 +15,7 @@ interface Props {
 const SPECIALIZATIONS = ['CT', 'MRI', 'X-Ray', 'Ultrasound', 'Nuclear Medicine', 'Interventional', 'Mammography', 'Fluoroscopy', 'PET-CT', 'Neuroradiology', 'Chest', 'Musculoskeletal', 'Pediatric', 'Cardiac', 'Oncology'];
 
 const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
+  const { t } = useTranslation(['radiologists', 'common']);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [certPreview, setCertPreview] = useState('');
@@ -62,10 +64,10 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
       };
       if (certPreview) payload.certificate = certPreview;
       await api.patch('/radiologists/my-profile', payload);
-      toast.success('Profile completed! You\'re ready to start reviewing cases.');
+      toast.success(t('radiologists:onboarding.completeSuccess'));
       onComplete();
     } catch {
-      toast.error('Failed to save. Please try again.');
+      toast.error(t('radiologists:onboarding.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -78,47 +80,47 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     // Step 0: Welcome
     <motion.div key="w" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-6">
       <div className="text-6xl">🩺</div>
-      <h2 className="text-3xl font-bold text-white">Welcome, Doctor!</h2>
+      <h2 className="text-3xl font-bold text-white">{t('radiologists:onboarding.welcomeTitle')}</h2>
       <p className="text-white/70 max-w-md mx-auto leading-relaxed">
-        Complete your professional profile to start reviewing cases and making a difference for patients across Sudan.
+        {t('radiologists:onboarding.welcomeSubtitle')}
       </p>
       <Button variant="ghost" onClick={() => setStep(1)} className="gap-2 mx-auto px-8 py-3 rounded-2xl bg-white text-indigo-900 font-semibold hover:bg-white/90">
-        Let's Go <ChevronRight size={18} />
+        {t('radiologists:onboarding.letsGo')} <ChevronRight size={18} />
       </Button>
     </motion.div>,
 
     // Step 1: Basic Info
     <motion.div key="basic" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
-      <h2 className="text-2xl font-bold text-white">Basic Information</h2>
+      <h2 className="text-2xl font-bold text-white">{t('radiologists:onboarding.basicInfoTitle')}</h2>
       <div>
-        <label htmlFor="onboarding-phone" className={labelCls}><Phone size={14} className="inline mr-1" />Phone Number</label>
-        <input id="onboarding-phone" type="tel" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
+        <label htmlFor="onboarding-phone" className={labelCls}><Phone size={14} className="inline mr-1" />{t('radiologists:onboarding.phoneLabel')}</label>
+        <input id="onboarding-phone" type="tel" dir="ltr" value={form.phone} onChange={set('phone')} className={inputCls} placeholder="+249 XX XXX XXXX" />
       </div>
       <div>
-        <label htmlFor="onboarding-national-id" className={labelCls}><CreditCard size={14} className="inline mr-1" />National ID</label>
-        <input id="onboarding-national-id" value={form.nationalId} onChange={set('nationalId')} className={inputCls} placeholder="Your national ID number" />
+        <label htmlFor="onboarding-national-id" className={labelCls}><CreditCard size={14} className="inline mr-1" />{t('radiologists:onboarding.nationalIdLabel')}</label>
+        <input id="onboarding-national-id" value={form.nationalId} onChange={set('nationalId')} className={inputCls} placeholder={t('radiologists:onboarding.nationalIdPlaceholder') as string} />
       </div>
       <div>
-        <label htmlFor="onboarding-account-number" className={labelCls}>Bank Account Number</label>
-        <input id="onboarding-account-number" value={form.accountNumber} onChange={set('accountNumber')} className={inputCls} placeholder="For payment deposits" />
+        <label htmlFor="onboarding-account-number" className={labelCls}>{t('radiologists:onboarding.accountNumberLabel')}</label>
+        <input id="onboarding-account-number" value={form.accountNumber} onChange={set('accountNumber')} className={inputCls} placeholder={t('radiologists:onboarding.accountNumberPlaceholder') as string} />
       </div>
       <div>
-        <label htmlFor="onboarding-bio" className={labelCls}>Professional Bio</label>
-        <textarea id="onboarding-bio" value={form.bio} onChange={set('bio')} rows={3} className={`${inputCls} resize-none`} placeholder="Brief professional summary…" />
+        <label htmlFor="onboarding-bio" className={labelCls}>{t('radiologists:onboarding.bioLabel')}</label>
+        <textarea id="onboarding-bio" value={form.bio} onChange={set('bio')} rows={3} className={`${inputCls} resize-none`} placeholder={t('radiologists:onboarding.bioPlaceholder') as string} />
       </div>
       <div className="flex gap-3 pt-2">
-        <Button variant="ghost" onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button variant="ghost" onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">{t('common:actions.back')}</Button>
         <Button variant="ghost" onClick={() => setStep(2)} className="flex-1 gap-2 py-2.5 bg-white text-indigo-900 font-semibold">
-          Next <ChevronRight size={16} />
+          {t('common:actions.next')} <ChevronRight size={16} />
         </Button>
       </div>
     </motion.div>,
 
     // Step 2: Interests & Certificate
     <motion.div key="interests" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
-      <h2 className="text-2xl font-bold text-white">Specialties & Certificate</h2>
+      <h2 className="text-2xl font-bold text-white">{t('radiologists:onboarding.specialtiesTitle')}</h2>
       <fieldset className="border-0 p-0 m-0">
-        <legend className={labelCls}><Star size={14} className="inline mr-1" />Special Interests</legend>
+        <legend className={labelCls}><Star size={14} className="inline mr-1" />{t('radiologists:onboarding.specialInterestsLabel')}</legend>
         <div className="flex flex-wrap gap-2 mt-1">
           {SPECIALIZATIONS.map(s => (
             <Button
@@ -134,13 +136,13 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
                   : 'bg-white/10 text-white/70 hover:bg-white/20'
               }`}
             >
-              {s}
+              {t(`radiologists:onboarding.specializations.${s}`)}
             </Button>
           ))}
         </div>
       </fieldset>
       <div>
-        <label className={labelCls}>Medical Certificate / License Document</label>
+        <label className={labelCls}>{t('radiologists:onboarding.certificateLabel')}</label>
         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/30 rounded-2xl cursor-pointer hover:border-white/50 hover:bg-white/5 transition-all">
           {certPreview ? (
             <img src={certPreview} alt="cert" className="h-28 w-full object-contain rounded-xl p-1" />
@@ -149,22 +151,22 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
           ) : (
             <>
               <Upload size={24} className="text-white/50 mb-2" />
-              <span className="text-sm text-white/50">Upload certificate or license</span>
-              <span className="text-xs text-white/30 mt-1">Image or PDF</span>
+              <span className="text-sm text-white/50">{t('radiologists:onboarding.certificateUploadPrompt')}</span>
+              <span className="text-xs text-white/30 mt-1">{t('radiologists:onboarding.certificateUploadHint')}</span>
             </>
           )}
           <input type="file" accept="image/*,.pdf" className="hidden" onChange={handleCertUpload} />
         </label>
       </div>
       <div className="flex gap-3 pt-2">
-        <Button variant="ghost" onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">Back</Button>
+        <Button variant="ghost" onClick={() => setStep(1)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">{t('common:actions.back')}</Button>
         <Button
           variant="ghost"
           onClick={handleComplete}
           disabled={saving}
           className="flex-1 gap-2 py-2.5 bg-white text-indigo-900 font-semibold hover:bg-white/90"
         >
-          {saving ? <div className="w-4 h-4 border-2 border-indigo-900 border-t-transparent rounded-full animate-spin" /> : <><CheckCircle2 size={16} /> Complete Profile</>}
+          {saving ? <div className="w-4 h-4 border-2 border-indigo-900 border-t-transparent rounded-full animate-spin" /> : <><CheckCircle2 size={16} /> {t('radiologists:onboarding.completeProfile')}</>}
         </Button>
       </div>
     </motion.div>,
@@ -172,8 +174,8 @@ const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 flex items-center justify-center p-6">
-      <Button variant="link" onClick={onSkip} className="absolute top-6 right-6 gap-1.5 text-white/50 hover:text-white text-sm">
-        <X size={16} /> Skip for now
+      <Button variant="link" onClick={onSkip} className="absolute top-6 end-6 gap-1.5 text-white/50 hover:text-white text-sm">
+        <X size={16} /> {t('common:actions.skipForNow')}
       </Button>
 
       <div className="w-full max-w-lg">

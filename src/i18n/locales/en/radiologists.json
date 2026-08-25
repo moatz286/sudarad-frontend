@@ -71,5 +71,43 @@
     "browseStudies": "Browse Studies",
     "savedOn": "Saved {{date}}",
     "view": "View"
+  },
+  "onboarding": {
+    "welcomeTitle": "Welcome, Doctor!",
+    "welcomeSubtitle": "Complete your professional profile to start reviewing cases and making a difference for patients across Sudan.",
+    "letsGo": "Let's Go",
+    "basicInfoTitle": "Basic Information",
+    "phoneLabel": "Phone Number",
+    "nationalIdLabel": "National ID",
+    "nationalIdPlaceholder": "Your national ID number",
+    "accountNumberLabel": "Bank Account Number",
+    "accountNumberPlaceholder": "For payment deposits",
+    "bioLabel": "Professional Bio",
+    "bioPlaceholder": "Brief professional summary…",
+    "specialtiesTitle": "Specialties & Certificate",
+    "specialInterestsLabel": "Special Interests",
+    "certificateLabel": "Medical Certificate / License Document",
+    "certificateUploadPrompt": "Upload certificate or license",
+    "certificateUploadHint": "Image or PDF",
+    "completeProfile": "Complete Profile",
+    "completeSuccess": "Profile completed! You're ready to start reviewing cases.",
+    "saveFailed": "Failed to save. Please try again.",
+    "specializations": {
+      "CT": "CT",
+      "MRI": "MRI",
+      "X-Ray": "X-Ray",
+      "Ultrasound": "Ultrasound",
+      "Nuclear Medicine": "Nuclear Medicine",
+      "Interventional": "Interventional",
+      "Mammography": "Mammography",
+      "Fluoroscopy": "Fluoroscopy",
+      "PET-CT": "PET-CT",
+      "Neuroradiology": "Neuroradiology",
+      "Chest": "Chest",
+      "Musculoskeletal": "Musculoskeletal",
+      "Pediatric": "Pediatric",
+      "Cardiac": "Cardiac",
+      "Oncology": "Oncology"
+    }
   }
 }
