@@ -303,17 +303,17 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
           </div>
 
           {/* Basic Info */}
-          <div className="flex-1">
-            <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-secondary-900">{center.name}</h1>
-                <div className="flex items-center gap-3 mt-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-3xl font-bold text-secondary-900 break-words">{center.name}</h1>
+                <div className="flex flex-wrap items-center gap-3 mt-2">
                   <span className="text-secondary-500">{center.licenseNumber}</span>
                   <span className="w-1 h-1 bg-secondary-300 rounded-full"></span>
                   <span className="text-secondary-500">{t('admin:centerDetails.centerIdLabel', { id: center.id.slice(0, 8) })}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
                 {!center.isVerified && (
                   <Button
                     variant="ghost"
@@ -330,7 +330,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   </Button>
                 )}
                 <span className={cn(
-                  "px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2",
+                  "px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 whitespace-nowrap",
                   center.isVerified
                     ? "bg-green-100 text-green-700"
                     : "bg-amber-100 text-amber-700"
