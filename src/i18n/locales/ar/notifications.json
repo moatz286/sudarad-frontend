@@ -28,5 +28,11 @@
   "confirmDeleteTitle_few": "هل تريد حذف {{count}} تنبيهات؟",
   "confirmDeleteTitle_many": "هل تريد حذف {{count}} تنبيهًا؟",
   "confirmDeleteTitle_other": "هل تريد حذف {{count}} تنبيه؟",
-  "confirmDeleteMessage": "لا يمكن التراجع عن هذا الإجراء."
+  "confirmDeleteMessage": "لا يمكن التراجع عن هذا الإجراء.",
+  "deleteFailedCount_zero": "تعذّر حذف أي تنبيه.",
+  "deleteFailedCount_one": "تعذّر حذف تنبيه واحد.",
+  "deleteFailedCount_two": "تعذّر حذف تنبيهين.",
+  "deleteFailedCount_few": "تعذّر حذف {{count}} تنبيهات.",
+  "deleteFailedCount_many": "تعذّر حذف {{count}} تنبيهًا.",
+  "deleteFailedCount_other": "تعذّر حذف {{count}} تنبيه."
 }

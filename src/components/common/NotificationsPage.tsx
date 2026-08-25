@@ -13,11 +13,17 @@ import {
   CheckCheck,
 } from 'lucide-react';
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
+import { toast } from 'react-toastify';
 import api from '../../api/axios';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
 import type { Notification } from '../../types';
 import Button from '../common/Button';
+
+// Deleting is fired one id per request (no bulk endpoint) — chunking keeps
+// concurrent requests well under the backend's 100-req/60s rate limit, which
+// a plain Promise.all over a large selection would otherwise trip.
+const DELETE_CHUNK_SIZE = 10;
 
 const NotificationsPage: React.FC = () => {
   const { t, i18n } = useTranslation(['notifications', 'common']);
@@ -27,6 +33,7 @@ const NotificationsPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteProgress, setDeleteProgress] = useState(0);
 
   useEffect(() => {
     fetchNotifications();
@@ -70,19 +77,37 @@ const NotificationsPage: React.FC = () => {
   const confirmDelete = async () => {
     if (!confirmDeleteIds) return;
     setDeleting(true);
+    setDeleteProgress(0);
+    const deletedIds: string[] = [];
+    let failedCount = 0;
     try {
-      await Promise.all(confirmDeleteIds.map((id) => api.delete(`/notifications/${id}`)));
-      setNotifications((prev) => prev.filter((n) => !confirmDeleteIds.includes(n.id)));
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        confirmDeleteIds.forEach((id) => next.delete(id));
-        return next;
-      });
-      setConfirmDeleteIds(null);
-    } catch (error) {
-      console.error('Failed to delete notification(s):', error);
+      for (let i = 0; i < confirmDeleteIds.length; i += DELETE_CHUNK_SIZE) {
+        const chunk = confirmDeleteIds.slice(i, i + DELETE_CHUNK_SIZE);
+        const results = await Promise.allSettled(chunk.map((id) => api.delete(`/notifications/${id}`)));
+        results.forEach((result, idx) => {
+          if (result.status === 'fulfilled') {
+            deletedIds.push(chunk[idx]);
+          } else {
+            failedCount += 1;
+            console.error('Failed to delete notification:', chunk[idx], result.reason);
+          }
+        });
+        setDeleteProgress(i + chunk.length);
+      }
     } finally {
+      if (deletedIds.length > 0) {
+        setNotifications((prev) => prev.filter((n) => !deletedIds.includes(n.id)));
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          deletedIds.forEach((id) => next.delete(id));
+          return next;
+        });
+      }
       setDeleting(false);
+      setConfirmDeleteIds(null);
+      if (failedCount > 0) {
+        toast.error(t('notifications:deleteFailedCount', { count: failedCount }), { position: 'top-center' });
+      }
     }
   };
 
@@ -303,7 +328,12 @@ const NotificationsPage: React.FC = () => {
                   className="flex-1 py-2.5 text-sm"
                 >
                   {deleting ? (
-                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      {confirmDeleteIds.length > DELETE_CHUNK_SIZE && (
+                        <span>{deleteProgress}/{confirmDeleteIds.length}</span>
+                      )}
+                    </span>
                   ) : (
                     t('common:actions.delete')
                   )}

@@ -16,5 +16,7 @@
   "selectOne": "Select notification",
   "confirmDeleteTitle_one": "Delete this notification?",
   "confirmDeleteTitle_other": "Delete {{count}} notifications?",
-  "confirmDeleteMessage": "This action cannot be undone."
+  "confirmDeleteMessage": "This action cannot be undone.",
+  "deleteFailedCount_one": "Failed to delete {{count}} notification.",
+  "deleteFailedCount_other": "Failed to delete {{count}} notifications."
 }
