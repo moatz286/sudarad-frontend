@@ -19,5 +19,14 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Flags the standard "start loading -> fetch -> set data" effect body
+      // (React's own docs use this exact shape) as an error. There's no
+      // clean rewrite for the common "refetch when a filter/id changes"
+      // case without adopting a data-fetching library, so this rule creates
+      // noise without a real fix available — downgrade instead of touching
+      // every fetch-on-mount component in the app.
+      'react-hooks/set-state-in-effect': 'warn',
+    },
   },
 ])

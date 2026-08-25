@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -76,16 +76,12 @@ const CenterManagement: React.FC = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedCenterId, setSelectedCenterId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchCenters();
-  }, []);
-
   const handleViewDetails = (centerId: string) => {
     setSelectedCenterId(centerId);
     setShowDetailsModal(true);
   };
 
-  const fetchCenters = async () => {
+  const fetchCenters = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -117,9 +113,11 @@ const CenterManagement: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
-  
+  useEffect(() => {
+    fetchCenters();
+  }, [fetchCenters]);
 
   const filteredCenters = centers.filter(center => {
     const matchesSearch =

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -55,11 +55,7 @@ const RadiologistManagement: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
   const [selectedRadiologist, setSelectedRadiologist] = useState<Radiologist | null>(null);
 
-  useEffect(() => {
-    fetchRadiologists();
-  }, []);
-
-  const fetchRadiologists = async () => {
+  const fetchRadiologists = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -72,7 +68,11 @@ const RadiologistManagement: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchRadiologists();
+  }, [fetchRadiologists]);
 
   const handleVerifyRadiologist = async (radiologistId: string) => {
     try {

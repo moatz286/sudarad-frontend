@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Banknote, Clock, Shield, Stethoscope, ZapOff } from 'lucide-react';
@@ -24,13 +24,7 @@ const AvailableStudies: React.FC = () => {
   const { status, loading: statusLoading } = useVerificationStatus();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchAvailableStudies();
-    return () => controller.abort();
-  }, []);
-
-  const fetchAvailableStudies = async () => {
+  const fetchAvailableStudies = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -41,7 +35,13 @@ const AvailableStudies: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAvailableStudies();
+    return () => controller.abort();
+  }, [fetchAvailableStudies]);
 
   const handleClaim = async (studyId: string) => {
     if (!status.canClaimStudies) return;

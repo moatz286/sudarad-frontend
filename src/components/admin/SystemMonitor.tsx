@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -51,13 +51,7 @@ const SystemMonitor: React.FC = () => {
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  useEffect(() => {
-    fetchSystemData();
-    const interval = setInterval(fetchSystemData, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchSystemData = async () => {
+  const fetchSystemData = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -127,7 +121,13 @@ const SystemMonitor: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchSystemData();
+    const interval = setInterval(fetchSystemData, 30000);
+    return () => clearInterval(interval);
+  }, [fetchSystemData]);
 
   const getStatusIcon = (status: string) => {
     if (status === 'healthy' || status === 'up' || status === 'operational') {

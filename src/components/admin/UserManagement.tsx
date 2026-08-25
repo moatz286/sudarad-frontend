@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -42,25 +42,24 @@ const UserManagement: React.FC = () => {
 
   const [filterRole, setFilterRole] = useState<string>('all');
 
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/users');
+      const usersData = response.data?.data || response.data || [];
+      setUsers(Array.isArray(usersData) ? usersData : []);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      setError(t('admin:userManagement.loadError'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     fetchUsers();
-  }, []);
-
-  // UserManagement.tsx - Already correct, using /users
-const fetchUsers = async () => {
-  setLoading(true);
-  setError('');
-  try {
-    const response = await api.get('/users'); // This is correct
-    const usersData = response.data?.data || response.data || [];
-    setUsers(Array.isArray(usersData) ? usersData : []);
-  } catch (error) {
-    console.error('Failed to fetch users:', error);
-    setError(t('admin:userManagement.loadError'));
-  } finally {
-    setLoading(false);
-  }
-};
+  }, [fetchUsers]);
 
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
     try {
