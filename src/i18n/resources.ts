@@ -10,6 +10,7 @@ import enProfile from './locales/en/profile.json';
 import enNotifications from './locales/en/notifications.json';
 import enPricing from './locales/en/pricing.json';
 import enTeaching from './locales/en/teaching.json';
+import enAdmin from './locales/en/admin.json';
 
 import arCommon from './locales/ar/common.json';
 import arAuth from './locales/ar/auth.json';
@@ -23,6 +24,7 @@ import arProfile from './locales/ar/profile.json';
 import arNotifications from './locales/ar/notifications.json';
 import arPricing from './locales/ar/pricing.json';
 import arTeaching from './locales/ar/teaching.json';
+import arAdmin from './locales/ar/admin.json';
 
 export const defaultNS = 'common';
 
@@ -40,6 +42,7 @@ export const resources = {
     notifications: enNotifications,
     pricing: enPricing,
     teaching: enTeaching,
+    admin: enAdmin,
   },
   ar: {
     common: arCommon,
@@ -54,5 +57,6 @@ export const resources = {
     notifications: arNotifications,
     pricing: arPricing,
     teaching: arTeaching,
+    admin: arAdmin,
   },
 } as const;
