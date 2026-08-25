@@ -313,13 +313,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <span className="text-secondary-500">{t('admin:centerDetails.centerIdLabel', { id: center.id.slice(0, 8) })}</span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <div className="flex w-full shrink-0 flex-col items-start gap-3 sm:w-auto sm:flex-row sm:items-center">
                 {!center.isVerified && (
                   <Button
                     variant="ghost"
                     onClick={handleVerifyCenter}
                     disabled={verifying}
-                    className="bg-green-600 text-white hover:bg-green-700"
+                    className="w-full justify-center bg-green-600 text-white hover:bg-green-700 sm:w-auto"
                   >
                     {verifying ? (
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -330,7 +330,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   </Button>
                 )}
                 <span className={cn(
-                  "px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 whitespace-nowrap",
+                  "flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium",
                   center.isVerified
                     ? "bg-green-100 text-green-700"
                     : "bg-amber-100 text-amber-700"
@@ -550,18 +550,18 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                   <span className="badge-warning">{t('admin:centerDetails.agentKey.notSet')}</span>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={agentKeyInput}
                   onChange={(e) => setAgentKeyInput(e.target.value)}
                   placeholder={t('admin:centerDetails.agentKey.placeholder')}
-                  className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                  className="min-w-0 flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <Button variant="primary"
                   onClick={handleSaveAgentKey}
                   disabled={savingAgentKey || !agentKeyInput.trim()}
-                  className="disabled:opacity-50"
+                  className="shrink-0 disabled:opacity-50"
                 >
                   {savingAgentKey ? t('admin:centerDetails.agentKey.saving') : agentKeyConfigured ? t('admin:centerDetails.agentKey.replace') : t('admin:centerDetails.agentKey.save')}
                 </Button>
@@ -785,7 +785,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-slate-100 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+          className="bg-slate-100 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto overflow-x-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="p-6">
