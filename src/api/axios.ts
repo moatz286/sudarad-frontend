@@ -6,7 +6,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _networkRetry?: boolean;
 }
 
-const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
+export const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
 const api = axios.create({
   baseURL: ENV_API_URL,
