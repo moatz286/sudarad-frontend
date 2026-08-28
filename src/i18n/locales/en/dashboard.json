@@ -28,7 +28,7 @@
     "cards": {
       "totalRevenue": "Total Revenue",
       "platform": "Platform ({{percent}}%)",
-      "doctorShare": "Doctor Share",
+      "doctorShare": "Doctor Share ({{percent}}%)",
       "totalPaidOut": "Total Paid Out",
       "pendingPayouts": "Pending Payouts",
       "completedStudies": "Completed Studies"

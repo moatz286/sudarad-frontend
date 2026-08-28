@@ -29,6 +29,7 @@ export interface AccountantDashboardStats {
   platformShare: number;
   doctorsShare: number;
   platformPercent: number;
+  doctorsPercent: number;
   totalPaidOut: number;
   pendingPayouts: number;
   completedStudies: number;

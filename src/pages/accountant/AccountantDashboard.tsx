@@ -34,7 +34,7 @@ export default function AccountantDashboard() {
   const cards = stats ? [
     { label: t('dashboard:accountant.cards.totalRevenue'),    value: `SDG ${fmt(stats.totalRevenue)}`,   icon: DollarSign,    color: 'from-blue-500 to-blue-800' },
     { label: t('dashboard:accountant.cards.platform', { percent: stats.platformPercent }), value: `SDG ${fmt(stats.platformShare)}`, icon: TrendingUp, color: 'from-purple-500 to-violet-600' },
-    { label: t('dashboard:accountant.cards.doctorShare'),     value: `SDG ${fmt(stats.doctorsShare)}`,   icon: TrendingDown,  color: 'from-emerald-500 to-teal-600' },
+    { label: t('dashboard:accountant.cards.doctorShare', { percent: stats.doctorsPercent }), value: `SDG ${fmt(stats.doctorsShare)}`,   icon: TrendingDown,  color: 'from-emerald-500 to-teal-600' },
     { label: t('dashboard:accountant.cards.totalPaidOut'),   value: `SDG ${fmt(stats.totalPaidOut)}`,   icon: CheckCircle2,  color: 'from-green-500 to-emerald-600' },
     { label: t('dashboard:accountant.cards.pendingPayouts'),  value: `SDG ${fmt(stats.pendingPayouts)}`, icon: Clock,         color: 'from-amber-500 to-orange-500' },
     { label: t('dashboard:accountant.cards.completedStudies'),value: stats.completedStudies.toString(),  icon: Receipt,       color: 'from-slate-600 to-slate-700' },

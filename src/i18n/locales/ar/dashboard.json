@@ -28,7 +28,7 @@
     "cards": {
       "totalRevenue": "إجمالي الإيرادات",
       "platform": "المنصة ({{percent}}%)",
-      "doctorShare": "حصة الطبيب",
+      "doctorShare": "حصة الطبيب ({{percent}}%)",
       "totalPaidOut": "إجمالي المدفوعات",
       "pendingPayouts": "المدفوعات المعلقة",
       "completedStudies": "الحالات المكتملة"
