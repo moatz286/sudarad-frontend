@@ -56,6 +56,14 @@ const supportSubItems: { to: string; labelKey: string; icon: React.ElementType; 
   { to: '/admin/support/stats',        labelKey: 'nav.reports',          icon: BarChart3 },
 ];
 
+/**
+ * Shell layout for the system-admin area: sidebar nav (with an expandable
+ * "Support" sub-menu carrying live badge counts), top bar, and an
+ * `<Outlet>` for the active page. Nav items are filtered through
+ * {@link canAccessPage} against the current user's `adminRole`, so a
+ * restricted sub-admin (e.g. `LIBRARY_MANAGER`) sees only the pages their
+ * role grants rather than the full system-admin menu.
+ */
 const AdminLayout: React.FC = () => {
   const { t } = useTranslation('common');
   const { isRtl } = useLanguage();

@@ -20,6 +20,11 @@ const CHART_COLORS = {
 
 type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[number];
 
+/**
+ * Landing page of the support desk: aggregate ticket/SLA stats with trend
+ * and category charts, the latest unacknowledged system alerts, a preview of
+ * recent tickets, and an at-a-glance summary of agent health across centers.
+ */
 const SupportDashboard: React.FC = () => {
   const { t } = useTranslation('support');
   const navigate = useNavigate();

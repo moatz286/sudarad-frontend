@@ -112,6 +112,13 @@ const SidebarContent = ({
   );
 };
 
+/**
+ * Shell layout for the accountant role: collapsible desktop sidebar plus a
+ * slide-in mobile drawer, both sharing `SidebarContent`, with an `<Outlet>`
+ * for the active accountant page. The top bar's title is derived from the
+ * current route rather than passed in, and RTL is handled by mirroring the
+ * chevron direction and mobile drawer slide-in side based on `isRtl`.
+ */
 export default function AccountantLayout() {
   const { t } = useTranslation('common');
   const { isRtl } = useLanguage();

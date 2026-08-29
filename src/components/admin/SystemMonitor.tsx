@@ -43,6 +43,12 @@ interface EndpointHealth {
   latency: number | null;
 }
 
+/**
+ * Live backend health dashboard: overall status, database connectivity,
+ * memory usage, and per-endpoint latency/uptime checks. `healthBase` strips
+ * the versioned `/v1` suffix from the API URL since health-check endpoints
+ * live outside the versioned API path.
+ */
 const SystemMonitor: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [health, setHealth] = useState<SystemHealth | null>(null);

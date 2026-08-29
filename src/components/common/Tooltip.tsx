@@ -11,6 +11,7 @@ interface TooltipProps {
   maxWidth?: number;
 }
 
+/** Hover tooltip that wraps a single child element, showing `content` after `delay` ms on hover, positioned on the given `placement` side. */
 const Tooltip: React.FC<TooltipProps> = ({
   content,
   children,

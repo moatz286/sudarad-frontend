@@ -1,13 +1,6 @@
+/** Client for a radiologist's own profile: fetching/updating it, uploading verification certificates, and reading performance metrics. */
 import api from './axios';
-import type { Radiologist, RadiologistProfileData, UpdateRadiologistProfilePayload } from '../types';
-
-export interface CreateRadiologistData {
-  licenseNumber: string;
-  specialization: string[];
-  workPreference: 'PER_CASE' | 'CONTRACTED';
-  specialInterests: string[];
-  bio?: string;
-}
+import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../types';
 
 export interface PerformanceMetrics {
   totalReports: number;
@@ -19,6 +12,7 @@ export interface PerformanceMetrics {
   availableSlots: number;
 }
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
 
@@ -27,11 +21,6 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   }
 
   return payload as T;
-};
-
-export const createProfile = async (data: CreateRadiologistData): Promise<Radiologist> => {
-  const response = await api.post('/radiologists', data);
-  return extractData<Radiologist>(response);
 };
 
 export const getMyProfile = async (): Promise<RadiologistProfileData> => {
@@ -44,6 +33,7 @@ export const updateProfile = async (data: UpdateRadiologistProfilePayload): Prom
   return extractData<RadiologistProfileData>(response);
 };
 
+/** Uploads a verification certificate (e.g. board certification) as multipart form data and returns its stored URL. */
 export const uploadCertificate = async (file: File): Promise<{ url: string }> => {
   const formData = new FormData();
   // Do NOT set Content-Type manually — axios auto-sets multipart/form-data with
@@ -56,17 +46,8 @@ export const uploadCertificate = async (file: File): Promise<{ url: string }> =>
   return extractData<{ url: string }>(response);
 };
 
-export const getAvailableSlots = async (): Promise<Record<string, unknown>> => {
-  const response = await api.get('/radiologists/slots');
-  return extractData(response);
-};
-
+/** Fetches the current radiologist's report throughput, completion rate, rating, earnings, tier, and available slot count. */
 export const getPerformance = async (): Promise<PerformanceMetrics> => {
   const response = await api.get('/radiologists/performance');
   return extractData(response);
-};
-
-export const searchRadiologists = async (params: Record<string, string | undefined>): Promise<Radiologist[]> => {
-  const response = await api.get('/radiologists/search', { params });
-  return extractData<Radiologist[]>(response);
 };

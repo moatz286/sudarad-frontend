@@ -13,6 +13,12 @@ const emptyArticle = (): Partial<KbArticle> => ({
   slug: '', title: '', titleAr: '', content: '', contentAr: '', category: CATEGORIES[0], tags: [], order: 0, published: false,
 });
 
+/**
+ * Admin CRUD for help-center knowledge base articles, grouped by
+ * {@link CATEGORIES}. Supports bilingual content (`title`/`content` plus
+ * `*Ar` Arabic variants) and a draft/published toggle; tags are edited as a
+ * comma-separated string (`tagsInput`) and split into an array on save.
+ */
 const KnowledgeBaseManager: React.FC = () => {
   const { t } = useTranslation('support');
   const [articles, setArticles] = useState<KbArticle[]>([]);

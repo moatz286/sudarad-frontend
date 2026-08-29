@@ -38,6 +38,7 @@ import { toast } from 'react-toastify';
 import Button from '../common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
+/** Local shape of a medical center as rendered by {@link CenterDetails} — a superset of fields beyond the shared `MedicalCenter` type used elsewhere, since this view shows admin-only detail (contracts, agent key, full pricing history). */
 interface MedicalCenter {
   id: string;
   name: string;
@@ -98,6 +99,14 @@ interface CenterDetailsProps {
   isModal?: boolean;
 }
 
+/**
+ * Full detail view of one medical center for the system admin: overview,
+ * pricing, contracts, and recent-studies tabs, plus verification and
+ * upload-agent API key management. Usable either as a standalone route
+ * (reads `id` from the URL) or embedded as a modal from {@link CenterManagement}
+ * (reads `centerId`/`onClose`/`isModal` as props instead) — `effectiveId`
+ * picks whichever source is present.
+ */
 const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVerified, isModal = false }) => {
   const { t } = useTranslation(['admin', 'common', 'studies']);
   const { id } = useParams<{ id: string }>();

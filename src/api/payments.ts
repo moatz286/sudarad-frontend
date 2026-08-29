@@ -1,3 +1,10 @@
+/**
+ * Client for the OTP-confirmed mobile-money payment flow used to pay for a
+ * study, a second-opinion request, or a teaching-library subscription. Each
+ * `initiate*` call starts a payment against a specific purpose and returns a
+ * `Payment` in `PENDING_OTP` status; the caller then collects the OTP the
+ * provider sends to the account and calls `confirmPayment`.
+ */
 import api from './axios';
 
 export type PaymentPurpose = 'STUDY_PAYMENT' | 'SECOND_OPINION_FEE' | 'LIBRARY_SUBSCRIPTION';
@@ -22,31 +29,38 @@ export interface Payment {
   createdAt: string;
 }
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extract = <T,>(payload: unknown): T =>
   (payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload) as T;
 
 export const paymentsApi = {
+  /** Starts a payment to unlock a study's report; `accountId` is the payer's mobile-money account. */
   initiateStudyPayment: (studyId: string, accountId: string) =>
     api.post<{ data: Payment }>('/payments/study/initiate', { studyId, accountId }).then((r) => extract<Payment>(r.data)),
 
+  /** Starts a payment to cover a requested second opinion's fee. */
   initiateSecondOpinionPayment: (secondOpinionId: string, accountId: string) =>
     api
       .post<{ data: Payment }>('/payments/second-opinion/initiate', { secondOpinionId, accountId })
       .then((r) => extract<Payment>(r.data)),
 
+  /** Starts a payment for a teaching-library subscription plan. This is the only way to grant a subscription — there is no free-subscribe path. */
   initiateLibrarySubscriptionPayment: (plan: 'MONTHLY' | 'YEARLY', accountId: string) =>
     api
       .post<{ data: Payment }>('/payments/library-subscription/initiate', { plan, accountId })
       .then((r) => extract<Payment>(r.data)),
 
+  /** Completes a payment by submitting the OTP the provider sent to the payer's account. Attempts are rate-limited server-side (see `attemptsRemaining` on the returned `Payment`). */
   confirmPayment: (paymentId: string, otp: string) =>
     api.post<{ data: Payment }>(`/payments/${paymentId}/confirm`, { otp }).then((r) => extract<Payment>(r.data)),
 
+  /** Polls the payment provider for the latest status of a `PROCESSING` payment (used when confirmation is asynchronous). */
   checkPaymentStatus: (paymentId: string) =>
     api.post<{ data: Payment }>(`/payments/${paymentId}/check-status`).then((r) => extract<Payment>(r.data)),
 
   getPayment: (paymentId: string) => api.get<{ data: Payment }>(`/payments/${paymentId}`).then((r) => extract<Payment>(r.data)),
 
+  /** Lists the current user's payment history, paginated and optionally filtered by purpose/status. */
   listMyPayments: (params?: { page?: number; limit?: number; purpose?: PaymentPurpose; status?: PaymentStatus }) =>
     api
       .get<{ data: Payment[]; meta: { total: number; page: number; limit: number; totalPages: number } }>('/payments/mine', {

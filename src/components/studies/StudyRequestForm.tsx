@@ -10,6 +10,12 @@ import Button from '../common/Button';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
+/**
+ * Form for a medical center to request a study be performed (as opposed to
+ * uploading an already-acquired one), with an optional reference image and
+ * patient-document attachment; submits as multipart form data via
+ * `createStudyRequest`.
+ */
 const StudyRequestForm: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const GENDERS = [

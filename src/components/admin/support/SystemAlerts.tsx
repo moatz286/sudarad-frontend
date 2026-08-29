@@ -8,6 +8,7 @@ import { alertSeverityBadge, timeAgo } from '../../../lib/supportBadges';
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
 
+/** Feed of system alerts (e.g. an agent gone offline), filterable by severity, with an acknowledge action; polls every 60s for new alerts. */
 const SystemAlerts: React.FC = () => {
   const { t } = useTranslation('support');
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);

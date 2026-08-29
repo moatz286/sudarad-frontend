@@ -98,6 +98,14 @@ const systemAdminNavigationItems: NavigationItem[] = [
   { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3 },
 ];
 
+/**
+ * Shell layout for center/radiologist/registrar roles: collapsible sidebar
+ * (nav items chosen per role), top bar with notification bell (badge count
+ * polled via `useNotificationPoller`/`useFCMToken` elsewhere), the
+ * background {@link UploadTray}, and an `<Outlet>` for the active page. Also
+ * hosts the "report an issue" flow ({@link ReportIssueModal}) accessible from
+ * any page inside this layout.
+ */
 const Layout: React.FC = () => {
   const { t } = useTranslation('common');
   const { isRtl } = useLanguage();

@@ -19,6 +19,13 @@ interface ReportPreviewModalProps {
   onSubmit: () => void;
 }
 
+/**
+ * Shows the report exactly as it will be printed/submitted (via
+ * {@link ReportDocument}) before a radiologist finalizes it, with a real
+ * print action that opens a separate print-formatted window rather than
+ * printing the whole app page. `onSubmit` is left to the caller — this modal
+ * only previews and confirms.
+ */
 const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
   open,
   study,

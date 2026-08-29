@@ -39,6 +39,12 @@ const DEFAULT_STATS: CenterStats = {
   totalSpent: 0,
 };
 
+/**
+ * Landing dashboard for a medical center admin: recent studies, study
+ * counts/spend stats, and an onboarding {@link AppTour}. Verification state
+ * (via `useVerificationStatus`) gates whether upload/pricing actions are
+ * shown as available or as a call to complete verification.
+ */
 const CenterDashboard: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
   const { user } = useAuth();

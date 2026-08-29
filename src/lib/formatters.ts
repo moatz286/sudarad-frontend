@@ -11,10 +11,11 @@ const localeFor = (language?: string) => {
   return lang === 'ar' ? 'ar-SD-u-nu-latn' : 'en-US';
 };
 
-// For date-fns `format()`, which takes a Locale object rather than a BCP-47 tag.
+/** Resolves the date-fns `Locale` object matching the current (or given) language, for use with date-fns `format()`, which needs a `Locale` rather than a BCP-47 tag. */
 export const dateFnsLocale = (language?: string) =>
   (language ?? i18n.language) === 'ar' ? arSA : enUS;
 
+/** Formats a date as e.g. "Aug 28, 2026", localized to the given (or current) language. */
 export const formatDate = (date: string | Date, language?: string): string =>
   new Date(date).toLocaleDateString(localeFor(language), {
     year: 'numeric',
@@ -22,6 +23,7 @@ export const formatDate = (date: string | Date, language?: string): string =>
     day: 'numeric',
   });
 
+/** Formats a date with time, e.g. "Aug 28, 2026, 03:45 PM", localized to the given (or current) language. */
 export const formatDateTime = (date: string | Date, language?: string): string =>
   new Date(date).toLocaleDateString(localeFor(language), {
     year: 'numeric',
@@ -31,6 +33,7 @@ export const formatDateTime = (date: string | Date, language?: string): string =
     minute: '2-digit',
   });
 
+/** Formats a date in long form, e.g. "August 28, 2026", localized to the given (or current) language. */
 export const formatDateLong = (date: string | Date, language?: string): string =>
   new Date(date).toLocaleDateString(localeFor(language), { dateStyle: 'long' });
 
@@ -42,6 +45,7 @@ export const formatDateLong = (date: string | Date, language?: string): string =
 export const formatCurrency = (amount: number, language?: string): string =>
   `SDG ${amount.toLocaleString(localeFor(language), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+/** Formats a plain number with locale-aware grouping/decimal separators (digits stay Latin regardless of language — see {@link localeFor}). */
 export const formatNumber = (
   value: number,
   language?: string,

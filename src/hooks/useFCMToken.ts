@@ -44,12 +44,29 @@ async function registerFCMToken() {
     if (stored === token) return;
     await api.post('/notifications/fcm-token', { token });
     localStorage.setItem(STORAGE_KEY, token);
-    console.log('[FCM] Token registered');
   } catch (err) {
     console.warn('[FCM] Token registration failed:', err);
   }
 }
 
+/**
+ * Wires up Firebase Cloud Messaging (FCM) push notifications: registers the
+ * service worker + FCM token with the backend (`POST /notifications/fcm-token`)
+ * once permission is granted, and shows an alert (toast + native
+ * `Notification`, so it's visible even on a background tab) for any message
+ * received while the tab is in the foreground.
+ *
+ * Token registration is deduped via a `fcm_token_registered` localStorage flag
+ * so the same token isn't POSTed repeatedly across mounts/reloads — it's only
+ * re-sent if the token value itself changes. If `Notification` permission is
+ * already `granted` on mount, registration happens automatically; otherwise
+ * nothing is registered until {@link requestPermission} is called (e.g. from a
+ * settings toggle) and the user accepts the browser's permission prompt.
+ *
+ * @param userId - Gates the auto-registration effect; `undefined` (logged out) skips it.
+ * @returns `requestPermission`, which prompts for Notification permission and,
+ * if granted, registers the FCM token; resolves `true` iff granted.
+ */
 export function useFCMToken(userId: string | undefined) {
   const registered = useRef(false);
 

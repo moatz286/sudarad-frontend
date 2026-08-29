@@ -13,6 +13,14 @@ import { formatDateTime } from '../../../lib/formatters';
 const STATUSES: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_CENTER', 'RESOLVED', 'CLOSED'];
 const PRIORITIES: TicketPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 
+/**
+ * Full view of a single support ticket: message thread (with an
+ * internal-note toggle for staff-only replies), status/priority controls,
+ * and a resolution form (resolution/root cause/prevention action) shown when
+ * closing it out. Polls `getTicket` every 30s to pick up the requester's
+ * replies without a manual refresh, and auto-scrolls to the newest message
+ * whenever the thread grows.
+ */
 const SupportTicketDetail: React.FC = () => {
   const { t } = useTranslation('support');
   const { id } = useParams<{ id: string }>();

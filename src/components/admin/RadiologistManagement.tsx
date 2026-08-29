@@ -44,6 +44,11 @@ interface Radiologist {
   };
 }
 
+/**
+ * System-admin listing of radiologists with search and verification-status
+ * filtering, used to review credentials (certificate, license) and approve
+ * or reject a radiologist's account.
+ */
 const RadiologistManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [radiologists, setRadiologists] = useState<Radiologist[]>([]);

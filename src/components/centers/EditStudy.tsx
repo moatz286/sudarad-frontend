@@ -7,6 +7,7 @@ import { getStudyById, updateStudy } from '../../api/studies';
 import { motion } from 'framer-motion';
 import AppButton from '../common/Button';
 
+/** Form for editing a study's metadata (patient/clinical fields) after upload, using `react-hook-form` seeded from the fetched study via `reset()`. */
 const EditStudy: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();

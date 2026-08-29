@@ -15,6 +15,7 @@ const BG_GRADIENTS = [
 
 const DOT_COLORS = ['bg-blue-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400', 'bg-amber-400', 'bg-cyan-400'];
 
+/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. */
 const flattenNodes = (node: MindMapNode, path: string[] = []): { node: MindMapNode; path: string[]; depth: number }[] => {
   const current = { node, path: [...path, node.id], depth: path.length };
   return [current, ...node.children.flatMap(child => flattenNodes(child, [...path, node.id]))];
@@ -27,6 +28,12 @@ interface MindMapViewerProps {
   onAutoSave?: (currentNodeId: string) => void;
 }
 
+/**
+ * Full-screen, slide-by-slide presentation of a mind map for radiologists in
+ * the teaching library, cycling a rotating background gradient/accent color
+ * per node. `onAutoSave`, if given, is called periodically with the current
+ * node id so a viewer's position can be resumed later.
+ */
 const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave }) => {
   const allNodes = flattenNodes(data);
   const [currentIndex, setCurrentIndex] = useState(0);

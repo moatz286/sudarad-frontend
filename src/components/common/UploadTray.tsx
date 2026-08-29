@@ -19,6 +19,7 @@ import { cn } from '../../lib/utils';
 import { useUpload, type UploadItem } from '../../hooks/useUpload';
 import Button from './Button';
 
+/** Icon for an upload tray item's current status. */
 const statusIcon = (item: UploadItem) => {
   switch (item.status) {
     case 'queued':
@@ -43,6 +44,13 @@ const statusLabel = (item: UploadItem) => {
   }
 };
 
+/**
+ * Gmail-style persistent tray (rendered once, inside `Layout`, so it's
+ * visible across page navigation) showing the background upload queue from
+ * `useUpload`: per-item progress, retry-on-error, dismiss, and a
+ * clear-completed action. Purely a view over the `UploadContext` state —
+ * the actual upload logic lives in `UploadContext`/`api/studies.ts`.
+ */
 const UploadTray: React.FC = () => {
   const { uploads, retryUpload, dismissUpload, clearCompleted, hasPendingUploads } = useUpload();
   const [minimized, setMinimized] = useState(false);

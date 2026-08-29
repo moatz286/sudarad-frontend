@@ -8,6 +8,12 @@ import { useCollaboration } from '../../hooks/useCollaboration';
 import { format } from 'date-fns';
 import Button from '../common/Button';
 
+/**
+ * Standalone chat UI for joining a collaboration consultation by id (manual
+ * input, not derived from a study), built on {@link useCollaboration} for the
+ * live socket connection. Distinct from the study-embedded consultation flow
+ * elsewhere — this is a generic "join a room by ID" tester/utility view.
+ */
 const Collaboration: React.FC = () => {
   const { user } = useAuth();
   const [activeConsultationId, setActiveConsultationId] = useState<string | undefined>();

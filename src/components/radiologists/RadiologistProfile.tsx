@@ -40,8 +40,10 @@ const specializationOptions = [
   'EMERGENCY',
 ];
 
+/** Renders a string array as a comma-separated display list, dropping empty entries. */
 const formatList = (items: string[] = []) => items.filter(Boolean).join(', ');
 
+/** Parses a comma-separated input field back into a trimmed, non-empty string array — the inverse of {@link formatList}. */
 const parseCommaSeparated = (value: string) =>
   value
     .split(',')
@@ -75,6 +77,12 @@ const normalizeProfile = (raw: RawRadiologistProfile): RadiologistProfileData =>
   avatarUrl: isValidUrl(raw.avatarUrl) ? raw.avatarUrl : (isValidUrl(raw.profileImage) ? raw.profileImage : undefined),
 });
 
+/**
+ * Radiologist profile editor: personal/professional info, specialization
+ * (multi-select from {@link specializationOptions}) and special interests
+ * (free-text, comma-separated via {@link parseCommaSeparated}), and bank
+ * details for payouts, plus an embedded {@link AccountDeletionSection}.
+ */
 const RadiologistProfile: React.FC = () => {
   const { t } = useTranslation(['profile', 'common']);
   const { user } = useAuth();

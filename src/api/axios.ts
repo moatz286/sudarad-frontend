@@ -6,8 +6,25 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _networkRetry?: boolean;
 }
 
+/** Base API URL, falling back to the staging Cloud Run backend when `VITE_API_URL` isn't set at build time. */
 export const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
+/**
+ * Shared axios instance used by every module in `src/api/**`. Configured with
+ * a 120s timeout (long enough for large DICOM chunk uploads) and deliberately
+ * no default `Content-Type`: axios sets `application/json` automatically for
+ * plain objects, but for `FormData` bodies (chunked uploads) it must be free
+ * to compute `multipart/form-data` with the correct boundary itself — a
+ * hardcoded JSON default would break multer on the backend.
+ *
+ * Two interceptors are attached below:
+ * - Request: attaches `Authorization: Bearer <accessToken>` to every request
+ *   except the public auth endpoints (`isPublicEndpoint`).
+ * - Response: retries once on bare network errors for safe (GET/HEAD/OPTIONS)
+ *   methods, and transparently refreshes the access token on a 401 before
+ *   retrying the original request (queuing concurrent 401s behind a single
+ *   in-flight refresh). See the interceptor below for details.
+ */
 const api = axios.create({
   baseURL: ENV_API_URL,
   // Do NOT set a default Content-Type here.
@@ -19,7 +36,7 @@ const api = axios.create({
 });
 
 
-// Clean, predictive matching for un-authenticated paths
+/** True for endpoints that must NOT get an Authorization header (login/register/refresh/health) — sending a stale/absent token there is harmless for the backend but pointless, and refresh must not depend on a bearer token that may itself be what's expired. */
 const isPublicEndpoint = (url: string = '') => {
   const publicEndpoints = ['/auth/login', '/auth/register', '/auth/refresh', '/health'];
   return publicEndpoints.some(endpoint => url.includes(endpoint));
@@ -39,6 +56,12 @@ api.interceptors.request.use(
 let isRefreshing = false;
 let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
 
+/**
+ * Settles every request that queued up behind an in-flight token refresh:
+ * on success, resolves each with the new token so the caller can retry with
+ * it attached; on failure, rejects all of them with the same error so they
+ * fail together rather than each racing its own retry.
+ */
 const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -125,9 +148,17 @@ api.interceptors.response.use(
   }
 );
 
-// Proactively refresh the access token if it expires within the next 60 seconds.
-// Call this once before starting a long operation (e.g. chunked upload) so the
-// token stays valid for the entire operation without mid-flight 401s.
+/**
+ * Proactively refreshes the access token if it's already expired or expires
+ * within the next 60 seconds, by decoding the JWT payload locally (base64
+ * decode of the middle segment, no signature verification needed client-side)
+ * and comparing `exp` to now. Intended to be awaited once before starting a
+ * long multi-request operation (e.g. a chunked DICOM upload) so the token
+ * doesn't expire mid-flight and trigger a 401-refresh-retry cycle on every
+ * chunk. Silently no-ops if there's no token, no refresh token, or the
+ * refresh request itself fails — the response interceptor's per-request 401
+ * handling remains the fallback in that case.
+ */
 export const ensureFreshToken = async (): Promise<void> => {
   const token = localStorage.getItem('accessToken');
   if (!token) return;

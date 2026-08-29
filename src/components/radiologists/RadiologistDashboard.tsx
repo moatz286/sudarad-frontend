@@ -38,6 +38,7 @@ interface Payout {
   study?: { modality?: string };
 }
 
+/** Zeroed-out metrics shown while `getPerformance` is loading, so the dashboard renders its full layout immediately instead of waiting on the fetch. */
 const DEFAULT_METRICS: PerformanceMetrics = {
   totalReports: 0,
   completedReports: 0,
@@ -58,6 +59,12 @@ const DEFAULT_UTILIZATION: SlotUtilization = {
   tier: 'STARTING',
 };
 
+/**
+ * Landing dashboard for a radiologist: performance metrics, slot
+ * utilization/tier, recent payouts, pending peer-consultation requests (with
+ * inline accept/respond), and the embedded {@link DoctorConsultInbox}, plus
+ * an onboarding {@link AppTour}.
+ */
 const RadiologistDashboard: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
   const { user } = useAuth();

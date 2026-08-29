@@ -1,4 +1,10 @@
 // src/api/support.ts
+/**
+ * Client for the internal support desk: tickets raised by centers/radiologists,
+ * a knowledge base of help articles, on-site upload-agent health monitoring,
+ * system alerts, and per-center support contact info. Used by both the
+ * end-user-facing support UI and the accountant/admin support dashboards.
+ */
 import api from './axios';
 
 export type TicketCategory =
@@ -136,6 +142,7 @@ export interface PaginatedResult<T> {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
   if (payload && typeof payload === 'object' && 'data' in payload) {
@@ -146,6 +153,7 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
 
 // ==================== Tickets ====================
 
+/** Raises a new support ticket. `deviceInfo`/`appLogs` let the frontend attach diagnostic context automatically. */
 export const createTicket = async (dto: {
   category: TicketCategory; priority?: TicketPriority; title: string; description: string;
   deviceInfo?: TicketDeviceInfo; appLogs?: string; attachments?: string[];
@@ -167,6 +175,7 @@ export const getTicket = async (id: string): Promise<SupportTicket> => {
   return extractData<SupportTicket>(response);
 };
 
+/** Updates a ticket's triage state and, when closing it out, its resolution/root-cause/prevention notes. */
 export const updateTicket = async (id: string, dto: {
   status?: TicketStatus; priority?: TicketPriority; assignedTo?: string;
   resolution?: string; rootCause?: string; preventionAction?: string;
@@ -175,6 +184,7 @@ export const updateTicket = async (id: string, dto: {
   return extractData<SupportTicket>(response);
 };
 
+/** Posts a reply on a ticket's thread. `isInternal` marks it staff-only (hidden from the requester). */
 export const addMessage = async (ticketId: string, dto: {
   message: string; attachments?: string[]; isInternal?: boolean;
 }): Promise<TicketMessage> => {
@@ -182,22 +192,7 @@ export const addMessage = async (ticketId: string, dto: {
   return extractData<TicketMessage>(response);
 };
 
-export const deleteMessage = async (ticketId: string, messageId: string): Promise<void> => {
-  await api.delete(`/support/tickets/${ticketId}/messages/${messageId}`);
-};
-
-export const uploadAttachment = async (ticketId: string, file: File): Promise<{ url: string }> => {
-  const form = new FormData();
-  form.append('file', file);
-  const response = await api.post(`/support/tickets/${ticketId}/attachments`, form);
-  return extractData<{ url: string }>(response);
-};
-
-export const getSlaReport = async (): Promise<Record<string, unknown>> => {
-  const response = await api.get('/support/sla-report');
-  return extractData<Record<string, unknown>>(response);
-};
-
+/** Fetches aggregate support metrics (open/in-progress counts, SLA compliance, response time, trend data) for the support dashboard. */
 export const getStats = async (): Promise<SupportStats> => {
   const response = await api.get('/support/stats');
   return extractData<SupportStats>(response);
@@ -215,6 +210,7 @@ export const getKbArticle = async (slug: string): Promise<KbArticle> => {
   return extractData<KbArticle>(response);
 };
 
+/** Records a reader's helpful/not-helpful vote on a KB article; anonymous, no auth check beyond being logged in. */
 export const markArticleHelpful = async (slug: string, helpful: boolean): Promise<void> => {
   await api.post(`/support/kb/${slug}/helpful`, { helpful });
 };
@@ -235,6 +231,7 @@ export const deleteKbArticle = async (id: string): Promise<void> => {
 
 // ==================== Agent health ====================
 
+/** Fetches the latest reported status of every center's on-site upload agent (online/offline/degraded, queue depth, unlinked files), for the ops monitoring dashboard. */
 export const getAllCentersHealth = async (): Promise<Array<{
   centerId: string; centerName: string; status: 'ONLINE' | 'OFFLINE' | 'DEGRADED' | null;
   lastSeen: string | null; queue: AgentQueueStatus; unlinked: number;
@@ -243,6 +240,7 @@ export const getAllCentersHealth = async (): Promise<Array<{
   return extractData(response);
 };
 
+/** Fetches a single center's agent health history and computed uptime percentage. */
 export const getCenterHealth = async (centerId: string): Promise<{ logs: AgentHealthLog[]; uptimePercentage: number }> => {
   const response = await api.get(`/support/agent-health/${centerId}`);
   return extractData(response);
@@ -255,6 +253,7 @@ export const listAlerts = async (params: { severity?: string; type?: string; cen
   return extractData<SystemAlert[]>(response);
 };
 
+/** Acknowledges a system alert (e.g. an agent offline for too long), recording who handled it and an optional note. */
 export const acknowledgeAlert = async (id: string, note?: string): Promise<SystemAlert> => {
   const response = await api.patch(`/support/alerts/${id}/acknowledge`, { note });
   return extractData<SystemAlert>(response);
@@ -267,16 +266,8 @@ export const listContacts = async (): Promise<SupportContact[]> => {
   return extractData<SupportContact[]>(response);
 };
 
-export const getContact = async (centerId: string): Promise<SupportContact | null> => {
-  const response = await api.get(`/support/contacts/${centerId}`);
-  return extractData<SupportContact | null>(response);
-};
-
+/** Creates or replaces a center's support contact info (WhatsApp/phone/preferred channel) — a PUT, so it's idempotent per center. */
 export const upsertContact = async (centerId: string, dto: Partial<SupportContact>): Promise<SupportContact> => {
   const response = await api.put(`/support/contacts/${centerId}`, dto);
   return extractData<SupportContact>(response);
-};
-
-export const deleteContact = async (centerId: string): Promise<void> => {
-  await api.delete(`/support/contacts/${centerId}`);
 };

@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 
+/** Purely decorative canvas animation (pulsing MRI-slice-like rings) rendered behind the login form; no props, no external state — safe to treat as presentational. */
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -127,6 +128,14 @@ const MRIBackground: React.FC = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
 };
 
+/**
+ * Login form. Once `useAuth()` reports an authenticated user, redirects to
+ * that role's dashboard (falling back to a generic `/dashboard` for an
+ * unrecognized role) — this also fires immediately on mount if a session was
+ * already restored, so a logged-in user hitting `/login` bounces straight
+ * through. A 401 is shown as "invalid credentials"; any other failure gets a
+ * generic error message.
+ */
 const Login: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');

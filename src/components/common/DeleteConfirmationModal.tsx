@@ -10,6 +10,7 @@ interface DeleteConfirmationModalProps {
   isDeleting?: boolean;
 }
 
+/** Confirmation dialog for permanently deleting a study (and its DICOM files/reports); purely presentational — the caller owns `open` state and performs the actual delete in `onConfirm`. */
 export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
   open,
   onClose,

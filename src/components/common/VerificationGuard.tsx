@@ -12,6 +12,14 @@ interface VerificationGuardProps {
   fallback?: React.ReactNode;
 }
 
+/**
+ * Gates `children` behind the current user's verification status for a given
+ * `action` (upload/pricing/invite/claim), showing a "verification required"
+ * or "access restricted" panel — worded differently depending on whether
+ * verification is merely pending vs. denied — in place of the content when
+ * not allowed. Pass `fallback` to render something else instead of the
+ * default panel.
+ */
 const VerificationGuard: React.FC<VerificationGuardProps> = ({
   children,
   action,

@@ -14,6 +14,15 @@ type CenterHealth = Awaited<ReturnType<typeof supportApi.getAllCentersHealth>>[n
 const agentStatusKey = (status: string | null | undefined) =>
   status && ['ONLINE', 'DEGRADED', 'OFFLINE'].includes(status) ? status : 'UNKNOWN';
 
+/**
+ * Ops view of every center's on-site upload agent status. Doubles as both
+ * the "all centers" grid and, when `centerId` is present in the route, a
+ * drill-down into one center's health history — same component, switched by
+ * route param rather than a separate detail component. Resets stale
+ * `detail` state synchronously (not inside the fetch effect) when
+ * `centerId` changes, so a center's old data never flashes while the new
+ * fetch is in flight.
+ */
 const AgentHealthMonitor: React.FC = () => {
   const { t } = useTranslation('support');
   const { centerId } = useParams<{ centerId?: string }>();

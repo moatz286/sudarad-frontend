@@ -6,6 +6,7 @@ import * as supportApi from '../../../api/support';
 import type { SupportContact } from '../../../api/support';
 import Button from '../../common/Button';
 
+/** Admin CRUD for each medical center's support contact info (WhatsApp/phone, preferred channel, language) — used by support staff to know how to reach a center. */
 const SupportContacts: React.FC = () => {
   const { t } = useTranslation('support');
   const [contacts, setContacts] = useState<SupportContact[]>([]);

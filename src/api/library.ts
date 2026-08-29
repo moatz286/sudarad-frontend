@@ -1,3 +1,10 @@
+/**
+ * Client for the "Teaching Library" feature — a paid subscription area for
+ * radiologists offering study posts, quiz questions, and interactive mind
+ * maps. `libraryApi.get*` calls are public reads (optionally scoped to
+ * `category`); the `create*`/`update*`/`delete*` calls are admin-only CRUD
+ * used by the content-management screens.
+ */
 import api from './axios';
 import type { MindMapNode } from '../components/common/MindMapBuilder';
 
@@ -60,14 +67,17 @@ export type LibraryQuestionInput = Partial<Omit<LibraryQuestion, 'id' | 'created
 };
 export type LibraryMindMapInput = Partial<Omit<LibraryMindMap, 'id' | 'createdAt'>>;
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extract = <T,>(payload: unknown): T =>
   (payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload) as T;
 
 export const libraryApi = {
+  /** Fetches published teaching posts, optionally filtered by category. */
   getPosts: (category?: string) =>
     api.get<LibraryPost[]>('/teaching-library/posts', { params: category ? { category } : {} })
       .then(r => extract<LibraryPost[]>(r.data)),
 
+  /** Fetches quiz questions (with answer options); premium questions are included but the frontend gates rendering their content based on `getSubscription`. */
   getQuestions: (category?: string) =>
     api.get<LibraryQuestion[]>('/teaching-library/questions', { params: category ? { category } : {} })
       .then(r => extract<LibraryQuestion[]>(r.data)),
@@ -76,6 +86,7 @@ export const libraryApi = {
     api.get<LibraryMindMap[]>('/teaching-library/mind-maps', { params: category ? { category } : {} })
       .then(r => extract<LibraryMindMap[]>(r.data)),
 
+  /** Fetches the current user's library subscription, or `null` if they've never subscribed. */
   getSubscription: () =>
     api.get<LibrarySubscription | null>('/teaching-library/subscription')
       .then(r => extract<LibrarySubscription | null>(r.data)),

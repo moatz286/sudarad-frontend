@@ -7,6 +7,12 @@ import Button from './Button';
 
 const CATEGORIES = ['Bug', 'UI/UX Issue', 'Performance', 'Data Error', 'Missing Feature', 'Other'];
 
+/**
+ * Self-contained "report an issue" trigger + modal (owns its own open state,
+ * so it can be dropped into a layout with no props) for any logged-in user
+ * to file a bug/feedback report via `POST /notifications/report-issue`.
+ * Focus trap/Escape-to-close handled by {@link useModalA11y}.
+ */
 const ReportIssueModal: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('Bug');

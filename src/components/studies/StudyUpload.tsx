@@ -114,6 +114,16 @@ const DICOM_TAGS = {
   StudyTime: 'x00080030',
 };
 
+/**
+ * Study upload flow for a medical center: DICOM file/ZIP selection (parsed
+ * client-side with `dicom-parser`/`jszip` to pre-fill patient metadata and
+ * validate before upload), pricing lookup for the chosen modality, and the
+ * chunked upload itself (`initChunkedUpload` → `uploadChunk` per chunk →
+ * `completeChunkedUpload`), handed off to the background {@link useUpload}
+ * tray so navigating away doesn't cancel it. Can also fulfill an existing
+ * study request (`getStudyRequestById`) rather than starting a request-free
+ * upload.
+ */
 const StudyUpload: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const { user } = useAuth();

@@ -22,6 +22,7 @@ import {
   cancelSecondOpinion,
 } from '../../api/reports';
 
+/** Local shape of a second opinion request as rendered here — loosely typed (`[key: string]: unknown`) since the backend's second-opinion payloads vary by role (requester vs. assigned radiologist) and this page renders both. */
 interface SO {
   id: string;
   status: string;
@@ -44,6 +45,7 @@ interface SO {
 }
 
 /* ── Status badge ─────────────────────────────────────────────────── */
+/** Color-coded badge for a second opinion's status. */
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const { t } = useTranslation(['reports']);
   const map: Record<string, string> = {
@@ -557,6 +559,14 @@ const SOCard: React.FC<{
 
 /* ── Main Page ────────────────────────────────────────────────────── */
 
+/**
+ * Second-opinion workflow hub, tabbed by relationship to the current user:
+ * available requests to pick up, "my opinions" (assigned to this
+ * radiologist), and a center's own outgoing requests. Handles the full
+ * lifecycle inline — respond/accept, start, submit findings, rate/feedback,
+ * and cancel — plus the {@link PaymentOtpModal} flow for paying a second
+ * opinion's fee.
+ */
 const SecondOpinionsPage: React.FC = () => {
   const { t } = useTranslation(['reports', 'common']);
   const { user } = useAuth();

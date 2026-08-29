@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 
 const EFFECTIVE_DATE = 'July 11, 2026';
 
+/** Titled block used to lay out each policy section on this static page. */
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-3">
     <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
@@ -11,6 +12,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
   </section>
 );
 
+/** Static, publicly-accessible privacy policy page — no data fetching, content is hardcoded inline. */
 const PrivacyPolicy: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">

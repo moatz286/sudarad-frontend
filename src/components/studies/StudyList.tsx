@@ -52,6 +52,13 @@ const inputSx = {
   '& .MuiInputLabel-root': { color: 'var(--color-slate-400, #94a3b8)' },
 };
 
+/**
+ * Table/list of studies scoped to the current user's role (a center sees its
+ * own studies, a radiologist sees claimed ones), with search/filter,
+ * pagination, and role-gated actions: edit (with unsaved-metadata modal),
+ * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
+ * for studies requiring payment before the report can be viewed.
+ */
 const StudyList: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const { user } = useAuth();

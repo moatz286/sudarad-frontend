@@ -65,6 +65,11 @@ interface AuditLog {
   };
 }
 
+/**
+ * System-admin audit log viewer: a searchable, filterable (entity type,
+ * action, date range), paginated table of platform actions, with a detail
+ * dialog that diffs `oldValues`/`newValues` for a selected entry.
+ */
 const AuditLogs: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [logs, setLogs] = useState<AuditLog[]>([]);

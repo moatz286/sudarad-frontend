@@ -1,3 +1,10 @@
+/**
+ * Initializes the shared Firebase app instance (reusing an existing one if
+ * already initialized, e.g. under hot reload) and exposes the Cloud
+ * Messaging (FCM) client used by `useFCMToken` for push notifications.
+ * `messaging` is `null` when `getMessaging` throws (e.g. a browser without
+ * push/service-worker support) — callers must check for `null` before use.
+ */
 import { initializeApp, getApps } from 'firebase/app';
 import { getMessaging, type Messaging } from 'firebase/messaging';
 

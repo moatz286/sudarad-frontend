@@ -14,6 +14,7 @@ type Tab = 'posts' | 'questions' | 'mindmaps';
 
 import api from '../../api/axios';
 
+/** Uploads an image (via `/upload/library-image`) and reports its resulting URL, or lets the URL be typed/pasted directly — used for post/mind-map cover images in the library admin forms. */
 const ImageUploadField: React.FC<{ value: string; onChange: (url: string) => void; label?: string }> = ({ value, onChange, label }) => {
   const { t } = useTranslation('admin');
   const [uploading, setUploading] = useState(false);

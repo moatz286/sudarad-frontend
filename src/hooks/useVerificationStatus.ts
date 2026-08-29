@@ -33,6 +33,26 @@ const DEFAULT_STATUS: VerificationStatus = {
   radiologistId: null,
 };
 
+/**
+ * Resolves what the current user is allowed to do based on their verification
+ * state, since an unverified medical center or radiologist has a read-only view
+ * of the platform (can browse but not upload/claim/manage pricing).
+ *
+ * Behavior differs by role:
+ * - `MEDICAL_CENTER_ADMIN`: fetches `/centers/my-center` to check `isVerified`.
+ * - `RADIOLOGIST`: fetches `/radiologists/my-profile` to check `isVerified`.
+ * - `SYSTEM_ADMIN` (or any other role): treated as always verified, no request made.
+ *
+ * `centerId`/`radiologistId` are exposed alongside the flags specifically so
+ * consumers (e.g. StudyList) don't need to run their own duplicate fetch of the
+ * same `/centers/my-center` or `/radiologists/my-profile` endpoint just to get the id —
+ * this hook is the single source for both the verification flags and the id.
+ * A failed fetch is treated as "not verified" rather than throwing, with an
+ * explanatory message set on `status.message`.
+ *
+ * @returns `status` (verification flags, permissions, and a user-facing message)
+ * and `loading` (true until the initial check resolves).
+ */
 export const useVerificationStatus = () => {
   const { user } = useAuth();
   const [status, setStatus] = useState<VerificationStatus>(DEFAULT_STATUS);

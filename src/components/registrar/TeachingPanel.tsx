@@ -9,6 +9,12 @@ import Button from '../common/Button';
 
 type Tab = 'registrars' | 'cases' | 'approvals';
 
+/**
+ * Specialist radiologist's console for supervising registrars: manage the
+ * roster (add/remove, set revenue share), assign studies as cases, and
+ * approve/reject registrar-drafted reports — the three tabs mirror the three
+ * concerns in `api/registrars.ts`'s teaching endpoints.
+ */
 const TeachingPanel: React.FC = () => {
   const { t } = useTranslation(['teaching', 'common']);
   const [tab, setTab] = useState<Tab>('registrars');

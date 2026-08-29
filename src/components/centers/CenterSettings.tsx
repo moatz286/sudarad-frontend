@@ -44,6 +44,11 @@ interface NotificationSettings {
   paymentConfirmations: boolean;
 }
 
+/**
+ * Center-wide settings: profile/contact/bank details, location, which scan
+ * types are offered, notification preferences, and the upload-agent API key
+ * (shown masked with a reveal/copy toggle).
+ */
 const CenterSettings: React.FC = () => {
   const { t } = useTranslation(['settings', 'common']);
   const [center, setCenter] = useState<CenterData | null>(null);

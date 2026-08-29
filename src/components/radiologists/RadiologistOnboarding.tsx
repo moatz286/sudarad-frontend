@@ -14,6 +14,13 @@ interface Props {
 
 const SPECIALIZATIONS = ['CT', 'MRI', 'X-Ray', 'Ultrasound', 'Nuclear Medicine', 'Interventional', 'Mammography', 'Fluoroscopy', 'PET-CT', 'Neuroradiology', 'Chest', 'Musculoskeletal', 'Pediatric', 'Cardiac', 'Oncology'];
 
+/**
+ * First-login setup wizard for a new radiologist: contact/bio, national ID
+ * and bank account (for payouts), specialization interests, and an optional
+ * certificate upload. If the certificate upload request fails, falls back to
+ * a local `URL.createObjectURL` preview so the step doesn't block progress
+ * on a transient upload error. Skippable at any point via `onSkip`.
+ */
 const RadiologistOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const { t } = useTranslation(['radiologists', 'common']);
   const [step, setStep] = useState(0);

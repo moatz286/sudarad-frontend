@@ -16,6 +16,12 @@ const TABS: { labelKey: string; value: 'OPEN' | 'RESOLVED' | 'ALL' }[] = [
   { labelKey: 'tickets.tabs.all', value: 'ALL' },
 ];
 
+/**
+ * A center's own support ticket list/detail view (tabbed open/resolved/all).
+ * The "open" tab additionally filters out `RESOLVED`/`CLOSED` tickets
+ * client-side since the backend's status filter alone can't express "not
+ * resolved or closed" in one call.
+ */
 const CenterTicketList: React.FC = () => {
   const { t } = useTranslation('support');
   const navigate = useNavigate();

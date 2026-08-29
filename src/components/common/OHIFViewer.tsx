@@ -9,6 +9,14 @@ interface OHIFViewerProps {
   onError?: (error: string) => void;
 }
 
+/**
+ * Embeds the OHIF DICOM viewer for a study in an iframe, using a short-lived
+ * token/URL fetched from `getStudyDicomToken`. Since the embedded JWT expires
+ * after an hour, {@link scheduleRefresh} re-fetches a fresh `viewerUrl` 5
+ * minutes before expiry and keeps rescheduling itself — a 404 on refresh
+ * means the study was removed, surfaced as a terminal error rather than
+ * retried. Also manages browser fullscreen for the viewer container.
+ */
 export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [loading, setLoading]     = useState(true);

@@ -15,6 +15,12 @@ const STATUS_BADGE: Record<string, string> = {
   CANCELLED: 'bg-slate-100 text-slate-600',
 };
 
+/**
+ * Accountant payout management: status-filtered list plus a manual
+ * payout-creation form. This manual path coexists with the automated
+ * 23/14/9 revenue-split payout job — it's for corrections/ad-hoc payouts,
+ * not the primary payout mechanism.
+ */
 export default function PayoutsPage() {
   const [payouts, setPayouts]     = useState<AccountantPayout[]>([]);
   const [radiologists, setRads]   = useState<Radiologist[]>([]);

@@ -79,6 +79,13 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?:
   </div>
 );
 
+/**
+ * System-admin overview dashboard: platform-wide stats (users, centers,
+ * radiologists, active studies, system health), an alarms feed for items
+ * needing attention, sub-admin account management (create/toggle/deactivate
+ * scoped admin roles via {@link ADMIN_ROLE_KEYS}), and incoming issue reports
+ * from users. This is the landing page for `SYSTEM_ADMIN`/`SUPER_ADMIN` users.
+ */
 const AdminDashboard: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();

@@ -21,6 +21,7 @@ import { dateFnsLocale } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
 import Button from '../common/Button';
 
+/** A radiologist already under contract with the center, with performance stats used to render their card/row. */
 interface ContractedRadiologist {
   id: string;
   radiologistId: string;
@@ -94,6 +95,11 @@ interface RawRadiologist {
   user?: { firstName?: string; lastName?: string; email?: string };
 }
 
+/**
+ * Lets a medical center admin browse contracted radiologists (with
+ * performance stats) and search/invite available ones to a contract, gated
+ * behind {@link VerificationGuard}.
+ */
 const CenterRadiologists: React.FC = () => {
   const { t } = useTranslation(['radiologists', 'common']);
   const [centerId, setCenterId] = useState<string | null>(null);

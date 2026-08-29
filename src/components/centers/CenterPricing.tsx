@@ -13,6 +13,13 @@ import { formatDate } from '../../lib/formatters';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
+/**
+ * Lets a medical center admin view and edit their per-modality pricing,
+ * gated behind {@link VerificationGuard} since unverified centers can't
+ * manage pricing. New/changed prices go through `addCenterPricing`/
+ * `updateCenterPricing`, which create rows in an unapproved state pending
+ * system-admin review (see {@link PricingApproval}).
+ */
 const CenterPricing: React.FC = () => {
     const { t } = useTranslation(['pricing', 'common']);
     useAuth();

@@ -14,6 +14,7 @@ const STATUS_BADGE: Record<string, string> = {
   REJECTED: 'bg-rose-100 text-rose-700',
 };
 
+/** Accountant queue for reviewing uploaded payment receipts: approve, or reject with a required reason. */
 export default function ReceiptsPage() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading]   = useState(true);

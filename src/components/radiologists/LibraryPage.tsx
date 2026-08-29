@@ -16,6 +16,7 @@ type Tab = 'posts' | 'questions' | 'mindmaps';
 
 // ── Subscription Gate ─────────────────────────────────────────────
 
+/** Shows either the active-subscription expiry date or a monthly/yearly upsell prompt at the top of the teaching library, depending on `sub`'s state. */
 const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscribe: (plan: 'MONTHLY' | 'YEARLY') => void; subscribing: boolean }> = ({
   sub, onSubscribe, subscribing,
 }) => {
@@ -271,6 +272,12 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
 
 // ── Main Library Page ─────────────────────────────────────────────
 
+/**
+ * Radiologist-facing teaching library: tabbed posts/questions/mind maps,
+ * gated by subscription (premium content shows locked with an upsell rather
+ * than being hidden entirely). Subscribing routes through
+ * {@link PaymentOtpModal}/`paymentsApi` — there's no free-subscribe path.
+ */
 const LibraryPage: React.FC = () => {
   const { t } = useTranslation('teaching');
   const [tab, setTab] = useState<Tab>('posts');

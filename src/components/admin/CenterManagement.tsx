@@ -62,6 +62,12 @@ interface MedicalCenter {
   }>;
 }
 
+/**
+ * System-admin listing of medical centers with search/verification-status
+ * filter/sort and a grid-or-table view toggle. Selecting a center opens
+ * {@link CenterDetails} in a modal rather than navigating away, so the list's
+ * scroll position and filters are preserved.
+ */
 const CenterManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [centers, setCenters] = useState<MedicalCenter[]>([]);

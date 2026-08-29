@@ -6,6 +6,7 @@ import type { RegistrarCase, RegistrarProfile } from '../../api/registrars';
 import Button from '../common/Button';
 import { useAuth } from '../../hooks/useAuth';
 
+/** Small labeled stat tile used across the registrar dashboard; purely presentational. */
 const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; color: string }> = ({
   label, value, icon, color,
 }) => (
@@ -18,6 +19,12 @@ const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; 
   </div>
 );
 
+/**
+ * Landing dashboard for a registrar (trainee): their teaching profile and
+ * assigned case counts. Profile and cases fetch independently with their own
+ * `.catch(() => ...)` fallbacks, so a registrar with no profile yet (or a
+ * transient fetch failure) still sees the cases list, and vice versa.
+ */
 const RegistrarDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();

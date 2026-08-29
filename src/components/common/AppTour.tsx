@@ -13,9 +13,12 @@ export type TourStep = {
 };
 
 interface AppTourProps {
+  /** Ordered steps, each targeting a `[data-tour]`-style CSS selector on the page. */
   steps: TourStep[];
+  /** Distinguishes tours in localStorage so completing one tour doesn't mark a different one (e.g. on another page) as seen. */
   tourKey: string;
   onComplete?: () => void;
+  /** Starts the tour immediately on mount rather than waiting for an explicit trigger (e.g. a "take a tour" button). */
   autoStart?: boolean;
 }
 
@@ -93,6 +96,15 @@ function getCardPos(rect: Rect, target: string, placement?: TourStep['placement'
   return clamp(candidatePos(rect, placement ?? 'bottom'));
 }
 
+/**
+ * Guided-tour overlay that spotlights DOM elements by CSS selector (portal-
+ * rendered so it can overlay anything on the page). Persists completion to
+ * localStorage keyed by `tourKey` so a tour only auto-starts once per user.
+ * Placement is computed dynamically each step, steering the card clear of
+ * page headers ({@link getHeaderSafeTop}) and other `[data-tour]` targets
+ * ({@link getObstacles}) rather than just clamping to the viewport edges,
+ * since either alone can leave the card overlapping real UI.
+ */
 const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart = true }) => {
   const { t, i18n } = useTranslation('common');
   const isRtl = i18n.dir() === 'rtl';

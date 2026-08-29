@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
+/** Renders an emoji + message pair as the body of a {@link MotivationalToast} toast; purely presentational. */
 const MotivationalContent: React.FC<{ message: string; icon: string }> = ({ message, icon }) => (
   <motion.div
     initial={{ scale: 0.8, opacity: 0 }}

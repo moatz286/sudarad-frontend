@@ -7,6 +7,7 @@ import type { RegistrarCase } from '../../api/registrars';
 import Button from '../common/Button';
 import { formatDate } from '../../lib/formatters';
 
+/** Lists the studies a registrar has been assigned by their supervising specialist, for drafting reports on. */
 const RegistrarCases: React.FC = () => {
   const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();

@@ -9,6 +9,7 @@ import Button from '../../common/Button';
 
 const CATEGORIES = ['GETTING_STARTED', 'UPLOAD_METHODS', 'SCANNER_CONFIG', 'STUDY_REQUESTS', 'VIEWER', 'TROUBLESHOOTING', 'BILLING'] as const;
 
+/** Public-facing knowledge base browser (search + category filter) for centers; renders the Arabic `titleAr`/`contentAr` fields when the UI language is Arabic, falling back to English if untranslated. */
 const HelpCenterPage: React.FC = () => {
   const { t, i18n } = useTranslation('support');
   const isArabic = i18n.language === 'ar';

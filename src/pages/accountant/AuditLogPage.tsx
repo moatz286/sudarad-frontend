@@ -18,6 +18,7 @@ const ACTION_COLORS: Record<string, string> = {
   CENTER_UNSUSPENDED: 'bg-emerald-100 text-emerald-700',
 };
 
+/** Financial audit trail viewer for the accountant role — receipt approvals, payouts, pricing overrides, center suspensions — filterable by entity type and date range, color-coded per action type. */
 export default function AuditLogPage() {
   const [logs, setLogs]   = useState<AccountantAuditEntry[]>([]);
   const [loading, setLoading] = useState(true);

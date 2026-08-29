@@ -17,6 +17,12 @@ import Button from '../components/common/Button';
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
   || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
+/**
+ * Unauthenticated axios instance for this page — a referring doctor reaches
+ * it via a signed link, never logging in, so no Authorization header or
+ * refresh-token interceptor applies here (unlike the shared `api/axios.ts`
+ * instance used everywhere else in the app).
+ */
 const publicApi = axios.create({ baseURL: API_BASE });
 
 // Unwrap the global TransformInterceptor envelope { statusCode, message, data, timestamp, path }
@@ -109,6 +115,13 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
+/**
+ * Public landing page for a doctor-consult link shared alongside a finished
+ * report: verifies the link token, lets the referring doctor identify
+ * themselves, then opens a live chat with the reporting radiologist over a
+ * Socket.IO connection (separate from the in-app `useCollaboration` socket,
+ * since this visitor is never authenticated).
+ */
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') ?? '';

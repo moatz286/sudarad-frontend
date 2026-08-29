@@ -2,6 +2,7 @@ import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import axios from "axios";
 
+/** Merges Tailwind class names, resolving conflicting utility classes (e.g. a later `p-4` overriding an earlier `p-2`) via `tailwind-merge`. */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -27,6 +28,7 @@ export function getErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Maps a wide range of status strings (verification, ticket, health, etc.) to one of the app's four semantic colors (success/warning/error/info) for consistent badge/icon styling. */
 export const getStatusColor = (status: string) => {
   switch (status) {
     case 'verified':

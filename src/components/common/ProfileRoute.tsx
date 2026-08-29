@@ -5,6 +5,7 @@ import RadiologistProfile from '../radiologists/RadiologistProfile';
 import CenterAdminProfile from '../centers/CenterAdminProfile';
 import SystemAdminProfile from '../admin/SystemAdminProfile';
 
+/** Renders the correct profile page component for the logged-in user's role at a single shared `/profile` route, rather than each role needing its own route/link target. */
 const ProfileRoute: React.FC = () => {
   const { user } = useAuth();
 

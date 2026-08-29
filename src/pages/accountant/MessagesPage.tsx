@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import type { MedicalCenter, Radiologist } from '../../types';
 import Button from '../../components/common/Button';
 
+/** Lets the accountant send a direct in-app notification to a specific center admin or radiologist, picked from a combined recipient list. */
 export default function MessagesPage() {
   const [centers, setCenters]   = useState<MedicalCenter[]>([]);
   const [rads, setRads]         = useState<Radiologist[]>([]);

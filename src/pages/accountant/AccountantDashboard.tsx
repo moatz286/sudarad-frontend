@@ -10,6 +10,7 @@ import { formatNumber } from '../../lib/formatters';
 
 const fmt = (n: number) => formatNumber(n, undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Revenue/payout/receipt summary dashboard for the accountant role, with a manually-applied (not live-as-typed) date range filter. */
 export default function AccountantDashboard() {
   const { t } = useTranslation(['dashboard', 'common']);
   const [stats, setStats]   = useState<AccountantDashboardStats | null>(null);

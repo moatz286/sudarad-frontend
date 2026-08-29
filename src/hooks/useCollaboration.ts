@@ -30,6 +30,30 @@ interface UseCollaborationReturn {
   leaveConsultation: (id: string) => void;
 }
 
+/**
+ * Manages a Socket.IO connection to the `/collaboration` namespace for a live
+ * doctor-consult chat, plus the one-time REST fetch of prior chat history so
+ * messages survive a page refresh (the socket itself only carries new
+ * messages, not backlog).
+ *
+ * Connects with `transports: ['polling']` only — Cloud Run's load balancer
+ * doesn't support the WebSocket upgrade handshake, so long-polling is used
+ * instead of the socket.io default (websocket-first with polling fallback).
+ * The socket is authenticated via the `accessToken` in localStorage at connect
+ * time; if there's no token, the hook simply doesn't connect. Reconnection is
+ * capped at 4 attempts, 3s apart, before giving up silently.
+ *
+ * When `consultationId` changes (or on unmount), the previous socket is torn
+ * down — the effect emits `leaveConsultation` and disconnects — and a new
+ * connection/join cycle begins for the new id.
+ *
+ * @param options.consultationId - The consultation room to join; omit to hold
+ * a connection without joining any room yet.
+ * @returns connection state, accumulated `messages`, the latest
+ * `consultationUpdate` broadcast, any `error`, and `sendMessage`/
+ * `joinConsultation`/`leaveConsultation` emitters (all no-ops if the socket
+ * isn't connected).
+ */
 export const useCollaboration = ({
   consultationId,
 }: UseCollaborationOptions = {}): UseCollaborationReturn => {

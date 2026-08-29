@@ -23,6 +23,7 @@ interface Bookmark {
   createdAt: string;
 }
 
+/** A radiologist's saved teaching-library favorites (`/teaching-library/favorites`), with notes and quick links back to the bookmarked content. */
 const BookmarkList: React.FC = () => {
   const { t } = useTranslation('radiologists');
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);

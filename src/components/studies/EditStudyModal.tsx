@@ -23,7 +23,8 @@ interface EditStudyModalProps {
   isSaving?: boolean;
 }
 
-export const EditStudyModal: React.FC<EditStudyModalProps> = ({ 
+/** Modal form for editing a study's metadata fields, re-seeding via `reset(study)` whenever a different `study` opens while `open`. `onSave` receives just the changed form data — the caller performs the actual API call. */
+export const EditStudyModal: React.FC<EditStudyModalProps> = ({
   open, 
   study, 
   onClose, 

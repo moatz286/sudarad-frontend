@@ -10,6 +10,7 @@ import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 import { resetPassword } from '../../api/auth';
 
+/** Sets a new password using the `token` query param from the reset-password email link; distinguishes an expired/invalid token (`isInvalidToken`) from other errors so the UI can prompt the user to request a new link. */
 const ResetPasswordPage: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const [searchParams] = useSearchParams();

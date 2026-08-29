@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
 import { formatCurrency } from '../../lib/formatters';
 
+/** Accountant view of medical centers: suspend/unsuspend toggle and a pricing-override form (with a required reason, logged to the audit trail). */
 export default function CentersPage() {
   const [centers, setCenters] = useState<MedicalCenter[]>([]);
   const [loading, setLoading] = useState(true);

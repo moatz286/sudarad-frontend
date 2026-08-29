@@ -16,6 +16,12 @@ interface FormFieldProps {
   children: React.ReactNode;
 }
 
+/**
+ * Standard label + input wrapper wiring up accessibility associations
+ * (`htmlFor`/`id`, `aria-describedby` pointing at whichever of
+ * error/success/helper text is shown) so form fields across the app don't
+ * each reimplement that plumbing. `children` is the actual input/select.
+ */
 const FormField: React.FC<FormFieldProps> = ({
   id,
   label,

@@ -11,6 +11,15 @@ import Button from '../common/Button';
 import type { Report, Study } from '../../types';
 import ReportDocument from './ReportDocument';
 
+/**
+ * Full view of a single report (rendered via {@link ReportDocument}) with a
+ * print action. Fetches the report, then its study, then — in parallel and
+ * non-blocking (`Promise.allSettled`) — a public viewer QR URL and a
+ * doctor-consult URL, so a failure in either supplementary fetch doesn't
+ * hold up showing the report itself. `returnPath` (where "back" goes) is
+ * derived from the viewer's role rather than passed in, since this route is
+ * shared across roles.
+ */
 const ReportDetails: React.FC = () => {
   const { t } = useTranslation(['reports', 'common']);
   const { reportId } = useParams<{ reportId: string }>();
@@ -46,7 +55,6 @@ const ReportDetails: React.FC = () => {
         Promise.allSettled([
           getViewerQrUrl(s.id).then((url) => { if (url) setPublicViewerUrl(url); }),
           getConsultUrl(r.id).then((url) => {
-            console.debug('[ReportDetails] consultUrl resolved:', url);
             if (url) setConsultUrl(url);
           }).catch((err) => {
             console.warn('[ReportDetails] consultUrl failed:', err?.response?.status, err?.message);

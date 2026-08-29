@@ -14,6 +14,7 @@ export interface MindMapNode {
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
+/** Depth-first search for a node by id in the mind-map tree. */
 const findNode = (root: MindMapNode, id: string): MindMapNode | null => {
   if (root.id === id) return root;
   for (const child of root.children) {
@@ -23,6 +24,7 @@ const findNode = (root: MindMapNode, id: string): MindMapNode | null => {
   return null;
 };
 
+/** Returns a new tree with the node matching `id` removed from wherever it sits (immutable — the mind-map tree is treated as persistent data). */
 const deleteNode = (root: MindMapNode, id: string): MindMapNode => ({
   ...root,
   children: root.children
@@ -30,11 +32,13 @@ const deleteNode = (root: MindMapNode, id: string): MindMapNode => ({
     .map(c => deleteNode(c, id)),
 });
 
+/** Returns a new tree with the node matching `id` shallow-merged with `updates`, immutably. */
 const updateNode = (root: MindMapNode, id: string, updates: Partial<MindMapNode>): MindMapNode => {
   if (root.id === id) return { ...root, ...updates };
   return { ...root, children: root.children.map(c => updateNode(c, id, updates)) };
 };
 
+/** Returns a new tree with `newNode` appended as a child of the node matching `parentId`, immutably. */
 const addChildNode = (root: MindMapNode, parentId: string, newNode: MindMapNode): MindMapNode => {
   if (root.id === parentId) return { ...root, children: [...root.children, newNode] };
   return { ...root, children: root.children.map(c => addChildNode(c, parentId, newNode)) };
@@ -268,6 +272,12 @@ interface MindMapBuilderProps {
   onChange: (node: MindMapNode) => void;
 }
 
+/**
+ * Admin editor for a {@link MindMapNode} tree (the teaching-library mind map
+ * content): expandable node list with add/edit/delete, each node carrying a
+ * label, optional info text, and an optional image uploaded through the
+ * same `/upload/library-image` endpoint as {@link ImageUploadField}.
+ */
 const MindMapBuilder: React.FC<MindMapBuilderProps> = ({ value, onChange }) => {
   const [expanded, setExpanded] = useState<Set<string>>(new Set([value.id]));
   const [editingNode, setEditingNode] = useState<MindMapNode | null>(null);

@@ -1,3 +1,9 @@
+/**
+ * Client for studies: the chunked DICOM upload pipeline (`init`/`uploadChunk`/
+ * `complete`), study listing/lookup, the claim/start workflow a radiologist
+ * uses to pick up work, and fetching the short-lived tokens/URLs needed to
+ * open a study in the DICOM viewer.
+ */
 import axios from 'axios';
 import api, { ensureFreshToken } from './axios';
 import type { Study } from '../types';
@@ -8,6 +14,7 @@ export interface StudyFilters {
   [key: string]: string | undefined;
 }
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
   if (payload && typeof payload === 'object' && 'data' in payload) {
@@ -17,86 +24,7 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
 };
 
 
-export const uploadStudyStream = async (
-  files: File[],
-  metadata: {
-    studyInstanceUID: string;
-    patientId: string;
-    patientName: string;
-    patientAge?: number;
-    patientGender?: string;
-    modality: string;
-    description?: string;
-    isTumorCase: boolean;
-    centerId: string;
-  },
-  onProgress?: (progress: number) => void
-): Promise<Study> => {
-  return new Promise((resolve, reject) => {
-    const formData = new FormData();
-    formData.append('metadata', JSON.stringify(metadata));
-    formData.append('studyInstanceUID', metadata.studyInstanceUID);
-    formData.append('patientId', metadata.patientId);
-    formData.append('patientName', metadata.patientName);
-    if (metadata.patientAge) formData.append('patientAge', metadata.patientAge.toString());
-    if (metadata.patientGender) formData.append('patientGender', metadata.patientGender);
-    formData.append('modality', metadata.modality);
-    if (metadata.description) formData.append('description', metadata.description);
-    formData.append('isTumorCase', metadata.isTumorCase.toString());
-    formData.append('centerId', metadata.centerId);
-
-    files.forEach(file => {
-      formData.append('dicomFiles', file);
-    });
-
-    const apiBase = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
-    const url = `${apiBase}/studies/stream`;
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
-
-    const token = localStorage.getItem('accessToken');
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    }
-
-    xhr.timeout = 30 * 60 * 1000;
-
-    xhr.upload.addEventListener('progress', (event) => {
-      if (event.lengthComputable && onProgress) {
-        const percentComplete = Math.round((event.loaded / event.total) * 100);
-        onProgress(percentComplete);
-      }
-    });
-
-    xhr.onload = () => {
-      if (xhr.status === 201 || xhr.status === 200) {
-        try {
-          const response = JSON.parse(xhr.responseText);
-          resolve(extractData(response));
-        } catch {
-          reject(new Error('Invalid response from server'));
-        }
-      } else {
-        let errorMessage = `Upload failed with status ${xhr.status}`;
-        try {
-          const errorResponse = JSON.parse(xhr.responseText);
-          errorMessage = errorResponse.message || errorMessage;
-        } catch {
-          // xhr.responseText wasn't valid JSON — keep the generic errorMessage
-        }
-        reject(new Error(errorMessage));
-      }
-    };
-
-    xhr.onerror = () => {
-      reject(new Error('Network error during upload'));
-    };
-
-    xhr.send(formData);
-  });
-};
-
+/** Starts a chunked upload session for a study, returning the `uploadId` to pass to `uploadChunk`/`completeChunkedUpload` and the server-assigned `chunkSize` to split the files into. */
 export const initChunkedUpload = async (data: {
   studyInstanceUID: string;
   totalChunks: number;
@@ -110,6 +38,13 @@ export const initChunkedUpload = async (data: {
   return extractData(response);
 };
 
+/**
+ * Tells the backend all chunks have been uploaded so it can assemble them
+ * into the final study. Retries on the specific 400 "Incomplete upload"
+ * error (with a linearly increasing delay) because GCS's object listing is
+ * eventually consistent — right after the last chunk lands, a listing call
+ * can momentarily still show it missing.
+ */
 export const completeChunkedUpload = async (uploadId: string, maxRetries = 3): Promise<Study> => {
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -139,6 +74,20 @@ export const completeChunkedUpload = async (uploadId: string, maxRetries = 3): P
   throw lastError;
 };
 
+/**
+ * Uploads a single chunk of a study file. Before each attempt it:
+ * 1. Calls {@link ensureFreshToken} so a long upload doesn't hit a 401 mid-chunk.
+ * 2. Gzip-compresses the chunk client-side via the streaming `CompressionStream`
+ *    API to cut bandwidth for large DICOM files.
+ * 3. Sends it as multipart form data alongside the upload/chunk metadata.
+ *
+ * On failure it retries up to `maxRetries` times: immediately (after a fresh
+ * token) on a 401, or with exponential backoff on aborted/network/timeout
+ * errors. Non-retryable errors (e.g. 4xx validation failures) are thrown
+ * immediately.
+ *
+ * @returns The server's running progress percentage for this upload.
+ */
 export const uploadChunk = async (
   uploadId: string,
   chunkIndex: number,
@@ -206,13 +155,6 @@ export const uploadChunk = async (
 
 
 
-export const getUploadStatus = async (uploadId: string) => {
-  const response = await api.get(`/studies/chunk/status/${uploadId}`, {
-    timeout: 10000,
-  });
-  return extractData(response);
-};
-
 export const getStudies = async (filters?: StudyFilters): Promise<Study[]> => {
   const response = await api.get('/studies', { params: filters });
   return extractData<Study[]>(response);
@@ -223,33 +165,20 @@ export const getCenterStudies = async (centerId: string, filters?: StudyFilters)
   return extractData<Study[]>(response);
 };
 
-export const getRadiologistStudies = async (radiologistId: string, filters?: StudyFilters): Promise<Study[]> => {
-  const response = await api.get(`/studies/radiologist/${radiologistId}`, { params: filters });
-  return extractData<Study[]>(response);
-};
-
 export const getStudyById = async (id: string): Promise<Study> => {
   const response = await api.get(`/studies/${id}`);
   return extractData<Study>(response);
 };
 
+/** Radiologist claims an available study, assigning it to themself. */
 export const claimStudy = async (studyId: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/claim`);
   return extractData(response);
 };
 
-export const cancelClaim = async (studyId: string, reason?: string): Promise<Study> => {
-  const response = await api.post(`/studies/${studyId}/cancel-claim`, { reason });
-  return extractData(response);
-};
-
+/** Marks a claimed study as actively being read/reported on. */
 export const startStudy = async (studyId: string): Promise<Study> => {
   const response = await api.post(`/studies/${studyId}/start`);
-  return extractData(response);
-};
-
-export const completeStudy = async (studyId: string): Promise<Study> => {
-  const response = await api.post(`/studies/${studyId}/complete`);
   return extractData(response);
 };
 
@@ -263,15 +192,7 @@ export const updateStudy = async (studyId: string, data: Partial<Study>): Promis
   return extractData(response);
 };
 
-export const getGoogleDicomToken = async (): Promise<{
-  accessToken: string;
-  tokenType: string;
-  expiresIn: number;
-}> => {
-  const response = await api.get('/dicom/token');
-  return extractData(response);
-};
-
+/** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. */
 export const getStudyDicomToken = async (studyId: string): Promise<{
   accessToken: string;
   studyInstanceUID: string;
@@ -286,27 +207,10 @@ export const getStudyDicomToken = async (studyId: string): Promise<{
   return extractData(response);
 };
 
-export const getOhifViewerUrl = async (studyId: string): Promise<{
-  viewerUrl: string;
-  studyInstanceUID: string;
-  tokenExpiry: number;
-}> => {
-  const response = await api.get(`/dicom/viewer-url/${studyId}`);
-  return extractData(response);
-};
-
+/** Fetches a URL (encoded as a QR code by the caller) that opens the study's viewer on another device — used to hand off viewing to e.g. a tablet at bedside. */
 export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   const response = await api.get(`/studies/${studyId}/viewer-qr`);
   const data = extractData<{ url: string }>(response);
   return data.url;
 };
-
-export const getDirectDicomToken = async (): Promise<{
-  accessToken: string;
-  ohifViewerUrl: string;
-}> => {
-  const response = await api.get('/dicom/token');
-  return extractData(response);
-};
-
 

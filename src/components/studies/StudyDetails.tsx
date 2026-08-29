@@ -82,6 +82,16 @@ interface BrowserSpeechRecognition {
   stop: () => void;
 }
 
+/**
+ * The main radiologist workspace for a single study: embedded DICOM viewer
+ * ({@link OHIFViewer}), report editor (with saved templates and
+ * speech-to-text dictation via the browser's `SpeechRecognition` API),
+ * peer-consultation panel (live chat through `useCollaboration`), bookmark
+ * toggle, and study lifecycle actions (claim/start/delete). Also handles the
+ * registrar path — drafting a report for specialist approval via
+ * `createRegistrarReport` — and doctor-consult URL resolution for sharing a
+ * finished report.
+ */
 const StudyDetails: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const { id } = useParams<{ id: string }>();
@@ -293,7 +303,6 @@ const StudyDetails: React.FC = () => {
 
       studiesApi.getViewerQrUrl(studyData.id)
         .then((url) => {
-          console.debug('[StudyDetails] getViewerQrUrl resolved:', url);
           if (url) setStudyViewerUrl(url);
         })
         .catch((err) => {
@@ -301,7 +310,6 @@ const StudyDetails: React.FC = () => {
           const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
           if (ohifBase && studyData.studyInstanceUID) {
             const fallback = `${ohifBase}/viewer?StudyInstanceUIDs=${studyData.studyInstanceUID}`;
-            console.debug('[StudyDetails] using fallback viewerUrl:', fallback);
             setStudyViewerUrl(fallback);
           }
         });
@@ -314,7 +322,6 @@ const StudyDetails: React.FC = () => {
       if (billableReport) {
         getConsultUrl(billableReport.id)
           .then((url) => {
-            console.debug('[StudyDetails] consultUrl resolved:', url);
             if (url) setStudyConsultUrl(url);
           })
           .catch((err) => {

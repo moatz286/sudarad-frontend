@@ -30,6 +30,7 @@ interface CenterProfile {
   };
 }
 
+/** Profile editor for a medical center admin: center details (name, contact, bank info for payouts) plus the admin's own personal info, and an embedded {@link AccountDeletionSection}. */
 const CenterAdminProfile: React.FC = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<CenterProfile | null>(null);

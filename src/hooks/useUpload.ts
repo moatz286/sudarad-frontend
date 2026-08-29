@@ -13,6 +13,7 @@ export interface UploadItem {
   studyId?: string;
 }
 
+/** A function that performs the actual upload, reporting progress via `onProgress`, and resolves with the created study's id. */
 export type UploadFn = (onProgress: (pct: number) => void) => Promise<{ studyId: string }>;
 
 export interface UploadContextValue {
@@ -27,6 +28,13 @@ export interface UploadContextValue {
 
 export const UploadContext = createContext<UploadContextValue | null>(null);
 
+/**
+ * Accesses the background upload tray (queue of in-flight/completed study
+ * uploads that persists across route navigation). Must be used within an
+ * `<UploadProvider>` — throws otherwise, which usually means the provider is
+ * missing from the component tree rather than a real runtime condition to
+ * handle.
+ */
 export const useUpload = (): UploadContextValue => {
   const ctx = useContext(UploadContext);
   if (!ctx) throw new Error('useUpload must be used inside <UploadProvider>');

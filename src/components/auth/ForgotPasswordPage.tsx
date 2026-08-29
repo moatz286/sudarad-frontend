@@ -8,6 +8,7 @@ import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 import { forgotPassword } from '../../api/auth';
 
+/** "Forgot password" form: submits an email to `POST /auth/forgot-password` and shows a generic success state regardless of whether the email exists (standard practice to avoid leaking which emails are registered). */
 const ForgotPasswordPage: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');

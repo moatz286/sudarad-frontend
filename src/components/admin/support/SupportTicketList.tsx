@@ -13,6 +13,7 @@ const STATUS_TABS: (TicketStatus | 'ALL')[] = ['ALL', 'OPEN', 'IN_PROGRESS', 'WA
 
 const PRIORITIES: TicketPriority[] = ['URGENT', 'HIGH', 'NORMAL', 'LOW'];
 
+/** Paginated, filterable (status tab, priority, free-text search) list of all support tickets for staff triage. */
 const SupportTicketList: React.FC = () => {
   const { t } = useTranslation('support');
   const navigate = useNavigate();

@@ -51,6 +51,13 @@ function matchTitle(pathname: string): string {
   return '';
 }
 
+/**
+ * Sets `document.title` to a human-readable page name based on the current
+ * route, falling back to just the app name for routes not in {@link ROUTE_TITLES}
+ * or not matched by the dynamic-route patterns in {@link matchTitle} (e.g.
+ * `/center/studies/:id`). Has no return value — it's a side-effect-only hook,
+ * meant to be called once near the app root.
+ */
 export function usePageTitle() {
   const { pathname } = useLocation();
 

@@ -9,6 +9,7 @@ import Button from '../components/common/Button';
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string) || '';
 const API_BASE = (import.meta.env.VITE_API_URL as string) || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
+/** Map center point (Khartoum) used when no more specific location is available. */
 const SUDAN_CENTER = { lat: 15.5007, lng: 32.5599 };
 
 const MAP_OPTIONS = {
@@ -117,6 +118,14 @@ const CenterPopup: React.FC<{ center: CenterMapData }> = ({ center }) => (
   </div>
 );
 
+/**
+ * Public Google Maps view of verified medical centers across Sudan, geocoded
+ * from center coordinates when available and falling back to
+ * {@link CITY_COORDS} by city name otherwise. The map is restricted to
+ * Sudan's bounding box and POI labels are hidden to keep the focus on
+ * center markers. Clicking a marker's info window prompts login for
+ * unauthenticated visitors before revealing more than basic contact info.
+ */
 const CentersMapPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();

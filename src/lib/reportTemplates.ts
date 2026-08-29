@@ -1,5 +1,6 @@
 import type { ReportTemplate } from '../types';
 
+/** Builds the standard 4-section (clinical/findings/impression/recommendation) template layout, with placeholder text tailored to the given modality label. */
 const createBaseSections = (modalityLabel: string): ReportTemplate['sections'] => [
   {
     key: 'clinical',
@@ -119,6 +120,11 @@ export const MODALITY_REPORT_TEMPLATES: ReportTemplate[] = [
 
 const normalizeModality = (modality?: string) => (modality || '').trim().toUpperCase();
 
+/**
+ * Looks up the built-in report templates for a study's modality (case/whitespace
+ * insensitive), falling back to the generic `DEFAULT` template when the
+ * modality has no dedicated one (e.g. FLUOROSCOPY, unrecognized values).
+ */
 export const getTemplatesForModality = (modality?: string): ReportTemplate[] => {
   const normalized = normalizeModality(modality);
   const modalityTemplates = MODALITY_REPORT_TEMPLATES.filter(
@@ -132,37 +138,3 @@ export const getTemplatesForModality = (modality?: string): ReportTemplate[] => 
   return MODALITY_REPORT_TEMPLATES.filter((template) => template.modality === 'DEFAULT');
 };
 
-export const getDefaultTemplateForModality = (modality?: string): ReportTemplate => {
-  const templates = getTemplatesForModality(modality);
-  return templates.find((template) => template.isDefault) || templates[0];
-};
-
-export const buildPrefilledReportFromTemplate = (
-  template: ReportTemplate,
-  context: {
-    patientName?: string;
-    modality?: string;
-    description?: string;
-  }
-) => {
-  const sectionValues = template.sections.reduce<Record<string, string>>((accumulator, section) => {
-    const value = section.defaultValue || '';
-    accumulator[section.key] = value;
-    return accumulator;
-  }, {});
-
-  const lines = [
-    `Study: ${context.modality || template.modality} ${context.description ? `- ${context.description}` : ''}`.trim(),
-    context.patientName ? `Patient: ${context.patientName}` : '',
-    '',
-    ...template.sections.map((section) => `${section.label}:\n${section.defaultValue || section.placeholder || ''}`),
-    template.footer ? `\n${template.footer}` : '',
-  ].filter(Boolean);
-
-  return {
-    content: lines.join('\n\n'),
-    findings: sectionValues.findings || '',
-    impression: sectionValues.impression || '',
-    sectionValues,
-  };
-};

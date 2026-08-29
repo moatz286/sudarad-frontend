@@ -8,6 +8,29 @@ import { AuthContext } from '../hooks/useAuth';
 // Auto-logout after this long without any user activity.
 const INACTIVITY_MS = 30 * 60 * 1000;
 
+/**
+ * Provides the `AuthContext` value for the whole app: the current user,
+ * login/register/logout actions, and session restoration on load.
+ *
+ * On mount, if an `accessToken` is in localStorage it's applied as the
+ * default axios Authorization header, and the user is populated in two
+ * steps: first optimistically by decoding the JWT payload directly (since
+ * `/auth/me` was unreliable at one point), then overwritten with the full
+ * profile from `authApi.getCurrentUser()` so fields like `onboardingComplete`
+ * are accurate — if that second fetch fails, the token-decoded user is kept
+ * rather than clearing the session. A token that can't even be decoded clears
+ * both stored tokens and the auth header, forcing a fresh login.
+ *
+ * `login`/`register` persist the returned tokens to localStorage and set the
+ * axios default header immediately so subsequent requests are authenticated
+ * without waiting for a re-render. `logout` best-effort notifies the backend
+ * (ignoring failures) but always clears local session state regardless.
+ *
+ * While a user is present, an inactivity timer (`INACTIVITY_MS` = 30 min)
+ * resets on mouse/keyboard/touch/scroll activity and calls `logout()` if it
+ * ever fires — this duplicates `useInactivityLogout`'s behavior inline rather
+ * than using that hook.
+ */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);

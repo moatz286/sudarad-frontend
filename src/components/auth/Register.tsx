@@ -11,6 +11,7 @@ import { cn, getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 
+/** Order of the multi-step registration wizard rendered by {@link Register}: pick account type, enter personal info, then set credentials. */
 const steps = [
   { id: 'account', title: 'Account Type', icon: User },
   { id: 'personal', title: 'Personal Info', icon: User },
@@ -39,6 +40,7 @@ interface RegisterFormData {
   agreesToTeach: boolean;
 }
 
+/** Purely decorative canvas animation (pulsing MRI-slice-like rings) rendered behind the registration form; no props, no external state — safe to treat as presentational. */
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -141,6 +143,14 @@ const MRIBackground: React.FC = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
 };
 
+/**
+ * Multi-step registration wizard (see {@link steps}: account type → personal
+ * info → credentials), with per-step validation gating advancement
+ * (`getStepValidationError`). The account-type step's fields adapt to the
+ * chosen role (center name/license for a medical center, institution/grad
+ * year for a registrar, etc.). On success, redirects via {@link roleRedirects}
+ * to the new user's role-specific dashboard.
+ */
 const Register: React.FC = () => {
   const { t } = useTranslation(['auth', 'common']);
   const [currentStep, setCurrentStep] = useState(0);

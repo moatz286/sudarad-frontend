@@ -18,13 +18,9 @@ const CLAIM_MESSAGES = [
   { text: 'New case started! Your expertise is needed.', icon: '🔬' },
 ];
 
-const LOGIN_MESSAGES = [
-  { text: 'Welcome back! Ready to help patients today?', icon: '👋' },
-  { text: 'Good to see you! Let\'s make a difference.', icon: '🌟' },
-];
-
 const pick = (arr: typeof REPORT_MESSAGES) => arr[Math.floor(Math.random() * arr.length)];
 
+/** Shows a randomly-picked congratulatory toast after a radiologist submits a report — small UX touch to reinforce the work's impact. */
 export const showReportMotivation = () => {
   const { text, icon } = pick(REPORT_MESSAGES);
   toast(
@@ -41,6 +37,7 @@ export const showReportMotivation = () => {
   );
 };
 
+/** Shows a randomly-picked encouraging toast after a radiologist claims a study. */
 export const showClaimMotivation = () => {
   const { text, icon } = pick(CLAIM_MESSAGES);
   toast(
@@ -48,22 +45,6 @@ export const showClaimMotivation = () => {
     {
       style: {
         background: 'linear-gradient(135deg, #065f46, #10b981)',
-        border: '1px solid rgba(255,255,255,0.15)',
-        borderRadius: '16px',
-        color: 'white',
-      },
-      autoClose: 3500,
-    }
-  );
-};
-
-export const showLoginMotivation = () => {
-  const { text, icon } = pick(LOGIN_MESSAGES);
-  toast(
-    <MotivationalContent message={text} icon={icon} />,
-    {
-      style: {
-        background: 'linear-gradient(135deg, #4c1d95, #7c3aed)',
         border: '1px solid rgba(255,255,255,0.15)',
         borderRadius: '16px',
         color: 'white',

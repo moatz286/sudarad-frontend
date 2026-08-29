@@ -6,6 +6,7 @@ const API_BASE =
   import.meta.env.VITE_API_URL ||
   'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
 
+/** Decodes a JWT's payload segment (base64url, with padding restored) without verifying its signature — signature verification happens server-side when the DICOMweb config endpoint is called; this is purely to read `studyId`/`studyInstanceUID` for building the viewer URL. */
 function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?: string } | null {
   try {
     const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -15,6 +16,14 @@ function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?:
   }
 }
 
+/**
+ * Bare, unauthenticated embed of the OHIF viewer for a study — no app chrome,
+ * just the iframe — accessed via a signed `token` query param (e.g. from a
+ * QR code scanned at bedside). Distinct from {@link OHIFViewer}, which is
+ * embedded within the authenticated app shell and refreshes its token
+ * periodically; this page has no refresh logic since it's meant for a single
+ * short-lived viewing session.
+ */
 const PublicViewerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');

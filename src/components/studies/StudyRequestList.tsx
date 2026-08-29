@@ -25,6 +25,7 @@ const MODALITY_COLORS: Record<string, string> = {
 const modalityClass = (modality: string) =>
   MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
 
+/** A center's outgoing study requests, filterable by status, with a cancel action for still-pending ones. */
 const StudyRequestList: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const navigate = useNavigate();

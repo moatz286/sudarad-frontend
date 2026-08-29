@@ -18,6 +18,21 @@ function showNative(title: string, body: string) {
   }
 }
 
+/**
+ * Polls `/notifications?unreadOnly=true` every {@link POLL_MS} while `userId` is set,
+ * and surfaces any notification newer than the last one seen as both a native
+ * browser Notification and a toast.
+ *
+ * The "last seen" timestamp is persisted to localStorage (`SEEN_KEY`) so a page
+ * refresh doesn't re-alert on notifications already shown. The first poll is
+ * delayed by {@link START_DELAY_MS} to give the axios instance time to pick up
+ * the Authorization header after login; each poll also bails out early if that
+ * header still isn't set. 401s are swallowed here since the axios interceptor
+ * already handles them (e.g. redirecting to login); any other request error is
+ * silently dropped so a flaky poll never surfaces an error toast.
+ *
+ * @param userId - Enables/disables polling; passing `undefined` (logged out) stops it.
+ */
 export function useNotificationPoller(userId: string | undefined) {
   const lastSeenRef  = useRef<string>(localStorage.getItem(SEEN_KEY) ?? new Date(0).toISOString());
   const intervalRef  = useRef<ReturnType<typeof setInterval>>(undefined);

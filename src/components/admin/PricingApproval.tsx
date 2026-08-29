@@ -39,6 +39,12 @@ interface PricingRequest {
   };
 }
 
+/**
+ * System-admin queue of center-submitted pricing changes awaiting approval.
+ * A pricing row only takes effect for a center once approved here — see
+ * `addCenterPricing`/`updateCenterPricing` in `api/centers.ts`, which create
+ * pricing in an unapproved state.
+ */
 const PricingApproval: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [requests, setRequests] = useState<PricingRequest[]>([]);

@@ -30,6 +30,7 @@ interface User {
   lastLogin?: string;
 }
 
+/** System-admin listing of all platform users with search, role filtering, and activate/deactivate actions. */
 const UserManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [users, setUsers] = useState<User[]>([]);

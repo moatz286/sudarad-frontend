@@ -7,6 +7,7 @@ import { verifyEmail } from '../../api/auth';
 
 type Status = 'verifying' | 'success' | 'error';
 
+/** Confirms the `token` query param from an email-verification link against the backend and shows a verifying/success/error state accordingly. */
 const VerifyEmailPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';

@@ -25,6 +25,12 @@ import Button from '../common/Button';
 // a plain Promise.all over a large selection would otherwise trip.
 const DELETE_CHUNK_SIZE = 10;
 
+/**
+ * Full notification inbox: list with read/unread filter, multi-select bulk
+ * delete, and mark-all-read. Bulk deletes are chunked ({@link DELETE_CHUNK_SIZE})
+ * into batches of concurrent requests since there's no bulk-delete endpoint,
+ * keeping the request rate under the backend's per-minute limit.
+ */
 const NotificationsPage: React.FC = () => {
   const { t, i18n } = useTranslation(['notifications', 'common']);
   const [notifications, setNotifications] = useState<Notification[]>([]);

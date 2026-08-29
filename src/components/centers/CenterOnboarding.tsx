@@ -25,6 +25,12 @@ const SCAN_TYPES = [
   'Echocardiography', 'Bone Density (DEXA)', 'Oncology Imaging',
 ];
 
+/**
+ * First-login setup wizard for a new medical center: location (city/lat-lng),
+ * contact info, and which scan types the center offers, stepped through
+ * {@link STEP_KEYS}. Skippable at any point via `onSkip`; `onComplete` fires
+ * after the profile update request succeeds.
+ */
 const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const { t } = useTranslation(['settings', 'common']);
   const [step, setStep] = useState(0);

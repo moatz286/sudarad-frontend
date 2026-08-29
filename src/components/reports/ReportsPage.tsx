@@ -26,6 +26,7 @@ interface SecondOpinionModalProps {
   onSubmitted: () => void;
 }
 
+/** Form to request a paid second opinion on a report: reason, specific questions, priority, and an optional offered price for the consulting radiologist. */
 const SecondOpinionModal: React.FC<SecondOpinionModalProps> = ({ report, onClose, onSubmitted }) => {
   const { t } = useTranslation(['reports', 'common']);
   const [reason, setReason] = useState('');
@@ -477,6 +478,13 @@ const applyFilters = (reports: Report[], f: ReportFilters): Report[] => {
 
 /* ── Main Page ────────────────────────────────────────────────────── */
 
+/**
+ * List of reports for the current user's role (center sees their studies'
+ * reports; radiologist sees their own), with filtering, a saved-templates
+ * manager (create/edit/delete boilerplate used when drafting reports), and
+ * radiologist-only actions to approve a registrar-drafted report or request
+ * a second opinion via {@link SecondOpinionModal}.
+ */
 const ReportsPage: React.FC = () => {
   const { t } = useTranslation(['reports', 'common']);
   const { user } = useAuth();

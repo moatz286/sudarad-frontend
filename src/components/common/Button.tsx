@@ -56,6 +56,15 @@ const LINK_SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: 'text-base',
 };
 
+/**
+ * The app's shared button, standardizing variant/size/loading/icon-only
+ * styling over a plain `<button>` (all native button props pass through).
+ * `primary`/`secondary` defer to the `.btn-primary`/`.btn-secondary` CSS
+ * classes rather than inline utility colors, so a global restyle of those
+ * classes affects every primary/secondary button at once. `loading` disables
+ * the button and swaps in a spinner ahead of `children` rather than
+ * replacing them, so the label stays visible while pending.
+ */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'sm', icon = false, loading = false, disabled, className, children, ...rest }, ref) => {
     const sizeClasses = variant === 'link' ? LINK_SIZE_CLASSES[size] : icon ? ICON_SIZE_CLASSES[size] : SIZE_CLASSES[size];

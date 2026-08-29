@@ -47,6 +47,7 @@ const StatCard: React.FC<{
   </motion.div>
 );
 
+/** Platform-wide analytics report (studies, revenue, per-center breakdowns) for a selectable date range, with export/download support. */
 const SystemReport: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [stats, setStats] = useState<AppStats | null>(null);

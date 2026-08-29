@@ -4,6 +4,7 @@ import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { requestAccountDeletion } from '../../api/profiles';
 import Button from './Button';
 
+/** Self-service "delete my account" panel: shows a confirmation dialog, then files a deletion request (not an immediate delete — see `requestAccountDeletion`) and reflects the submitted state so the button doesn't re-fire. Embedded in each role's profile page. */
 const AccountDeletionSection: React.FC = () => {
   const { t } = useTranslation('common');
   const [showDialog, setShowDialog] = useState(false);

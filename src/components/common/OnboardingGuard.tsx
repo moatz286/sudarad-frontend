@@ -20,6 +20,14 @@ const computeNeedsOnboarding = (isPublicPage: boolean, isAuthenticated: boolean,
   return false;
 };
 
+/**
+ * Wraps the whole app to overlay a role-specific onboarding flow
+ * ({@link CenterOnboarding}/{@link RadiologistOnboarding}) over `children` when a
+ * newly-registered center admin or radiologist hasn't completed it yet.
+ * Dismissing (complete or skip) is remembered per-user in `sessionStorage`
+ * so it doesn't reappear for the rest of that session even if
+ * `onboardingComplete` hasn't updated on the backend yet.
+ */
 const OnboardingGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();

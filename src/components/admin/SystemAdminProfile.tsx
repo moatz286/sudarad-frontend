@@ -14,6 +14,11 @@ interface SystemAdminProfileData {
   department?: string;
 }
 
+/**
+ * Profile editor for a system-admin user. Falls back to the auth context's
+ * `user` fields (and a hardcoded department default) if the dedicated
+ * profile fetch fails, so the form is never left blank on a transient error.
+ */
 const SystemAdminProfile: React.FC = () => {
   const { t } = useTranslation(['admin']);
   const { user } = useAuth();

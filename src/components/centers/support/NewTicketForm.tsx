@@ -11,6 +11,7 @@ import type { TicketCategory, TicketPriority } from '../../../api/support';
 import { cn } from '../../../lib/utils';
 import Button from '../../common/Button';
 
+/** Validation schema for the new-ticket form: requires a category/priority selection and a description of at least 20 characters so support has enough detail to triage. */
 const schema = yup.object({
   category: yup.string().required(),
   priority: yup.string().required(),
@@ -38,6 +39,7 @@ const PRIORITIES: { value: TicketPriority; labelKey: string; hintKey: string }[]
   { value: 'URGENT', labelKey: 'newTicket.priorities.URGENT.label', hintKey: 'newTicket.priorities.URGENT.hint' },
 ];
 
+/** Form for a center to raise a new support ticket, validated with `yup`/`react-hook-form`; shows the assigned ticket number on success. */
 const NewTicketForm: React.FC = () => {
   const { t } = useTranslation('support');
   const navigate = useNavigate();

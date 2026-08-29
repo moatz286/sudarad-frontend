@@ -32,6 +32,7 @@ interface SessionDetail extends ConsultSession {
   messages: ConsultMessage[];
 }
 
+/** Unwraps the doctor-consult API's `{ statusCode, data }` envelope when present, otherwise returns the payload as-is. */
 const unwrap = <T,>(res: { data: unknown }): T => {
   const d = res?.data;
   return (d !== null && typeof d === 'object' && 'statusCode' in d && 'data' in d ? (d as { data: T }).data : d) as T;
@@ -39,6 +40,13 @@ const unwrap = <T,>(res: { data: unknown }): T => {
 
 const isImage = (mime?: string) => mime?.startsWith('image/') ?? false;
 
+/**
+ * Radiologist-side inbox for asynchronous doctor-consult threads tied to
+ * submitted reports (a referring doctor can ask follow-up questions about a
+ * report post-submission). Expandable session list, each loading its full
+ * message thread (with image/file attachments) on demand rather than
+ * upfront.
+ */
 const DoctorConsultInbox: React.FC = () => {
   const [sessions, setSessions] = useState<ConsultSession[]>([]);
   const [loading, setLoading] = useState(true);

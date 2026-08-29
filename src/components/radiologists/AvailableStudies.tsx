@@ -14,6 +14,12 @@ import type { Study } from '../../types';
 import type { AvailableStudiesResponse } from '../../api/slots';
 import { format } from 'date-fns';
 
+/**
+ * Marketplace of studies a radiologist can claim (contracted + public
+ * buckets), gated behind `useVerificationStatus`'s `canClaimStudies`. Claim
+ * errors are tracked per-study-id rather than as one global error, so a
+ * failed claim on one card doesn't block interacting with others.
+ */
 const AvailableStudies: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const [studies, setStudies] = useState<AvailableStudiesResponse | null>(null);

@@ -1,6 +1,7 @@
 // Shared badge-class mappings for the Support System pages — reuses the
 // existing global badge-success/warning/error/info classes from index.css.
 
+/** Maps a support ticket status to its badge CSS class. */
 export const ticketStatusBadge = (status: string) => {
   switch (status) {
     case 'OPEN': return 'badge-info';
@@ -12,6 +13,7 @@ export const ticketStatusBadge = (status: string) => {
   }
 };
 
+/** Maps a support ticket priority to its badge CSS class. */
 export const ticketPriorityBadge = (priority: string) => {
   switch (priority) {
     case 'URGENT': return 'badge-error';
@@ -22,6 +24,7 @@ export const ticketPriorityBadge = (priority: string) => {
   }
 };
 
+/** Maps a ticket's SLA status to its badge CSS class. */
 export const slaStatusBadge = (status: string) => {
   switch (status) {
     case 'OVERDUE': return 'badge-error';
@@ -31,6 +34,7 @@ export const slaStatusBadge = (status: string) => {
   }
 };
 
+/** Maps a system alert's severity to its badge CSS class. */
 export const alertSeverityBadge = (severity: string) => {
   switch (severity) {
     case 'CRITICAL': return 'badge-error';
@@ -40,6 +44,7 @@ export const alertSeverityBadge = (severity: string) => {
   }
 };
 
+/** Maps an upload agent's health status (or `null` if never seen) to its badge CSS class. */
 export const agentStatusBadge = (status: string | null) => {
   switch (status) {
     case 'ONLINE': return 'badge-success';
@@ -49,6 +54,7 @@ export const agentStatusBadge = (status: string | null) => {
   }
 };
 
+/** Renders a relative "time ago" string (e.g. "5m ago", "3d ago") from an ISO date string; returns "never" for a missing date. */
 export const timeAgo = (dateStr?: string | null): string => {
   if (!dateStr) return 'never';
   const diffMs = Date.now() - new Date(dateStr).getTime();

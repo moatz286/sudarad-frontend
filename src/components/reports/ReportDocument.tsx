@@ -17,16 +17,21 @@ export interface ReportRadiologist {
 
 export interface ReportDocumentProps {
   study: Study;
+  /** A persisted report to render; omit when previewing an in-progress `draft` instead (e.g. before submission). */
   report?: Report;
+  /** In-progress content/impression to preview before a report exists yet — used by the report editor's live preview. */
   draft?: { content: string; impression: string };
   radiologist: ReportRadiologist;
+  /** Attach to the printable container so `ReportDetails`'s print action targets only this document, not the whole page. */
   printRef?: React.RefObject<HTMLDivElement | null>;
   viewerUrl?: string;
+  /** URL encoded into the QR code so a physical/printed copy can open the DICOM viewer from another device (e.g. a phone at bedside). */
   publicViewerUrl?: string;
   consultUrl?: string;
   loadingUrls?: boolean;
 }
 
+/** Titled section block (uppercase heading with a bottom rule) used throughout the printed report layout. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: '20px' }}>
@@ -57,6 +62,13 @@ function InfoRow({ label, value }: { label: string; value?: string | number | nu
   );
 }
 
+/**
+ * Renders a formal, printable radiology report document — patient/study
+ * info, findings/impression, radiologist signature block, and a QR code
+ * linking to the study viewer. Shared between the live report view
+ * ({@link ReportDetails}) and any draft-preview UI, switching on whether
+ * `report` or `draft` is supplied.
+ */
 const ReportDocument: React.FC<ReportDocumentProps> = ({
   study,
   report,
@@ -77,8 +89,6 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
     : t('reports:document.statusPreview');
   const isFinal = report?.status === 'FINAL';
   const doctorPrefix = radiologist.title ? `${radiologist.title} ` : `${t('reports:document.doctorTitle')} `;
-
-  console.debug('[ReportDocument] viewerUrl:', viewerUrl, '| publicViewerUrl:', publicViewerUrl, '| consultUrl:', consultUrl);
 
   const contactQrValue = consultUrl || (
     (radiologist.email || radiologist.phone)

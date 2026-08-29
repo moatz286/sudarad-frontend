@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
+/** Brief full-screen blur/logo flash shown on every route change (350ms), masking the visual jump between pages rather than indicating real loading. */
 const NavigationSplash: React.FC = () => {
   const location = useLocation();
   const [visible, setVisible] = useState(false);
