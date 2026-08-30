@@ -1,0 +1,128 @@
+{
+  "app": {
+    "name": "Sudarad",
+    "tagline": "Medical Imaging Platform"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sudarad. All rights reserved.",
+    "privacyPolicy": "Privacy Policy",
+    "developedBy": "Developed by T2h2Soft"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "filters": "Filters",
+    "back": "Back",
+    "next": "Next",
+    "viewDetails": "View Details",
+    "skipForNow": "Skip for now"
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "arabic": "العربية"
+  },
+  "emailVerification": {
+    "message": "Please verify your email address to unlock all features.",
+    "resend": "Resend Email",
+    "sending": "Sending…",
+    "dismiss": "Dismiss",
+    "sentSuccess": "Verification email sent — check your inbox.",
+    "sentError": "Failed to send verification email."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "studyRequests": "Study Requests",
+    "uploadStudy": "Upload Study",
+    "myStudies": "My Studies",
+    "reports": "Reports",
+    "secondOpinions": "Second Opinions",
+    "radiologists": "Radiologists",
+    "pricing": "Pricing",
+    "settings": "Settings",
+    "availableStudies": "Available Studies",
+    "teachingLibrary": "Teaching Library",
+    "teachingPanel": "Teaching Panel",
+    "bookmarks": "Bookmarks",
+    "profile": "Profile",
+    "myCases": "My Cases",
+    "myTickets": "My Tickets",
+    "newRequest": "New Request",
+    "helpCenter": "Help Center",
+    "overview": "Overview",
+    "userManagement": "User Management",
+    "medicalCenters": "Medical Centers",
+    "pricingApproval": "Pricing Approval",
+    "systemMonitor": "System Monitor",
+    "auditLogs": "Audit Logs",
+    "auditLog": "Audit Log",
+    "systemReport": "System Report",
+    "receipts": "Receipts",
+    "payouts": "Payouts",
+    "centers": "Centers",
+    "messages": "Messages",
+    "supportDashboard": "Dashboard",
+    "tickets": "Tickets",
+    "agentHealth": "Agent Health",
+    "alerts": "Alerts",
+    "knowledgeBase": "Knowledge Base",
+    "contacts": "Contacts"
+  },
+  "layout": {
+    "role": {
+      "systemAdmin": "System Admin Portal",
+      "radiologist": "Radiologist Portal",
+      "registrar": "Registrar Portal",
+      "center": "Medical Center Portal",
+      "accountant": "Finance Portal"
+    },
+    "profileAction": {
+      "view": "View profile",
+      "open": "Open profile"
+    },
+    "defaultUserName": "Sudarad User",
+    "defaultUserEmail": "user@sudarad.io",
+    "defaultAdminName": "System Admin",
+    "defaultAdminEmail": "admin@sudarad.io",
+    "accountantTitle": "Accountant",
+    "searchPlaceholder": "Search...",
+    "support": "Support",
+    "logout": "Logout",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "notificationsAria": "Notifications",
+    "notificationsAriaUnread_one": "Notifications ({{count}} unread)",
+    "notificationsAriaUnread_other": "Notifications ({{count}} unread)"
+  },
+  "tour": {
+    "step": "Step {{current}} / {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "startTour": "Start guided tour",
+    "tourButton": "Tour"
+  },
+  "accountDeletion": {
+    "title": "Delete Account",
+    "description": "Permanently remove your account and all associated data. This action cannot be undone.",
+    "submittedMessage": "Your deletion request has been submitted. An administrator will process it and contact you if needed.",
+    "requestDeletion": "Request Deletion",
+    "requestSent": "Request sent",
+    "submitFailed": "Failed to submit request. Please try again.",
+    "confirmTitle": "Confirm Deletion Request",
+    "confirmIntro": "You are about to request permanent deletion of your account. This will:",
+    "consequenceData": "Remove all your personal data and profile information",
+    "consequenceAccess": "Revoke access to all studies and reports",
+    "consequenceSubscriptions": "Cancel any active subscriptions or pending payments",
+    "reviewNotice": "An administrator will review and process your request. You may be contacted for verification.",
+    "submitting": "Submitting…",
+    "submitRequest": "Submit Request"
+  }
+}

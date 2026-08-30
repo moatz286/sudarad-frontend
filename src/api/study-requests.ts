@@ -1,11 +1,25 @@
+/**
+ * Client for "study requests" — a medical center asking a radiologist/center
+ * to perform an imaging study (as opposed to uploading an already-acquired
+ * study). Distinct from `studies.ts`, which handles the DICOM upload/claim
+ * workflow for studies that already exist.
+ */
 import api from './axios';
 import type { StudyRequest, StudyRequestStatus } from '../types';
 
-const extract = <T>(res: any): T => {
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
+const extract = <T>(res: { data: unknown }): T => {
   const d = res.data;
-  return (d && typeof d === 'object' && 'data' in d ? d.data : d) as T;
+  return (d && typeof d === 'object' && 'data' in d ? (d as { data: T }).data : d) as T;
 };
 
+/**
+ * Submits a new study request as multipart form data, since it can carry up
+ * to two optional file attachments alongside the plain fields: a reference
+ * `requestImage` and a `patientDoc` (e.g. referral letter). Fields with
+ * `undefined`/`null` values are omitted rather than sent as the string
+ * `"undefined"`.
+ */
 export const createStudyRequest = async (
   data: {
     patientName: string;
@@ -31,6 +45,7 @@ export const createStudyRequest = async (
   return extract<StudyRequest>(res);
 };
 
+/** Lists the current user's study requests, optionally filtered to a single status. */
 export const getStudyRequests = async (status?: StudyRequestStatus): Promise<StudyRequest[]> => {
   const res = await api.get('/study-requests', { params: status ? { status } : undefined });
   return extract<StudyRequest[]>(res);
@@ -41,20 +56,8 @@ export const getStudyRequestById = async (id: string): Promise<StudyRequest> => 
   return extract<StudyRequest>(res);
 };
 
-export const updateStudyRequest = async (
-  id: string,
-  data: { clinicalData?: string; clinicalQuestion?: string; notes?: string },
-): Promise<StudyRequest> => {
-  const res = await api.patch(`/study-requests/${id}`, data);
-  return extract<StudyRequest>(res);
-};
-
+/** Cancels a pending study request (only valid before it's been fulfilled). */
 export const cancelStudyRequest = async (id: string): Promise<StudyRequest> => {
   const res = await api.delete(`/study-requests/${id}`);
-  return extract<StudyRequest>(res);
-};
-
-export const linkStudyToRequest = async (requestId: string, studyId: string): Promise<StudyRequest> => {
-  const res = await api.post(`/study-requests/${requestId}/link-study`, { studyId });
   return extract<StudyRequest>(res);
 };

@@ -2,14 +2,26 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
 import * as reportsApi from '../../api/reports';
 import { getConsultUrl } from '../../api/reports';
 import { getStudyById, getViewerQrUrl } from '../../api/studies';
+import Button from '../common/Button';
 import type { Report, Study } from '../../types';
 import ReportDocument from './ReportDocument';
 
+/**
+ * Full view of a single report (rendered via {@link ReportDocument}) with a
+ * print action. Fetches the report, then its study, then — in parallel and
+ * non-blocking (`Promise.allSettled`) — a public viewer QR URL and a
+ * doctor-consult URL, so a failure in either supplementary fetch doesn't
+ * hold up showing the report itself. `returnPath` (where "back" goes) is
+ * derived from the viewer's role rather than passed in, since this route is
+ * shared across roles.
+ */
 const ReportDetails: React.FC = () => {
+  const { t } = useTranslation(['reports', 'common']);
   const { reportId } = useParams<{ reportId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -29,6 +41,8 @@ const ReportDetails: React.FC = () => {
     role === 'RADIOLOGIST' ? '/radiologist/reports' :
     '/center/reports';
 
+  // setLoading(true) must re-arm on every reportId change so the spinner
+  // reappears between reports; genuine refetch-on-param-change, not redundant.
   useEffect(() => {
     if (!reportId) return;
     setLoading(true);
@@ -41,7 +55,6 @@ const ReportDetails: React.FC = () => {
         Promise.allSettled([
           getViewerQrUrl(s.id).then((url) => { if (url) setPublicViewerUrl(url); }),
           getConsultUrl(r.id).then((url) => {
-            console.debug('[ReportDetails] consultUrl resolved:', url);
             if (url) setConsultUrl(url);
           }).catch((err) => {
             console.warn('[ReportDetails] consultUrl failed:', err?.response?.status, err?.message);
@@ -49,9 +62,9 @@ const ReportDetails: React.FC = () => {
         ]).finally(() => setLoadingUrls(false));
 
       })
-      .catch(() => setError('Unable to load report.'))
+      .catch(() => setError(t('reports:details.loadError')))
       .finally(() => setLoading(false));
-  }, [reportId]);
+  }, [reportId, t]);
 
   const handlePrint = useCallback(() => {
     if (!report) return;
@@ -69,13 +82,13 @@ const ReportDetails: React.FC = () => {
   if (error || !report || !study) {
     return (
       <div className="text-center text-secondary-500 py-16">
-        {error || 'Report not found.'}
+        {error || t('reports:details.notFound')}
       </div>
     );
   }
 
-  const rad = (report as any).radiologist;
-  const claimRad = study.claims?.[0] && (study.claims[0] as any).radiologist;
+  const rad = report.radiologist;
+  const claimRad = study.claims?.[0]?.radiologist;
   const radiologist = {
     firstName: rad?.user?.firstName ?? claimRad?.user?.firstName ?? user?.firstName ?? '',
     lastName: rad?.user?.lastName ?? claimRad?.user?.lastName ?? user?.lastName ?? '',
@@ -90,20 +103,22 @@ const ReportDetails: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
       {/* Toolbar */}
       <div className="flex items-center justify-between">
-        <button
+        <Button
+          variant="link"
           onClick={() => navigate(returnPath)}
-          className="flex items-center gap-2 text-sm text-secondary-600 hover:text-secondary-900 transition-colors"
+          className="gap-2 text-sm text-secondary-600 hover:text-secondary-900"
         >
           <ArrowLeft size={16} />
-          Back to Reports
-        </button>
-        <button
+          {t('reports:details.backToReports')}
+        </Button>
+        <Button
+          variant="ghost"
           onClick={handlePrint}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:border-secondary-300 hover:bg-secondary-50 transition-colors"
+          className="gap-2 border border-secondary-200 text-secondary-700 text-sm hover:border-secondary-300 hover:bg-secondary-50"
         >
           <Printer size={15} />
-          Print / Save PDF
-        </button>
+          {t('reports:details.print')}
+        </Button>
       </div>
 
       {/* Report */}

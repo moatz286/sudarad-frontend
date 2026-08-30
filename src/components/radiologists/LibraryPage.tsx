@@ -1,25 +1,32 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription } from '../../api/library';
+import { paymentsApi } from '../../api/payments';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';
+import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
 // ── Subscription Gate ─────────────────────────────────────────────
 
+/** Shows either the active-subscription expiry date or a monthly/yearly upsell prompt at the top of the teaching library, depending on `sub`'s state. */
 const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscribe: (plan: 'MONTHLY' | 'YEARLY') => void; subscribing: boolean }> = ({
   sub, onSubscribe, subscribing,
 }) => {
+  const { t } = useTranslation('teaching');
   const active = sub?.isActive && sub.expiresAt && new Date() < new Date(sub.expiresAt);
   if (active) {
     return (
       <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700">
         <Crown size={14} className="text-amber-500" />
-        Premium active until {format(new Date(sub!.expiresAt), 'dd MMM yyyy')}
+        {t('library.subscription.premiumActiveUntil', { date: format(new Date(sub!.expiresAt), 'dd MMM yyyy', { locale: dateFnsLocale() }) })}
       </div>
     );
   }
@@ -27,27 +34,29 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
     <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-5 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
         <div className="flex items-center gap-2 font-semibold text-lg">
-          <Crown size={18} /> Unlock Premium Content
+          <Crown size={18} /> {t('library.subscription.unlockTitle')}
         </div>
-        <p className="text-sm text-blue-100 mt-1">
-          Access MCQ question banks (MD / FRCR), interactive mind maps, and more.
+        <p className="text-sm text-white/70 mt-1">
+          {t('library.subscription.unlockDescription')}
         </p>
       </div>
       <div className="flex gap-2 shrink-0">
-        <button
+        <Button
+          variant="ghost"
           disabled={subscribing}
           onClick={() => onSubscribe('MONTHLY')}
-          className="px-4 py-2 bg-white text-blue-700 font-semibold rounded-xl text-sm hover:bg-blue-50 disabled:opacity-60"
+          className="bg-slate-100 text-blue-700 font-semibold text-sm hover:bg-blue-50 disabled:opacity-60"
         >
-          Monthly
-        </button>
-        <button
+          {t('library.subscription.monthly')}
+        </Button>
+        <Button
+          variant="ghost"
           disabled={subscribing}
           onClick={() => onSubscribe('YEARLY')}
-          className="px-4 py-2 bg-yellow-400 text-yellow-900 font-semibold rounded-xl text-sm hover:bg-yellow-300 disabled:opacity-60"
+          className="bg-yellow-400 text-yellow-900 font-semibold text-sm hover:bg-yellow-300 disabled:opacity-60"
         >
-          Yearly
-        </button>
+          {t('library.subscription.yearly')}
+        </Button>
       </div>
     </div>
   );
@@ -56,9 +65,10 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
 // ── Posts Feed ────────────────────────────────────────────────────
 
 const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
+  const { t } = useTranslation('teaching');
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div className="bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden">
       {post.imageUrl && (
         <img src={post.imageUrl} alt={post.title} className="w-full h-48 object-cover" />
       )}
@@ -67,7 +77,7 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               {post.isPinned && (
-                <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">Pinned</span>
+                <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">{t('library.posts.pinned')}</span>
               )}
               {post.category && (
                 <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-600 rounded-full">{post.category}</span>
@@ -75,7 +85,11 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
             </div>
             <h3 className="font-semibold text-slate-800 text-lg mt-1">{post.title}</h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              by {post.author.firstName} {post.author.lastName} · {format(new Date(post.createdAt), 'dd MMM yyyy')}
+              {t('library.posts.byAuthor', {
+                firstName: post.author.firstName,
+                lastName: post.author.lastName,
+                date: format(new Date(post.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() }),
+              })}
             </p>
           </div>
         </div>
@@ -85,12 +99,13 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
         </div>
 
         {post.content.length > 300 && (
-          <button
+          <Button
+            variant="link"
             onClick={() => setExpanded(e => !e)}
-            className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+            className="text-sm text-blue-600 hover:underline gap-1"
           >
-            {expanded ? 'Show less' : 'Read more'} <ChevronRight size={14} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
-          </button>
+            {expanded ? t('library.posts.showLess') : t('library.posts.readMore')} <ChevronRight size={14} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
+          </Button>
         )}
 
         {post.tags.length > 0 && (
@@ -108,16 +123,17 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
 // ── MCQ Quiz ──────────────────────────────────────────────────────
 
 const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> = ({ question, isPremium }) => {
+  const { t } = useTranslation('teaching');
   const [selected, setSelected] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
 
   if (question.isPremium && !isPremium) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
+      <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
         <Lock size={20} className="text-slate-400 shrink-0" />
         <div>
           <p className="font-medium text-slate-600 line-clamp-1">{question.question}</p>
-          <p className="text-xs text-slate-400 mt-0.5">Premium — subscribe to unlock</p>
+          <p className="text-xs text-slate-400 mt-0.5">{t('library.questions.premiumLocked')}</p>
         </div>
       </div>
     );
@@ -127,7 +143,7 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
   const isCorrect = selected === correct?.id;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+    <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 space-y-4">
       <div className="flex items-start gap-3">
         <div className="flex flex-col gap-1 shrink-0">
           <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
@@ -153,20 +169,21 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
           const showResult = revealed;
           const optCorrect = opt.isCorrect;
           return (
-            <button
+            <Button
               key={opt.id}
+              variant="ghost"
               disabled={revealed}
               onClick={() => { setSelected(opt.id); setRevealed(true); }}
-              className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${
+              className={`w-full justify-start text-start py-3 border text-sm ${
                 !showResult
                   ? isSelected
-                    ? 'border-blue-400 bg-blue-50 text-blue-800'
+                    ? 'border-blue-400 bg-blue-50 text-blue-800 hover:bg-blue-50'
                     : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
                   : optCorrect
-                  ? 'border-green-400 bg-green-50 text-green-800'
+                  ? 'border-green-400 bg-green-50 text-green-800 hover:bg-green-50'
                   : isSelected && !optCorrect
-                  ? 'border-red-400 bg-red-50 text-red-700'
-                  : 'border-slate-100 text-slate-400'
+                  ? 'border-red-400 bg-red-50 text-red-700 hover:bg-red-50'
+                  : 'border-slate-100 text-slate-400 hover:bg-transparent'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -174,28 +191,29 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
                   {String.fromCharCode(65 + question.options.indexOf(opt))}
                 </span>
                 <span>{opt.text}</span>
-                {showResult && optCorrect && <CheckCircle2 size={15} className="ml-auto text-green-600" />}
-                {showResult && isSelected && !optCorrect && <XCircle size={15} className="ml-auto text-red-500" />}
+                {showResult && optCorrect && <CheckCircle2 size={15} className="ms-auto text-green-600" />}
+                {showResult && isSelected && !optCorrect && <XCircle size={15} className="ms-auto text-red-500" />}
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>
 
       {revealed && (
         <div className={`rounded-xl px-4 py-3 text-sm ${isCorrect ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          <p className="font-semibold mb-1">{isCorrect ? 'Correct!' : 'Incorrect'}</p>
+          <p className="font-semibold mb-1">{isCorrect ? t('library.questions.correct') : t('library.questions.incorrect')}</p>
           {question.explanation && <p className="leading-relaxed">{question.explanation}</p>}
         </div>
       )}
 
       {revealed && (
-        <button
+        <Button
+          variant="link"
           onClick={() => { setSelected(null); setRevealed(false); }}
           className="text-xs text-slate-400 hover:text-slate-600"
         >
-          Try again
-        </button>
+          {t('library.questions.tryAgain')}
+        </Button>
       )}
     </div>
   );
@@ -204,15 +222,16 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
 // ── Mind Map Viewer ───────────────────────────────────────────────
 
 const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = ({ mindmap, isPremium }) => {
+  const { t } = useTranslation('teaching');
   const [open, setOpen] = useState(false);
 
   if (mindmap.isPremium && !isPremium) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
+      <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
         <Lock size={20} className="text-slate-400 shrink-0" />
         <div>
           <p className="font-medium text-slate-600">{mindmap.title}</p>
-          <p className="text-xs text-slate-400 mt-0.5">Premium — subscribe to unlock</p>
+          <p className="text-xs text-slate-400 mt-0.5">{t('library.mindmaps.premiumLocked')}</p>
         </div>
       </div>
     );
@@ -221,7 +240,7 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
   return (
     <>
       <div
-        className="bg-white rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
+        className="bg-slate-100 rounded-2xl border border-slate-200 overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
         onClick={() => setOpen(true)}
       >
         {mindmap.coverUrl ? (
@@ -251,56 +270,23 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
   );
 };
 
-// Simple tree renderer for mind map JSON data
-const MindMapRenderer: React.FC<{ data: any; depth?: number }> = ({ data, depth = 0 }) => {
-  const [collapsed, setCollapsed] = useState(false);
-
-  if (!data) return null;
-
-  // Support both {label, children} tree format and raw string
-  if (typeof data === 'string') return <span className="text-slate-700 text-sm">{data}</span>;
-
-  const label = data.label ?? data.title ?? data.name ?? JSON.stringify(data).slice(0, 60);
-  const children: any[] = data.children ?? data.nodes ?? [];
-  const colors = ['bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-amber-500', 'bg-rose-500'];
-  const color = colors[depth % colors.length];
-
-  return (
-    <div className={`${depth > 0 ? 'ml-6 mt-2 border-l-2 border-slate-100 pl-4' : ''}`}>
-      <button
-        onClick={() => setCollapsed(c => !c)}
-        className={`flex items-center gap-2 group`}
-      >
-        <span className={`w-2.5 h-2.5 rounded-full ${color} shrink-0`} />
-        <span className={`font-${depth === 0 ? 'bold' : 'medium'} text-${depth === 0 ? 'lg' : 'sm'} text-slate-800 group-hover:text-blue-600`}>
-          {label}
-        </span>
-        {children.length > 0 && (
-          <ChevronRight size={14} className={`text-slate-400 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
-        )}
-      </button>
-
-      {!collapsed && children.length > 0 && (
-        <div className="mt-1 space-y-1">
-          {children.map((child: any, i: number) => (
-            <MindMapRenderer key={i} data={child} depth={depth + 1} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 // ── Main Library Page ─────────────────────────────────────────────
 
+/**
+ * Radiologist-facing teaching library: tabbed posts/questions/mind maps,
+ * gated by subscription (premium content shows locked with an upsell rather
+ * than being hidden entirely). Subscribing routes through
+ * {@link PaymentOtpModal}/`paymentsApi` — there's no free-subscribe path.
+ */
 const LibraryPage: React.FC = () => {
+  const { t } = useTranslation('teaching');
   const [tab, setTab] = useState<Tab>('posts');
   const [posts, setPosts] = useState<LibraryPost[]>([]);
   const [questions, setQuestions] = useState<LibraryQuestion[]>([]);
   const [mindMaps, setMindMaps] = useState<LibraryMindMap[]>([]);
   const [subscription, setSubscription] = useState<LibrarySubscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [subscribing, setSubscribing] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState<'MONTHLY' | 'YEARLY' | null>(null);
   const [categoryFilter, setCategoryFilter] = useState('');
 
   const isPremium = Boolean(
@@ -327,24 +313,24 @@ const LibraryPage: React.FC = () => {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  const handleSubscribe = async (plan: 'MONTHLY' | 'YEARLY') => {
-    setSubscribing(true);
-    try {
-      await libraryApi.subscribe(plan);
-      toast.success(`${plan === 'MONTHLY' ? 'Monthly' : 'Yearly'} subscription activated!`);
-      const s = await libraryApi.getSubscription();
-      setSubscription(s);
-    } catch {
-      toast.error('Subscription failed. Please try again.');
-    } finally {
-      setSubscribing(false);
-    }
+  // Opens the Bravo OTP payment modal for the chosen plan — the actual
+  // subscription only activates once the payment is confirmed (see
+  // handlePaymentSuccess below), not on this click.
+  const handleSubscribe = (plan: 'MONTHLY' | 'YEARLY') => {
+    setPaymentPlan(plan);
+  };
+
+  const handlePaymentSuccess = async () => {
+    toast.success(t('library.subscription.activated'));
+    setPaymentPlan(null);
+    const s = await libraryApi.getSubscription().catch(() => null);
+    setSubscription(s);
   };
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count: number }[] = [
-    { id: 'posts', label: 'Posts', icon: <BookOpen size={16} />, count: posts.length },
-    { id: 'questions', label: 'Questions', icon: <HelpCircle size={16} />, count: questions.length },
-    { id: 'mindmaps', label: 'Mind Maps', icon: <Brain size={16} />, count: mindMaps.length },
+    { id: 'posts', label: t('library.tabs.posts'), icon: <BookOpen size={16} />, count: posts.length },
+    { id: 'questions', label: t('library.tabs.questions'), icon: <HelpCircle size={16} />, count: questions.length },
+    { id: 'mindmaps', label: t('library.tabs.mindmaps'), icon: <Brain size={16} />, count: mindMaps.length },
   ];
 
   const filteredPosts = categoryFilter
@@ -362,37 +348,49 @@ const LibraryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Teaching Library</h1>
-        <p className="text-slate-500 text-sm mt-1">Learning resources, interactive questions, and revision mind maps.</p>
+        <h1 className="text-2xl font-bold text-slate-800">{t('library.title')}</h1>
+        <p className="text-slate-500 text-sm mt-1">{t('library.subtitle')}</p>
       </div>
 
-      <SubscriptionBanner sub={subscription} onSubscribe={handleSubscribe} subscribing={subscribing} />
+      <SubscriptionBanner sub={subscription} onSubscribe={handleSubscribe} subscribing={paymentPlan !== null} />
+
+      {paymentPlan && (
+        <PaymentOtpModal
+          open
+          onClose={() => setPaymentPlan(null)}
+          title={paymentPlan === 'MONTHLY' ? t('library.subscription.monthlySubscriptionTitle') : t('library.subscription.yearlySubscriptionTitle')}
+          amountLabel={paymentPlan === 'MONTHLY' ? t('library.subscription.payMonthly') : t('library.subscription.payYearly')}
+          onInitiate={(accountId) => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan, accountId)}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
 
       {/* Tabs + filter */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+        <div className="flex gap-1 bg-slate-100 rounded-xl p-1 overflow-x-auto max-w-full">
           {tabs.map(t => (
-            <button
+            <Button
               key={t.id}
+              variant="ghost"
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                tab === t.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              className={`shrink-0 gap-1.5 rounded-lg text-sm whitespace-nowrap ${
+                tab === t.id ? 'bg-slate-100 text-slate-800 shadow-sm hover:bg-slate-100' : 'text-slate-500 hover:text-slate-700 hover:bg-transparent'
               }`}
             >
               {t.icon}
               {t.label}
               {t.count > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>
+                <span className="ms-0.5 px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded-full">{t.count}</span>
               )}
-            </button>
+            </Button>
           ))}
         </div>
 
         <input
           value={categoryFilter}
           onChange={e => setCategoryFilter(e.target.value)}
-          placeholder="Filter by category or tag..."
-          className="sm:ml-auto border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 w-full sm:w-56"
+          placeholder={t('library.filterPlaceholder') as string}
+          className="sm:ms-auto border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 w-full sm:w-56"
         />
       </div>
 
@@ -406,9 +404,9 @@ const LibraryPage: React.FC = () => {
           {tab === 'posts' && (
             <div className="space-y-4">
               {filteredPosts.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <BookOpen size={40} className="mx-auto mb-3 opacity-40" />
-                  <p>No posts yet</p>
+                  <p>{t('library.posts.empty')}</p>
                 </div>
               ) : (
                 filteredPosts.map(p => <PostCard key={p.id} post={p} />)
@@ -422,13 +420,13 @@ const LibraryPage: React.FC = () => {
               {!isPremium && (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700 flex items-center gap-2">
                   <Crown size={15} className="text-amber-500 shrink-0" />
-                  Some questions require a premium subscription. Subscribe above to unlock the full question bank.
+                  {t('library.questions.premiumNotice')}
                 </div>
               )}
               {filteredQuestions.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <HelpCircle size={40} className="mx-auto mb-3 opacity-40" />
-                  <p>No questions available yet</p>
+                  <p>{t('library.questions.empty')}</p>
                 </div>
               ) : (
                 filteredQuestions.map(q => <QuestionCard key={q.id} question={q} isPremium={isPremium} />)
@@ -442,13 +440,13 @@ const LibraryPage: React.FC = () => {
               {!isPremium && (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700 flex items-center gap-2">
                   <Crown size={15} className="text-amber-500 shrink-0" />
-                  Mind maps are premium content. Subscribe above to access interactive mind maps for revision.
+                  {t('library.mindmaps.premiumNotice')}
                 </div>
               )}
               {filteredMindMaps.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <Brain size={40} className="mx-auto mb-3 opacity-40" />
-                  <p>No mind maps available yet</p>
+                  <p>{t('library.mindmaps.empty')}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

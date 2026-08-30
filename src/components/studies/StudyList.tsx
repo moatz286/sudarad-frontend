@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FormControl,
   InputAdornment,
@@ -12,6 +12,7 @@ import {
   TextField,
 } from '@mui/material';
 import {
+  AlertCircle,
   CheckCircle2,
   Edit,
   FilePlus2,
@@ -20,31 +21,52 @@ import {
   Search,
   Stethoscope,
   View,
+  Wallet,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import type { Study } from '../../types';
 import * as studiesApi from '../../api/studies';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import api from '../../api/axios';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { paymentsApi } from '../../api/payments';
+import { cn } from '../../lib/utils';
+import Button from '../common/Button';
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '0.9rem',
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--color-slate-100, #111827)',
+    color: 'var(--color-slate-700, #e2e8f0)',
+    '& fieldset': { borderColor: 'var(--color-slate-200, #1e2d45)' },
+    '&:hover fieldset': { borderColor: 'var(--color-slate-300, #243247)' },
   },
+  '& .MuiInputLabel-root': { color: 'var(--color-slate-400, #94a3b8)' },
 };
 
+/**
+ * Table/list of studies scoped to the current user's role (a center sees its
+ * own studies, a radiologist sees claimed ones), with search/filter,
+ * pagination, and role-gated actions: edit (with unsaved-metadata modal),
+ * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
+ * for studies requiring payment before the report can be viewed.
+ */
 const StudyList: React.FC = () => {
+  const { t } = useTranslation(['studies', 'common']);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [studies, setStudies] = useState<Study[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
@@ -54,49 +76,34 @@ const StudyList: React.FC = () => {
   });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedStudy, setSelectedStudy] = useState<Study | null>(null);
-  const [centerId, setCenterId] = useState<string | null>(null);
-  const [isLoadingId, setIsLoadingId] = useState(true);
-  const { status: verificationStatus } = useVerificationStatus();
+  // centerId comes from useVerificationStatus rather than a separate fetch of
+  // /centers/my-center here — this component and that hook used to each fetch
+  // it independently, racing each other and occasionally leaving this page
+  // stuck on its loading spinner forever (see UI_AUDIT.md).
+  const { status: verificationStatus, loading: verificationLoading } = useVerificationStatus();
+  const centerId = verificationStatus.centerId;
    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedStudyForAction, setSelectedStudyForAction] = useState<Study | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-
-  // Fetch center ID or radiologist profile on mount
-  useEffect(() => {
-    const fetchIds = async () => {
-      setIsLoadingId(true);
-      if (user?.role === 'MEDICAL_CENTER_ADMIN') {
-        try {
-          const response = await api.get('/centers/my-center');
-          const center = response.data?.data || response.data;
-          if (center?.id) {
-            setCenterId(center.id);
-          }
-        } catch (error) {
-          console.error('Failed to fetch center ID:', error);
-        }
-      }
-      setIsLoadingId(false);
-    };
-
-    fetchIds();
-  }, [user]);
-
-  useEffect(() => {
-    if (!isLoadingId) {
-      fetchStudies();
-    }
-  }, [filters, centerId, user?.role, isLoadingId]);
-
-  const fetchStudies = async () => {
+  const fetchStudies = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       let data;
-      if (user?.role === 'MEDICAL_CENTER_ADMIN' && centerId) {
-        // Center admin: get studies by center ID
+      if (user?.role === 'MEDICAL_CENTER_ADMIN') {
+        if (!centerId) {
+          // Verification check already ran (verificationLoading is false by
+          // the time this fires) and came back without a center id — a real
+          // failure, not still-loading. Don't fall through to the
+          // all-studies endpoint, which isn't authorized for this role.
+          setStudies([]);
+          setError(t('studies:list.unableToLoadCenter'));
+          return;
+        }
         data = await studiesApi.getCenterStudies(centerId, filters);
       } else if (user?.role === 'RADIOLOGIST') {
         // Radiologist: use the my-studies endpoint (no ID parameter needed)
@@ -107,13 +114,30 @@ const StudyList: React.FC = () => {
         data = await studiesApi.getStudies(filters);
       }
       setStudies(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to fetch studies:', error);
+    } catch (err) {
+      console.error('Failed to fetch studies:', err);
       setStudies([]);
+      setError(t('studies:list.failedToLoad'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters, centerId, user?.role, t]);
+
+  useEffect(() => {
+    if (!verificationLoading) {
+      fetchStudies();
+    }
+  }, [verificationLoading, fetchStudies]);
+
+  // Re-fetch when navigated here after an upload
+  useEffect(() => {
+    const state = location.state as { refresh?: boolean } | null;
+    if (state?.refresh && !verificationLoading) {
+      fetchStudies();
+      // Clear the state so a back-navigation doesn't re-trigger
+      window.history.replaceState({}, '');
+    }
+  }, [location.state, verificationLoading, fetchStudies]);
 
   const handleChangePage = (_event: unknown, newPage: number) => {
     setPage(newPage);
@@ -181,6 +205,16 @@ const StudyList: React.FC = () => {
     }
   };
 
+  const MODALITY_COLORS: Record<string, string> = {
+    CT: 'bg-cyan-500/15 text-cyan-300',
+    MRI: 'bg-blue-500/15 text-blue-300',
+    XRAY: 'bg-purple-500/15 text-purple-300',
+    FLUOROSCOPY: 'bg-emerald-500/15 text-emerald-300',
+  };
+
+  const modalityClass = (modality: string) =>
+    MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
+
   const filteredStudies = useMemo(
     () =>
       studies.filter(
@@ -202,6 +236,12 @@ const StudyList: React.FC = () => {
     handleMenuClose();
   };
 
+  const handlePayClick = (study: Study) => {
+    setSelectedStudyForAction(study);
+    setPaymentModalOpen(true);
+    handleMenuClose();
+  };
+
   const handleDeleteClick = (study: Study) => {
     setSelectedStudyForAction(study);
     setDeleteModalOpen(true);
@@ -219,13 +259,13 @@ const StudyList: React.FC = () => {
       setSelectedStudyForAction(null);
     } catch (error) {
       console.error('Failed to delete study:', error);
-      alert('Failed to delete study. Please try again.');
+      alert(t('studies:list.failedToDelete'));
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const handleConfirmEdit = async (data: any) => {
+  const handleConfirmEdit = async (data: Partial<Study>) => {
     if (!selectedStudyForAction) return;
     
     setIsSaving(true);
@@ -236,13 +276,13 @@ const StudyList: React.FC = () => {
       setSelectedStudyForAction(null);
     } catch (error) {
       console.error('Failed to update study:', error);
-      alert('Failed to update study. Please try again.');
+      alert(t('studies:list.failedToUpdate'));
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (isLoadingId || (isCenterAdmin && !centerId && !loading)) {
+  if (verificationLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -254,29 +294,29 @@ const StudyList: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Studies</h1>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('studies:list.title')}</h1>
           <p className="mt-1 text-secondary-500">
-            Track submitted cases, monitor reporting progress, and manage study actions.
+            {t('studies:list.subtitle')}
           </p>
         </div>
 
         {isCenterAdmin && (
-          <button onClick={() => navigate('/center/upload')} className="btn-primary inline-flex items-center gap-2">
+          <Button variant="primary" onClick={() => navigate('/center/upload')} className="inline-flex items-center gap-2">
             <FilePlus2 size={18} />
-            Upload New Study
-          </button>
+            {t('studies:list.uploadNew')}
+          </Button>
         )}
       </div>
 
-      <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
+      <div className="bg-linear-to-r from-blue-50 to-blue-100 border-l-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">Study queue overview</p>
+            <p className="text-sm font-semibold text-blue-700">{t('studies:list.queueOverview')}</p>
             <p className="mt-1 text-secondary-700">
-              {filteredStudies.length} studies matched your current filters.
+              {t('studies:list.matchedFilters', { count: filteredStudies.length })}
             </p>
           </div>
-          <span className="badge-info self-start">{isCenterAdmin ? 'Center workflow' : 'Radiologist workflow'}</span>
+          <span className="badge-info self-start">{isCenterAdmin ? t('studies:list.centerWorkflow') : t('studies:list.radiologistWorkflow')}</span>
         </div>
       </div>
 
@@ -286,15 +326,15 @@ const StudyList: React.FC = () => {
             <Funnel size={18} />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-secondary-900">Search & filters</h2>
-            <p className="text-sm text-secondary-500">Narrow the list by patient, status, or modality.</p>
+            <h2 className="text-lg font-semibold text-secondary-900">{t('studies:list.searchFilters')}</h2>
+            <p className="text-sm text-secondary-500">{t('studies:list.narrowBy')}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <TextField
             fullWidth
-            placeholder="Search by patient, ID, or UID"
+            placeholder={t('studies:list.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={inputSx}
@@ -308,33 +348,33 @@ const StudyList: React.FC = () => {
           />
 
           <FormControl fullWidth sx={inputSx}>
-            <InputLabel>Status</InputLabel>
+            <InputLabel>{t('studies:list.status')}</InputLabel>
             <Select
               value={filters.status}
-              label="Status"
+              label={t('studies:list.status')}
               onChange={(e) => setFilters({ ...filters, status: e.target.value })}
             >
-              <MenuItem value="">All</MenuItem>
-              <MenuItem value="PENDING">Pending</MenuItem>
-              <MenuItem value="CLAIMED">Claimed</MenuItem>
-              <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-              <MenuItem value="COMPLETED">Completed</MenuItem>
-              <MenuItem value="REBOUND">Rebound</MenuItem>
+              <MenuItem value="">{t('studies:list.all')}</MenuItem>
+              <MenuItem value="PENDING">{t('studies:list.statusPending')}</MenuItem>
+              <MenuItem value="CLAIMED">{t('studies:list.statusClaimed')}</MenuItem>
+              <MenuItem value="IN_PROGRESS">{t('studies:list.statusInProgress')}</MenuItem>
+              <MenuItem value="COMPLETED">{t('studies:list.statusCompleted')}</MenuItem>
+              <MenuItem value="REBOUND">{t('studies:list.statusRebound')}</MenuItem>
             </Select>
           </FormControl>
 
           <FormControl fullWidth sx={inputSx}>
-            <InputLabel>Modality</InputLabel>
+            <InputLabel>{t('studies:list.modality')}</InputLabel>
             <Select
               value={filters.modality}
-              label="Modality"
+              label={t('studies:list.modality')}
               onChange={(e) => setFilters({ ...filters, modality: e.target.value })}
             >
-              <MenuItem value="">All</MenuItem>
+              <MenuItem value="">{t('studies:list.all')}</MenuItem>
               <MenuItem value="CT">CT</MenuItem>
               <MenuItem value="MRI">MRI</MenuItem>
-              <MenuItem value="XRAY">X-Ray</MenuItem>
-              <MenuItem value="FLUOROSCOPY">Fluoroscopy</MenuItem>
+              <MenuItem value="XRAY">{t('studies:list.modalityXray')}</MenuItem>
+              <MenuItem value="FLUOROSCOPY">{t('studies:list.modalityFluoroscopy')}</MenuItem>
             </Select>
           </FormControl>
         </div>
@@ -343,8 +383,8 @@ const StudyList: React.FC = () => {
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
           <div>
-            <h2 className="text-lg font-semibold text-secondary-900">Study queue</h2>
-            <p className="text-sm text-secondary-500">Showing the most recent results for your current filters.</p>
+            <h2 className="text-lg font-semibold text-secondary-900">{t('studies:list.studyQueue')}</h2>
+            <p className="text-sm text-secondary-500">{t('studies:list.showingResults')}</p>
           </div>
         </div>
 
@@ -352,19 +392,27 @@ const StudyList: React.FC = () => {
           <div className="flex items-center justify-center px-6 py-16">
             <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
           </div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <AlertCircle size={28} className="text-red-500" />
+            <p className="text-secondary-700">{error}</p>
+            <Button variant="secondary" onClick={fetchStudies} >
+              {t('studies:list.retry')}
+            </Button>
+          </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full">
                 <thead>
                   <tr className="table-row">
-                    <th className="table-header px-4 py-3 text-left">Study UID</th>
-                    <th className="table-header px-4 py-3 text-left">Patient</th>
-                    <th className="table-header px-4 py-3 text-left">Modality</th>
-                    <th className="table-header px-4 py-3 text-left">Status</th>
-                    <th className="table-header px-4 py-3 text-left">Deadline</th>
-                    <th className="table-header px-4 py-3 text-left">Price</th>
-                    <th className="table-header px-4 py-3 text-right">Actions</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.studyUidColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.patientColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.modalityColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.statusColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.deadlineColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">{t('studies:list.priceColumn')}</th>
+                    <th className="table-header px-4 py-3 text-end">{t('studies:list.actionsColumn')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -376,13 +424,17 @@ const StudyList: React.FC = () => {
                         </td>
                         <td className="px-4 py-4">
                           <p className="text-sm font-medium text-secondary-900">{study.patientName}</p>
-                          <p className="text-xs text-secondary-500">ID: {study.patientId}</p>
+                          <p className="text-xs text-secondary-500">{t('studies:list.patientIdPrefix', { id: study.patientId })}</p>
                         </td>
-                        <td className="px-4 py-4 text-sm text-secondary-700">{study.modality}</td>
+                        <td className="px-4 py-4 text-sm">
+                          <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
+                            {study.modality}
+                          </span>
+                        </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className={getStatusTone(study.status)}>{study.status}</span>
-                            {study.isUrgent && <span className="badge-error">URGENT</span>}
+                            {study.isUrgent && <span className="badge-error">{t('studies:list.urgent')}</span>}
                           </div>
                         </td>
                         <td className="px-4 py-4">
@@ -390,30 +442,128 @@ const StudyList: React.FC = () => {
                             className={`text-sm ${new Date(study.deadline) < new Date() ? 'text-red-600' : 'text-secondary-700'
                               }`}
                           >
-                            {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm')}
+                            {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
                           </p>
                         </td>
                         <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
-                        <td className="px-4 py-4 text-right">
-                          <button
+                        <td className="px-4 py-4 text-end">
+                          <Button
+                            variant="ghost"
+                            icon
+                            size="md"
                             onClick={(e) => handleMenuOpen(e, study)}
-                            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                            aria-label="Study actions"
+                            className="border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                            aria-label={t('studies:list.studyActions')}
                           >
                             <MoreHorizontal size={18} />
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-secondary-500">
-                        No studies found for the selected filters.
+                      <td colSpan={7} className="px-4 py-12 text-center">
+                        {studies.length === 0 ? (
+                          <div className="flex flex-col items-center gap-3">
+                            <p className="text-secondary-500">{t('studies:list.noStudiesYet')}</p>
+                            {isCenterAdmin && (
+                              <Button variant="primary"
+                                onClick={() => navigate('/center/upload')}
+                                className="inline-flex items-center gap-2"
+                              >
+                                <FilePlus2 size={16} />
+                                {t('studies:list.uploadFirstStudy')}
+                              </Button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-2">
+                            <p className="text-secondary-500">{t('studies:list.noStudiesMatch')}</p>
+                            <Button
+                              variant="link"
+                              onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
+                              className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                            >
+                              {t('studies:list.clearFilters')}
+                            </Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="divide-y divide-slate-50 sm:hidden">
+              {paginatedStudies.length > 0 ? (
+                paginatedStudies.map((study) => (
+                  <div key={study.id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-secondary-900">{study.patientName}</p>
+                        <p className="text-xs text-secondary-500">{t('studies:list.patientIdPrefix', { id: study.patientId })}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <span className={getStatusTone(study.status)}>{study.status}</span>
+                        {study.isUrgent && <span className="badge-error">{t('studies:list.urgent')}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
+                          {study.modality}
+                        </span>
+                        <span className="text-sm font-medium text-secondary-900">SDG {study.price}</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="md"
+                        onClick={(e) => handleMenuOpen(e, study)}
+                        className="shrink-0 border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label={t('studies:list.studyActions')}
+                      >
+                        <MoreHorizontal size={18} />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span className="truncate">{study.studyInstanceUID}</span>
+                      <span className={new Date(study.deadline) < new Date() ? 'text-red-600' : undefined}>
+                        {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="px-4 py-12 text-center">
+                  {studies.length === 0 ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <p className="text-secondary-500">{t('studies:list.noStudiesYet')}</p>
+                      {isCenterAdmin && (
+                        <Button variant="primary"
+                          onClick={() => navigate('/center/upload')}
+                          className="inline-flex items-center gap-2"
+                        >
+                          <FilePlus2 size={16} />
+                          {t('studies:list.uploadFirstStudy')}
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2">
+                      <p className="text-secondary-500">{t('studies:list.noStudiesMatch')}</p>
+                      <Button
+                        variant="link"
+                        onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
+                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                      >
+                        {t('studies:list.clearFilters')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="border-t border-slate-100">
@@ -431,10 +581,12 @@ const StudyList: React.FC = () => {
         )}
       </div>
 
-       <Menu 
-        anchorEl={anchorEl} 
-        open={Boolean(anchorEl)} 
+       <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
         onClose={handleMenuClose}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         PaperProps={{
           className: 'rounded-xl shadow-lg mt-1',
           sx: { minWidth: 180 }
@@ -444,7 +596,7 @@ const StudyList: React.FC = () => {
           <ListItemIcon>
             <View size={16} />
           </ListItemIcon>
-          <ListItemText>View Details</ListItemText>
+          <ListItemText>{t('studies:list.viewDetails')}</ListItemText>
         </MenuItem>
 
         {isCenterAdmin && (
@@ -452,7 +604,16 @@ const StudyList: React.FC = () => {
             <ListItemIcon>
               <Edit size={16} className="text-blue-600" />
             </ListItemIcon>
-            <ListItemText>Edit Study</ListItemText>
+            <ListItemText>{t('studies:list.editStudy')}</ListItemText>
+          </MenuItem>
+        )}
+
+        {isCenterAdmin && (
+          <MenuItem onClick={() => selectedStudy && handlePayClick(selectedStudy)} className="rounded-lg m-1">
+            <ListItemIcon>
+              <Wallet size={16} className="text-emerald-600" />
+            </ListItemIcon>
+            <ListItemText>{t('studies:list.payForStudy')}</ListItemText>
           </MenuItem>
         )}
 
@@ -468,7 +629,7 @@ const StudyList: React.FC = () => {
                 </svg>
               </span>
             </ListItemIcon>
-            <ListItemText className="text-red-600">Delete Study</ListItemText>
+            <ListItemText className="text-red-600">{t('studies:list.deleteStudy')}</ListItemText>
           </MenuItem>
         )}
 
@@ -481,8 +642,8 @@ const StudyList: React.FC = () => {
               <Stethoscope size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
             </ListItemIcon>
             <ListItemText
-              primary="Claim Study"
-              secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
+              primary={t('studies:list.claimStudy')}
+              secondary={!verificationStatus.isVerified ? t('studies:list.verificationRequired') : undefined}
             />
           </MenuItem>
         )}
@@ -496,8 +657,8 @@ const StudyList: React.FC = () => {
               <CheckCircle2 size={16} className={!verificationStatus.isVerified ? 'text-secondary-400' : ''} />
             </ListItemIcon>
             <ListItemText
-              primary="Start Study"
-              secondary={!verificationStatus.isVerified ? "Verification required" : undefined}
+              primary={t('studies:list.startStudy')}
+              secondary={!verificationStatus.isVerified ? t('studies:list.verificationRequired') : undefined}
             />
           </MenuItem>
         )}
@@ -518,19 +679,30 @@ const StudyList: React.FC = () => {
         onSave={handleConfirmEdit}
         isSaving={isSaving}
       />
+
+      {paymentModalOpen && selectedStudyForAction && (
+        <PaymentOtpModal
+          open
+          onClose={() => setPaymentModalOpen(false)}
+          title={t('studies:list.studyPayment')}
+          amountLabel={t('studies:list.payAmountLabel', { price: selectedStudyForAction.price, uid: selectedStudyForAction.studyInstanceUID })}
+          onInitiate={(accountId) => paymentsApi.initiateStudyPayment(selectedStudyForAction.id, accountId)}
+          onSuccess={() => setPaymentModalOpen(false)}
+        />
+      )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card p-4">
-          <p className="text-sm text-secondary-500">Visible studies</p>
+          <p className="text-sm text-secondary-500">{t('studies:list.visibleStudies')}</p>
           <p className="mt-2 text-2xl font-bold text-secondary-900">{filteredStudies.length}</p>
         </div>
         <div className="card p-4">
-          <p className="text-sm text-secondary-500">Pending cases</p>
+          <p className="text-sm text-secondary-500">{t('studies:list.pendingCases')}</p>
           <p className="mt-2 text-2xl font-bold text-secondary-900">
             {studies.filter((study) => study.status === 'PENDING').length}
           </p>
         </div>
         <div className="card p-4">
-          <p className="text-sm text-secondary-500">Completed reports</p>
+          <p className="text-sm text-secondary-500">{t('studies:list.completedReports')}</p>
           <p className="mt-2 text-2xl font-bold text-secondary-900">
             {studies.filter((study) => study.status === 'COMPLETED').length}
           </p>

@@ -1,4 +1,12 @@
+/**
+ * Client for the "Teaching Library" feature — a paid subscription area for
+ * radiologists offering study posts, quiz questions, and interactive mind
+ * maps. `libraryApi.get*` calls are public reads (optionally scoped to
+ * `category`); the `create*`/`update*`/`delete*` calls are admin-only CRUD
+ * used by the content-management screens.
+ */
 import api from './axios';
+import type { MindMapNode } from '../components/common/MindMapBuilder';
 
 export interface LibraryPost {
   id: string;
@@ -37,7 +45,7 @@ export interface LibraryMindMap {
   id: string;
   title: string;
   description?: string;
-  data: any;
+  data: MindMapNode;
   category?: string;
   coverUrl?: string;
   isPremium: boolean;
@@ -53,44 +61,49 @@ export interface LibrarySubscription {
   expiresAt: string;
 }
 
-export const libraryApi = {
-  getPosts: (category?: string) =>
-    api.get<LibraryPost[]>('/teaching-library/posts', { params: category ? { category } : {} }).then(r => {
-      const d = r.data as any;
-      return (d?.data ?? d) as LibraryPost[];
-    }),
+export type LibraryPostInput = Partial<Omit<LibraryPost, 'id' | 'createdAt' | 'author'>>;
+export type LibraryQuestionInput = Partial<Omit<LibraryQuestion, 'id' | 'createdAt' | 'options'>> & {
+  options?: Omit<QuestionOption, 'id'>[];
+};
+export type LibraryMindMapInput = Partial<Omit<LibraryMindMap, 'id' | 'createdAt'>>;
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
+const extract = <T,>(payload: unknown): T =>
+  (payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload) as T;
+
+export const libraryApi = {
+  /** Fetches published teaching posts, optionally filtered by category. */
+  getPosts: (category?: string) =>
+    api.get<LibraryPost[]>('/teaching-library/posts', { params: category ? { category } : {} })
+      .then(r => extract<LibraryPost[]>(r.data)),
+
+  /** Fetches quiz questions (with answer options); premium questions are included but the frontend gates rendering their content based on `getSubscription`. */
   getQuestions: (category?: string) =>
-    api.get<LibraryQuestion[]>('/teaching-library/questions', { params: category ? { category } : {} }).then(r => {
-      const d = r.data as any;
-      return (d?.data ?? d) as LibraryQuestion[];
-    }),
+    api.get<LibraryQuestion[]>('/teaching-library/questions', { params: category ? { category } : {} })
+      .then(r => extract<LibraryQuestion[]>(r.data)),
 
   getMindMaps: (category?: string) =>
-    api.get<LibraryMindMap[]>('/teaching-library/mind-maps', { params: category ? { category } : {} }).then(r => {
-      const d = r.data as any;
-      return (d?.data ?? d) as LibraryMindMap[];
-    }),
+    api.get<LibraryMindMap[]>('/teaching-library/mind-maps', { params: category ? { category } : {} })
+      .then(r => extract<LibraryMindMap[]>(r.data)),
 
+  /** Fetches the current user's library subscription, or `null` if they've never subscribed. */
   getSubscription: () =>
-    api.get<LibrarySubscription | null>('/teaching-library/subscription').then(r => {
-      const d = r.data as any;
-      return (d?.data ?? d) as LibrarySubscription | null;
-    }),
+    api.get<LibrarySubscription | null>('/teaching-library/subscription')
+      .then(r => extract<LibrarySubscription | null>(r.data)),
 
-  subscribe: (plan: 'MONTHLY' | 'YEARLY') =>
-    api.post('/teaching-library/subscription', { plan }).then(r => r.data),
+  // Subscriptions are now granted only via paymentsApi.initiateLibrarySubscriptionPayment
+  // (see LibraryPage.tsx) — there is no free-subscribe endpoint anymore.
 
   // Admin CRUD
-  createPost: (data: any) => api.post('/teaching-library/posts', data).then(r => r.data),
-  updatePost: (id: string, data: any) => api.patch(`/teaching-library/posts/${id}`, data).then(r => r.data),
+  createPost: (data: LibraryPostInput) => api.post('/teaching-library/posts', data).then(r => r.data),
+  updatePost: (id: string, data: LibraryPostInput) => api.patch(`/teaching-library/posts/${id}`, data).then(r => r.data),
   deletePost: (id: string) => api.delete(`/teaching-library/posts/${id}`).then(r => r.data),
 
-  createQuestion: (data: any) => api.post('/teaching-library/questions', data).then(r => r.data),
-  updateQuestion: (id: string, data: any) => api.patch(`/teaching-library/questions/${id}`, data).then(r => r.data),
+  createQuestion: (data: LibraryQuestionInput) => api.post('/teaching-library/questions', data).then(r => r.data),
+  updateQuestion: (id: string, data: LibraryQuestionInput) => api.patch(`/teaching-library/questions/${id}`, data).then(r => r.data),
   deleteQuestion: (id: string) => api.delete(`/teaching-library/questions/${id}`).then(r => r.data),
 
-  createMindMap: (data: any) => api.post('/teaching-library/mind-maps', data).then(r => r.data),
-  updateMindMap: (id: string, data: any) => api.patch(`/teaching-library/mind-maps/${id}`, data).then(r => r.data),
+  createMindMap: (data: LibraryMindMapInput) => api.post('/teaching-library/mind-maps', data).then(r => r.data),
+  updateMindMap: (id: string, data: LibraryMindMapInput) => api.patch(`/teaching-library/mind-maps/${id}`, data).then(r => r.data),
   deleteMindMap: (id: string) => api.delete(`/teaching-library/mind-maps/${id}`).then(r => r.data),
 };

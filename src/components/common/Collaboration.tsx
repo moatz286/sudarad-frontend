@@ -2,10 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Wifi, WifiOff, Users, AlertCircle, MessageSquare, LogIn } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useAuth } from '../../contexts/AuthContext';
+import { dateFnsLocale } from '../../lib/formatters';
+import { useAuth } from '../../hooks/useAuth';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import { format } from 'date-fns';
+import Button from '../common/Button';
 
+/**
+ * Standalone chat UI for joining a collaboration consultation by id (manual
+ * input, not derived from a study), built on {@link useCollaboration} for the
+ * live socket connection. Distinct from the study-embedded consultation flow
+ * elsewhere — this is a generic "join a room by ID" tester/utility view.
+ */
 const Collaboration: React.FC = () => {
   const { user } = useAuth();
   const [activeConsultationId, setActiveConsultationId] = useState<string | undefined>();
@@ -112,25 +120,25 @@ const Collaboration: React.FC = () => {
               className="w-full px-3 py-2 text-sm border border-secondary-200 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {!activeConsultationId ? (
-              <button
+              <Button variant="primary"
                 onClick={handleJoin}
                 disabled={!inputId.trim() || !connected}
-                className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <LogIn size={15} />
                 Join Room
-              </button>
+              </Button>
             ) : (
               <div className="space-y-2">
                 <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2 text-xs text-green-700 font-medium truncate">
                   Room: {activeConsultationId}
                 </div>
-                <button
+                <Button variant="secondary"
                   onClick={handleLeave}
-                  className="btn-secondary w-full text-sm"
+                  className="w-full text-sm"
                 >
                   Leave Room
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -180,8 +188,8 @@ const Collaboration: React.FC = () => {
                       )}>
                         {msg.message.text}
                       </div>
-                      <p className={cn('text-xs text-secondary-400', isOwn ? 'text-right' : 'text-left')}>
-                        {format(new Date(msg.message.sentAt), 'HH:mm')}
+                      <p className={cn('text-xs text-secondary-400', isOwn ? 'text-end' : 'text-start')}>
+                        {format(new Date(msg.message.sentAt), 'HH:mm', { locale: dateFnsLocale() })}
                       </p>
                     </div>
                   </motion.div>
@@ -203,14 +211,17 @@ const Collaboration: React.FC = () => {
                 disabled={!activeConsultationId || !connected}
                 className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-40 disabled:cursor-not-allowed"
               />
-              <button
+              <Button
+                variant="primary"
+                icon
+                size="lg"
                 onClick={handleSend}
                 disabled={!messageText.trim() || !activeConsultationId || !connected}
-                className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors"
+                className="disabled:opacity-40"
                 aria-label="Send message"
               >
                 <Send size={18} />
-              </button>
+              </Button>
             </div>
             <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for new line</p>
           </div>

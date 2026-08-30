@@ -1,0 +1,394 @@
+{
+  "registrar": {
+    "cases": {
+      "title": "الحالات المسندة إليّ",
+      "emptyTitle": "لا توجد حالات مسندة",
+      "emptySubtitle": "سيقوم أخصائيك بإسناد الحالات بمجرد إضافتك إلى قائمته.",
+      "table": {
+        "patient": "المريض",
+        "modality": "نوع التصوير",
+        "center": "المركز",
+        "date": "التاريخ",
+        "status": "الحالة",
+        "action": "الإجراء"
+      },
+      "writeReport": "كتابة التقرير",
+      "status": {
+        "COMPLETED": "مكتملة",
+        "IN_PROGRESS": "قيد التنفيذ",
+        "PENDING": "قيد الانتظار"
+      }
+    }
+  },
+  "accountant": {
+    "loadError": "فشل تحميل لوحة التحكم",
+    "dateFrom": "من",
+    "dateTo": "إلى",
+    "apply": "تطبيق",
+    "cards": {
+      "totalRevenue": "إجمالي الإيرادات",
+      "platform": "المنصة ({{percent}}%)",
+      "doctorShare": "حصة الطبيب ({{percent}}%)",
+      "totalPaidOut": "إجمالي المدفوعات",
+      "pendingPayouts": "المدفوعات المعلقة",
+      "completedStudies": "الحالات المكتملة"
+    },
+    "receiptStats": {
+      "total": "إجمالي الإيصالات",
+      "pending": "الإيصالات المعلقة",
+      "approved": "الإيصالات المعتمدة",
+      "rejected": "الإيصالات المرفوضة"
+    }
+  },
+  "center": {
+    "tour": {
+      "welcome": { "title": "مرحباً بك في لوحة التحكم", "content": "هذا هو مركز التحكم الخاص بك. يمكنك رؤية جميع حالاتك وتقاريرك وأداء مركزك بنظرة واحدة." },
+      "stats": { "title": "إحصاءات الأداء", "content": "تتبع إجمالي حالاتك والأعمال المعلقة والتقارير المكتملة وإجمالي الإنفاق عبر مركزك." },
+      "upload": { "title": "رفع الحالات", "content": "اضغط هنا لرفع حالات DICOM جديدة لمراجعة الأخصائي. يدعم الرفع الجماعي." },
+      "studies": { "title": "الحالات الأخيرة", "content": "تظهر هنا أحدث الحالات المُرسلة مع حالتها الحالية — قيد الانتظار، قيد التنفيذ، أو مكتملة." },
+      "pricing": { "title": "إدارة التسعير", "content": "حدد وأدر تسعيرك لكل نوع فحص. يرى الأخصائيون أسعارك عند المطالبة بالحالات." }
+    },
+    "loadError": "فشل تحميل بيانات لوحة التحكم",
+    "retry": "إعادة المحاولة",
+    "title": "لوحة تحكم المركز",
+    "welcomeBack": "مرحباً بعودتك، {{firstName}} {{lastName}}",
+    "medicalCenterFallback": "المركز الطبي",
+    "verified": "موثّق",
+    "pendingVerification": "بانتظار التوثيق",
+    "verificationBanner": {
+      "title": "الحساب بانتظار التوثيق",
+      "description": "حساب مركزك الطبي بانتظار التوثيق. خلال هذه الفترة:",
+      "cannotUpload": "لا يمكنك رفع حالات جديدة",
+      "cannotManagePricing": "لا يمكنك إدارة التسعير",
+      "cannotInviteRadiologists": "لا يمكنك دعوة أخصائيين",
+      "canViewStudies": "يمكنك عرض الحالات الحالية",
+      "contactSupport": "يرجى التواصل مع الدعم إذا كانت لديك أسئلة حول عملية التوثيق."
+    },
+    "performanceSnapshot": {
+      "label": "لمحة عن الأداء",
+      "description": "{{pendingPhrase}} و{{completedPhrase}} عبر مركزك.",
+      "pendingCount_zero": "لا توجد حالات قيد الانتظار",
+      "pendingCount_one": "حالة واحدة قيد الانتظار",
+      "pendingCount_two": "حالتان قيد الانتظار",
+      "pendingCount_few": "{{count}} حالات قيد الانتظار",
+      "pendingCount_many": "{{count}} حالة قيد الانتظار",
+      "pendingCount_other": "{{count}} حالة قيد الانتظار",
+      "completedCount_zero": "لا توجد تقارير مكتملة",
+      "completedCount_one": "تقرير واحد مكتمل",
+      "completedCount_two": "تقريران مكتملان",
+      "completedCount_few": "{{count}} تقارير مكتملة",
+      "completedCount_many": "{{count}} تقرير مكتمل",
+      "completedCount_other": "{{count}} تقرير مكتمل",
+      "viewAll": "عرض جميع الحالات"
+    },
+    "statCards": {
+      "totalStudies": { "title": "إجمالي الحالات", "meta": "جميع الحالات المُرسلة" },
+      "pendingReviews": { "title": "مراجعات معلقة", "meta": "بانتظار الإسناد" },
+      "completedReports": { "title": "تقارير مكتملة", "meta": "تفسيرات نهائية" },
+      "totalSpend": { "title": "إجمالي الإنفاق", "meta": "الإنفاق التراكمي" }
+    },
+    "recentStudies": {
+      "title": "الحالات الأخيرة",
+      "subtitle": "أحدث الأنشطة من مركزك",
+      "viewAll": "عرض الكل",
+      "empty": "لا توجد حالات حديثة.",
+      "view": "عرض",
+      "table": {
+        "studyId": "معرّف الحالة",
+        "patient": "المريض",
+        "modality": "نوع التصوير",
+        "status": "الحالة",
+        "deadline": "الموعد النهائي",
+        "action": "الإجراء"
+      }
+    },
+    "studyStatus": {
+      "PENDING": "قيد الانتظار",
+      "CLAIMED": "تمت المطالبة بها",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "COMPLETED": "مكتملة",
+      "REBOUND": "مرتجعة"
+    },
+    "quickActions": {
+      "title": "إجراءات سريعة",
+      "verificationRequired": "التوثيق مطلوب للوصول إلى هذه الميزة",
+      "upload": { "title": "رفع حالة", "description": "إرسال حالة جديدة للتقرير" },
+      "viewStudies": { "title": "عرض الحالات", "description": "تصفح جميع الحالات المُرسلة" },
+      "radiologists": { "title": "الأخصائيون", "description": "مراجعة الأخصائيين المُسندين" }
+    },
+    "panel": {
+      "centerStatus": "حالة المركز",
+      "pendingQueue": "قائمة الانتظار",
+      "pendingQueueValue_zero": "لا توجد حالات",
+      "pendingQueueValue_one": "حالة واحدة",
+      "pendingQueueValue_two": "حالتان",
+      "pendingQueueValue_few": "{{count}} حالات",
+      "pendingQueueValue_many": "{{count}} حالة",
+      "pendingQueueValue_other": "{{count}} حالة",
+      "completedQueue": "قائمة المكتملة",
+      "completedQueueValue_zero": "لا توجد تقارير",
+      "completedQueueValue_one": "تقرير واحد",
+      "completedQueueValue_two": "تقريران",
+      "completedQueueValue_few": "{{count}} تقارير",
+      "completedQueueValue_many": "{{count}} تقرير",
+      "completedQueueValue_other": "{{count}} تقرير"
+    }
+  },
+  "radiologist": {
+    "tour": {
+      "welcome": { "title": "مرحباً أيها الأخصائي!", "content": "هذه هي لوحة التحكم الخاصة بك. تتبع أداءك وأرباحك وأدر مطالبات الحالات، كل ذلك في مكان واحد." },
+      "metrics": { "title": "مقاييس أدائك", "content": "راقب معدل إنجازك ومتوسط تقييمك وإجمالي أرباحك ومستوى فئتك. يتم تحديث هذه القيم بعد كل تقرير." },
+      "available": { "title": "الحالات المتاحة", "content": "تصفح الحالات التي تنتظر أخصائياً. اضغط مطالبة لتولي الحالة — لديك موعد نهائي لتقديم التقرير." },
+      "slots": { "title": "فترات التوفر", "content": "حدد ساعات عملك ليعرف المراكز متى تكون متاحاً لقبول حالات جديدة." },
+      "consult": { "title": "استشارات الأطباء", "content": "قد يطلب الأطباء رأيك في حالات هنا. استجب خلال الموعد النهائي للحفاظ على تقييمك." }
+    },
+    "verificationBanner": {
+      "title": "الملف الشخصي بانتظار التوثيق",
+      "description": "ملفك الشخصي كأخصائي بانتظار التوثيق. خلال هذه الفترة:",
+      "cannotClaim": "لا يمكنك المطالبة بحالات جديدة",
+      "viewOnly": "يمكنك عرض الحالات المتاحة دون المطالبة بها",
+      "cannotSubmit": "لا يمكنك تقديم تقارير لحالات جديدة",
+      "contactSupport": "يرجى رفع شهادتك والتواصل مع الدعم لإكمال التوثيق."
+    },
+    "welcomeBack": "مرحباً بعودتك، د. {{lastName}}",
+    "defaultLastName": "أخصائي",
+    "specialistTitle": "أخصائي أشعة",
+    "tierBadge": "فئة {{tier}}",
+    "tier": {
+      "STARTING": "مبتدئ",
+      "PERFORMANCE": "أداء متميز"
+    },
+    "browseAvailableStudies": "تصفح الحالات المتاحة",
+    "stats": {
+      "reports": {
+        "label": "التقارير",
+        "sub_zero": "لا توجد تقارير مكتملة",
+        "sub_one": "تقرير واحد مكتمل",
+        "sub_two": "تقريران مكتملان",
+        "sub_few": "{{count}} تقارير مكتملة",
+        "sub_many": "{{count}} تقرير مكتمل",
+        "sub_other": "{{count}} تقرير مكتمل"
+      },
+      "rating": { "label": "التقييم" },
+      "slots": { "label": "الفترات", "sub": "الفترات المتاحة" },
+      "earnings": { "label": "الأرباح", "sub": "إجمالي الأرباح" }
+    },
+    "activeStudies": {
+      "title": "الحالات النشطة",
+      "viewAll": "عرض الكل",
+      "emptyTitle": "لا توجد حالات نشطة",
+      "unknownPatient": "مريض غير معروف",
+      "unknownModality": "نوع تصوير غير معروف",
+      "deadline": "الموعد النهائي:",
+      "deadlineNA": "غير متاح",
+      "continue": "متابعة"
+    },
+    "consultations": {
+      "title": "الاستشارات",
+      "pendingCount_zero": "لا توجد استشارات معلقة",
+      "pendingCount_one": "استشارة واحدة معلقة",
+      "pendingCount_two": "استشارتان معلقتان",
+      "pendingCount_few": "{{count}} استشارات معلقة",
+      "pendingCount_many": "{{count}} استشارة معلقة",
+      "pendingCount_other": "{{count}} استشارة معلقة",
+      "activeCount_zero": "لا توجد استشارات نشطة",
+      "activeCount_one": "استشارة واحدة نشطة",
+      "activeCount_two": "استشارتان نشطتان",
+      "activeCount_few": "{{count}} استشارات نشطة",
+      "activeCount_many": "{{count}} استشارة نشطة",
+      "activeCount_other": "{{count}} استشارة نشطة",
+      "initialsFallback": "د",
+      "drName": "د. {{firstName}} {{lastName}}",
+      "specializationFallback": "أخصائي أشعة",
+      "statusActive": "نشطة",
+      "statusPending": "معلقة",
+      "accepting": "جارٍ القبول…",
+      "accept": "قبول",
+      "openChat": "فتح المحادثة",
+      "viewStudy": "عرض الحالة"
+    },
+    "quickActions": {
+      "title": "إجراءات سريعة",
+      "teachingLibrary": "المكتبة التعليمية",
+      "updateProfile": "تحديث الملف الشخصي"
+    },
+    "performance": {
+      "title": "الأداء",
+      "completionRate": "معدل الإنجاز",
+      "todaysCompletions": "إنجازات اليوم",
+      "slotUtilization": "استخدام الفترات"
+    },
+    "doctorConsultInbox": {
+      "title": "استشارات الأطباء",
+      "subtitle": "رسائل واردة من الأطباء بخصوص تقاريرك"
+    },
+    "paymentHistory": {
+      "title": "سجل المدفوعات",
+      "table": {
+        "date": "التاريخ",
+        "amount": "المبلغ",
+        "status": "الحالة",
+        "reference": "المرجع",
+        "study": "الحالة"
+      },
+      "status": {
+        "COMPLETED": "مكتملة",
+        "PENDING": "قيد الانتظار"
+      }
+    }
+  },
+  "admin": {
+    "roleLabels": {
+      "SUPER_ADMIN": "مشرف عام",
+      "RAD_MANAGER": "مدير الأخصائيين",
+      "LIBRARY_MANAGER": "مدير المكتبة",
+      "REPORTS_VIEWER": "مشاهد التقارير"
+    },
+    "loadError": "فشل تحميل بيانات لوحة التحكم",
+    "createAdminError": "فشل إنشاء المشرف",
+    "createAccountantError": "فشل إنشاء المحاسب",
+    "welcome": {
+      "title": "نظرة عامة على لوحة التحكم",
+      "subtitle": "مرحباً بعودتك، مسؤول النظام",
+      "systemHealthy": "النظام سليم"
+    },
+    "alarms": {
+      "deadlineMessage_zero": "لا توجد حالات تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_one": "حالة واحدة تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_two": "حالتان تقتربان من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_few": "{{count}} حالات تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_many": "{{count}} حالة تقترب من الموعد النهائي ({{threshold}})",
+      "deadlineMessage_other": "{{count}} حالة تقترب من الموعد النهائي ({{threshold}})",
+      "defaultThreshold": "ساعتان",
+      "overdueMessage_zero": "لا توجد حالات متأخرة",
+      "overdueMessage_one": "حالة واحدة متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_two": "حالتان متأخرتان وسيتم إعادة إسنادهما",
+      "overdueMessage_few": "{{count}} حالات متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_many": "{{count}} حالة متأخرة وسيتم إعادة إسنادها",
+      "overdueMessage_other": "{{count}} حالة متأخرة وسيتم إعادة إسنادها",
+      "now": "الآن",
+      "action": {
+        "viewStudies": "عرض الحالات",
+        "review": "مراجعة"
+      }
+    },
+    "sections": {
+      "platformOverview": { "title": "نظرة عامة على المنصة", "subtitle": "مقاييس حية عبر جميع كيانات النظام" },
+      "approvals": { "title": "الموافقات وسلامة النظام", "subtitle": "المراجعات المعلقة وحالة البنية التحتية" },
+      "quickActions": { "title": "إجراءات سريعة", "subtitle": "انتقل إلى صفحات الإدارة الرئيسية" },
+      "staffManagement": { "title": "إدارة الموظفين", "subtitle": "حسابات المشرفين الفرعيين والمحاسبين" },
+      "userFeedback": { "title": "ملاحظات المستخدمين والمشكلات", "subtitle": "التقارير المُرسلة من مستخدمي المنصة" }
+    },
+    "statCards": {
+      "totalUsers": { "title": "إجمالي المستخدمين", "change": "{{count}} إجمالي" },
+      "medicalCenters": {
+        "title": "المراكز الطبية",
+        "change_zero": "لا توجد مراكز معلقة",
+        "change_one": "مركز واحد معلق",
+        "change_two": "مركزان معلقان",
+        "change_few": "{{count}} مراكز معلقة",
+        "change_many": "{{count}} مركز معلق",
+        "change_other": "{{count}} مركز معلق"
+      },
+      "radiologists": {
+        "title": "الأخصائيون",
+        "change_zero": "لا يوجد أخصائيون معلَّقون",
+        "change_one": "أخصائي واحد معلَّق",
+        "change_two": "أخصائيان معلَّقان",
+        "change_few": "{{count}} أخصائيين معلَّقين",
+        "change_many": "{{count}} أخصائي معلَّق",
+        "change_other": "{{count}} أخصائي معلَّق"
+      },
+      "activeStudies": { "title": "الحالات النشطة", "change": "{{count}} قيد التنفيذ" }
+    },
+    "pendingApprovals": {
+      "title": "الموافقات المعلقة",
+      "centers": {
+        "title": "توثيق المراكز",
+        "waiting_zero": "لا توجد مراكز بانتظار",
+        "waiting_one": "مركز واحد بانتظار",
+        "waiting_two": "مركزان بانتظار",
+        "waiting_few": "{{count}} مراكز بانتظار",
+        "waiting_many": "{{count}} مركز بانتظار",
+        "waiting_other": "{{count}} مركز بانتظار"
+      },
+      "radiologists": {
+        "title": "توثيق الأخصائيين",
+        "waiting_zero": "لا يوجد أخصائيون بانتظار",
+        "waiting_one": "أخصائي واحد بانتظار",
+        "waiting_two": "أخصائيان بانتظار",
+        "waiting_few": "{{count}} أخصائيين بانتظار",
+        "waiting_many": "{{count}} أخصائي بانتظار",
+        "waiting_other": "{{count}} أخصائي بانتظار"
+      },
+      "pricing": {
+        "title": "الموافقة على التسعير",
+        "waiting_zero": "لا توجد طلبات معلقة",
+        "waiting_one": "طلب واحد معلق",
+        "waiting_two": "طلبان معلقان",
+        "waiting_few": "{{count}} طلبات معلقة",
+        "waiting_many": "{{count}} طلب معلق",
+        "waiting_other": "{{count}} طلب معلق"
+      },
+      "review": "مراجعة"
+    },
+    "infrastructure": {
+      "title": "سلامة البنية التحتية",
+      "database": "قاعدة البيانات",
+      "redisCache": "ذاكرة التخزين المؤقت Redis",
+      "storage": "التخزين",
+      "operational": "يعمل بشكل طبيعي",
+      "storageUsed": "مستخدم 78%",
+      "responseTime": "زمن الاستجابة",
+      "uptime": "مدة التشغيل"
+    },
+    "quickAccess": {
+      "label": "وصول سريع",
+      "userManagement": "إدارة المستخدمين",
+      "centerManagement": "إدارة المراكز",
+      "radiologistManagement": "إدارة الأخصائيين",
+      "auditLogs": "سجلات التدقيق"
+    },
+    "subAdmins": {
+      "title": "حسابات المشرفين الفرعيين",
+      "addAdmin": "إضافة مشرف",
+      "empty": "لا يوجد مشرفون فرعيون بعد.",
+      "table": { "name": "الاسم", "email": "البريد الإلكتروني", "role": "الدور", "status": "الحالة" },
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "modal": {
+        "title": "إنشاء مشرف فرعي",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "email": "البريد الإلكتروني",
+        "password": "كلمة المرور",
+        "role": "الدور",
+        "showPassword": "إظهار كلمة المرور",
+        "hidePassword": "إخفاء كلمة المرور",
+        "creating": "جارٍ الإنشاء…",
+        "create": "إنشاء"
+      }
+    },
+    "accountants": {
+      "title": "حسابات المحاسبين",
+      "addAccountant": "إضافة محاسب",
+      "description": "يمكن للمحاسبين إدارة الإيصالات والمدفوعات والتسعير وإرسال الرسائل إلى المراكز والأطباء. أنشئ حساباتهم هنا.",
+      "modal": {
+        "title": "إنشاء محاسب",
+        "creating": "جارٍ الإنشاء…",
+        "create": "إنشاء محاسب"
+      }
+    },
+    "issues": {
+      "title": "تقارير مشكلات المستخدمين",
+      "newCount_zero": "لا توجد تقارير جديدة",
+      "newCount_one": "تقرير واحد جديد",
+      "newCount_two": "تقريران جديدان",
+      "newCount_few": "{{count}} تقارير جديدة",
+      "newCount_many": "{{count}} تقرير جديد",
+      "newCount_other": "{{count}} تقرير جديد",
+      "refresh": "تحديث",
+      "empty": "لا توجد تقارير مشكلات بعد."
+    }
+  }
+}

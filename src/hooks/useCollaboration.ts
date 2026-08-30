@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
+import api from '../api/axios';
 
 export interface CollaborationMessage {
   // shape the backend actually emits on newMessage
@@ -29,6 +30,30 @@ interface UseCollaborationReturn {
   leaveConsultation: (id: string) => void;
 }
 
+/**
+ * Manages a Socket.IO connection to the `/collaboration` namespace for a live
+ * doctor-consult chat, plus the one-time REST fetch of prior chat history so
+ * messages survive a page refresh (the socket itself only carries new
+ * messages, not backlog).
+ *
+ * Connects with `transports: ['polling']` only — Cloud Run's load balancer
+ * doesn't support the WebSocket upgrade handshake, so long-polling is used
+ * instead of the socket.io default (websocket-first with polling fallback).
+ * The socket is authenticated via the `accessToken` in localStorage at connect
+ * time; if there's no token, the hook simply doesn't connect. Reconnection is
+ * capped at 4 attempts, 3s apart, before giving up silently.
+ *
+ * When `consultationId` changes (or on unmount), the previous socket is torn
+ * down — the effect emits `leaveConsultation` and disconnects — and a new
+ * connection/join cycle begins for the new id.
+ *
+ * @param options.consultationId - The consultation room to join; omit to hold
+ * a connection without joining any room yet.
+ * @returns connection state, accumulated `messages`, the latest
+ * `consultationUpdate` broadcast, any `error`, and `sendMessage`/
+ * `joinConsultation`/`leaveConsultation` emitters (all no-ops if the socket
+ * isn't connected).
+ */
 export const useCollaboration = ({
   consultationId,
 }: UseCollaborationOptions = {}): UseCollaborationReturn => {
@@ -38,11 +63,27 @@ export const useCollaboration = ({
   const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
+  // Load chat history on mount so messages survive a page refresh
+  useEffect(() => {
+    if (!consultationId) return;
+    api.get(`/collaboration/consultations/${consultationId}/messages`)
+      .then(res => {
+        const raw: { text: string; sentAt: string; senderId: string }[] = res.data ?? [];
+        const history: CollaborationMessage[] = raw.map((m) => ({
+          consultationId,
+          message: { text: m.text, sentAt: m.sentAt },
+          senderId: m.senderId,
+        }));
+        setMessages(history);
+      })
+      .catch(() => { /* history unavailable — start fresh */ });
+  }, [consultationId]);
+
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) return;
 
-    const serverUrl = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v1\/?$/, '');
+    const serverUrl = ((import.meta.env.VITE_API_URL as string) ?? '').replace(/\/api\/v1\/?$/, '');
 
     const socket = io(`${serverUrl}/collaboration`, {
       auth: { token },
@@ -76,7 +117,7 @@ export const useCollaboration = ({
           ? err
           : err instanceof Error
           ? err.message
-          : (err as any)?.message ?? 'Collaboration error';
+          : (err as { message?: string } | undefined)?.message ?? 'Collaboration error';
       setError(msg);
     });
 

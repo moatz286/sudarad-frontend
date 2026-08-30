@@ -25,14 +25,16 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { format, isToday, isYesterday } from 'date-fns';
 import type { Radiologist, Report, SpeechToTextState, Study } from '../../types';
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
 import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
-import { useAuth } from '../../contexts/AuthContext';
-import { cn } from '../../lib/utils';
+import { useAuth } from '../../hooks/useAuth';
+import { cn, getErrorMessage } from '../../lib/utils';
+import { dateFnsLocale } from '../../lib/formatters';
 import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
@@ -47,6 +49,8 @@ import {
   resolveConsultation,
   rateConsultation,
 } from '../../api/collaboration';
+import type { Consultation } from '../../api/collaboration';
+import Button from '../common/Button';
 
 declare global {
   interface Window {
@@ -78,7 +82,18 @@ interface BrowserSpeechRecognition {
   stop: () => void;
 }
 
+/**
+ * The main radiologist workspace for a single study: embedded DICOM viewer
+ * ({@link OHIFViewer}), report editor (with saved templates and
+ * speech-to-text dictation via the browser's `SpeechRecognition` API),
+ * peer-consultation panel (live chat through `useCollaboration`), bookmark
+ * toggle, and study lifecycle actions (claim/start/delete). Also handles the
+ * registrar path — drafting a report for specialist approval via
+ * `createRegistrarReport` — and doctor-consult URL resolution for sharing a
+ * finished report.
+ */
 const StudyDetails: React.FC = () => {
+  const { t } = useTranslation(['studies', 'common']);
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -101,8 +116,8 @@ const StudyDetails: React.FC = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
-  const [consultations, setConsultations] = useState<any[]>([]);
-  const [activeConsultation, setActiveConsultation] = useState<any | null>(null);
+  const [consultations, setConsultations] = useState<Consultation[]>([]);
+  const [activeConsultation, setActiveConsultation] = useState<Consultation | null>(null);
   const [availableConsultants, setAvailableConsultants] = useState<Radiologist[]>([]);
   const [selectedConsultantId, setSelectedConsultantId] = useState('');
   const [consultationMsg, setConsultationMsg] = useState('');
@@ -170,7 +185,7 @@ const StudyDetails: React.FC = () => {
         supported: false,
         listening: false,
         transcript: '',
-        error: 'Speech recognition is not available. Use Chrome or Edge for best support.',
+        error: t('studies:details.speechNotAvailable'),
       });
       return;
     }
@@ -189,7 +204,7 @@ const StudyDetails: React.FC = () => {
         ...prev,
         supported: true,
         listening: false,
-        error: event.error || 'Speech recognition failed.',
+        error: event.error || t('studies:details.speechFailed'),
       }));
     recognition.onresult = (event) => {
       let transcript = '';
@@ -206,11 +221,10 @@ const StudyDetails: React.FC = () => {
       recognition.stop();
       speechRecognitionRef.current = null;
     };
+    // Runs once on mount to set up the recognition instance — intentionally
+    // not re-run on language change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (id) fetchStudyDetails();
-  }, [id]);
 
   // Load consultations for this study whenever the study changes
   useEffect(() => {
@@ -225,22 +239,22 @@ const StudyDetails: React.FC = () => {
 
   // Case timer — counts up from claimedAt when study is IN_PROGRESS
   useEffect(() => {
-    const claimedAt = (study?.claims as any)?.[0]?.claimedAt;
+    const claimedAt = study?.claims?.[0]?.claimedAt;
     if (!claimedAt || study?.status !== 'IN_PROGRESS') { setElapsed(0); return; }
     const start = new Date(claimedAt).getTime();
     const tick = () => setElapsed(Math.floor((Date.now() - start) / 1000));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [study?.status, (study?.claims as any)?.[0]?.claimedAt]);
+  }, [study?.status, study?.claims]);
 
   // Check if this study is already bookmarked
   useEffect(() => {
     if (!study?.id || !isRadiologist) return;
     api.get('/teaching-library/favorites')
       .then(res => {
-        const favs: any[] = res.data?.data ?? res.data ?? [];
-        const match = favs.find((f: any) => f.study?.id === study.id || f.studyId === study.id);
+        const favs: { id: string; study?: { id: string }; studyId?: string; notes?: string }[] = res.data?.data ?? res.data ?? [];
+        const match = favs.find((f) => f.study?.id === study.id || f.studyId === study.id);
         if (match) {
           setBookmarkId(match.id);
           setBookmarkNotes(match.notes ?? '');
@@ -260,9 +274,8 @@ const StudyDetails: React.FC = () => {
       const created = res.data?.data ?? res.data;
       setBookmarkId(created.id);
       setShowBookmarkModal(false);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to save bookmark. Please try again.';
-      toast.error(msg, { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('studies:details.failedToSaveBookmark')), { position: 'top-center' });
     } finally {
       setBookmarking(false);
     }
@@ -282,7 +295,7 @@ const StudyDetails: React.FC = () => {
     }
   };
 
-  const fetchStudyDetails = async () => {
+  const fetchStudyDetails = useCallback(async () => {
     setLoading(true);
     try {
       const studyData = await studiesApi.getStudyById(id!);
@@ -290,7 +303,6 @@ const StudyDetails: React.FC = () => {
 
       studiesApi.getViewerQrUrl(studyData.id)
         .then((url) => {
-          console.debug('[StudyDetails] getViewerQrUrl resolved:', url);
           if (url) setStudyViewerUrl(url);
         })
         .catch((err) => {
@@ -298,7 +310,6 @@ const StudyDetails: React.FC = () => {
           const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
           if (ohifBase && studyData.studyInstanceUID) {
             const fallback = `${ohifBase}/viewer?StudyInstanceUIDs=${studyData.studyInstanceUID}`;
-            console.debug('[StudyDetails] using fallback viewerUrl:', fallback);
             setStudyViewerUrl(fallback);
           }
         });
@@ -311,7 +322,6 @@ const StudyDetails: React.FC = () => {
       if (billableReport) {
         getConsultUrl(billableReport.id)
           .then((url) => {
-            console.debug('[StudyDetails] consultUrl resolved:', url);
             if (url) setStudyConsultUrl(url);
           })
           .catch((err) => {
@@ -330,11 +340,15 @@ const StudyDetails: React.FC = () => {
       }
     } catch (fetchError) {
       console.error('Failed to load study details:', fetchError);
-      setError('Failed to load study details');
+      setError(t('studies:details.failedToLoadDetails'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, t]);
+
+  useEffect(() => {
+    if (id) fetchStudyDetails();
+  }, [id, fetchStudyDetails]);
 
   const selectedTemplate = useMemo(() => {
     if (selectedTemplateId.startsWith('saved:')) return null;
@@ -348,7 +362,7 @@ const StudyDetails: React.FC = () => {
       navigate('/center/studies');
     } catch (err) {
       console.error('Failed to delete study:', err);
-      setError('Failed to delete study');
+      setError(t('studies:details.failedToDeleteStudy'));
     }
   };
 
@@ -357,9 +371,8 @@ const StudyDetails: React.FC = () => {
       await studiesApi.claimStudy(id!);
       showClaimMotivation();
       fetchStudyDetails();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? 'Failed to claim study';
-      toast.error(msg, { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('studies:details.failedToClaimStudy')), { position: 'top-center' });
       console.error('Failed to claim study:', err);
     }
   };
@@ -520,7 +533,7 @@ const StudyDetails: React.FC = () => {
         setReportContent('');
         setReportImpression('');
         setDraftSaved('idle');
-        toast.info('Report submitted for specialist approval.', { position: 'top-center' });
+        toast.info(t('studies:details.reportSubmittedForApproval'), { position: 'top-center' });
         fetchStudyDetails();
         return;
       }
@@ -553,9 +566,9 @@ const StudyDetails: React.FC = () => {
       showReportMotivation();
 
       fetchStudyDetails();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to submit report:', err);
-      toast.error(err?.response?.data?.message || 'Failed to submit report. Please try again.', { position: 'top-center' });
+      toast.error(getErrorMessage(err, t('studies:details.failedToSubmitReport')), { position: 'top-center' });
     } finally {
       setSubmitting(false);
     }
@@ -590,18 +603,18 @@ const StudyDetails: React.FC = () => {
   if (error || !study) {
     return (
       <div className="rounded-2xl bg-red-50 border border-red-200 px-5 py-4 text-red-700">
-        {error || 'Study not found'}
+        {error || t('studies:details.studyNotFound')}
       </div>
     );
   }
 
   // True only for the radiologist who actually claimed this study (not a consulting guest)
   const isClaimingRadiologist = isRadiologist && (
-    (study.claims as any)?.[0]?.radiologist?.user?.email === user?.email
+    study.claims?.[0]?.radiologist?.user?.email === user?.email
   );
   const showReportForm = (isClaimingRadiologist && study.status === 'IN_PROGRESS') || isRegistrar;
 
-  const claimRadiologist = (study.claims as any)?.[0]?.radiologist;
+  const claimRadiologist = study.claims?.[0]?.radiologist;
   const reportRadiologist = {
     firstName: user?.firstName ?? '',
     lastName: user?.lastName ?? '',
@@ -619,19 +632,20 @@ const StudyDetails: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => navigate(-1)}
-            className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
+            className="mb-3 gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
           >
             <ArrowLeft size={16} />
-            Back
-          </button>
+            {t('studies:details.back')}
+          </Button>
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold text-secondary-900">Study Details</h1>
+            <h1 className="text-3xl font-bold text-secondary-900">{t('studies:details.title')}</h1>
             <span className={cn(getStatusTone(study.status))}>{study.status}</span>
-            {study.isUrgent && <span className="badge-error">URGENT</span>}
+            {study.isUrgent && <span className="badge-error">{t('studies:details.urgent')}</span>}
             {study.status === 'IN_PROGRESS' && isClaimingRadiologist && elapsed > 0 && (
               <motion.span
                 key={elapsed}
@@ -648,75 +662,67 @@ const StudyDetails: React.FC = () => {
           </div>
 
           <p className="mt-2 text-secondary-500">
-            Review metadata, reporting progress, and case activity for this study.
+            {t('studies:details.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-3">
           {!isRadiologist && (
             <>
-              <button
+              <Button variant="secondary"
                 onClick={() => navigate(`/center/studies/${study.id}/edit`)}
-                className="btn-secondary inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2"
               >
                 <Edit2 size={16} />
-                Edit Study
-              </button>
-              <button
+                {t('studies:details.editStudy')}
+              </Button>
+              <Button variant="destructive"
                 onClick={() => setShowDeleteDialog(true)}
-                className="btn-error inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2"
               >
                 <Trash2 size={16} />
-                Delete Study
-              </button>
+                {t('studies:details.deleteStudy')}
+              </Button>
             </>
           )}
 
           {isRadiologist && study.status === 'PENDING' && (
-            <button
+            <Button
               onClick={handleClaim}
               disabled={!verificationStatus.isVerified}
-              className={cn(
-                'btn-primary inline-flex items-center gap-2',
-                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
-              )}
-              title={!verificationStatus.isVerified ? 'Verification required to claim studies' : ''}
+              title={!verificationStatus.isVerified ? t('studies:details.verificationRequiredToClaim') : ''}
             >
               <Stethoscope size={16} />
-              Claim Study
-            </button>
+              {t('studies:details.claimStudy')}
+            </Button>
           )}
 
           {isRadiologist && study.status === 'CLAIMED' && (
-            <button
+            <Button
               onClick={handleStart}
               disabled={!verificationStatus.isVerified}
-              className={cn(
-                'btn-primary inline-flex items-center gap-2',
-                !verificationStatus.isVerified && 'opacity-50 cursor-not-allowed'
-              )}
             >
               <PlayCircle size={16} />
-              Start Study
-            </button>
+              {t('studies:details.startStudy')}
+            </Button>
           )}
 
           {isRadiologist && (
-            <button
+            <Button
+              variant="ghost"
               onClick={() => bookmarkId ? handleBookmarkRemove() : setShowBookmarkModal(true)}
               disabled={bookmarking || (!bookmarkId && study.status !== 'COMPLETED')}
-              title={!bookmarkId && study.status !== 'COMPLETED' ? 'Only completed studies can be bookmarked' : bookmarkId ? 'Remove bookmark' : 'Add to teaching library'}
+              title={!bookmarkId && study.status !== 'COMPLETED' ? t('studies:details.onlyCompletedCanBookmark') : bookmarkId ? t('studies:details.removeBookmark') : t('studies:details.addToTeachingLibrary')}
               className={cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border transition-colors',
+                'gap-2 border',
                 bookmarkId
                   ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
                   : 'border-secondary-200 text-secondary-600 hover:border-secondary-300 hover:bg-secondary-50',
-                (bookmarking || (!bookmarkId && study.status !== 'COMPLETED')) && 'opacity-50 cursor-not-allowed',
               )}
             >
               {bookmarkId ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
-              {bookmarkId ? 'Bookmarked' : 'Bookmark'}
-            </button>
+              {bookmarkId ? t('studies:details.bookmarked') : t('studies:details.bookmark')}
+            </Button>
           )}
         </div>
       </div>
@@ -735,7 +741,7 @@ const StudyDetails: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white shadow-2xl p-6"
+              className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-slate-100 shadow-2xl p-6"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -743,36 +749,37 @@ const StudyDetails: React.FC = () => {
                     <Bookmark size={18} className="text-amber-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-secondary-900">Add to Teaching Library</p>
-                    <p className="text-xs text-secondary-400">{study.patientName} · {study.modality}</p>
+                    <p className="text-sm font-semibold text-secondary-900">{t('studies:details.addToTeachingLibraryTitle')}</p>
+                    <p className="text-xs text-secondary-400">{t('studies:details.patientModalitySummary', { patientName: study.patientName, modality: study.modality })}</p>
                   </div>
                 </div>
-                <button onClick={() => setShowBookmarkModal(false)} className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-400">
+                <Button variant="ghost" icon size="sm" onClick={() => setShowBookmarkModal(false)} className="rounded-lg hover:bg-secondary-100 text-secondary-400">
                   <X size={16} />
-                </button>
+                </Button>
               </div>
-              <label className="block text-xs font-medium text-secondary-600 mb-1.5">
-                Teaching notes <span className="text-secondary-400">(optional)</span>
+              <label htmlFor="bookmark-teaching-notes" className="block text-xs font-medium text-secondary-600 mb-1.5">
+                {t('studies:details.teachingNotes')} <span className="text-secondary-400">{t('studies:details.optional')}</span>
               </label>
               <textarea
+                id="bookmark-teaching-notes"
                 value={bookmarkNotes}
                 onChange={e => setBookmarkNotes(e.target.value)}
-                placeholder="Key findings, learning points, rare diagnosis…"
+                placeholder={t('studies:details.teachingNotesPlaceholder')}
                 rows={3}
                 className="w-full rounded-xl border border-secondary-200 px-3 py-2.5 text-sm text-secondary-900 placeholder:text-secondary-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 resize-none"
               />
               <div className="flex gap-2 mt-4 justify-end">
-                <button onClick={() => setShowBookmarkModal(false)} className="btn-secondary text-sm px-4 py-2">
-                  Cancel
-                </button>
-                <button
+                <Button variant="secondary" onClick={() => setShowBookmarkModal(false)} className="text-sm px-4 py-2">
+                  {t('studies:details.cancel')}
+                </Button>
+                <Button variant="primary"
                   onClick={handleBookmarkSave}
                   disabled={bookmarking}
-                  className="btn-primary text-sm px-4 py-2 inline-flex items-center gap-2"
+                  className="text-sm px-4 py-2 inline-flex items-center gap-2"
                 >
                   <BookmarkCheck size={15} />
-                  {bookmarking ? 'Saving…' : 'Save Bookmark'}
-                </button>
+                  {bookmarking ? t('studies:details.saving') : t('studies:details.saveBookmark')}
+                </Button>
               </div>
             </motion.div>
           </>
@@ -780,13 +787,16 @@ const StudyDetails: React.FC = () => {
       </AnimatePresence>
 
       {/* Case summary */}
-      <div className="bg-linear-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
+      <div className="bg-linear-to-r from-blue-50 to-blue-100 border-l-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">Case summary</p>
+            <p className="text-sm font-semibold text-blue-700">{t('studies:details.caseSummary')}</p>
             <p className="mt-1 text-secondary-700">
-              Study for {study.patientName} ({study.modality}) with deadline{' '}
-              {format(new Date(study.deadline), 'PPpp')}.
+              {t('studies:details.caseSummaryText', {
+                patientName: study.patientName,
+                modality: study.modality,
+                deadline: format(new Date(study.deadline), 'PPpp', { locale: dateFnsLocale() }),
+              })}
             </p>
           </div>
           <span className="badge-info self-start">{study.center.name}</span>
@@ -798,9 +808,9 @@ const StudyDetails: React.FC = () => {
           <div className="flex items-start gap-3">
             <AlertTriangle size={18} className="mt-0.5 text-red-500" />
             <div>
-              <p className="font-semibold text-secondary-900">Tumor case workflow enabled</p>
+              <p className="font-semibold text-secondary-900">{t('studies:details.tumorCaseWorkflow')}</p>
               <p className="mt-1 text-sm text-secondary-600">
-                This case follows the tumor-specific turnaround target of 36 hours.
+                {t('studies:details.tumorCaseText')}
               </p>
             </div>
           </div>
@@ -812,34 +822,34 @@ const StudyDetails: React.FC = () => {
         <div className="space-y-6 xl:col-span-2">
           {/* Study information */}
           <div className="card p-6">
-            <h2 className="text-lg font-semibold text-secondary-900">Study information</h2>
-            <p className="mt-1 text-sm text-secondary-500">Core patient and study metadata.</p>
+            <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.studyInformation')}</h2>
+            <p className="mt-1 text-sm text-secondary-500">{t('studies:details.coreMetadata')}</p>
 
             <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Study UID</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.studyUid')}</p>
                 <p className="mt-2 break-all text-sm text-secondary-900">{study.studyInstanceUID}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Modality</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.modality')}</p>
                 <p className="mt-2 text-sm text-secondary-900">{study.modality}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Patient Name</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientName')}</p>
                 <p className="mt-2 text-sm text-secondary-900">{study.patientName}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Patient ID</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientId')}</p>
                 <p className="mt-2 text-sm text-secondary-900">{study.patientId}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Age / Gender</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.ageGender')}</p>
                 <p className="mt-2 text-sm text-secondary-900">
-                  {study.patientAge || 'N/A'} / {study.patientGender || 'N/A'}
+                  {study.patientAge || t('studies:details.notAvailable')} / {study.patientGender || t('studies:details.notAvailable')}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Deadline</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.deadline')}</p>
                 <p
                   className={cn(
                     'mt-2 text-sm',
@@ -848,13 +858,13 @@ const StudyDetails: React.FC = () => {
                       : 'text-secondary-900'
                   )}
                 >
-                  {format(new Date(study.deadline), 'PPpp')}
+                  {format(new Date(study.deadline), 'PPpp', { locale: dateFnsLocale() })}
                 </p>
               </div>
               <div className="md:col-span-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">Description</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.description')}</p>
                 <p className="mt-2 text-sm text-secondary-900">
-                  {study.description || 'No description provided.'}
+                  {study.description || t('studies:details.noDescription')}
                 </p>
               </div>
             </div>
@@ -863,9 +873,9 @@ const StudyDetails: React.FC = () => {
           {/* DICOM Viewer */}
           <div className="card p-6">
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-secondary-900">DICOM Viewer</h2>
+              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.dicomViewer')}</h2>
               <p className="mt-1 text-sm text-secondary-500">
-                View DICOM images directly in your browser. Use the fullscreen button to expand.
+                {t('studies:details.dicomViewerHint')}
               </p>
             </div>
             <OHIFViewer studyId={study.id} />
@@ -876,40 +886,41 @@ const StudyDetails: React.FC = () => {
             <div className="card p-6 space-y-6">
               {isRegistrar && (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700">
-                  Your report will be submitted as a preliminary report pending specialist approval. It will not be visible to the center until the specialist approves it.
+                  {t('studies:details.registrarPreliminaryNotice')}
                 </div>
               )}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold text-secondary-900">Write Report</h2>
+                  <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.writeReport')}</h2>
                   <p className="mt-1 text-sm text-secondary-500">
                     {isRegistrar
-                      ? 'Write your preliminary report. Your supervising specialist will review and approve it.'
-                      : 'Fill in your findings and impression for this study.'}
+                      ? t('studies:details.registrarReportHint')
+                      : t('studies:details.radiologistReportHint')}
                   </p>
                 </div>
                 {/* Template selector */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="text-sm font-medium text-secondary-700 whitespace-nowrap">
-                    Template
+                  <label htmlFor="report-template" className="text-sm font-medium text-secondary-700 whitespace-nowrap">
+                    {t('studies:details.template')}
                   </label>
                   <select
+                    id="report-template"
                     value={selectedTemplateId}
                     onChange={(e) => handleTemplateChange(e.target.value)}
-                    className="rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="rounded-xl border border-secondary-200 bg-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {savedTemplates.length > 0 && (
-                      <optgroup label="My Templates">
-                        {savedTemplates.map((t) => (
-                          <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
-                            {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                      <optgroup label={t('studies:details.myTemplates')}>
+                        {savedTemplates.map((tpl) => (
+                          <option key={`saved:${tpl.id}`} value={`saved:${tpl.id}`}>
+                            {tpl.title} ({tpl.modality}{tpl.modalitySubtype ? ` · ${tpl.modalitySubtype}` : ''})
                           </option>
                         ))}
                       </optgroup>
                     )}
-                    <optgroup label="Standard Templates">
-                      {getTemplatesForModality(study.modality).map((t) => (
-                        <option key={t.id} value={t.id}>{t.title}</option>
+                    <optgroup label={t('studies:details.standardTemplates')}>
+                      {getTemplatesForModality(study.modality).map((tpl) => (
+                        <option key={tpl.id} value={tpl.id}>{tpl.title}</option>
                       ))}
                     </optgroup>
                   </select>
@@ -929,34 +940,30 @@ const StudyDetails: React.FC = () => {
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-medium text-secondary-900">Speech-to-text</p>
+                    <p className="font-medium text-secondary-900">{t('studies:details.speechToText')}</p>
                     <p className="text-xs text-secondary-600">
-                      Dictate findings using your microphone; then insert into a field.
+                      {t('studies:details.speechToTextHint')}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant={speechState.listening ? 'primary' : 'secondary'}
                       onClick={handleToggleSpeech}
                       disabled={!speechState.supported}
-                      className={cn(
-                        'inline-flex items-center gap-2',
-                        speechState.listening ? 'btn-primary' : 'btn-secondary',
-                        !speechState.supported && 'opacity-40 cursor-not-allowed'
-                      )}
                     >
                       {speechState.listening ? <MicOff size={16} /> : <Mic size={16} />}
-                      {speechState.listening ? 'Stop Dictation' : 'Start Dictation'}
-                    </button>
-                    <button
+                      {speechState.listening ? t('studies:details.stopDictation') : t('studies:details.startDictation')}
+                    </Button>
+                    <Button variant="secondary"
                       type="button"
                       onClick={handleClearTranscript}
                       disabled={!speechState.transcript}
-                      className="btn-secondary inline-flex items-center gap-2 disabled:opacity-40"
+                      className="inline-flex items-center gap-2 disabled:opacity-40"
                     >
                       <Trash2 size={16} />
-                      Clear
-                    </button>
+                      {t('studies:details.clear')}
+                    </Button>
                   </div>
                 </div>
 
@@ -966,24 +973,24 @@ const StudyDetails: React.FC = () => {
 
                 {speechState.transcript && (
                   <div className="mt-3 space-y-3">
-                    <div className="rounded-xl bg-white border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
+                    <div className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
                       {speechState.transcript}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button
+                      <Button variant="secondary"
                         type="button"
                         onClick={() => appendTranscript('content')}
-                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                        className="inline-flex items-center gap-1.5 text-xs"
                       >
-                        <FileText size={13} /> Insert into Content
-                      </button>
-                      <button
+                        <FileText size={13} /> {t('studies:details.insertIntoContent')}
+                      </Button>
+                      <Button variant="secondary"
                         type="button"
                         onClick={() => appendTranscript('impression')}
-                        className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                        className="inline-flex items-center gap-1.5 text-xs"
                       >
-                        <CheckCircle2 size={13} /> Insert into Impression
-                      </button>
+                        <CheckCircle2 size={13} /> {t('studies:details.insertIntoImpression')}
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -992,61 +999,64 @@ const StudyDetails: React.FC = () => {
               {/* Report Content */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-secondary-700">
-                    Report Content
+                  <label htmlFor="report-content" className="block text-sm font-medium text-secondary-700">
+                    {t('studies:details.reportContent')}
                   </label>
                   {draftSaved === 'saving' && (
-                    <span className="text-xs text-secondary-400 animate-pulse">Saving draft…</span>
+                    <span className="text-xs text-secondary-400 animate-pulse">{t('studies:details.savingDraft')}</span>
                   )}
                   {draftSaved === 'saved' && (
                     <span className="text-xs text-green-600 flex items-center gap-1">
-                      <CheckCircle2 size={11} /> Draft saved
+                      <CheckCircle2 size={11} /> {t('studies:details.draftSaved')}
                     </span>
                   )}
                 </div>
                 <textarea
+                  id="report-content"
                   rows={10}
                   value={reportContent}
                   onChange={(e) => setReportContent(e.target.value)}
-                  placeholder="Enter report content…"
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  placeholder={t('studies:details.reportContentPlaceholder')}
+                  aria-describedby="report-content-hint"
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                 />
-                <p className="text-xs text-secondary-400">
-                  The selected template pre-fills a structured report that you can edit before submission.
+                <p id="report-content-hint" className="text-xs text-secondary-400">
+                  {t('studies:details.reportContentHint')}
                 </p>
               </div>
 
               {/* Impression */}
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-secondary-700">Impression</label>
+                <label htmlFor="report-impression" className="block text-sm font-medium text-secondary-700">{t('studies:details.impression')}</label>
                 <textarea
+                  id="report-impression"
                   rows={3}
                   value={reportImpression}
                   onChange={(e) => setReportImpression(e.target.value)}
-                  placeholder="Clinical impression…"
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  placeholder={t('studies:details.impressionPlaceholder')}
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-4 py-3 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
                 />
               </div>
 
               <div className="flex justify-end pt-2">
                 {isRegistrar ? (
-                  <button
+                  <Button variant="primary"
                     onClick={handleSubmitReport}
                     disabled={!reportContent || submitting}
-                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={16} />
-                    {submitting ? 'Submitting...' : 'Submit for Approval'}
-                  </button>
+                    {submitting ? t('studies:details.submitting') : t('studies:details.submitForApproval')}
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="primary"
                     onClick={() => setShowPreview(true)}
                     disabled={!reportContent}
-                    className="btn-primary inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <FileText size={16} />
-                    Preview &amp; Submit
-                  </button>
+                    {t('studies:details.previewAndSubmit')}
+                  </Button>
                 )}
               </div>
             </div>
@@ -1055,38 +1065,39 @@ const StudyDetails: React.FC = () => {
           {/* Reports + History tabs */}
           <div className="card p-6">
             <div className="flex border-b border-secondary-100 mb-5 gap-1">
-              {['Reports', 'History'].map((label, i) => (
-                <button
+              {[t('studies:details.tabReports'), t('studies:details.tabHistory')].map((label, i) => (
+                <Button
                   key={label}
+                  variant="ghost"
                   onClick={() => setActiveTab(i)}
                   className={cn(
-                    'px-4 py-2 text-sm font-medium transition-colors',
+                    'text-sm',
                     activeTab === i
-                      ? 'border-b-2 border-blue-600 text-blue-600'
-                      : 'text-secondary-500 hover:text-secondary-700'
+                      ? 'border-b-2 border-blue-600 text-blue-600 hover:bg-transparent'
+                      : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                   )}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
 
             {activeTab === 0 && (
               reports.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-secondary-500">
-                  No reports have been submitted yet.
+                  {t('studies:details.noReportsYet')}
                 </div>
               ) : (
                 <div className="space-y-4">
                   {reports.map((report) => (
-                    <div key={report.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div key={report.id} className="rounded-2xl border border-slate-200 bg-slate-100 p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="font-semibold text-secondary-900">Report v{report.version}</p>
+                          <p className="font-semibold text-secondary-900">{t('studies:details.reportVersion', { version: report.version })}</p>
                           <p className="text-sm text-secondary-500">
                             {report.createdAt
-                              ? format(new Date(report.createdAt), 'PPpp')
-                              : 'Recently submitted'}
+                              ? format(new Date(report.createdAt), 'PPpp', { locale: dateFnsLocale() })
+                              : t('studies:details.recentlySubmitted')}
                           </p>
                         </div>
                         <span className={report.status === 'FINAL' ? 'badge-success' : 'badge-info'}>
@@ -1095,14 +1106,14 @@ const StudyDetails: React.FC = () => {
                       </div>
                       <div className="mt-4 space-y-4 text-sm text-secondary-700">
                         <div>
-                          <p className="font-medium text-secondary-900">Content</p>
+                          <p className="font-medium text-secondary-900">{t('studies:details.content')}</p>
                           <p className="mt-1 whitespace-pre-wrap">
                             {report.content.substring(0, 200)}…
                           </p>
                         </div>
                         {report.impression && (
                           <div>
-                            <p className="font-medium text-secondary-900">Impression</p>
+                            <p className="font-medium text-secondary-900">{t('studies:details.impression')}</p>
                             <p className="mt-1 whitespace-pre-wrap">{report.impression}</p>
                           </div>
                         )}
@@ -1115,7 +1126,7 @@ const StudyDetails: React.FC = () => {
 
             {activeTab === 1 && (
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-secondary-500">
-                Timeline and detailed study activity will appear here soon.
+                {t('studies:details.historyComingSoon')}
               </div>
             )}
           </div>
@@ -1124,25 +1135,25 @@ const StudyDetails: React.FC = () => {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Quick info */}
-          <div className="card p-6 bg-linear-to-br from-slate-900 to-slate-800 text-white">
-            <h2 className="text-lg font-semibold">Quick info</h2>
+          <div className="card p-6 bg-linear-to-br from-[#0f172a] to-[#1e293b] text-white">
+            <h2 className="text-lg font-semibold">{t('studies:details.quickInfo')}</h2>
             <div className="mt-5 space-y-4">
               <div>
-                <p className="text-sm text-slate-300">Center</p>
+                <p className="text-sm text-[#cbd5e1]">{t('studies:details.center')}</p>
                 <p className="mt-1 font-medium text-white">{study.center.name}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Price</p>
+                <p className="text-sm text-[#cbd5e1]">{t('studies:details.price')}</p>
                 <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Reports</p>
+                <p className="text-sm text-[#cbd5e1]">{t('studies:details.reports')}</p>
                 <p className="mt-1 font-medium text-white">{reports.length}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-300">Assigned workflow</p>
+                <p className="text-sm text-[#cbd5e1]">{t('studies:details.assignedWorkflow')}</p>
                 <p className="mt-1 font-medium text-white">
-                  {isRadiologist ? 'Radiologist view' : 'Center tracking'}
+                  {isRadiologist ? t('studies:details.radiologistView') : t('studies:details.centerTracking')}
                 </p>
               </div>
             </div>
@@ -1158,7 +1169,7 @@ const StudyDetails: React.FC = () => {
                   <div className="p-1.5 bg-blue-100 rounded-lg">
                     <Users size={13} className="text-blue-600" />
                   </div>
-                  Case Collaboration
+                  {t('studies:details.caseCollaboration')}
                 </h2>
                 {activeConsultation && (
                   <div className={cn(
@@ -1171,23 +1182,25 @@ const StudyDetails: React.FC = () => {
                       'w-1.5 h-1.5 rounded-full',
                       connected ? 'bg-green-500 animate-pulse' : 'bg-slate-400'
                     )} />
-                    {connected ? 'Live' : 'Offline'}
+                    {connected ? t('studies:details.live') : t('studies:details.offline')}
                   </div>
                 )}
               </div>
 
               {/* ── Tabs ── */}
-              <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-white">
-                {(['Consultations', 'Invite'] as const).map((label, i) => (
-                  <button
+              <div className="flex border-b border-secondary-100 px-4 gap-1 shrink-0 bg-slate-100">
+                {[t('studies:details.tabConsultations'), t('studies:details.tabInvite')].map((label, i) => (
+                  <Button
                     key={label}
+                    variant="ghost"
+                    size="xs"
                     onClick={() => {
                       setCollabTab(i as 0 | 1);
                       if (i === 1 && availableConsultants.length === 0) loadAvailableConsultants();
                     }}
                     className={cn(
-                      'relative py-2.5 px-3 text-xs font-medium transition-colors',
-                      collabTab === i ? 'text-blue-600' : 'text-secondary-500 hover:text-secondary-700'
+                      'relative py-2.5 px-3',
+                      collabTab === i ? 'text-blue-600 hover:bg-transparent' : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                     )}
                   >
                     {label}
@@ -1195,11 +1208,11 @@ const StudyDetails: React.FC = () => {
                       <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
                     )}
                     {i === 0 && consultations.filter((c) => !c.response && !c.isResolved).length > 0 && (
-                      <span className="ml-1.5 rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
+                      <span className="ms-1.5 rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
                         {consultations.filter((c) => !c.response && !c.isResolved).length}
                       </span>
                     )}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
@@ -1214,8 +1227,8 @@ const StudyDetails: React.FC = () => {
                           <div className="p-4 bg-secondary-50 rounded-2xl mb-3">
                             <MessageSquare size={28} className="opacity-30" />
                           </div>
-                          <p className="text-xs font-medium text-secondary-600">No consultations yet</p>
-                          <p className="text-xs text-secondary-400 mt-1">Use the Invite tab to request one</p>
+                          <p className="text-xs font-medium text-secondary-600">{t('studies:details.noConsultationsYet')}</p>
+                          <p className="text-xs text-secondary-400 mt-1">{t('studies:details.useInviteTab')}</p>
                         </div>
                       ) : (
                         <div className="px-3 py-3 space-y-2">
@@ -1236,14 +1249,15 @@ const StudyDetails: React.FC = () => {
                                   c.isResolved
                                     ? 'border-secondary-100 bg-secondary-50 opacity-60'
                                     : pendingAcceptance
-                                    ? 'border-orange-200 bg-white shadow-sm'
-                                    : 'border-secondary-100 bg-white shadow-sm hover:border-blue-200 hover:shadow-md'
+                                    ? 'border-orange-200 bg-slate-100 shadow-sm'
+                                    : 'border-secondary-100 bg-slate-100 shadow-sm hover:border-blue-200 hover:shadow-md'
                                 )}
                               >
-                                <button
+                                <Button
+                                  variant="ghost"
                                   onClick={() => !pendingAcceptance && setActiveConsultation(c)}
                                   disabled={pendingAcceptance}
-                                  className="w-full text-left p-3 flex items-start gap-3 disabled:cursor-default"
+                                  className="w-full text-start p-3 justify-start items-start gap-3 disabled:cursor-default disabled:opacity-100"
                                 >
                                   <div className={cn(
                                     'w-9 h-9 rounded-full bg-linear-to-br flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm',
@@ -1254,7 +1268,7 @@ const StudyDetails: React.FC = () => {
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-start justify-between gap-2">
                                       <p className="text-xs font-semibold text-secondary-900 leading-tight">
-                                        Dr. {other?.user?.firstName} {other?.user?.lastName}
+                                        {t('studies:details.drName', { firstName: other?.user?.firstName, lastName: other?.user?.lastName })}
                                       </p>
                                       <span className={cn(
                                         'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold',
@@ -1264,28 +1278,29 @@ const StudyDetails: React.FC = () => {
                                           ? 'bg-orange-100 text-orange-700'
                                           : 'bg-blue-100 text-blue-700'
                                       )}>
-                                        {c.isResolved ? 'Resolved' : pendingAcceptance ? 'Pending' : 'Active'}
+                                        {c.isResolved ? t('studies:details.resolved') : pendingAcceptance ? t('studies:details.pending') : t('studies:details.active')}
                                       </span>
                                     </div>
                                     <p className="text-[10px] text-secondary-400 mt-0.5">
-                                      {other?.specialization?.join(', ') || 'Radiologist'}
+                                      {other?.specialization?.join(', ') || t('studies:details.radiologistFallback')}
                                     </p>
                                     <p className="text-xs text-secondary-500 truncate mt-1 leading-relaxed">
                                       {c.message}
                                     </p>
                                   </div>
-                                </button>
+                                </Button>
                                 {pendingAcceptance && (
                                   <div className="px-3 pb-3 border-t border-orange-100 bg-orange-50/60">
                                     <p className="text-xs text-orange-700 mt-2 mb-2.5 leading-relaxed line-clamp-2">{c.message}</p>
-                                    <button
+                                    <Button
+                                      variant="primary"
                                       onClick={() => handleAcceptConsultation(c.id)}
                                       disabled={isAccepting}
-                                      className="w-full py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5"
+                                      className="w-full py-2 text-xs gap-1.5"
                                     >
                                       <CheckCircle2 size={13} />
-                                      {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
-                                    </button>
+                                      {isAccepting ? t('studies:details.accepting') : t('studies:details.acceptAndStartChat')}
+                                    </Button>
                                   </div>
                                 )}
                               </div>
@@ -1307,23 +1322,26 @@ const StudyDetails: React.FC = () => {
                           : activeConsultation.consultingRadiologist;
                         const initials = `${other?.user?.firstName?.[0] || ''}${other?.user?.lastName?.[0] || ''}`.toUpperCase();
                         return (
-                          <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-white">
-                            <button
+                          <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-secondary-100 shrink-0 bg-slate-100">
+                            <Button
+                              variant="ghost"
+                              icon
+                              size="sm"
                               onClick={() => setActiveConsultation(null)}
-                              className="p-1.5 rounded-lg hover:bg-secondary-100 text-secondary-500 transition-colors shrink-0"
-                              aria-label="Back to consultations"
+                              className="rounded-lg hover:bg-secondary-100 text-secondary-500 shrink-0"
+                              aria-label={t('studies:details.backToConsultations')}
                             >
                               <ArrowLeft size={14} />
-                            </button>
+                            </Button>
                             <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
                               {initials}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-semibold text-secondary-900 leading-tight">
-                                Dr. {other?.user?.firstName} {other?.user?.lastName}
+                                {t('studies:details.drName', { firstName: other?.user?.firstName, lastName: other?.user?.lastName })}
                               </p>
                               <p className="text-[10px] text-secondary-400">
-                                {other?.specialization?.join(', ') || 'Radiologist'}
+                                {other?.specialization?.join(', ') || t('studies:details.radiologistFallback')}
                               </p>
                             </div>
                             <span className={cn(
@@ -1332,7 +1350,7 @@ const StudyDetails: React.FC = () => {
                                 ? 'bg-secondary-100 text-secondary-500'
                                 : 'bg-blue-100 text-blue-700'
                             )}>
-                              {activeConsultation.isResolved ? 'Resolved' : 'Active'}
+                              {activeConsultation.isResolved ? t('studies:details.resolved') : t('studies:details.active')}
                             </span>
                           </div>
                         );
@@ -1347,9 +1365,9 @@ const StudyDetails: React.FC = () => {
 
                         const fmt = (dateStr: string) => {
                           const d = new Date(dateStr);
-                          if (isToday(d)) return format(d, 'HH:mm');
-                          if (isYesterday(d)) return `Yesterday · ${format(d, 'HH:mm')}`;
-                          return format(d, 'MMM d · HH:mm');
+                          if (isToday(d)) return format(d, 'HH:mm', { locale: dateFnsLocale() });
+                          if (isYesterday(d)) return `${t('studies:details.yesterday')} · ${format(d, 'HH:mm', { locale: dateFnsLocale() })}`;
+                          return format(d, 'MMM d · HH:mm', { locale: dateFnsLocale() });
                         };
 
                         const otherRad = isConsultantRole
@@ -1372,12 +1390,12 @@ const StudyDetails: React.FC = () => {
                               'max-w-[72%] rounded-2xl px-3 py-2.5 shadow-sm flex flex-col',
                               isSelf
                                 ? 'bg-blue-600 text-white rounded-br-sm'
-                                : 'bg-white border border-secondary-100 text-secondary-900 rounded-bl-sm'
+                                : 'bg-slate-100 border border-secondary-100 text-secondary-900 rounded-bl-sm'
                             )}>
                               <p className="text-xs leading-relaxed wrap-break-word">{text}</p>
                               <p className={cn(
                                 'text-[10px] mt-1.5 self-end whitespace-nowrap',
-                                isSelf ? 'text-blue-200' : 'text-secondary-400'
+                                isSelf ? 'text-blue-300' : 'text-secondary-400'
                               )}>
                                 {fmt(sentAt)}
                               </p>
@@ -1391,30 +1409,31 @@ const StudyDetails: React.FC = () => {
                           const reqInit = `${req?.user?.firstName?.[0] || ''}${req?.user?.lastName?.[0] || ''}`.toUpperCase();
                           return (
                             <div className="flex-1 flex flex-col items-center justify-center p-5 gap-4 bg-slate-50">
-                              <div className="w-full rounded-2xl border border-orange-200 bg-white shadow-sm p-4">
+                              <div className="w-full rounded-2xl border border-orange-200 bg-slate-100 shadow-sm p-4">
                                 <div className="flex items-center gap-2.5 mb-3">
                                   <div className="w-8 h-8 rounded-full bg-linear-to-br from-orange-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
                                     {reqInit}
                                   </div>
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-900">
-                                      Dr. {req?.user?.firstName} {req?.user?.lastName}
+                                      {t('studies:details.drName', { firstName: req?.user?.firstName, lastName: req?.user?.lastName })}
                                     </p>
-                                    <p className="text-[10px] text-orange-600 font-medium">Consultation request</p>
+                                    <p className="text-[10px] text-orange-600 font-medium">{t('studies:details.consultationRequest')}</p>
                                   </div>
                                 </div>
                                 <p className="text-xs text-secondary-700 leading-relaxed bg-orange-50 rounded-xl p-3 border border-orange-100">
                                   {activeConsultation.message}
                                 </p>
                               </div>
-                              <button
+                              <Button
+                                variant="primary"
                                 onClick={() => handleAcceptConsultation(activeConsultation.id)}
                                 disabled={isAccepting}
-                                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                                className="w-full py-2.5 rounded-2xl gap-2 shadow-sm"
                               >
                                 <CheckCircle2 size={14} />
-                                {isAccepting ? 'Accepting…' : 'Accept & Start Chat'}
-                              </button>
+                                {isAccepting ? t('studies:details.accepting') : t('studies:details.acceptAndStartChat')}
+                              </Button>
                             </div>
                           );
                         }
@@ -1428,13 +1447,13 @@ const StudyDetails: React.FC = () => {
                                 <Clock3 size={28} className="text-amber-500" />
                               </div>
                               <div className="text-center">
-                                <p className="text-sm font-semibold text-secondary-800">Awaiting response</p>
+                                <p className="text-sm font-semibold text-secondary-800">{t('studies:details.awaitingResponse')}</p>
                                 <p className="text-xs text-secondary-500 mt-1">
-                                  Dr. {con?.user?.firstName} {con?.user?.lastName} has been notified
+                                  {t('studies:details.hasBeenNotified', { firstName: con?.user?.firstName, lastName: con?.user?.lastName })}
                                 </p>
                               </div>
-                              <div className="w-full rounded-2xl bg-white border border-secondary-100 shadow-sm p-4">
-                                <p className="text-[10px] font-semibold text-secondary-400 uppercase tracking-wide mb-2">Your request</p>
+                              <div className="w-full rounded-2xl bg-slate-100 border border-secondary-100 shadow-sm p-4">
+                                <p className="text-[10px] font-semibold text-secondary-400 uppercase tracking-wide mb-2">{t('studies:details.yourRequest')}</p>
                                 <p className="text-xs text-secondary-700 leading-relaxed">{activeConsultation.message}</p>
                               </div>
                             </div>
@@ -1457,8 +1476,8 @@ const StudyDetails: React.FC = () => {
                                 !isConsultantRole,
                               )}
                               {/* Persisted chat history from DB */}
-                              {((activeConsultation as any).chatMessages as any[] ?? []).map(
-                                (m: any, idx: number) =>
+                              {(activeConsultation.chatMessages ?? []).map(
+                                (m, idx) =>
                                   bubble(m.text, m.sentAt, m.userId === user?.id, 1000 + idx)
                               )}
                               {/* Live socket messages (new since page load) */}
@@ -1471,14 +1490,14 @@ const StudyDetails: React.FC = () => {
                             {/* Footer */}
                             {activeConsultation.isResolved ? (
                               /* Resolved: show rating prompt */
-                              <div className="border-t border-secondary-100 px-4 py-4 shrink-0 bg-white">
+                              <div className="border-t border-secondary-100 px-4 py-4 shrink-0 bg-slate-100">
                                 <div className="flex items-center gap-2 mb-3">
                                   <div className="p-1 bg-green-100 rounded-full">
                                     <CheckCircle2 size={12} className="text-green-600" />
                                   </div>
-                                  <p className="text-xs font-semibold text-secondary-700">Consultation resolved</p>
+                                  <p className="text-xs font-semibold text-secondary-700">{t('studies:details.consultationResolved')}</p>
                                   {activeConsultation.resolvedAt && (
-                                    <p className="text-[10px] text-secondary-400 ml-auto">
+                                    <p className="text-[10px] text-secondary-400 ms-auto">
                                       {fmt(activeConsultation.resolvedAt)}
                                     </p>
                                   )}
@@ -1489,29 +1508,30 @@ const StudyDetails: React.FC = () => {
                                       <div className="flex gap-0.5">
                                         {[1,2,3,4,5].map((s) => (
                                           <Star key={s} size={16} className={
-                                            s <= activeConsultation.consultationRating
+                                            s <= (activeConsultation.consultationRating ?? 0)
                                               ? 'fill-amber-400 stroke-amber-400'
                                               : 'stroke-secondary-200'
                                           } />
                                         ))}
                                       </div>
-                                      <p className="text-xs text-secondary-600">Your rating</p>
+                                      <p className="text-xs text-secondary-600">{t('studies:details.yourRating')}</p>
                                     </div>
                                   ) : (
                                     <div className="px-3 py-3 bg-amber-50 rounded-2xl border border-amber-100">
                                       <p className="text-xs font-medium text-secondary-700 mb-3">
-                                        How was Dr. {consultingRad?.user?.firstName}'s consultation?
+                                        {t('studies:details.howWasConsultation', { firstName: consultingRad?.user?.firstName })}
                                       </p>
                                       <div className="flex gap-2 items-center">
                                         {[1,2,3,4,5].map((s) => (
-                                          <button
+                                          <Button
                                             key={s}
+                                            variant="ghost"
                                             disabled={isRating}
                                             onClick={() => handleRateConsultation(activeConsultation.id, s)}
                                             onMouseEnter={() => setHoverRating(s)}
                                             onMouseLeave={() => setHoverRating(0)}
-                                            className="disabled:opacity-50 transition-transform hover:scale-110 active:scale-95"
-                                            aria-label={`${s} star${s > 1 ? 's' : ''}`}
+                                            className="p-0 hover:bg-transparent transition-transform hover:scale-110 active:scale-95"
+                                            aria-label={t('studies:details.starRating', { count: s })}
                                           >
                                             <Star size={26} className={cn(
                                               'transition-colors',
@@ -1519,9 +1539,9 @@ const StudyDetails: React.FC = () => {
                                                 ? 'fill-amber-400 stroke-amber-400'
                                                 : 'stroke-secondary-300'
                                             )} />
-                                          </button>
+                                          </Button>
                                         ))}
-                                        {isRating && <p className="text-[10px] text-secondary-400 ml-1">Saving…</p>}
+                                        {isRating && <p className="text-[10px] text-secondary-400 ms-1">{t('studies:details.saving')}</p>}
                                       </div>
                                     </div>
                                   )
@@ -1529,12 +1549,12 @@ const StudyDetails: React.FC = () => {
                               </div>
                             ) : (
                               /* Active chat input */
-                              <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white">
+                              <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-slate-100">
                                 {chatError && <p className="text-xs text-red-500 mb-2">{chatError}</p>}
                                 <div className="flex items-end gap-2">
                                   <textarea
                                     rows={1}
-                                    placeholder={connected ? 'Type a message…' : 'Connecting…'}
+                                    placeholder={connected ? t('studies:details.typeMessage') : t('studies:details.connecting')}
                                     value={chatMessage}
                                     onChange={(e) => setChatMessage(e.target.value)}
                                     onKeyDown={(e) => {
@@ -1546,23 +1566,27 @@ const StudyDetails: React.FC = () => {
                                     disabled={!connected}
                                     className="flex-1 resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-40 disabled:cursor-not-allowed bg-slate-50"
                                   />
-                                  <button
+                                  <Button
+                                    variant="primary"
+                                    icon
+                                    size="lg"
                                     onClick={handleSendChat}
                                     disabled={!chatMessage.trim() || !connected}
-                                    className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl transition-colors shrink-0"
-                                    aria-label="Send"
+                                    className="rounded-2xl disabled:opacity-40 shrink-0"
+                                    aria-label={t('studies:details.send')}
                                   >
                                     <Send size={14} />
-                                  </button>
+                                  </Button>
                                 </div>
                                 {isRequesterRole && (
-                                  <button
+                                  <Button
+                                    variant="link"
                                     onClick={() => handleResolveConsultation(activeConsultation.id)}
                                     disabled={isResolving}
-                                    className="mt-2 w-full py-1.5 text-[10px] font-medium text-secondary-400 hover:text-secondary-600 disabled:opacity-50 transition-colors"
+                                    className="mt-2 w-full py-1.5 text-[10px] font-medium text-secondary-400 hover:text-secondary-600"
                                   >
-                                    {isResolving ? 'Resolving…' : 'Mark as resolved'}
-                                  </button>
+                                    {isResolving ? t('studies:details.resolving') : t('studies:details.markAsResolved')}
+                                  </Button>
                                 )}
                               </div>
                             )}
@@ -1583,7 +1607,7 @@ const StudyDetails: React.FC = () => {
                         <div className="p-4 bg-secondary-50 rounded-2xl mb-3">
                           <Search size={28} className="opacity-30" />
                         </div>
-                        <p className="text-xs font-medium text-secondary-600">Loading consultants…</p>
+                        <p className="text-xs font-medium text-secondary-600">{t('studies:details.loadingConsultants')}</p>
                       </div>
                     ) : (
                       availableConsultants.map((rad) => {
@@ -1597,7 +1621,7 @@ const StudyDetails: React.FC = () => {
                               'rounded-2xl border p-3 cursor-pointer transition-all flex items-start gap-3',
                               isSelected
                                 ? 'border-blue-300 bg-blue-50 shadow-sm'
-                                : 'border-secondary-100 bg-white hover:border-blue-200 hover:shadow-sm'
+                                : 'border-secondary-100 bg-slate-100 hover:border-blue-200 hover:shadow-sm'
                             )}
                           >
                             <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
@@ -1606,7 +1630,7 @@ const StudyDetails: React.FC = () => {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-xs font-semibold text-secondary-900">
-                                  Dr. {rad.user?.firstName} {rad.user?.lastName}
+                                  {t('studies:details.drName', { firstName: rad.user?.firstName, lastName: rad.user?.lastName })}
                                 </p>
                                 <div className="flex items-center gap-1 shrink-0">
                                   {rad.isVerified && <BadgeCheck size={13} className="text-green-500" />}
@@ -1619,7 +1643,7 @@ const StudyDetails: React.FC = () => {
                                 </div>
                               </div>
                               <p className="text-[10px] text-secondary-400 mt-0.5">
-                                {rad.specialization?.join(', ') || 'General'}
+                                {rad.specialization?.join(', ') || t('studies:details.generalFallback')}
                               </p>
                             </div>
                             {isSelected && (
@@ -1632,23 +1656,24 @@ const StudyDetails: React.FC = () => {
                   </div>
 
                   {selectedConsultantId && (
-                    <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-white space-y-2.5">
-                      <p className="text-xs font-semibold text-secondary-700">Write your consultation request</p>
+                    <div className="border-t border-secondary-100 px-4 py-3 shrink-0 bg-slate-100 space-y-2.5">
+                      <p className="text-xs font-semibold text-secondary-700">{t('studies:details.writeConsultationRequest')}</p>
                       <textarea
                         rows={2}
-                        placeholder="Describe the clinical question or what you need a second opinion on…"
+                        placeholder={t('studies:details.consultationRequestPlaceholder')}
                         value={consultationMsg}
                         onChange={(e) => setConsultationMsg(e.target.value)}
                         className="w-full resize-none px-3 py-2.5 text-xs border border-secondary-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50"
                       />
-                      <button
+                      <Button
+                        variant="primary"
                         onClick={handleRequestConsultation}
                         disabled={!consultationMsg.trim() || requestingConsultation}
-                        className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-2 rounded-2xl text-xs font-semibold gap-2"
                       >
                         <Send size={13} />
-                        {requestingConsultation ? 'Sending…' : 'Send Consultation Request'}
-                      </button>
+                        {requestingConsultation ? t('studies:details.sending') : t('studies:details.sendConsultationRequest')}
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -1659,25 +1684,25 @@ const StudyDetails: React.FC = () => {
           {/* Report tools (shown to radiologists when the inline form is not visible) */}
           {isClaimingRadiologist && !showReportForm && (
             <div className="card p-6">
-              <h2 className="text-lg font-semibold text-secondary-900">Report tools</h2>
+              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.reportTools')}</h2>
               <div className="mt-4 space-y-4">
                 <select
                   value={selectedTemplateId}
                   onChange={(e) => handleTemplateChange(e.target.value)}
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-xl border border-secondary-200 bg-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {savedTemplates.length > 0 && (
-                    <optgroup label="My Templates">
-                      {savedTemplates.map((t) => (
-                        <option key={`saved:${t.id}`} value={`saved:${t.id}`}>
-                          {t.title} ({t.modality}{t.modalitySubtype ? ` · ${t.modalitySubtype}` : ''})
+                    <optgroup label={t('studies:details.myTemplates')}>
+                      {savedTemplates.map((tpl) => (
+                        <option key={`saved:${tpl.id}`} value={`saved:${tpl.id}`}>
+                          {tpl.title} ({tpl.modality}{tpl.modalitySubtype ? ` · ${tpl.modalitySubtype}` : ''})
                         </option>
                       ))}
                     </optgroup>
                   )}
-                  <optgroup label="Standard Templates">
-                    {getTemplatesForModality(study.modality).map((t) => (
-                      <option key={t.id} value={t.id}>{t.title}</option>
+                  <optgroup label={t('studies:details.standardTemplates')}>
+                    {getTemplatesForModality(study.modality).map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>{tpl.title}</option>
                     ))}
                   </optgroup>
                 </select>
@@ -1701,19 +1726,19 @@ const StudyDetails: React.FC = () => {
 
           {/* Case indicators */}
           <div className="card p-6">
-            <h2 className="text-lg font-semibold text-secondary-900">Case indicators</h2>
+            <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.caseIndicators')}</h2>
             <div className="mt-4 space-y-3 text-sm text-secondary-600">
               <div className="flex items-start gap-3">
                 <Clock3 size={16} className="mt-0.5 text-amber-500" />
-                <span>Deadline-sensitive case monitoring is enabled for this study.</span>
+                <span>{t('studies:details.deadlineMonitoring')}</span>
               </div>
               <div className="flex items-start gap-3">
                 <FileText size={16} className="mt-0.5 text-blue-500" />
-                <span>All submitted reports remain available in the reports tab for review.</span>
+                <span>{t('studies:details.reportsAvailable')}</span>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle2 size={16} className="mt-0.5 text-green-500" />
-                <span>Status badges reflect the latest workflow state from the backend.</span>
+                <span>{t('studies:details.statusBadgesInfo')}</span>
               </div>
             </div>
           </div>
@@ -1735,22 +1760,22 @@ const StudyDetails: React.FC = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+              className="w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-xl"
             >
-              <h3 className="text-lg font-semibold text-secondary-900">Delete Study</h3>
+              <h3 className="text-lg font-semibold text-secondary-900">{t('studies:details.deleteStudyTitle')}</h3>
               <p className="mt-3 text-secondary-600">
-                Are you sure you want to delete this study? This action cannot be undone.
+                {t('studies:details.deleteConfirmText')}
               </p>
               <p className="mt-2 text-sm text-red-600">
-                This will permanently delete all DICOM files and reports.
+                {t('studies:details.deletePermanentWarning')}
               </p>
               <div className="mt-6 flex justify-end gap-3">
-                <button onClick={() => setShowDeleteDialog(false)} className="btn-secondary">
-                  Cancel
-                </button>
-                <button onClick={handleDelete} className="btn-error">
-                  Delete
-                </button>
+                <Button variant="secondary" onClick={() => setShowDeleteDialog(false)} >
+                  {t('studies:details.cancel')}
+                </Button>
+                <Button variant="destructive" onClick={handleDelete} >
+                  {t('studies:details.delete')}
+                </Button>
               </div>
             </motion.div>
           </motion.div>

@@ -2,12 +2,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail, Lock, User, Building2, Stethoscope, GraduationCap,
-  ArrowRight, ArrowLeft, Check, Activity, AlertCircle, Eye, EyeOff,
+  ArrowRight, ArrowLeft, Check, AlertCircle, Eye, EyeOff,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { cn } from '../../lib/utils';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
+import { cn, getErrorMessage } from '../../lib/utils';
+import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 
+/** Order of the multi-step registration wizard rendered by {@link Register}: pick account type, enter personal info, then set credentials. */
 const steps = [
   { id: 'account', title: 'Account Type', icon: User },
   { id: 'personal', title: 'Personal Info', icon: User },
@@ -36,6 +40,7 @@ interface RegisterFormData {
   agreesToTeach: boolean;
 }
 
+/** Purely decorative canvas animation (pulsing MRI-slice-like rings) rendered behind the registration form; no props, no external state — safe to treat as presentational. */
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -138,7 +143,16 @@ const MRIBackground: React.FC = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
 };
 
+/**
+ * Multi-step registration wizard (see {@link steps}: account type → personal
+ * info → credentials), with per-step validation gating advancement
+ * (`getStepValidationError`). The account-type step's fields adapt to the
+ * chosen role (center name/license for a medical center, institution/grad
+ * year for a registrar, etc.). On success, redirects via {@link roleRedirects}
+ * to the new user's role-specific dashboard.
+ */
 const Register: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<RegisterFormData>({
     role: 'RADIOLOGIST',
@@ -170,20 +184,20 @@ const Register: React.FC = () => {
   const getStepValidationError = (): string => {
     if (currentStep === 1) {
       if (!formData.firstName.trim() || !formData.lastName.trim()) {
-        return 'Please enter both first and last name.';
+        return t('auth:register.errors.nameRequired');
       }
       if (formData.role === 'MEDICAL_CENTER_ADMIN' && !formData.centerName.trim()) {
-        return 'Please enter your medical center name.';
+        return t('auth:register.errors.centerNameRequired');
       }
       if (formData.role === 'RADIOLOGIST' && !formData.licenseNumber.trim()) {
-        return 'Please enter your medical license number.';
+        return t('auth:register.errors.licenseNumberRequired');
       }
     }
     if (currentStep === 2) {
-      if (!formData.email.trim()) return 'Please enter your email address.';
-      if (!formData.password) return 'Please create a password.';
-      if (formData.password.length < 8) return 'Password must be at least 8 characters.';
-      if (formData.password !== formData.confirmPassword) return 'Passwords do not match.';
+      if (!formData.email.trim()) return t('auth:register.errors.emailRequired');
+      if (!formData.password) return t('auth:register.errors.passwordRequired');
+      if (formData.password.length < 8) return t('auth:validation.passwordTooShort');
+      if (formData.password !== formData.confirmPassword) return t('auth:validation.passwordsMismatch');
     }
     return '';
   };
@@ -231,13 +245,8 @@ const Register: React.FC = () => {
 
       await register(payload);
       navigate(roleRedirects[formData.role] ?? '/login');
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.response?.data?.data?.message ||
-        err.message ||
-        'Registration failed. Please try again.';
-      setError(errorMessage);
+    } catch (err) {
+      setError(getErrorMessage(err, t('auth:register.errors.registrationFailed')));
     } finally {
       setLoading(false);
     }
@@ -259,12 +268,12 @@ const Register: React.FC = () => {
             exit={{ opacity: 0, x: -20 }}
             className="space-y-4"
           >
-            <p className="text-sm font-medium text-secondary-700 mb-2">Select Account Type</p>
-            <div className="grid grid-cols-3 gap-3">
+            <p className="text-sm font-medium text-secondary-700 mb-2">{t('auth:register.selectAccountType')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { role: 'RADIOLOGIST', Icon: Stethoscope, title: 'Specialist', sub: 'Read & report studies' },
-                { role: 'REGISTRAR', Icon: GraduationCap, title: 'Registrar', sub: 'Training under a specialist' },
-                { role: 'MEDICAL_CENTER_ADMIN', Icon: Building2, title: 'Medical Center', sub: 'Upload & manage studies' },
+                { role: 'RADIOLOGIST', Icon: Stethoscope, title: t('auth:register.roles.radiologist.title'), sub: t('auth:register.roles.radiologist.subtitle') },
+                { role: 'REGISTRAR', Icon: GraduationCap, title: t('auth:register.roles.registrar.title'), sub: t('auth:register.roles.registrar.subtitle') },
+                { role: 'MEDICAL_CENTER_ADMIN', Icon: Building2, title: t('auth:register.roles.medicalCenter.title'), sub: t('auth:register.roles.medicalCenter.subtitle') },
               ].map(({ role, Icon, title, sub }) => (
                 <button
                   key={role}
@@ -291,10 +300,10 @@ const Register: React.FC = () => {
 
             <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700">
               {formData.role === 'RADIOLOGIST'
-                ? 'Specialist accounts must be verified by an admin before you can claim studies.'
+                ? t('auth:register.roleInfo.radiologist')
                 : formData.role === 'REGISTRAR'
-                ? 'Registrar accounts allow you to write preliminary reports under a supervising specialist.'
-                : 'Medical center accounts require admin approval before studies can be uploaded.'}
+                ? t('auth:register.roleInfo.registrar')
+                : t('auth:register.roleInfo.medicalCenter')}
             </div>
           </motion.div>
         );
@@ -308,44 +317,44 @@ const Register: React.FC = () => {
             exit={{ opacity: 0, x: -20 }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">First Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.firstNameLabel')}</label>
                 <input
                   type="text"
                   name="firstName"
                   value={formData.firstName}
                   onChange={handleChange}
                   className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="John"
+                  placeholder={t('auth:register.firstNamePlaceholder')}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Last Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.lastNameLabel')}</label>
                 <input
                   type="text"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleChange}
                   className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="Doe"
+                  placeholder={t('auth:register.lastNamePlaceholder')}
                 />
               </div>
             </div>
 
             {formData.role === 'MEDICAL_CENTER_ADMIN' && (
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-2">Center Name</label>
+                <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.centerNameLabel')}</label>
                 <input
                   type="text"
                   name="centerName"
                   value={formData.centerName}
                   onChange={handleChange}
                   className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="e.g. Khartoum Radiology Center"
+                  placeholder={t('auth:register.centerNamePlaceholder')}
                 />
                 <p className="mt-1 text-xs text-secondary-500">
-                  Enter the official registered name of your medical center.
+                  {t('auth:register.centerNameHint')}
                 </p>
               </div>
             )}
@@ -353,31 +362,31 @@ const Register: React.FC = () => {
             {formData.role === 'RADIOLOGIST' && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">License Number</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.licenseNumberLabel')}</label>
                   <input
                     type="text"
                     name="licenseNumber"
                     value={formData.licenseNumber}
                     onChange={handleChange}
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    placeholder="e.g. RAD-2024-00123"
+                    placeholder={t('auth:register.licenseNumberPlaceholder')}
                   />
                   <p className="mt-1 text-xs text-secondary-500">
-                    Your government-issued medical license number. Required for verification.
+                    {t('auth:register.licenseNumberHint')}
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">National ID (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.nationalIdLabel')}</label>
                   <input
                     type="text"
                     name="nationalId"
                     value={formData.nationalId}
                     onChange={handleChange}
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    placeholder="e.g. 1234567890"
+                    placeholder={t('auth:register.nationalIdPlaceholder')}
                   />
                   <p className="mt-1 text-xs text-secondary-500">
-                    Your national ID number for identity verification purposes.
+                    {t('auth:register.nationalIdHint')}
                   </p>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -388,8 +397,7 @@ const Register: React.FC = () => {
                     className="mt-1 h-4 w-4 rounded border-secondary-300 text-blue-600"
                   />
                   <span className="text-sm text-secondary-600">
-                    I agree to work on cases submitted by medical centers and to supervise registrars
-                    assigned to me through the teaching program.
+                    {t('auth:register.agreesToTeachLabel')}
                   </span>
                 </label>
               </>
@@ -398,25 +406,25 @@ const Register: React.FC = () => {
             {formData.role === 'REGISTRAR' && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">Institution (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.institutionLabel')}</label>
                   <input
                     type="text"
                     name="institution"
                     value={formData.institution}
                     onChange={handleChange}
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    placeholder="e.g. Khartoum Teaching Hospital"
+                    placeholder={t('auth:register.institutionPlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-2">Graduation Year (optional)</label>
+                  <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.graduationYearLabel')}</label>
                   <input
                     type="number"
                     name="graduationYear"
                     value={formData.graduationYear}
                     onChange={handleChange}
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    placeholder="e.g. 2022"
+                    placeholder={t('auth:register.graduationYearPlaceholder')}
                     min={1990}
                     max={new Date().getFullYear()}
                   />
@@ -436,90 +444,106 @@ const Register: React.FC = () => {
             className="space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Email Address</label>
+              <label htmlFor="register-email" className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.emailLabel')}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
+                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-email"
                   type="email"
                   name="email"
+                  autoComplete="email"
+                  inputMode="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="you@example.com"
+                  aria-describedby={error ? 'register-email-hint register-error' : 'register-email-hint'}
+                  className="w-full ps-10 pe-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={t('auth:register.emailPlaceholder')}
                 />
               </div>
-              <p className="mt-1 text-xs text-secondary-500">
-                You'll use this to sign in and receive notifications.
+              <p id="register-email-hint" className="mt-1 text-xs text-secondary-500">
+                {t('auth:register.emailHint')}
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Password</label>
+              <label htmlFor="register-password" className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.passwordLabel')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
+                  autoComplete="new-password"
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full pl-10 pr-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder="Create a strong password"
+                  aria-describedby="register-password-hint"
+                  className="w-full ps-10 pe-10 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={t('auth:register.passwordPlaceholder')}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
+                  aria-label={showPassword ? t('auth:login.hidePassword') : t('auth:login.showPassword')}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
-              <p className={cn(
+              <p id="register-password-hint" className={cn(
                 'mt-1 text-xs',
                 formData.password.length > 0 && formData.password.length < 8
                   ? 'text-red-500'
                   : 'text-secondary-500'
               )}>
-                Must be at least 8 characters
+                {t('auth:register.passwordHint')}
                 {formData.password.length >= 8 && (
-                  <span className="ml-1 text-green-600">✓</span>
+                  <span className="ms-1 text-green-600">✓</span>
                 )}
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">Confirm Password</label>
+              <label htmlFor="register-confirm-password" className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.confirmPasswordLabel')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={20} />
                 <input
+                  id="register-confirm-password"
                   type={showConfirm ? 'text' : 'password'}
                   name="confirmPassword"
+                  autoComplete="new-password"
                   value={formData.confirmPassword}
                   onChange={handleChange}
+                  aria-describedby={
+                    passwordsMismatch || passwordsMatch ? 'register-confirm-password-hint' : undefined
+                  }
                   className={cn(
-                    'w-full pl-10 pr-10 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-blue-500',
+                    'w-full ps-10 pe-10 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:border-blue-500',
                     passwordsMismatch
                       ? 'border-red-400 focus:ring-red-500/20'
                       : passwordsMatch
                       ? 'border-green-400 focus:ring-green-500/20'
                       : 'border-secondary-200 focus:ring-blue-500/20'
                   )}
-                  placeholder="Re-enter your password"
+                  placeholder={t('auth:register.confirmPasswordPlaceholder')}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => setShowConfirm(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
+                  aria-label={showConfirm ? t('auth:login.hidePassword') : t('auth:login.showPassword')}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600"
                   tabIndex={-1}
                 >
                   {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                </Button>
               </div>
               {passwordsMismatch && (
-                <p className="mt-1 text-xs text-red-500">Passwords do not match.</p>
+                <p id="register-confirm-password-hint" className="mt-1 text-xs text-red-500">{t('auth:register.passwordsMismatchHint')}</p>
               )}
               {passwordsMatch && (
-                <p className="mt-1 text-xs text-green-600">Passwords match ✓</p>
+                <p id="register-confirm-password-hint" className="mt-1 text-xs text-green-600">{t('auth:register.passwordsMatchHint')}</p>
               )}
             </div>
           </motion.div>
@@ -533,6 +557,10 @@ const Register: React.FC = () => {
       {/* subtle blue tint overlay */}
       <div className="absolute inset-0 bg-blue-950/30 pointer-events-none" />
 
+      <div className="absolute top-4 end-4 z-20">
+        <LanguageSwitcher className="border-white/10 bg-gray-900/60 text-gray-300 hover:bg-gray-800/80 hover:text-white" />
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -544,19 +572,19 @@ const Register: React.FC = () => {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 bg-linear-to-br from-blue-500 to-indigo-500 rounded-3xl mb-4 shadow-2xl shadow-blue-500/30"
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
           >
-            <Activity size={40} className="text-white" />
+            <img src="/sudarad-icon.png" alt={t('common:app.name')} className="w-20 h-20 rounded-3xl shadow-2xl shadow-blue-500/30" />
           </motion.div>
-          <h1 className="text-4xl font-bold text-white">Create Account</h1>
-          <p className="text-white/60 mt-2">Join Sudarad Medical Marketplace</p>
+          <h1 className="text-2xl sm:text-4xl font-bold text-white">{t('auth:register.createAccountTitle')}</h1>
+          <p className="text-white/60 mt-2">{t('auth:register.joinTagline')}</p>
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-8"
+          className="bg-slate-100 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/40 p-4 sm:p-8"
         >
           {/* Progress Steps */}
           <div className="flex items-center justify-between mb-8">
@@ -569,7 +597,7 @@ const Register: React.FC = () => {
                 <div key={step.id} className="flex items-center flex-1">
                   <div className="relative">
                     <div className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center transition-all',
+                      'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
                       isActive ? 'bg-blue-600 text-white' : 'bg-secondary-100 text-secondary-400'
                     )}>
                       {isCompleted ? <Check size={18} /> : <StepIcon size={18} />}
@@ -594,7 +622,7 @@ const Register: React.FC = () => {
               className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl p-4 mb-6"
             >
               <AlertCircle size={16} className="shrink-0 text-red-500" />
-              <p className="text-red-600 text-sm">{error}</p>
+              <p id="register-error" className="text-red-600 text-sm">{error}</p>
             </motion.div>
           )}
 
@@ -615,57 +643,55 @@ const Register: React.FC = () => {
               {renderStep()}
             </AnimatePresence>
 
-            <div className="flex justify-between mt-8">
-              <button
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between mt-8">
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={handleBack}
                 disabled={currentStep === 0}
-                className={cn(
-                  'px-6 py-3 rounded-xl font-medium transition-all flex items-center gap-2',
-                  currentStep === 0
-                    ? 'opacity-50 cursor-not-allowed bg-secondary-100 text-secondary-400'
-                    : 'bg-secondary-100 text-secondary-700 hover:bg-secondary-200'
-                )}
+                className="w-full sm:w-auto px-6 py-3 gap-2 bg-secondary-100 text-secondary-700 hover:bg-secondary-200"
               >
                 <ArrowLeft size={18} />
-                Back
-              </button>
+                {t('common:actions.back')}
+              </Button>
 
               {currentStep === steps.length - 1 ? (
-                <button
+                <Button
                   type="submit"
+                  variant="ghost"
                   disabled={loading}
-                  className="px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-3 gap-2 bg-linear-to-r from-blue-600 to-blue-800 text-white hover:from-blue-700 hover:to-blue-900"
                 >
                   {loading ? (
                     <>
                       <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                      <span>Creating Account...</span>
+                      <span>{t('auth:register.creatingAccount')}</span>
                     </>
                   ) : (
                     <>
-                      <span>Create Account</span>
+                      <span>{t('auth:register.createAccountTitle')}</span>
                       <Check size={18} />
                     </>
                   )}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={handleNext}
-                  className="px-6 py-3 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 gap-2 bg-linear-to-r from-blue-600 to-blue-800 text-white hover:from-blue-700 hover:to-blue-900"
                 >
-                  Next
+                  {t('common:actions.next')}
                   <ArrowRight size={18} />
-                </button>
+                </Button>
               )}
             </div>
           </form>
 
           <p className="text-center text-secondary-500 text-sm mt-6">
-            Already have an account?{' '}
+            {t('auth:register.alreadyHaveAccount')}{' '}
             <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
-              Sign in
+              {t('auth:register.signIn')}
             </Link>
           </p>
         </motion.div>

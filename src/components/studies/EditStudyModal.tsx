@@ -13,16 +13,18 @@ import {
 } from '@mui/material';
 import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import type { Study } from '../../types';
 
 interface EditStudyModalProps {
   open: boolean;
-  study: any;
+  study: Study | null;
   onClose: () => void;
-  onSave: (data: any) => void;
+  onSave: (data: Partial<Study>) => void;
   isSaving?: boolean;
 }
 
-export const EditStudyModal: React.FC<EditStudyModalProps> = ({ 
+/** Modal form for editing a study's metadata fields, re-seeding via `reset(study)` whenever a different `study` opens while `open`. `onSave` receives just the changed form data — the caller performs the actual API call. */
+export const EditStudyModal: React.FC<EditStudyModalProps> = ({
   open, 
   study, 
   onClose, 
@@ -30,7 +32,7 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
   isSaving = false 
 }) => {
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
-    defaultValues: study
+    defaultValues: study ?? undefined
   });
 
   React.useEffect(() => {
@@ -50,7 +52,7 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
       }}
     >
       <DialogTitle className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span className="text-xl font-semibold text-secondary-900">Edit Study</span>
+        <span className="text-xl font-semibold">Edit Study</span>
         <IconButton onClick={onClose} size="small">
           <X size={20} />
         </IconButton>

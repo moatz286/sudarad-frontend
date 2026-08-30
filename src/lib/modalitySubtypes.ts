@@ -1,3 +1,4 @@
+/** Body-region/procedure subtypes offered per top-level modality, used to populate the subtype dropdown when a center configures pricing or uploads/requests a study. Modalities not listed here (e.g. MG, US outside this map) have no subtype selection in the UI. */
 export const MODALITY_SUBTYPES: Record<string, string[]> = {
   CT: [
     'CT Brain',

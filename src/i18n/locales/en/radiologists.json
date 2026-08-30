@@ -1,0 +1,113 @@
+{
+  "page": {
+    "title": "Radiologists",
+    "subtitle": "Manage contracted radiologists and find new specialists",
+    "refresh": "Refresh"
+  },
+  "loadError": "Failed to load radiologist data. Please try again.",
+  "tabs": {
+    "contracted": "contracted",
+    "available": "available"
+  },
+  "searchPlaceholder": "Search by name or email...",
+  "allSpecializations": "All Specializations",
+  "contracted": {
+    "emptyTitle": "No contracted radiologists yet",
+    "findButton": "Find Radiologists",
+    "unknownName": "Unknown",
+    "noEmail": "No email",
+    "rating": "Rating",
+    "cases": "Cases",
+    "avgTime": "Avg Time",
+    "contract": "Contract",
+    "contractNA": "N/A",
+    "viewProfile": "View profile",
+    "status": {
+      "active": "Active",
+      "expiring": "Expiring Soon",
+      "expired": "Expired"
+    }
+  },
+  "available": {
+    "emptyTitle": "No radiologists found matching your criteria",
+    "unknownName": "Unknown",
+    "noEmail": "No email",
+    "slotsAvailable_one": "{{count}} slot available",
+    "slotsAvailable_other": "{{count}} slots available",
+    "rating": "Rating",
+    "reviews": "Reviews",
+    "rate": "Rate",
+    "ratePerCase": "SDG {{rate}}/case",
+    "ratePerHour": "SDG {{rate}}/hour",
+    "invite": "Invite"
+  },
+  "inviteModal": {
+    "title": "Invite Radiologist",
+    "descriptionPrefix": "Send contract invitation to",
+    "successMessage": "Invitation sent to {{name}}",
+    "errorMessage": "Failed to send invitation. Please try again.",
+    "contractType": "Contract Type",
+    "contractTypePerCase": "Per Case",
+    "contractTypeContracted": "Contracted (Monthly)",
+    "rate": "Rate (USD)",
+    "ratePlaceholder": "Enter rate",
+    "duration": "Contract Duration (months)",
+    "durationMonths_one": "{{count}} month",
+    "durationMonths_other": "{{count}} months",
+    "sending": "Sending...",
+    "sendInvitation": "Send Invitation"
+  },
+  "profileModal": {
+    "title": "Radiologist Profile",
+    "phone": "Phone",
+    "noPhone": "No phone on file",
+    "specializations": "Specializations",
+    "noneListed": "None listed"
+  },
+  "bookmarks": {
+    "title": "My Bookmarks",
+    "subtitle": "Saved cases for teaching and reference",
+    "emptyTitle": "No bookmarks yet",
+    "browseStudies": "Browse Studies",
+    "savedOn": "Saved {{date}}",
+    "view": "View"
+  },
+  "onboarding": {
+    "welcomeTitle": "Welcome, Doctor!",
+    "welcomeSubtitle": "Complete your professional profile to start reviewing cases and making a difference for patients across Sudan.",
+    "letsGo": "Let's Go",
+    "basicInfoTitle": "Basic Information",
+    "phoneLabel": "Phone Number",
+    "nationalIdLabel": "National ID",
+    "nationalIdPlaceholder": "Your national ID number",
+    "accountNumberLabel": "Bank Account Number",
+    "accountNumberPlaceholder": "For payment deposits",
+    "bioLabel": "Professional Bio",
+    "bioPlaceholder": "Brief professional summary…",
+    "specialtiesTitle": "Specialties & Certificate",
+    "specialInterestsLabel": "Special Interests",
+    "certificateLabel": "Medical Certificate / License Document",
+    "certificateUploadPrompt": "Upload certificate or license",
+    "certificateUploadHint": "Image or PDF",
+    "completeProfile": "Complete Profile",
+    "completeSuccess": "Profile completed! You're ready to start reviewing cases.",
+    "saveFailed": "Failed to save. Please try again.",
+    "specializations": {
+      "CT": "CT",
+      "MRI": "MRI",
+      "X-Ray": "X-Ray",
+      "Ultrasound": "Ultrasound",
+      "Nuclear Medicine": "Nuclear Medicine",
+      "Interventional": "Interventional",
+      "Mammography": "Mammography",
+      "Fluoroscopy": "Fluoroscopy",
+      "PET-CT": "PET-CT",
+      "Neuroradiology": "Neuroradiology",
+      "Chest": "Chest",
+      "Musculoskeletal": "Musculoskeletal",
+      "Pediatric": "Pediatric",
+      "Cardiac": "Cardiac",
+      "Oncology": "Oncology"
+    }
+  }
+}

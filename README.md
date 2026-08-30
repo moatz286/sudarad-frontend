@@ -1,74 +1,53 @@
-# React + TypeScript + Vite
+# Sudarad — web frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Web client for the Sudarad teleradiology platform: role-based dashboards for
+Medical Center Admins, Radiologists, Registrars, Accountants, and the System
+Admin, covering study upload, claim/report workflows, payments, and payouts.
+React + TypeScript + Vite.
 
-Currently, two official plugins are available:
+See the backend repo's README for the platform's roles and end-to-end
+workflow — this app is a client of that API, not a separate source of truth.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Local setup
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+$ npm install
+$ npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The API base URL comes from `VITE_API_URL` (see `src/api/axios.ts`); with it
+unset, the app — and `checkApiHealth()` in `src/utils/apiHealth.ts`, which
+reuses the same constant — both default to the **staging** API
+(`https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1`).
+Point at production with:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+$ VITE_API_URL=https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1 npm run dev
 ```
-# sudarad-frontend
+
+## Structure
+
+- `src/components/auth` — login/register, `AuthContext`/`useAuth`.
+- `src/components/studies` — study list/upload/detail, study requests.
+- `src/components/reports` — report list/detail/authoring, second opinions.
+- `src/components/centers`, `src/components/radiologists` — center and
+  radiologist management screens.
+- `src/pages/accountant` — pricing approval, payments, payouts.
+- Post-login routing is role-based: `/admin/dashboard`, `/center/dashboard`,
+  `/radiologist/dashboard`, `/registrar/dashboard`, `/accountant/dashboard`
+  (see `src/components/auth/Login.tsx`).
+
+## Build & deploy
+
+```bash
+$ npm run build   # tsc -b && vite build
+$ npm run lint
+```
+
+Deploys to Google Cloud Run via `.github/workflows/deploy.yml`: the
+`development` branch deploys to `sudarad-web-staging`, `main` deploys to
+`sudarad-web-prod` (region `me-central1`, project `sudarad`). Custom domain:
+`sudarad.io`.
+
+No automated test suite exists yet for this app (no Jest/Cypress/Playwright
+configured).

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X, Home, Info } from 'lucide-react';
 import type { MindMapNode } from './MindMapBuilder';
+import Button from './Button';
 
 const BG_GRADIENTS = [
   'from-slate-900 via-blue-950 to-slate-900',
@@ -14,6 +15,7 @@ const BG_GRADIENTS = [
 
 const DOT_COLORS = ['bg-blue-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400', 'bg-amber-400', 'bg-cyan-400'];
 
+/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. */
 const flattenNodes = (node: MindMapNode, path: string[] = []): { node: MindMapNode; path: string[]; depth: number }[] => {
   const current = { node, path: [...path, node.id], depth: path.length };
   return [current, ...node.children.flatMap(child => flattenNodes(child, [...path, node.id]))];
@@ -26,6 +28,12 @@ interface MindMapViewerProps {
   onAutoSave?: (currentNodeId: string) => void;
 }
 
+/**
+ * Full-screen, slide-by-slide presentation of a mind map for radiologists in
+ * the teaching library, cycling a rotating background gradient/accent color
+ * per node. `onAutoSave`, if given, is called periodically with the current
+ * node id so a viewer's position can be resumed later.
+ */
 const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave }) => {
   const allNodes = flattenNodes(data);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -65,29 +73,47 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
 
   const pathLabels = current.path.map(id => allNodes.find(n => n.node.id === id)?.node.label ?? '');
 
+  // Decorative background particles — randomized exactly once via a lazy
+  // useState initializer. useMemo is only a performance hint (React may
+  // still invoke the callback during render, which is why Math.random()
+  // isn't allowed there either); useState's initializer is guaranteed to
+  // run exactly once per mount.
+  const [particles] = useState(() =>
+    Array.from({ length: 20 }, () => ({
+      width: Math.random() * 200 + 50,
+      height: Math.random() * 200 + 50,
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      xDrift: Math.random() * 40 - 20,
+      yDrift: Math.random() * 40 - 20,
+      duration: 6 + Math.random() * 4,
+      delay: Math.random() * 3,
+    }))
+  );
+
   return (
     <div className={`fixed inset-0 z-50 flex flex-col bg-gradient-to-br ${bgGradient} transition-all duration-700`}>
       {/* Animated background particles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(20)].map((_, _i) => (
+        {particles.map((p, i) => (
           <motion.div
-            key={_i}
+            key={i}
             className="absolute rounded-full bg-white/5"
             style={{
-              width: Math.random() * 200 + 50,
-              height: Math.random() * 200 + 50,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              width: p.width,
+              height: p.height,
+              left: p.left,
+              top: p.top,
             }}
             animate={{
-              x: [0, Math.random() * 40 - 20, 0],
-              y: [0, Math.random() * 40 - 20, 0],
+              x: [0, p.xDrift, 0],
+              y: [0, p.yDrift, 0],
               opacity: [0.05, 0.12, 0.05],
             }}
             transition={{
-              duration: 6 + Math.random() * 4,
+              duration: p.duration,
               repeat: Infinity,
-              delay: Math.random() * 3,
+              delay: p.delay,
             }}
           />
         ))}
@@ -110,23 +136,29 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
         </div>
         <div className="flex items-center gap-2">
           {current.node.info && (
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setShowInfo(p => !p)}
-              className={`p-2 rounded-xl transition-colors ${showInfo ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white hover:bg-white/10'}`}
+              className={showInfo ? 'bg-white/20 text-white hover:bg-white/20' : 'text-white/50 hover:text-white hover:bg-white/10'}
             >
               <Info size={18} />
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={() => { setCurrentIndex(0); setShowInfo(false); }}
-            className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+            className="text-white/50 hover:text-white hover:bg-white/10"
           >
             <Home size={18} />
-          </button>
+          </Button>
           {onClose && (
-            <button onClick={onClose} className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-xl transition-colors">
+            <Button variant="ghost" icon size="md" onClick={onClose} className="text-white/50 hover:text-white hover:bg-white/10">
               <X size={18} />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -134,10 +166,11 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
       {/* Progress dots */}
       <div className="relative z-10 flex items-center justify-center gap-1.5 py-2">
         {allNodes.map((_, i) => (
-          <button
+          <Button
             key={i}
+            variant="ghost"
             onClick={() => { setDirection(i > currentIndex ? 1 : -1); setCurrentIndex(i); }}
-            className={`rounded-full transition-all duration-300 ${
+            className={`p-0 rounded-full ${
               i === currentIndex
                 ? `w-6 h-2.5 ${DOT_COLORS[i % DOT_COLORS.length]}`
                 : 'w-2 h-2 bg-white/25 hover:bg-white/40'
@@ -172,7 +205,7 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
               {[...Array(current.depth + 1)].map((_, i) => (
                 <div
                   key={i}
-                  className={`h-1 rounded-full transition-all ${i === current.depth ? 'w-8 bg-white' : 'w-3 bg-white/30'}`}
+                  className={`h-1 rounded-full transition-all ${i === current.depth ? 'w-8 bg-slate-100' : 'w-3 bg-white/30'}`}
                 />
               ))}
             </div>
@@ -226,16 +259,17 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
                 className="flex flex-wrap gap-2"
               >
                 {current.node.children.map((child) => (
-                  <button
+                  <Button
                     key={child.id}
+                    variant="ghost"
                     onClick={() => {
                       const idx = allNodes.findIndex(n => n.node.id === child.id);
                       if (idx !== -1) { setDirection(1); setCurrentIndex(idx); }
                     }}
-                    className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white/80 hover:text-white text-sm transition-all"
+                    className="bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white text-sm"
                   >
                     {child.label} →
-                  </button>
+                  </Button>
                 ))}
               </motion.div>
             )}

@@ -2,9 +2,17 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquareWarning, X, Send, CheckCircle } from 'lucide-react';
 import api from '../../api/axios';
+import { useModalA11y } from '../../hooks/useModalA11y';
+import Button from './Button';
 
 const CATEGORIES = ['Bug', 'UI/UX Issue', 'Performance', 'Data Error', 'Missing Feature', 'Other'];
 
+/**
+ * Self-contained "report an issue" trigger + modal (owns its own open state,
+ * so it can be dropped into a layout with no props) for any logged-in user
+ * to file a bug/feedback report via `POST /notifications/report-issue`.
+ * Focus trap/Escape-to-close handled by {@link useModalA11y}.
+ */
 const ReportIssueModal: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('Bug');
@@ -24,6 +32,7 @@ const ReportIssueModal: React.FC = () => {
 
   const handleOpen = () => { reset(); setOpen(true); };
   const handleClose = () => setOpen(false);
+  const modalRef = useModalA11y<HTMLDivElement>(open, handleClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,13 +52,15 @@ const ReportIssueModal: React.FC = () => {
   return (
     <>
       {/* Floating trigger button */}
-      <button
+      <Button
+        variant="ghost"
         onClick={handleOpen}
         title="Report a problem"
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 flex items-center justify-center transition-all hover:scale-110"
+        aria-label="Report a problem"
+        className="fixed bottom-6 right-6 z-40 w-12 h-12 p-0 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 hover:scale-110"
       >
         <MessageSquareWarning size={20} />
-      </button>
+      </Button>
 
       {/* Modal */}
       <AnimatePresence>
@@ -65,10 +76,15 @@ const ReportIssueModal: React.FC = () => {
             />
             <motion.div
               key="modal"
+              ref={modalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Report a Problem"
+              tabIndex={-1}
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              className="fixed bottom-20 right-6 z-50 w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+              className="fixed bottom-20 right-6 left-6 z-50 w-auto max-w-sm sm:left-auto sm:w-full bg-slate-100 rounded-2xl shadow-2xl border border-slate-100 overflow-hidden focus:outline-none"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
@@ -76,9 +92,9 @@ const ReportIssueModal: React.FC = () => {
                   <MessageSquareWarning size={18} className="text-rose-500" />
                   <span className="font-semibold text-slate-800 text-sm">Report a Problem</span>
                 </div>
-                <button onClick={handleClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+                <Button variant="link" onClick={handleClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">
                   <X size={18} />
-                </button>
+                </Button>
               </div>
 
               {sent ? (
@@ -86,19 +102,21 @@ const ReportIssueModal: React.FC = () => {
                   <CheckCircle size={40} className="text-green-500 mx-auto" />
                   <p className="font-medium text-slate-800">Report sent!</p>
                   <p className="text-sm text-slate-500">Our team has been notified and will look into this.</p>
-                  <button
+                  <Button
+                    variant="ghost"
                     onClick={handleClose}
-                    className="mt-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm rounded-xl transition-colors"
+                    className="mt-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm"
                   >
                     Close
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="p-5 space-y-4">
                   {/* Category */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Category</label>
+                    <label htmlFor="report-issue-category" className="block text-xs font-medium text-slate-600 mb-1">Category</label>
                     <select
+                      id="report-issue-category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400"
@@ -109,8 +127,9 @@ const ReportIssueModal: React.FC = () => {
 
                   {/* Title */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Title <span className="text-rose-500">*</span></label>
+                    <label htmlFor="report-issue-title" className="block text-xs font-medium text-slate-600 mb-1">Title <span className="text-rose-500">*</span></label>
                     <input
+                      id="report-issue-title"
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
@@ -123,8 +142,9 @@ const ReportIssueModal: React.FC = () => {
 
                   {/* Description */}
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Details <span className="text-rose-500">*</span></label>
+                    <label htmlFor="report-issue-details" className="block text-xs font-medium text-slate-600 mb-1">Details <span className="text-rose-500">*</span></label>
                     <textarea
+                      id="report-issue-details"
                       rows={4}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
@@ -136,17 +156,18 @@ const ReportIssueModal: React.FC = () => {
 
                   {error && <p className="text-xs text-rose-600">{error}</p>}
 
-                  <button
+                  <Button
                     type="submit"
+                    variant="ghost"
                     disabled={loading || !title.trim() || !description.trim()}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition-colors"
+                    className="w-full gap-2 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-sm"
                   >
                     {loading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <><Send size={15} /> Send Report</>
                     )}
-                  </button>
+                  </Button>
                 </form>
               )}
             </motion.div>

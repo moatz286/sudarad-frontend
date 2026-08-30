@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Search,
   RefreshCw,
@@ -14,6 +15,8 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale, formatCurrency } from '../../lib/formatters';
+import Button from '../common/Button';
 
 interface PricingRequest {
   id: string;
@@ -36,7 +39,14 @@ interface PricingRequest {
   };
 }
 
+/**
+ * System-admin queue of center-submitted pricing changes awaiting approval.
+ * A pricing row only takes effect for a center once approved here — see
+ * `addCenterPricing`/`updateCenterPricing` in `api/centers.ts`, which create
+ * pricing in an unapproved state.
+ */
 const PricingApproval: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [requests, setRequests] = useState<PricingRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,11 +59,7 @@ const PricingApproval: React.FC = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
-  useEffect(() => {
-    fetchRequests();
-  }, []);
-
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -62,11 +68,15 @@ const PricingApproval: React.FC = () => {
       setRequests(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch pricing requests:', error);
-      setError('Failed to load pricing requests');
+      setError(t('admin:pricingApproval.loadError'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
 
   const showSuccess = (msg: string) => {
     setSuccessMessage(msg);
@@ -83,10 +93,10 @@ const PricingApproval: React.FC = () => {
       setRequests(prev => prev.filter(r => r.id !== pricingId));
       setSelectedRequest(null);
       setApprovalComment('');
-      showSuccess('Pricing approved successfully.');
+      showSuccess(t('admin:pricingApproval.approveSuccess'));
     } catch (error) {
       console.error('Failed to approve pricing:', error);
-      setError('Failed to approve pricing');
+      setError(t('admin:pricingApproval.approveError'));
     } finally {
       setActionLoading(false);
     }
@@ -102,10 +112,10 @@ const PricingApproval: React.FC = () => {
       setRequests(prev => prev.filter(r => r.id !== pricingId));
       setSelectedRequest(null);
       setApprovalComment('');
-      showSuccess('Pricing request rejected and returned to center.');
+      showSuccess(t('admin:pricingApproval.rejectSuccess'));
     } catch (error) {
       console.error('Failed to reject pricing:', error);
-      setError('Failed to reject pricing');
+      setError(t('admin:pricingApproval.rejectError'));
     } finally {
       setActionLoading(false);
     }
@@ -146,15 +156,12 @@ const PricingApproval: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Pricing Approval</h1>
-          <p className="text-secondary-500 mt-1">Review and approve center pricing requests</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('admin:pricingApproval.title')}</h1>
+          <p className="text-secondary-500 mt-1">{t('admin:pricingApproval.subtitle')}</p>
         </div>
-        <button
-          onClick={fetchRequests}
-          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-        >
+        <Button variant="ghost" icon size="md" onClick={fetchRequests}>
           <RefreshCw size={20} className="text-secondary-600" />
-        </button>
+        </Button>
       </div>
 
       <AnimatePresence>
@@ -181,23 +188,23 @@ const PricingApproval: React.FC = () => {
       <div className="card p-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+            <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
             <input
               type="text"
-              placeholder="Search by center or modality..."
+              placeholder={t('admin:pricingApproval.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
           <select
             value={filterModality}
             onChange={(e) => setFilterModality(e.target.value)}
-            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-100"
           >
-            <option value="all">All Modalities</option>
+            <option value="all">{t('admin:pricingApproval.allModalities')}</option>
             {modalities.map(mod => (
-              <option key={mod} value={mod}>{mod}</option>
+              <option key={mod} value={mod}>{t(`admin:pricingApproval.modalities.${mod}`)}</option>
             ))}
           </select>
         </div>
@@ -206,8 +213,8 @@ const PricingApproval: React.FC = () => {
       {requests.length === 0 ? (
         <div className="card p-12 text-center">
           <CheckCircle size={48} className="mx-auto mb-4 text-green-500" />
-          <h3 className="text-xl font-semibold text-secondary-900 mb-2">All Caught Up!</h3>
-          <p className="text-secondary-500">No pending pricing requests to review</p>
+          <h3 className="text-xl font-semibold text-secondary-900 mb-2">{t('admin:pricingApproval.emptyTitle')}</h3>
+          <p className="text-secondary-500">{t('admin:pricingApproval.emptySubtitle')}</p>
         </div>
       ) : (
         <>
@@ -235,17 +242,19 @@ const PricingApproval: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-4 text-sm">
                           <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg">
-                            {request.modality}
+                            {modalities.includes(request.modality)
+                              ? t(`admin:pricingApproval.modalities.${request.modality}`)
+                              : request.modality}
                           </span>
                           <span className="px-2 py-1 bg-secondary-100 text-secondary-600 rounded-lg">
                             {request.modalitySubtype}
                           </span>
                           <span className="text-secondary-600">
-                            Requested: SDG {request.price}
+                            {t('admin:pricingApproval.requestedPrice', { price: formatCurrency(request.price) })}
                           </span>
                           <span className="flex items-center gap-1 text-secondary-500">
                             <Calendar size={14} />
-                            {format(new Date(request.createdAt), 'MMM dd, yyyy')}
+                            {format(new Date(request.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mt-2 text-sm text-secondary-500">
@@ -255,12 +264,13 @@ const PricingApproval: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button
+                        variant="primary"
                         onClick={() => setSelectedRequest(request)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium"
+                        className="text-sm"
                       >
-                        Review
-                      </button>
+                        {t('admin:pricingApproval.review')}
+                      </Button>
                     </div>
                   </div>
                 </motion.div>
@@ -271,26 +281,36 @@ const PricingApproval: React.FC = () => {
           {/* Pagination */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-secondary-500">
-              Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredRequests.length)} of {filteredRequests.length} requests
+              {t('admin:pricingApproval.showingRange', {
+                from: page * rowsPerPage + 1,
+                to: Math.min((page + 1) * rowsPerPage, filteredRequests.length),
+                count: filteredRequests.length,
+              })}
             </p>
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setPage(p => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+                className="rounded-lg"
               >
                 <ChevronLeft size={20} />
-              </button>
+              </Button>
               <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-                Page {page + 1} of {Math.ceil(filteredRequests.length / rowsPerPage)}
+                {t('admin:pricingApproval.pageOf', { page: page + 1, total: Math.ceil(filteredRequests.length / rowsPerPage) })}
               </span>
-              <button
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setPage(p => p + 1)}
                 disabled={(page + 1) * rowsPerPage >= filteredRequests.length}
-                className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50"
+                className="rounded-lg"
               >
                 <ChevronRight size={20} />
-              </button>
+              </Button>
             </div>
           </div>
         </>
@@ -310,11 +330,11 @@ const PricingApproval: React.FC = () => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-lg w-full"
+              className="bg-slate-100 rounded-3xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6">
-                <h2 className="text-2xl font-bold text-secondary-900 mb-4">Review Pricing Request</h2>
+                <h2 className="text-2xl font-bold text-secondary-900 mb-4">{t('admin:pricingApproval.reviewTitle')}</h2>
 
                 <div className="space-y-4">
                   {/* Request Details */}
@@ -325,31 +345,36 @@ const PricingApproval: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <p className="text-sm text-secondary-500">Modality</p>
-                        <p className="font-medium">{selectedRequest.modality}</p>
+                        <p className="text-sm text-secondary-500">{t('admin:pricingApproval.modality')}</p>
+                        <p className="font-medium">
+                          {modalities.includes(selectedRequest.modality)
+                            ? t(`admin:pricingApproval.modalities.${selectedRequest.modality}`)
+                            : selectedRequest.modality}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-sm text-secondary-500">Study Type</p>
+                        <p className="text-sm text-secondary-500">{t('admin:pricingApproval.studyType')}</p>
                         <p className="font-medium">{selectedRequest.modalitySubtype}</p>
                       </div>
                       <div className="col-span-2">
-                        <p className="text-sm text-secondary-500">Requested Price</p>
-                        <p className="text-xl font-bold text-blue-600">SDG {selectedRequest.price}</p>
+                        <p className="text-sm text-secondary-500">{t('admin:pricingApproval.requestedPriceLabel')}</p>
+                        <p className="text-xl font-bold text-blue-600">{formatCurrency(selectedRequest.price)}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Comments */}
                   <div>
-                    <label className="block text-sm font-medium text-secondary-700 mb-2">
-                      Approval Comments
+                    <label htmlFor="pricing-approval-comments" className="block text-sm font-medium text-secondary-700 mb-2">
+                      {t('admin:pricingApproval.approvalComments')}
                     </label>
                     <textarea
+                      id="pricing-approval-comments"
                       value={approvalComment}
                       onChange={(e) => setApprovalComment(e.target.value)}
                       rows={4}
                       className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                      placeholder="Add any comments or notes about this pricing request..."
+                      placeholder={t('admin:pricingApproval.commentsPlaceholder')}
                     />
                   </div>
 
@@ -357,33 +382,32 @@ const PricingApproval: React.FC = () => {
                   <div className="flex items-start gap-2 p-3 bg-amber-50 rounded-xl">
                     <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
                     <p className="text-sm text-amber-700">
-                      Approved pricing will be immediately available for studies. Rejected requests will be sent back to the center for revision.
+                      {t('admin:pricingApproval.approvalWarning')}
                     </p>
                   </div>
 
                   {/* Actions */}
                   <div className="flex justify-end gap-3 pt-4">
-                    <button
+                    <Button variant="secondary"
                       onClick={() => setSelectedRequest(null)}
-                      className="btn-secondary"
                       disabled={actionLoading}
                     >
-                      Cancel
-                    </button>
-                    <button
+                      {t('common:actions.cancel')}
+                    </Button>
+                    <Button
+                      variant="destructive"
                       onClick={() => handleReject(selectedRequest.id)}
-                      className="px-4 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium disabled:opacity-50"
                       disabled={actionLoading}
                     >
-                      Reject
-                    </button>
-                    <button
+                      {t('admin:pricingApproval.reject')}
+                    </Button>
+                    <Button variant="primary"
                       onClick={() => handleApprove(selectedRequest.id)}
-                      className="btn-primary bg-green-600 hover:bg-green-700"
+                      className="bg-green-600 hover:bg-green-700"
                       disabled={actionLoading}
                     >
-                      {actionLoading ? 'Processing...' : 'Approve'}
-                    </button>
+                      {actionLoading ? t('admin:pricingApproval.processing') : t('admin:pricingApproval.approve')}
+                    </Button>
                   </div>
                 </div>
               </div>

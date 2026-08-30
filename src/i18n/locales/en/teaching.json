@@ -1,0 +1,123 @@
+{
+  "cases": {
+    "title": "Teaching Library",
+    "subtitle": "Educational cases shared by radiologists",
+    "searchPlaceholder": "Search by patient or modality...",
+    "allModalities": "All Modalities",
+    "empty": "No teaching cases found",
+    "addedOn": "Added {{date}}",
+    "alreadyBookmarked": "Already bookmarked",
+    "bookmarkThisCase": "Bookmark this case",
+    "viewStudy": "View study",
+    "sharedBy": "Shared by Dr. {{firstName}} {{lastName}}",
+    "bookmarkSuccess": "Case saved to your bookmarks",
+    "bookmarkError": "Failed to save bookmark. Please try again."
+  },
+  "library": {
+    "title": "Teaching Library",
+    "subtitle": "Learning resources, interactive questions, and revision mind maps.",
+    "subscription": {
+      "premiumActiveUntil": "Premium active until {{date}}",
+      "unlockTitle": "Unlock Premium Content",
+      "unlockDescription": "Access MCQ question banks (MD / FRCR), interactive mind maps, and more.",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "monthlySubscriptionTitle": "Monthly Subscription",
+      "yearlySubscriptionTitle": "Yearly Subscription",
+      "payMonthly": "Pay for your monthly teaching library subscription.",
+      "payYearly": "Pay for your yearly teaching library subscription.",
+      "activated": "Subscription activated!"
+    },
+    "tabs": {
+      "posts": "Posts",
+      "questions": "Questions",
+      "mindmaps": "Mind Maps"
+    },
+    "filterPlaceholder": "Filter by category or tag...",
+    "posts": {
+      "pinned": "Pinned",
+      "byAuthor": "by {{firstName}} {{lastName}} · {{date}}",
+      "showLess": "Show less",
+      "readMore": "Read more",
+      "empty": "No posts yet"
+    },
+    "questions": {
+      "premiumNotice": "Some questions require a premium subscription. Subscribe above to unlock the full question bank.",
+      "premiumLocked": "Premium — subscribe to unlock",
+      "empty": "No questions available yet",
+      "correct": "Correct!",
+      "incorrect": "Incorrect",
+      "tryAgain": "Try again"
+    },
+    "mindmaps": {
+      "premiumNotice": "Mind maps are premium content. Subscribe above to access interactive mind maps for revision.",
+      "premiumLocked": "Premium — subscribe to unlock",
+      "empty": "No mind maps available yet"
+    }
+  },
+  "panel": {
+    "title": "Teaching Panel",
+    "subtitle": "Manage your registrars, assign cases, and approve their preliminary reports.",
+    "tabs": {
+      "registrars": "My Registrars",
+      "cases": "Assigned Cases",
+      "approvals": "Pending Approvals"
+    },
+    "registrars": {
+      "addRegistrar": "Add Registrar",
+      "activeCount": "({{active}}/5 active)",
+      "searchPlaceholder": "Search by name or email...",
+      "revenuePlaceholder": "Revenue % (optional)",
+      "add": "Add",
+      "empty": "No registrars added yet",
+      "table": {
+        "registrar": "Registrar",
+        "institution": "Institution",
+        "revenue": "Revenue %",
+        "status": "Status",
+        "action": "Action"
+      },
+      "noRevenue": "None",
+      "active": "Active",
+      "inactive": "Inactive",
+      "remove": "Remove",
+      "removeConfirm": "Remove this registrar from your teaching roster?",
+      "searchFailed": "Search failed",
+      "addSuccess": "Registrar added",
+      "addFailed": "Failed to add registrar",
+      "removeSuccess": "Registrar removed",
+      "removeFailed": "Failed to remove"
+    },
+    "cases": {
+      "assignTitle": "Assign Case to Registrar",
+      "studyIdPlaceholder": "Study ID",
+      "selectRegistrar": "Select registrar",
+      "assign": "Assign",
+      "empty": "No cases assigned yet",
+      "table": {
+        "patient": "Patient",
+        "modality": "Modality",
+        "center": "Center",
+        "status": "Status"
+      },
+      "assignSuccess": "Case assigned",
+      "assignFailed": "Failed to assign case"
+    },
+    "approvals": {
+      "empty": "No pending approvals",
+      "unknownPatient": "Unknown Patient",
+      "submittedBy": "{{modality}} • Submitted by {{firstName}} {{lastName}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve Report",
+      "rejectTitle": "Reject Report",
+      "feedbackPlaceholder": "Optional feedback...",
+      "rejectReasonPlaceholder": "Reason for rejection (optional)...",
+      "confirmApprove": "Confirm Approve",
+      "confirmReject": "Confirm Reject",
+      "approveSuccess": "Report approved",
+      "rejectSuccess": "Report rejected",
+      "approveFailed": "Failed to process approval"
+    }
+  }
+}

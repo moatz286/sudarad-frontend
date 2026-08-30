@@ -4,13 +4,25 @@ import axios from 'axios';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, getErrorMessage } from '../lib/utils';
+import { dateFnsLocale } from '../lib/formatters';
 import { format } from 'date-fns';
+import Button from '../components/common/Button';
 
-// Public axios instance — no auth interceptor, no token injection
+// Public axios instance — no auth interceptor, no token injection.
+// Fallback must match src/api/axios.ts's default exactly — a QR/consult
+// token is signed by whichever backend generated it, so verifying it
+// against a different environment's backend always fails with a generic
+// "expired or invalid" error, even for a token that's perfectly valid.
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)
-  || 'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+  || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
+/**
+ * Unauthenticated axios instance for this page — a referring doctor reaches
+ * it via a signed link, never logging in, so no Authorization header or
+ * refresh-token interceptor applies here (unlike the shared `api/axios.ts`
+ * instance used everywhere else in the app).
+ */
 const publicApi = axios.create({ baseURL: API_BASE });
 
 // Unwrap the global TransformInterceptor envelope { statusCode, message, data, timestamp, path }
@@ -76,7 +88,7 @@ const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, is
         'flex items-center gap-2 mt-1 rounded-xl px-3 py-2 text-sm transition-colors',
         isDoctor
           ? 'bg-blue-500 hover:bg-blue-400 text-white'
-          : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200',
+          : 'bg-slate-100 hover:bg-slate-50 text-slate-700 border border-slate-200',
       )}
     >
       <FileText size={15} className="shrink-0" />
@@ -86,10 +98,10 @@ const FileAttachment: React.FC<{ msg: Message; isDoctor: boolean }> = ({ msg, is
 };
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex flex-col items-center p-4">
+  <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-200 flex flex-col items-center p-4">
     <div className="w-full max-w-2xl">
       <div className="text-center py-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl mb-3">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-linear-to-br from-blue-600 to-blue-800 rounded-2xl mb-3">
           <Activity size={28} className="text-white" />
         </div>
         <p className="text-xl font-bold text-secondary-900">Sudarad</p>
@@ -103,6 +115,13 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
+/**
+ * Public landing page for a doctor-consult link shared alongside a finished
+ * report: verifies the link token, lets the referring doctor identify
+ * themselves, then opens a live chat with the reporting radiologist over a
+ * Socket.IO connection (separate from the in-app `useCollaboration` socket,
+ * since this visitor is never authenticated).
+ */
 const DoctorConsultPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') ?? '';
@@ -201,9 +220,9 @@ const DoctorConsultPage: React.FC = () => {
       );
       setMessages([firstMsg]);
       setStep('chatting');
-    } catch (err: any) {
+    } catch (err) {
       setFormError(
-        err?.response?.status === 401
+        axios.isAxiosError(err) && err.response?.status === 401
           ? 'This QR code link has expired or is invalid.'
           : 'Failed to start the consultation. Please try again.',
       );
@@ -248,8 +267,8 @@ const DoctorConsultPage: React.FC = () => {
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message || 'Failed to upload file.');
+    } catch (err) {
+      setUploadError(getErrorMessage(err, 'Failed to upload file.'));
       setTimeout(() => setUploadError(''), 5000);
     } finally {
       setUploading(false);
@@ -279,8 +298,8 @@ const DoctorConsultPage: React.FC = () => {
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message || 'Failed to upload pasted image.');
+    } catch (err) {
+      setUploadError(getErrorMessage(err, 'Failed to upload pasted image.'));
       setTimeout(() => setUploadError(''), 5000);
     } finally {
       setUploading(false);
@@ -290,7 +309,7 @@ const DoctorConsultPage: React.FC = () => {
   if (step === 'verifying') {
     return (
       <Shell>
-        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+        <div className="bg-slate-100 rounded-3xl shadow-xl p-10 text-center space-y-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent mx-auto" />
           <p className="text-secondary-600 text-sm">Verifying your consultation link…</p>
         </div>
@@ -301,7 +320,7 @@ const DoctorConsultPage: React.FC = () => {
   if (step === 'invalid') {
     return (
       <Shell>
-        <div className="bg-white rounded-3xl shadow-xl p-10 text-center space-y-4">
+        <div className="bg-slate-100 rounded-3xl shadow-xl p-10 text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full">
             <AlertCircle size={32} className="text-red-500" />
           </div>
@@ -321,17 +340,17 @@ const DoctorConsultPage: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-3xl shadow-xl overflow-hidden"
+          className="bg-slate-100 rounded-3xl shadow-xl overflow-hidden"
         >
-          <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center gap-4">
+          <div className="bg-linear-to-r from-blue-600 to-blue-800 px-6 py-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-white font-bold text-lg">
               {initials(consultInfo!.radiologistName)}
             </div>
             <div>
               <p className="text-white font-semibold">{consultInfo!.radiologistName}</p>
-              <p className="text-blue-100 text-sm">{consultInfo!.radiologistSpecialization}</p>
+              <p className="text-white/70 text-sm">{consultInfo!.radiologistSpecialization}</p>
             </div>
-            <Stethoscope size={20} className="ml-auto text-white/60" />
+            <Stethoscope size={20} className="ms-auto text-white/60" />
           </div>
 
           <div className="p-6 space-y-6">
@@ -362,16 +381,17 @@ const DoctorConsultPage: React.FC = () => {
 
             <form onSubmit={handleStart} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-name" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
+                    id="doctor-consult-name"
                     type="text"
                     value={doctorName}
                     onChange={(e) => setDoctorName(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="Dr. Jane Smith"
                     required
                   />
@@ -379,46 +399,48 @@ const DoctorConsultPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-email" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Email <span className="text-secondary-400 font-normal">(optional)</span>
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
+                    id="doctor-consult-email"
                     type="email"
                     value={doctorEmail}
                     onChange={(e) => setDoctorEmail(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="jane@clinic.com"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary-700 mb-1">
+                <label htmlFor="doctor-consult-question" className="block text-sm font-medium text-secondary-700 mb-1">
                   Your Question <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <MessageSquare className="absolute left-3 top-3 text-secondary-400" size={18} />
                   <textarea
+                    id="doctor-consult-question"
                     rows={3}
                     value={firstMessage}
                     onChange={(e) => setFirstMessage(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     placeholder="What would you like to discuss about this report?"
                     required
                   />
                 </div>
               </div>
 
-              <button
+              <Button
                 type="submit"
+                variant="ghost"
                 disabled={formLoading || !doctorName.trim() || !firstMessage.trim()}
                 className={cn(
-                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl',
-                  'hover:from-blue-700 hover:to-indigo-700 transition-all duration-200',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'flex items-center justify-center gap-2',
+                  'w-full py-3 px-4 bg-linear-to-r from-blue-600 to-blue-800 text-white',
+                  'hover:from-blue-700 hover:to-blue-900 transition-all duration-200',
+                  'gap-2',
                 )}
               >
                 {formLoading ? (
@@ -429,7 +451,7 @@ const DoctorConsultPage: React.FC = () => {
                 ) : (
                   'Start Consultation'
                 )}
-              </button>
+              </Button>
             </form>
           </div>
         </motion.div>
@@ -443,21 +465,21 @@ const DoctorConsultPage: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col"
+        className="bg-slate-100 rounded-3xl shadow-xl overflow-hidden flex flex-col"
         style={{ height: 'calc(100vh - 160px)', minHeight: '480px' }}
       >
         {/* Header */}
-        <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-5 py-4 flex items-center gap-3 shrink-0">
+        <div className="bg-linear-to-r from-blue-600 to-blue-800 px-5 py-4 flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white font-bold text-sm shrink-0">
             {initials(consultInfo!.radiologistName)}
           </div>
           <div className="min-w-0">
             <p className="text-white font-semibold text-sm truncate">{consultInfo!.radiologistName}</p>
-            <p className="text-blue-100 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
+            <p className="text-white/70 text-xs truncate">{consultInfo!.radiologistSpecialization}</p>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          <div className="ms-auto flex items-center gap-1.5 shrink-0">
             <span className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-blue-100 text-xs">Live</span>
+            <span className="text-white/70 text-xs">Live</span>
           </div>
         </div>
 
@@ -474,7 +496,7 @@ const DoctorConsultPage: React.FC = () => {
               >
                 <div className={cn('max-w-[78%] space-y-1', isDoctor ? 'items-end flex flex-col' : 'items-start flex flex-col')}>
                   {!isDoctor && (
-                    <p className="text-xs text-secondary-500 ml-1">{consultInfo!.radiologistName}</p>
+                    <p className="text-xs text-secondary-500 ms-1">{consultInfo!.radiologistName}</p>
                   )}
                   {msg.text && (
                     <div className={cn(
@@ -487,8 +509,8 @@ const DoctorConsultPage: React.FC = () => {
                     </div>
                   )}
                   {msg.fileUrl && <FileAttachment msg={msg} isDoctor={isDoctor} />}
-                  <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-right mr-1' : 'ml-1')}>
-                    {format(new Date(msg.sentAt), 'HH:mm')}
+                  <p className={cn('text-xs text-secondary-400', isDoctor ? 'text-end me-1' : 'ms-1')}>
+                    {format(new Date(msg.sentAt), 'HH:mm', { locale: dateFnsLocale() })}
                   </p>
                 </div>
               </motion.div>
@@ -531,9 +553,9 @@ const DoctorConsultPage: React.FC = () => {
               <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-2">
                 <AlertCircle size={14} className="shrink-0" />
                 {uploadError}
-                <button onClick={() => setUploadError('')} className="ml-auto text-red-400 hover:text-red-600">
+                <Button variant="link" onClick={() => setUploadError('')} className="ms-auto text-red-400 hover:text-red-600">
                   <X size={14} />
-                </button>
+                </Button>
               </div>
             </motion.div>
           )}
@@ -559,26 +581,32 @@ const DoctorConsultPage: React.FC = () => {
               onChange={handleFileChange}
             />
             {/* Image button */}
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="lg"
               onClick={() => imageInputRef.current?.click()}
               disabled={uploading}
               title="Upload image or take photo"
-              className="p-2.5 text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+              className="text-secondary-400 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 shrink-0"
             >
               {uploading
                 ? <LoaderCircle size={18} className="animate-spin" />
                 : <ImageIcon size={18} />
               }
-            </button>
+            </Button>
             {/* Attach file button */}
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="lg"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
               title="Attach PDF or document"
-              className="p-2.5 text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 rounded-xl transition-colors shrink-0"
+              className="text-secondary-400 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 shrink-0"
             >
               <Paperclip size={18} />
-            </button>
+            </Button>
 
             <textarea
               rows={1}
@@ -589,17 +617,20 @@ const DoctorConsultPage: React.FC = () => {
               onPaste={handlePaste}
               className="flex-1 resize-none px-3 py-2 text-sm border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
-            <button
+            <Button
+              variant="primary"
+              icon
+              size="lg"
               onClick={handleSend}
               disabled={!inputText.trim() || sending}
-              className="p-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition-colors shrink-0"
+              className="disabled:opacity-40 shrink-0"
               aria-label="Send"
             >
               {sending
                 ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 : <Send size={18} />
               }
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-secondary-400 mt-1">Enter to send · Shift+Enter for newline · 🖼 image · 📎 PDF/doc · Ctrl+V paste</p>
         </div>

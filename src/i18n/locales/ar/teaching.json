@@ -1,0 +1,123 @@
+{
+  "cases": {
+    "title": "المكتبة التعليمية",
+    "subtitle": "حالات تعليمية شاركها أطباء الأشعة",
+    "searchPlaceholder": "البحث حسب المريض أو نوع التصوير...",
+    "allModalities": "جميع أنواع التصوير",
+    "empty": "لم يتم العثور على حالات تعليمية",
+    "addedOn": "أُضيفت في {{date}}",
+    "alreadyBookmarked": "محفوظة بالفعل",
+    "bookmarkThisCase": "حفظ هذه الحالة",
+    "viewStudy": "عرض الحالة",
+    "sharedBy": "شارك بها د. {{firstName}} {{lastName}}",
+    "bookmarkSuccess": "تم حفظ الحالة في محفوظاتك",
+    "bookmarkError": "فشل حفظ العلامة المرجعية. يرجى المحاولة مرة أخرى."
+  },
+  "library": {
+    "title": "المكتبة التعليمية",
+    "subtitle": "مصادر تعليمية وأسئلة تفاعلية وخرائط ذهنية للمراجعة.",
+    "subscription": {
+      "premiumActiveUntil": "الاشتراك المميز نشط حتى {{date}}",
+      "unlockTitle": "افتح المحتوى المميز",
+      "unlockDescription": "احصل على بنوك أسئلة الاختيار من متعدد (MD / FRCR)، وخرائط ذهنية تفاعلية، والمزيد.",
+      "monthly": "شهري",
+      "yearly": "سنوي",
+      "monthlySubscriptionTitle": "اشتراك شهري",
+      "yearlySubscriptionTitle": "اشتراك سنوي",
+      "payMonthly": "ادفع اشتراكك الشهري في المكتبة التعليمية.",
+      "payYearly": "ادفع اشتراكك السنوي في المكتبة التعليمية.",
+      "activated": "تم تفعيل الاشتراك!"
+    },
+    "tabs": {
+      "posts": "المنشورات",
+      "questions": "الأسئلة",
+      "mindmaps": "الخرائط الذهنية"
+    },
+    "filterPlaceholder": "تصفية حسب التصنيف أو الوسم...",
+    "posts": {
+      "pinned": "مثبّت",
+      "byAuthor": "بواسطة {{firstName}} {{lastName}} · {{date}}",
+      "showLess": "عرض أقل",
+      "readMore": "قراءة المزيد",
+      "empty": "لا توجد منشورات بعد"
+    },
+    "questions": {
+      "premiumNotice": "بعض الأسئلة تتطلب اشتراكاً مميزاً. اشترك أعلاه لفتح بنك الأسئلة كاملاً.",
+      "premiumLocked": "محتوى مميز — اشترك لفتحه",
+      "empty": "لا توجد أسئلة متاحة بعد",
+      "correct": "إجابة صحيحة!",
+      "incorrect": "إجابة خاطئة",
+      "tryAgain": "حاول مرة أخرى"
+    },
+    "mindmaps": {
+      "premiumNotice": "الخرائط الذهنية محتوى مميز. اشترك أعلاه للوصول إلى الخرائط الذهنية التفاعلية للمراجعة.",
+      "premiumLocked": "محتوى مميز — اشترك لفتحه",
+      "empty": "لا توجد خرائط ذهنية متاحة بعد"
+    }
+  },
+  "panel": {
+    "title": "لوحة التدريس",
+    "subtitle": "أدر مسجليك، وأسند الحالات، واعتمد تقاريرهم الأولية.",
+    "tabs": {
+      "registrars": "مسجلوني",
+      "cases": "الحالات المسندة",
+      "approvals": "الموافقات المعلقة"
+    },
+    "registrars": {
+      "addRegistrar": "إضافة مسجل",
+      "activeCount": "({{active}}/5 نشط)",
+      "searchPlaceholder": "البحث بالاسم أو البريد الإلكتروني...",
+      "revenuePlaceholder": "نسبة الإيراد % (اختياري)",
+      "add": "إضافة",
+      "empty": "لم تتم إضافة مسجلين بعد",
+      "table": {
+        "registrar": "المسجل",
+        "institution": "المؤسسة",
+        "revenue": "نسبة الإيراد %",
+        "status": "الحالة",
+        "action": "الإجراء"
+      },
+      "noRevenue": "لا يوجد",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "remove": "إزالة",
+      "removeConfirm": "هل تريد إزالة هذا المسجل من قائمة التدريس الخاصة بك؟",
+      "searchFailed": "فشل البحث",
+      "addSuccess": "تمت إضافة المسجل",
+      "addFailed": "فشل إضافة المسجل",
+      "removeSuccess": "تمت إزالة المسجل",
+      "removeFailed": "فشلت الإزالة"
+    },
+    "cases": {
+      "assignTitle": "إسناد حالة إلى مسجل",
+      "studyIdPlaceholder": "معرّف الحالة",
+      "selectRegistrar": "اختر مسجلاً",
+      "assign": "إسناد",
+      "empty": "لا توجد حالات مسندة بعد",
+      "table": {
+        "patient": "المريض",
+        "modality": "نوع التصوير",
+        "center": "المركز",
+        "status": "الحالة"
+      },
+      "assignSuccess": "تم إسناد الحالة",
+      "assignFailed": "فشل إسناد الحالة"
+    },
+    "approvals": {
+      "empty": "لا توجد موافقات معلقة",
+      "unknownPatient": "مريض غير معروف",
+      "submittedBy": "{{modality}} • قدّمه {{firstName}} {{lastName}}",
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "approveTitle": "اعتماد التقرير",
+      "rejectTitle": "رفض التقرير",
+      "feedbackPlaceholder": "ملاحظات اختيارية...",
+      "rejectReasonPlaceholder": "سبب الرفض (اختياري)...",
+      "confirmApprove": "تأكيد الاعتماد",
+      "confirmReject": "تأكيد الرفض",
+      "approveSuccess": "تمت الموافقة على التقرير",
+      "rejectSuccess": "تم رفض التقرير",
+      "approveFailed": "فشلت معالجة الموافقة"
+    }
+  }
+}

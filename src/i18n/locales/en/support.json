@@ -1,0 +1,251 @@
+{
+  "helpCenter": {
+    "backToHelpCenter": "← Back to Help Center",
+    "title": "Help Center",
+    "searchPlaceholder": "Search articles…",
+    "wasThisHelpful": "Was this helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "loading": "Loading…",
+    "noArticlesFound": "No articles found — contact support.",
+    "helpfulPercent": "{{percent}}% helpful",
+    "categoryAll": "All",
+    "categories": {
+      "GETTING_STARTED": "Getting Started",
+      "UPLOAD_METHODS": "Upload Methods",
+      "SCANNER_CONFIG": "Scanner Config",
+      "STUDY_REQUESTS": "Study Requests",
+      "VIEWER": "Viewer",
+      "TROUBLESHOOTING": "Troubleshooting",
+      "BILLING": "Billing"
+    }
+  },
+  "tickets": {
+    "myTickets": "My Tickets",
+    "newTicket": "New Ticket",
+    "back": "Back",
+    "sudaradSupport": "Sudarad Support",
+    "typeMessagePlaceholder": "Type a message…",
+    "loading": "Loading…",
+    "noTicketsYet": "No tickets here yet.",
+    "tabs": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "all": "All"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In Progress",
+      "WAITING_FOR_CENTER": "Waiting for Center",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "slaStatuses": {
+      "ON_TRACK": "On Track",
+      "AT_RISK": "At Risk",
+      "OVERDUE": "Overdue"
+    }
+  },
+  "newTicket": {
+    "title": "New Support Request",
+    "categoryLegend": "Category",
+    "priorityLegend": "Priority",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Brief summary",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "What happened? What did you expect?",
+    "urgentWarning": "⚠ This will alert support immediately.",
+    "deviceInfoNote": "Device info will be auto-attached to help us diagnose faster.",
+    "submitting": "Submitting…",
+    "submitRequest": "Submit Request",
+    "ticketCreated": "Ticket created",
+    "slaNote": "We'll respond according to your ticket's priority SLA.",
+    "viewTicket": "View Ticket",
+    "alsoMessageWhatsapp": "Also message on WhatsApp",
+    "whatsappMessage": "Hi, I need help with ticket {{ticketNumber}}",
+    "categories": {
+      "UPLOAD": "Upload Problem",
+      "SCANNER_AGENT": "Scanner / Agent",
+      "DICOM_VIEWER": "DICOM Viewer",
+      "ACCOUNT": "Account",
+      "REPORT": "Report",
+      "BILLING": "Billing",
+      "ONBOARDING": "Onboarding",
+      "TRAINING": "Training",
+      "TECHNICAL": "Technical",
+      "OTHER": "Other"
+    },
+    "priorities": {
+      "LOW": { "label": "Low", "hint": "No rush, general question" },
+      "NORMAL": { "label": "Normal", "hint": "Standard issue" },
+      "HIGH": { "label": "High", "hint": "Blocking part of your workflow" },
+      "URGENT": { "label": "Urgent", "hint": "This will alert support immediately" }
+    }
+  },
+  "agentHealthMonitor": {
+    "title": "Agent Health",
+    "backToAllCenters": "Back to all centers",
+    "centerHeading": "{{name}} — Agent Health",
+    "defaultCenterName": "Center",
+    "allCentersOnline": "✓ All centers online",
+    "uptimeLabel": "24h uptime",
+    "currentStatusLabel": "Current status",
+    "unlinkedStudiesLabel": "Unlinked studies",
+    "table": {
+      "checkedAt": "Checked At",
+      "status": "Status",
+      "version": "Version",
+      "queue": "Queue",
+      "unlinked": "Unlinked"
+    },
+    "queueSummary": "{{pending}} pending / {{uploading}} uploading / {{failed}} failed",
+    "versionLabel": "Version: {{version}}",
+    "unlinkedCountLabel": "Unlinked: {{count}}",
+    "pendingCountLabel": "Pending: {{count}}",
+    "failedCountLabel": "Failed: {{count}}",
+    "lastSeenLabel": "Last seen {{time}}",
+    "offlineSinceLabel": "OFFLINE — {{time}}",
+    "statuses": {
+      "ONLINE": "Online",
+      "DEGRADED": "Degraded",
+      "OFFLINE": "Offline",
+      "UNKNOWN": "Unknown"
+    }
+  },
+  "knowledgeBaseManager": {
+    "title": "Knowledge Base",
+    "newArticleButton": "New Article",
+    "newArticleHeading": "New article",
+    "editArticleHeading": "Edit article",
+    "categoryCount": "{{category}} ({{count}})",
+    "publishedBadge": "Published",
+    "draftBadge": "Draft",
+    "saveAsDraft": "Save as draft",
+    "fields": {
+      "slug": "Slug",
+      "titleEnglish": "Title (English)",
+      "titleArabic": "Title (Arabic)",
+      "tags": "Tags (comma separated)",
+      "order": "Order",
+      "contentEnglish": "Content (Markdown, English)",
+      "contentArabic": "Content (Markdown, Arabic)"
+    }
+  },
+  "supportContacts": {
+    "title": "Support Contacts",
+    "editContactTitle": "Edit contact",
+    "table": {
+      "center": "Center",
+      "whatsapp": "WhatsApp",
+      "phone": "Phone",
+      "preferred": "Preferred",
+      "language": "Language",
+      "actions": "Actions"
+    },
+    "preferredLabel": "Preferred: {{value}}",
+    "languageLabel": "Language: {{value}}",
+    "fields": {
+      "whatsappNumber": "WhatsApp number",
+      "primaryPhone": "Primary phone",
+      "secondaryPhone": "Secondary phone",
+      "notes": "Notes"
+    },
+    "preferredChannels": {
+      "WHATSAPP": "WhatsApp",
+      "PHONE": "Phone",
+      "EMAIL": "Email"
+    },
+    "languages": {
+      "AR": "Arabic",
+      "EN": "English"
+    }
+  },
+  "supportDashboard": {
+    "title": "Support Dashboard",
+    "loading": "Loading dashboard…",
+    "openTickets": "Open Tickets",
+    "inProgressCount": "{{count}} in progress",
+    "slaCompliance": "SLA Compliance",
+    "slaBreached": "SLA Breached",
+    "avgResponseTime": "Avg Response Time",
+    "noAlerts": "No unacknowledged alerts.",
+    "ticketsTrend": "Tickets (last 14 days)",
+    "topCategories": "Top Categories"
+  },
+  "supportTicketDetail": {
+    "loading": "Loading ticket…",
+    "notFound": "Ticket not found.",
+    "backToTickets": "Back to tickets",
+    "internal": "Internal",
+    "internalNoteLabel": "Internal note (not shown to center)",
+    "replyPlaceholder": "Type a reply…",
+    "attachFile": "Attach file",
+    "send": "Send",
+    "fields": {
+      "status": "Status",
+      "priority": "Priority",
+      "category": "Category"
+    },
+    "center": "Center",
+    "submittedBy": "Submitted by",
+    "device": "Device",
+    "sla": "SLA",
+    "responseDue": "Response due: {{date}}",
+    "resolutionDue": "Resolution due: {{date}}",
+    "attachments": "Attachments",
+    "attachmentLabel": "Attachment {{index}}",
+    "resolveTicket": "Resolve ticket",
+    "confirmResolve": "Confirm resolve",
+    "resolutionPlaceholder": "Resolution",
+    "rootCausePlaceholder": "Root cause",
+    "preventionActionPlaceholder": "Prevention action",
+    "notAvailable": "N/A"
+  },
+  "supportTicketList": {
+    "title": "Support Tickets",
+    "statusTabs": {
+      "ALL": "All",
+      "OPEN": "Open",
+      "IN_PROGRESS": "In Progress",
+      "WAITING_FOR_CENTER": "Waiting",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "allPriorities": "All priorities",
+    "searchPlaceholder": "Search title, description, ticket #, center…",
+    "table": {
+      "ticketNumber": "Ticket #",
+      "priority": "Priority",
+      "category": "Category",
+      "center": "Center",
+      "title": "Title",
+      "status": "Status",
+      "sla": "SLA",
+      "created": "Created"
+    },
+    "error": "Failed to load tickets.",
+    "noTickets": "No tickets found.",
+    "pagination": "Page {{page}} of {{totalPages}} ({{total}} total)",
+    "prev": "Prev",
+    "next": "Next"
+  },
+  "systemAlerts": {
+    "title": "System Alerts",
+    "allSeverities": "All severities",
+    "severities": {
+      "CRITICAL": "Critical",
+      "WARNING": "Warning",
+      "INFO": "Info"
+    },
+    "table": {
+      "type": "Type",
+      "severity": "Severity",
+      "center": "Center",
+      "message": "Message",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "noAlerts": "No unacknowledged alerts 🎉",
+    "acknowledge": "Acknowledge"
+  }
+}

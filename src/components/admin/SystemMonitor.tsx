@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
+import { formatDateTime } from '../../lib/formatters';
+import Button from '../common/Button';
 import {
   Activity,
   AlertTriangle,
@@ -13,7 +16,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 
-const healthBase = (import.meta.env.VITE_API_URL as string).replace(/\/v\d+\/?$/, '');
+const healthBase = ((import.meta.env.VITE_API_URL as string) ?? '').replace(/\/v\d+\/?$/, '');
 
 interface SystemHealth {
   status: 'healthy' | 'warning' | 'error';
@@ -40,27 +43,28 @@ interface EndpointHealth {
   latency: number | null;
 }
 
+/**
+ * Live backend health dashboard: overall status, database connectivity,
+ * memory usage, and per-endpoint latency/uptime checks. `healthBase` strips
+ * the versioned `/v1` suffix from the API URL since health-check endpoints
+ * live outside the versioned API path.
+ */
 const SystemMonitor: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [endpointHealths, setEndpointHealths] = useState<EndpointHealth[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  useEffect(() => {
-    fetchSystemData();
-    const interval = setInterval(fetchSystemData, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchSystemData = async () => {
+  const fetchSystemData = useCallback(async () => {
     try {
       setLoading(true);
 
       const endpointDefs = [
-        { path: `${healthBase}/health`, label: 'General health' },
-        { path: `${healthBase}/health/liveness`, label: 'Liveness' },
-        { path: `${healthBase}/health/readiness`, label: 'Readiness' },
+        { path: `${healthBase}/health`, label: t('admin:systemMonitor.endpoints.generalHealth') },
+        { path: `${healthBase}/health/liveness`, label: t('admin:systemMonitor.endpoints.liveness') },
+        { path: `${healthBase}/health/readiness`, label: t('admin:systemMonitor.endpoints.readiness') },
       ];
 
       const [readinessResult, ...endpointResults] = await Promise.allSettled([
@@ -113,17 +117,23 @@ const SystemMonitor: React.FC = () => {
         setError('');
       } else {
         setHealth(null);
-        setError('Unable to reach health endpoint. The server may be down.');
+        setError(t('admin:systemMonitor.readinessError'));
       }
 
       setLastUpdated(new Date());
-    } catch (err: any) {
-      setError('Unable to fetch system metrics.');
+    } catch {
+      setError(t('admin:systemMonitor.fetchError'));
       setHealth(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchSystemData();
+    const interval = setInterval(fetchSystemData, 30000);
+    return () => clearInterval(interval);
+  }, [fetchSystemData]);
 
   const getStatusIcon = (status: string) => {
     if (status === 'healthy' || status === 'up' || status === 'operational') {
@@ -136,13 +146,13 @@ const SystemMonitor: React.FC = () => {
   };
 
   const formatUptime = (seconds: number) => {
-    if (!seconds) return '—';
+    if (!seconds) return t('admin:systemMonitor.uptimeUnknown');
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor((seconds % 86400) / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    return `${minutes}m`;
+    if (days > 0) return t('admin:systemMonitor.uptimeDaysHours', { days, hours });
+    if (hours > 0) return t('admin:systemMonitor.uptimeHoursMinutes', { hours, minutes });
+    return t('admin:systemMonitor.uptimeMinutes', { minutes });
   };
 
   if (loading && !health) {
@@ -157,21 +167,23 @@ const SystemMonitor: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">System Monitor</h1>
-          <p className="mt-1 text-secondary-500">Real-time system health and performance metrics</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('admin:systemMonitor.title')}</h1>
+          <p className="mt-1 text-secondary-500">{t('admin:systemMonitor.subtitle')}</p>
         </div>
         <div className="flex items-center gap-4">
           <p className="hidden text-sm text-secondary-400 sm:block">
-            Last updated: {lastUpdated.toLocaleTimeString()}
+            {t('admin:systemMonitor.lastUpdated', { time: formatDateTime(lastUpdated) })}
           </p>
-          <button
+          <Button
+            variant="ghost"
+            icon
+            size="md"
             onClick={fetchSystemData}
             disabled={loading}
-            className="rounded-xl p-2 transition-colors hover:bg-secondary-100 disabled:opacity-50"
-            title="Refresh"
+            title={t('admin:systemMonitor.refresh')}
           >
             <RefreshCw size={20} className={cn('text-secondary-600', loading && 'animate-spin')} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -190,8 +202,12 @@ const SystemMonitor: React.FC = () => {
         >
           {getStatusIcon(health.status)}
           <span className={cn('font-medium', health.status === 'healthy' ? 'text-green-700' : 'text-amber-700')}>
-            System Status:{' '}
-            <strong>{health.status === 'healthy' ? 'All Systems Operational' : 'Some Issues Detected'}</strong>
+            {t('admin:systemMonitor.systemStatus')}{' '}
+            <strong>
+              {health.status === 'healthy'
+                ? t('admin:systemMonitor.allSystemsOperational')
+                : t('admin:systemMonitor.someIssuesDetected')}
+            </strong>
           </span>
         </div>
       )}
@@ -205,7 +221,7 @@ const SystemMonitor: React.FC = () => {
                 {formatUptime(health.api.uptime)}
               </span>
             </div>
-            <p className="text-sm text-secondary-500">System Uptime</p>
+            <p className="text-sm text-secondary-500">{t('admin:systemMonitor.systemUptime')}</p>
           </div>
 
           <div className="stat-card">
@@ -215,7 +231,7 @@ const SystemMonitor: React.FC = () => {
                 {health.database.responseTime}ms
               </span>
             </div>
-            <p className="text-sm text-secondary-500">DB Response Time</p>
+            <p className="text-sm text-secondary-500">{t('admin:systemMonitor.dbResponseTime')}</p>
           </div>
 
           <div className="stat-card">
@@ -225,7 +241,7 @@ const SystemMonitor: React.FC = () => {
                 {health.memory.heapPercent.toFixed(1)}%
               </span>
             </div>
-            <p className="text-sm text-secondary-500">Heap Memory Used</p>
+            <p className="text-sm text-secondary-500">{t('admin:systemMonitor.heapMemoryUsed')}</p>
           </div>
         </div>
       )}
@@ -236,25 +252,25 @@ const SystemMonitor: React.FC = () => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Database className="text-blue-600" size={20} />
-                <h3 className="font-semibold text-secondary-900">Database</h3>
+                <h3 className="font-semibold text-secondary-900">{t('admin:systemMonitor.database')}</h3>
               </div>
               {getStatusIcon(health.database.status)}
             </div>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-secondary-500">Response Time</span>
+                <span className="text-secondary-500">{t('admin:systemMonitor.responseTime')}</span>
                 <span className="font-medium text-secondary-900">{health.database.responseTime}ms</span>
               </div>
               <div className="mt-4 border-t border-secondary-100 pt-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-secondary-500">Health</span>
+                  <span className="text-sm text-secondary-500">{t('admin:systemMonitor.health')}</span>
                   <span
                     className={cn(
                       'text-sm font-medium',
                       health.database.status === 'up' ? 'text-green-600' : 'text-red-600'
                     )}
                   >
-                    {health.database.status === 'up' ? 'Operational' : 'Down'}
+                    {health.database.status === 'up' ? t('admin:systemMonitor.operational') : t('admin:systemMonitor.down')}
                   </span>
                 </div>
               </div>
@@ -265,14 +281,14 @@ const SystemMonitor: React.FC = () => {
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Cpu className="text-purple-600" size={20} />
-                <h3 className="font-semibold text-secondary-900">Memory Usage</h3>
+                <h3 className="font-semibold text-secondary-900">{t('admin:systemMonitor.memoryUsage')}</h3>
               </div>
               <Activity className="text-green-500" size={20} />
             </div>
             <div className="space-y-4">
               <div className="space-y-1">
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary-500">Heap Memory</span>
+                  <span className="text-secondary-500">{t('admin:systemMonitor.heapMemory')}</span>
                   <span className="font-medium text-secondary-900">{health.memory.heap} MB</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary-100">
@@ -288,11 +304,11 @@ const SystemMonitor: React.FC = () => {
                     style={{ width: `${Math.min(100, health.memory.heapPercent)}%` }}
                   />
                 </div>
-                <p className="text-right text-xs text-secondary-400">{health.memory.heapPercent.toFixed(1)}%</p>
+                <p className="text-end text-xs text-secondary-400">{health.memory.heapPercent.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary-500">RSS Memory</span>
+                  <span className="text-secondary-500">{t('admin:systemMonitor.rssMemory')}</span>
                   <span className="font-medium text-secondary-900">{health.memory.rss} MB</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary-100">
@@ -308,7 +324,7 @@ const SystemMonitor: React.FC = () => {
                     style={{ width: `${Math.min(100, health.memory.rssPercent)}%` }}
                   />
                 </div>
-                <p className="text-right text-xs text-secondary-400">{health.memory.rssPercent.toFixed(1)}%</p>
+                <p className="text-end text-xs text-secondary-400">{health.memory.rssPercent.toFixed(1)}%</p>
               </div>
             </div>
           </div>
@@ -317,7 +333,7 @@ const SystemMonitor: React.FC = () => {
 
       {endpointHealths.length > 0 && (
         <div className="card p-6">
-          <h3 className="mb-4 font-semibold text-secondary-900">API Health Checks</h3>
+          <h3 className="mb-4 font-semibold text-secondary-900">{t('admin:systemMonitor.apiHealthChecks')}</h3>
           <div className="space-y-3">
             {endpointHealths.map((ep) => (
               <div
@@ -348,7 +364,9 @@ const SystemMonitor: React.FC = () => {
                         : 'bg-red-100 text-red-700'
                     )}
                   >
-                    {ep.status}
+                    {ep.status === 'operational'
+                      ? t('admin:systemMonitor.statusOperational')
+                      : t('admin:systemMonitor.statusDown')}
                   </span>
                 </div>
               </div>

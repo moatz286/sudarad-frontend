@@ -1,56 +1,36 @@
 // contexts/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as authApi from '../api/auth';
 import api from '../api/axios';
+import type { User, RegisterData } from '../types';
+import { AuthContext } from '../hooks/useAuth';
 
-interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'REGISTRAR';
-  isActive: boolean;
-  createdAt: string;
-  lastLogin?: string;
-  medicalCenter?: {
-    id: string;
-    name: string;
-  };
-}
+// Auto-logout after this long without any user activity.
+const INACTIVITY_MS = 30 * 60 * 1000;
 
-interface RegisterData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  centerName?: string;
-  licenseNumber?: string;
-  institution?: string;
-  graduationYear?: number;
-}
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  isInitializing: boolean;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-
+/**
+ * Provides the `AuthContext` value for the whole app: the current user,
+ * login/register/logout actions, and session restoration on load.
+ *
+ * On mount, if an `accessToken` is in localStorage it's applied as the
+ * default axios Authorization header, and the user is populated in two
+ * steps: first optimistically by decoding the JWT payload directly (since
+ * `/auth/me` was unreliable at one point), then overwritten with the full
+ * profile from `authApi.getCurrentUser()` so fields like `onboardingComplete`
+ * are accurate — if that second fetch fails, the token-decoded user is kept
+ * rather than clearing the session. A token that can't even be decoded clears
+ * both stored tokens and the auth header, forcing a fresh login.
+ *
+ * `login`/`register` persist the returned tokens to localStorage and set the
+ * axios default header immediately so subsequent requests are authenticated
+ * without waiting for a re-render. `logout` best-effort notifies the backend
+ * (ignoring failures) but always clears local session state regardless.
+ *
+ * While a user is present, an inactivity timer (`INACTIVITY_MS` = 30 min)
+ * resets on mouse/keyboard/touch/scroll activity and calls `logout()` if it
+ * ever fires — this duplicates `useInactivityLogout`'s behavior inline rather
+ * than using that hook.
+ */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,8 +55,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Since /auth/me returns 404, we'll decode the JWT token to get user info
         try {
           const payload = JSON.parse(atob(token.split('.')[1]));
-          
-          // Extract user info from token payload
           const userFromToken: User = {
             id: payload.sub || payload.userId,
             email: payload.email,
@@ -86,18 +64,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isActive: true,
             createdAt: new Date().toISOString(),
           };
-          
           setUser(userFromToken);
-        } catch (decodeError) {
-          console.error('Failed to decode token:', decodeError);
-          // If we can't decode token, try the API endpoint as fallback
-          try {
-            const userData = await authApi.getCurrentUser();
-            setUser(userData);
-          } catch (apiError) {
-            console.error('Failed to get user from API:', apiError);
-            throw new Error('Session validation failed');
-          }
+        } catch {
+          // token decode failed — fall through to /auth/me below
+        }
+
+        // Always fetch full profile so onboardingComplete is up-to-date
+        try {
+          const userData = await authApi.getCurrentUser();
+          setUser('data' in userData ? userData.data : userData);
+        } catch {
+          // /auth/me failed — keep the token-decoded user if we have it
         }
       } catch (error) {
         console.error('Session validation failed:', error);
@@ -149,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       if (user?.id) {
         await authApi.logout(user.id);
@@ -157,13 +134,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Logout API error:', error);
     } finally {
-      // Clear storage and state regardless of API success
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
       delete api.defaults.headers.common['Authorization'];
       setUser(null);
     }
-  };
+  }, [user]);
+
+  // Auto-logout after 30 minutes of inactivity
+  const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const reset = () => {
+      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+      inactivityTimer.current = setTimeout(() => {
+        logout();
+      }, INACTIVITY_MS);
+    };
+
+    const events = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'click', 'scroll'];
+    events.forEach(e => window.addEventListener(e, reset, { passive: true }));
+    reset();
+
+    return () => {
+      events.forEach(e => window.removeEventListener(e, reset));
+      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+    };
+  }, [user, logout]);
 
   return (
     <AuthContext.Provider

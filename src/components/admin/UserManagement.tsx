@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import {
   Search,
@@ -15,6 +16,8 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
+import Button from '../common/Button';
 
 interface User {
   id: string;
@@ -27,7 +30,9 @@ interface User {
   lastLogin?: string;
 }
 
+/** System-admin listing of all platform users with search, role filtering, and activate/deactivate actions. */
 const UserManagement: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,25 +43,24 @@ const UserManagement: React.FC = () => {
 
   const [filterRole, setFilterRole] = useState<string>('all');
 
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/users');
+      const usersData = response.data?.data || response.data || [];
+      setUsers(Array.isArray(usersData) ? usersData : []);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      setError(t('admin:userManagement.loadError'));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     fetchUsers();
-  }, []);
-
-  // UserManagement.tsx - Already correct, using /users
-const fetchUsers = async () => {
-  setLoading(true);
-  setError('');
-  try {
-    const response = await api.get('/users'); // This is correct
-    const usersData = response.data?.data || response.data || [];
-    setUsers(Array.isArray(usersData) ? usersData : []);
-  } catch (error) {
-    console.error('Failed to fetch users:', error);
-    setError('Failed to load users');
-  } finally {
-    setLoading(false);
-  }
-};
+  }, [fetchUsers]);
 
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
     try {
@@ -68,8 +72,17 @@ const fetchUsers = async () => {
       );
     } catch (error) {
       console.error('Failed to toggle user status:', error);
-      setError('Failed to update user status');
+      setError(t('admin:userManagement.updateError'));
     }
+  };
+
+  const getRoleLabel = (role: string) => {
+    const labels: Record<string, string> = {
+      SYSTEM_ADMIN: t('admin:userManagement.roles.systemAdmin'),
+      MEDICAL_CENTER_ADMIN: t('admin:userManagement.roles.centerAdmin'),
+      RADIOLOGIST: t('admin:userManagement.roles.radiologist'),
+    };
+    return labels[role] ?? role.replace('_', ' ');
   };
 
   const getRoleBadgeColor = (role: string) => {
@@ -118,15 +131,12 @@ const fetchUsers = async () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">User Management</h1>
-          <p className="text-secondary-500 mt-1">Manage system users and their permissions</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('admin:userManagement.title')}</h1>
+          <p className="text-secondary-500 mt-1">{t('admin:userManagement.subtitle')}</p>
         </div>
-        <button
-          onClick={fetchUsers}
-          className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-        >
+        <Button variant="ghost" icon size="md" onClick={fetchUsers}>
           <RefreshCw size={20} className="text-secondary-600" />
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -142,37 +152,37 @@ const fetchUsers = async () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
             <input
               type="text"
-              placeholder="Search users by name or email..."
+              placeholder={t('admin:userManagement.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
           <select
             value={filterRole}
             onChange={(e) => setFilterRole(e.target.value)}
-            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+            className="px-4 py-2 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-100"
           >
-            <option value="all">All Roles</option>
-            <option value="SYSTEM_ADMIN">System Admin</option>
-            <option value="MEDICAL_CENTER_ADMIN">Center Admin</option>
-            <option value="RADIOLOGIST">Radiologist</option>
+            <option value="all">{t('admin:userManagement.allRoles')}</option>
+            <option value="SYSTEM_ADMIN">{t('admin:userManagement.roles.systemAdmin')}</option>
+            <option value="MEDICAL_CENTER_ADMIN">{t('admin:userManagement.roles.centerAdmin')}</option>
+            <option value="RADIOLOGIST">{t('admin:userManagement.roles.radiologist')}</option>
           </select>
         </div>
       </div>
 
       {/* Users Table */}
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="px-6 py-4 text-left">User</th>
-                <th className="px-6 py-4 text-left">Email</th>
-                <th className="px-6 py-4 text-left">Role</th>
-                <th className="px-6 py-4 text-left">Status</th>
-                <th className="px-6 py-4 text-left">Joined</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4 text-start">{t('admin:userManagement.table.user')}</th>
+                <th className="px-6 py-4 text-start">{t('admin:userManagement.table.email')}</th>
+                <th className="px-6 py-4 text-start">{t('admin:userManagement.table.role')}</th>
+                <th className="px-6 py-4 text-start">{t('admin:userManagement.table.status')}</th>
+                <th className="px-6 py-4 text-start">{t('admin:userManagement.table.joined')}</th>
+                <th className="px-6 py-4 text-end">{t('admin:userManagement.table.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -188,7 +198,7 @@ const fetchUsers = async () => {
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold">
+                        <div className="w-10 h-10 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-semibold">
                           {user.firstName[0]}{user.lastName[0]}
                         </div>
                         <div>
@@ -206,7 +216,7 @@ const fetchUsers = async () => {
                     </td>
                     <td className="px-6 py-4">
                       <span className={cn("badge", getRoleBadgeColor(user.role))}>
-                        {user.role.replace('_', ' ')}
+                        {getRoleLabel(user.role)}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -214,36 +224,42 @@ const fetchUsers = async () => {
                         "badge",
                         user.isActive ? "badge-success" : "badge-error"
                       )}>
-                        {user.isActive ? 'Active' : 'Inactive'}
+                        {user.isActive ? t('admin:userManagement.active') : t('admin:userManagement.inactive')}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <Calendar size={16} className="text-secondary-400" />
                         <span className="text-secondary-600">
-                          {format(new Date(user.createdAt), 'MMM dd, yyyy')}
+                          {format(new Date(user.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() })}
                         </span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="md"
                           onClick={() => setSelectedUser(user)}
-                          className="p-2 hover:bg-secondary-100 rounded-lg transition-colors"
+                          className="rounded-lg"
                         >
                           <Eye size={18} className="text-secondary-600" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="md"
                           onClick={() => handleToggleUserStatus(user.id, user.isActive)}
                           className={cn(
-                            "p-2 rounded-lg transition-colors",
-                            user.isActive 
-                              ? "hover:bg-red-50 text-red-600" 
+                            "rounded-lg",
+                            user.isActive
+                              ? "hover:bg-red-50 text-red-600"
                               : "hover:bg-green-50 text-green-600"
                           )}
                         >
                           {user.isActive ? <UserX size={18} /> : <UserCheck size={18} />}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </motion.tr>
@@ -253,29 +269,108 @@ const fetchUsers = async () => {
           </table>
         </div>
 
+        <div className="divide-y divide-slate-50 sm:hidden">
+          <AnimatePresence>
+            {paginatedUsers.map((user, index) => (
+              <motion.div
+                key={user.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="space-y-2 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-semibold">
+                      {user.firstName[0]}{user.lastName[0]}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-secondary-900">
+                        {user.firstName} {user.lastName}
+                      </p>
+                      <p className="truncate text-xs text-secondary-500">{user.email}</p>
+                    </div>
+                  </div>
+                  <span className={cn(
+                    "badge shrink-0",
+                    user.isActive ? "badge-success" : "badge-error"
+                  )}>
+                    {user.isActive ? t('admin:userManagement.active') : t('admin:userManagement.inactive')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className={cn("badge", getRoleBadgeColor(user.role))}>
+                    {getRoleLabel(user.role)}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => setSelectedUser(user)}
+                      className="rounded-lg"
+                    >
+                      <Eye size={18} className="text-secondary-600" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => handleToggleUserStatus(user.id, user.isActive)}
+                      className={cn(
+                        "rounded-lg",
+                        user.isActive
+                          ? "hover:bg-red-50 text-red-600"
+                          : "hover:bg-green-50 text-green-600"
+                      )}
+                    >
+                      {user.isActive ? <UserX size={18} /> : <UserCheck size={18} />}
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-secondary-500">
+                  <Calendar size={14} className="text-secondary-400" />
+                  <span>{t('admin:userManagement.joinedOn', { date: format(new Date(user.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) })}</span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
         {/* Pagination */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-secondary-100">
           <p className="text-sm text-secondary-500">
-            Showing {page * rowsPerPage + 1} to {Math.min((page + 1) * rowsPerPage, filteredUsers.length)} of {filteredUsers.length} users
+            {t('admin:userManagement.showingRange', {
+              from: page * rowsPerPage + 1,
+              to: Math.min((page + 1) * rowsPerPage, filteredUsers.length),
+              count: filteredUsers.length,
+            })}
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setPage(p => Math.max(0, p - 1))}
               disabled={page === 0}
-              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg"
             >
               <ChevronLeft size={20} />
-            </button>
+            </Button>
             <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-              Page {page + 1} of {Math.ceil(filteredUsers.length / rowsPerPage)}
+              {t('admin:userManagement.pageOf', { current: page + 1, total: Math.ceil(filteredUsers.length / rowsPerPage) })}
             </span>
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setPage(p => p + 1)}
               disabled={(page + 1) * rowsPerPage >= filteredUsers.length}
-              className="p-2 hover:bg-secondary-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg"
             >
               <ChevronRight size={20} />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -294,24 +389,21 @@ const fetchUsers = async () => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-slate-100 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-secondary-900">User Details</h2>
-                  <button
-                    onClick={() => setSelectedUser(null)}
-                    className="p-2 hover:bg-secondary-100 rounded-xl transition-colors"
-                  >
+                  <h2 className="text-2xl font-bold text-secondary-900">{t('admin:userManagement.details.title')}</h2>
+                  <Button variant="ghost" icon size="md" onClick={() => setSelectedUser(null)}>
                     <MoreVertical size={20} />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-6">
                   {/* User Header */}
                   <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+                    <div className="w-20 h-20 rounded-full bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white text-2xl font-bold">
                       {selectedUser.firstName[0]}{selectedUser.lastName[0]}
                     </div>
                     <div>
@@ -325,53 +417,49 @@ const fetchUsers = async () => {
                   {/* Details Grid */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-1">Role</p>
+                      <p className="text-sm text-secondary-500 mb-1">{t('admin:userManagement.table.role')}</p>
                       <span className={cn("badge", getRoleBadgeColor(selectedUser.role))}>
-                        {selectedUser.role.replace('_', ' ')}
+                        {getRoleLabel(selectedUser.role)}
                       </span>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-1">Status</p>
+                      <p className="text-sm text-secondary-500 mb-1">{t('admin:userManagement.table.status')}</p>
                       <span className={cn(
                         "badge",
                         selectedUser.isActive ? "badge-success" : "badge-error"
                       )}>
-                        {selectedUser.isActive ? 'Active' : 'Inactive'}
+                        {selectedUser.isActive ? t('admin:userManagement.active') : t('admin:userManagement.inactive')}
                       </span>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-1">Joined</p>
+                      <p className="text-sm text-secondary-500 mb-1">{t('admin:userManagement.table.joined')}</p>
                       <p className="font-medium">
-                        {format(new Date(selectedUser.createdAt), 'MMMM dd, yyyy')}
+                        {format(new Date(selectedUser.createdAt), 'MMMM dd, yyyy', { locale: dateFnsLocale() })}
                       </p>
                     </div>
                     <div className="p-4 bg-secondary-50 rounded-xl">
-                      <p className="text-sm text-secondary-500 mb-1">Last Login</p>
+                      <p className="text-sm text-secondary-500 mb-1">{t('admin:userManagement.details.lastLogin')}</p>
                       <p className="font-medium">
-                        {selectedUser.lastLogin 
-                          ? format(new Date(selectedUser.lastLogin), 'MMMM dd, yyyy HH:mm')
-                          : 'Never'}
+                        {selectedUser.lastLogin
+                          ? format(new Date(selectedUser.lastLogin), 'MMMM dd, yyyy HH:mm', { locale: dateFnsLocale() })
+                          : t('admin:userManagement.details.never')}
                       </p>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="flex justify-end gap-3 pt-4 border-t border-secondary-100">
-                    <button
+                    <Button variant="secondary"
                       onClick={() => setSelectedUser(null)}
-                      className="btn-secondary"
                     >
-                      Close
-                    </button>
-                    <button
+                      {t('common:actions.close')}
+                    </Button>
+                    <Button
+                      variant={selectedUser.isActive ? 'destructive' : 'primary'}
                       onClick={() => handleToggleUserStatus(selectedUser.id, selectedUser.isActive)}
-                      className={cn(
-                        "btn-primary",
-                        selectedUser.isActive ? "bg-red-600 hover:bg-red-700" : ""
-                      )}
                     >
-                      {selectedUser.isActive ? 'Deactivate User' : 'Activate User'}
-                    </button>
+                      {selectedUser.isActive ? t('admin:userManagement.details.deactivate') : t('admin:userManagement.details.activate')}
+                    </Button>
                   </div>
                 </div>
               </div>

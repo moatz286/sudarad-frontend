@@ -2,35 +2,22 @@
 // Provides a global upload queue so DICOM uploads continue in the background
 // while the user navigates away from the upload page.
 
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { UploadContext, type UploadFn, type UploadItem } from '../hooks/useUpload';
 
-export type UploadStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
-
-export interface UploadItem {
-  id: string;
-  fileName: string;
-  /** 0–100 */
-  progress: number;
-  status: UploadStatus;
-  error?: string;
-  /** study id returned by the server once complete */
-  studyId?: string;
-}
-
-type UploadFn = (onProgress: (pct: number) => void) => Promise<{ studyId: string }>;
-
-interface UploadContextValue {
-  uploads: UploadItem[];
-  /** Call this from the upload page to hand off a study upload to the background tray */
-  enqueueUpload: (displayName: string, uploadFn: UploadFn) => void;
-  retryUpload: (id: string) => void;
-  dismissUpload: (id: string) => void;
-  clearCompleted: () => void;
-  hasPendingUploads: boolean;
-}
-
-const UploadContext = createContext<UploadContextValue | null>(null);
-
+/**
+ * Provides the `UploadContext` value backing the global background-upload
+ * tray. Each queued item's actual upload function is kept in a `Map` ref
+ * (not React state) since functions can't be serialized/diffed the way state
+ * is meant to be — only the serializable progress/status metadata lives in
+ * `uploads` state, which is what drives re-renders.
+ *
+ * `runUpload` drives one item through `queued → uploading → processing →
+ * done`/`error`; the `processing` step holds for 1.5s after upload completes
+ * purely as a UX pause before flipping to `done` (the backend has already
+ * finished by then), and `retryUpload` re-invokes the same stored upload
+ * function for a failed item.
+ */
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const idCounter = useRef(0);
@@ -99,10 +86,4 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       {children}
     </UploadContext.Provider>
   );
-};
-
-export const useUpload = (): UploadContextValue => {
-  const ctx = useContext(UploadContext);
-  if (!ctx) throw new Error('useUpload must be used inside <UploadProvider>');
-  return ctx;
 };

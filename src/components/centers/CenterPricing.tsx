@@ -1,16 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '../../lib/utils';
+import { useTranslation } from 'react-i18next';
+import { cn, getErrorMessage } from '../../lib/utils';
 import { Plus, Edit2, CheckCircle, XCircle, RefreshCw, Save, LoaderCircle } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import VerificationGuard from '../common/VerificationGuard';
 import { addCenterPricing, getCenterPricing, getMyCenter, updateCenterPricing } from '../../api/centers';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import type { CenterPricing as CenterPricingType } from '../../types';
+import Button from '../common/Button';
+import { formatDate } from '../../lib/formatters';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
+/**
+ * Lets a medical center admin view and edit their per-modality pricing,
+ * gated behind {@link VerificationGuard} since unverified centers can't
+ * manage pricing. New/changed prices go through `addCenterPricing`/
+ * `updateCenterPricing`, which create rows in an unapproved state pending
+ * system-admin review (see {@link PricingApproval}).
+ */
 const CenterPricing: React.FC = () => {
+    const { t } = useTranslation(['pricing', 'common']);
     useAuth();
     const [pricing, setPricing] = useState<CenterPricingType[]>([]);
     const [loading, setLoading] = useState(true);
@@ -25,9 +36,20 @@ const CenterPricing: React.FC = () => {
     const [error, setError] = useState('');
     const [centerId, setCenterId] = useState<string | null>(null);
 
-    useEffect(() => { fetchCenterId(); }, []);
+    const fetchPricing = useCallback(async (id: string) => {
+        try {
+            setError('');
+            const response = await getCenterPricing(id);
+            setPricing(Array.isArray(response) ? response : []);
+        } catch {
+            setError(t('pricing:errors.loadFailed'));
+            setPricing([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [t]);
 
-    const fetchCenterId = async () => {
+    const fetchCenterId = useCallback(async () => {
         setLoading(true);
         try {
             const response = await getMyCenter();
@@ -38,23 +60,12 @@ const CenterPricing: React.FC = () => {
                 throw new Error('No center found');
             }
         } catch {
-            setError('Unable to load center information.');
+            setError(t('pricing:errors.centerLoadFailed'));
             setLoading(false);
         }
-    };
+    }, [fetchPricing, t]);
 
-    const fetchPricing = async (id: string) => {
-        try {
-            setError('');
-            const response = await getCenterPricing(id);
-            setPricing(Array.isArray(response) ? response : []);
-        } catch {
-            setError('Failed to load pricing data');
-            setPricing([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+    useEffect(() => { fetchCenterId(); }, [fetchCenterId]);
 
     const handleUpdate = async (item: CenterPricingType) => {
         if (!centerId) return;
@@ -64,10 +75,10 @@ const CenterPricing: React.FC = () => {
             await updateCenterPricing(item.id, item.modality, item.modalitySubtype, editPrice);
             setPricing(pricing.map(p => p.id === item.id ? { ...p, price: editPrice, isApproved: false } : p));
             setEditingId(null);
-            setSuccess('Pricing updated. Waiting for admin approval.');
+            setSuccess(t('pricing:success.updated'));
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to update pricing');
+        } catch (err) {
+            setError(getErrorMessage(err, t('pricing:errors.updateFailed')));
         } finally {
             setSaving(false);
         }
@@ -76,11 +87,11 @@ const CenterPricing: React.FC = () => {
     const handleAdd = async () => {
         if (!centerId) return;
         if (!newModality || !newSubtype || !newPrice) {
-            setError('Please select a modality, subtype, and enter a price.');
+            setError(t('pricing:errors.validation'));
             return;
         }
         if (pricing.some(p => p.modality === newModality && p.modalitySubtype === newSubtype)) {
-            setError(`Pricing for ${newModality} — ${newSubtype} already exists.`);
+            setError(t('pricing:errors.duplicate', { modality: newModality, subtype: newSubtype }));
             return;
         }
         setSaving(true);
@@ -92,10 +103,10 @@ const CenterPricing: React.FC = () => {
             setNewSubtype('');
             setNewPrice(0);
             setShowAddForm(false);
-            setSuccess('Pricing added. Waiting for admin approval.');
+            setSuccess(t('pricing:success.added'));
             setTimeout(() => setSuccess(''), 3000);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to add pricing');
+        } catch (err) {
+            setError(getErrorMessage(err, t('pricing:errors.addFailed')));
         } finally {
             setSaving(false);
         }
@@ -121,16 +132,16 @@ const CenterPricing: React.FC = () => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-secondary-900">Pricing Management</h1>
-                        <p className="mt-1 text-secondary-500">Set prices per modality and study type</p>
+                        <h1 className="text-3xl font-bold text-secondary-900">{t('pricing:title')}</h1>
+                        <p className="mt-1 text-secondary-500">{t('pricing:subtitle')}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button onClick={() => centerId && fetchPricing(centerId)} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors" title="Refresh">
+                        <Button variant="ghost" icon size="md" onClick={() => centerId && fetchPricing(centerId)} title={t('pricing:refresh') as string}>
                             <RefreshCw size={20} className="text-secondary-600" />
-                        </button>
-                        <button onClick={() => setShowAddForm(true)} className="btn-primary inline-flex items-center gap-2" disabled={!centerId}>
-                            <Plus size={16} /> Add Pricing
-                        </button>
+                        </Button>
+                        <Button variant="primary" onClick={() => setShowAddForm(true)} className="inline-flex items-center gap-2" disabled={!centerId}>
+                            <Plus size={16} /> {t('pricing:addPricing')}
+                        </Button>
                     </div>
                 </div>
 
@@ -139,10 +150,10 @@ const CenterPricing: React.FC = () => {
 
                 {pricing.length === 0 ? (
                     <div className="card p-12 text-center">
-                        <p className="text-secondary-500">No pricing configured yet</p>
-                        <button onClick={() => setShowAddForm(true)} className="btn-primary mt-4 inline-block" disabled={!centerId}>
-                            Add Your First Pricing
-                        </button>
+                        <p className="text-secondary-500">{t('pricing:noPricingConfigured')}</p>
+                        <Button variant="primary" onClick={() => setShowAddForm(true)} className="mt-4 inline-block" disabled={!centerId}>
+                            {t('pricing:addFirstPricing')}
+                        </Button>
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -151,14 +162,15 @@ const CenterPricing: React.FC = () => {
                                 <div className="px-6 py-3 bg-secondary-50 border-b border-secondary-100">
                                     <span className="font-semibold text-secondary-800 text-sm tracking-wide">{modality}</span>
                                 </div>
+                                <div className="hidden overflow-x-auto sm:block">
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-secondary-100">
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Study Type</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Price (SDG)</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Status</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wide">Approved At</th>
-                                            <th className="px-6 py-3 text-right text-xs font-semibold text-secondary-500 uppercase tracking-wide">Actions</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">{t('pricing:table.studyType')}</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">{t('pricing:table.price')}</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">{t('pricing:table.status')}</th>
+                                            <th className="px-6 py-3 text-start text-xs font-semibold text-secondary-500 uppercase tracking-wide">{t('pricing:table.approvedAt')}</th>
+                                            <th className="px-6 py-3 text-end text-xs font-semibold text-secondary-500 uppercase tracking-wide">{t('pricing:table.actions')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-secondary-100">
@@ -183,30 +195,81 @@ const CenterPricing: React.FC = () => {
                                                         item.isApproved ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
                                                     )}>
                                                         {item.isApproved ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                                                        {item.isApproved ? 'Approved' : 'Pending Approval'}
+                                                        {item.isApproved ? t('pricing:status.approved') : t('pricing:status.pendingApproval')}
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-secondary-500 text-sm">
-                                                    {item.approvedAt ? new Date(item.approvedAt).toLocaleDateString() : '-'}
+                                                    {item.approvedAt ? formatDate(item.approvedAt) : '-'}
                                                 </td>
-                                                <td className="px-6 py-4 text-right">
+                                                <td className="px-6 py-4 text-end">
                                                     {editingId === item.id ? (
-                                                        <button onClick={() => handleUpdate(item)} disabled={saving} className="text-green-600 hover:text-green-700 p-1 disabled:opacity-50">
+                                                        <Button variant="ghost" icon size="xs" onClick={() => handleUpdate(item)} disabled={saving} className="text-green-600 hover:text-green-700 hover:bg-transparent">
                                                             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={18} />}
-                                                        </button>
+                                                        </Button>
                                                     ) : (
-                                                        <button
+                                                        <Button
+                                                            variant="ghost"
+                                                            icon
+                                                            size="xs"
                                                             onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
-                                                            className="text-blue-600 hover:text-blue-700 p-1"
+                                                            className="text-blue-600 hover:text-blue-700 hover:bg-transparent"
                                                         >
                                                             <Edit2 size={18} />
-                                                        </button>
+                                                        </Button>
                                                     )}
                                                 </td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
+                                </div>
+
+                                <div className="divide-y divide-secondary-100 sm:hidden">
+                                    {items.map(item => (
+                                        <div key={item.id} className="space-y-2 p-4">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <p className="truncate text-secondary-900 font-medium">{item.modalitySubtype}</p>
+                                                <span className={cn(
+                                                    'shrink-0 px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1',
+                                                    item.isApproved ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                                                )}>
+                                                    {item.isApproved ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                                                    {item.isApproved ? t('pricing:status.approved') : t('pricing:status.pendingApproval')}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-3">
+                                                {editingId === item.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editPrice}
+                                                        onChange={e => setEditPrice(parseFloat(e.target.value))}
+                                                        className="w-32 px-3 py-1 border border-secondary-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                                                    />
+                                                ) : (
+                                                    <span className="text-secondary-900">SDG {item.price}</span>
+                                                )}
+                                                {editingId === item.id ? (
+                                                    <Button variant="ghost" icon size="xs" onClick={() => handleUpdate(item)} disabled={saving} className="shrink-0 text-green-600 hover:text-green-700 hover:bg-transparent">
+                                                        {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={18} />}
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        variant="ghost"
+                                                        icon
+                                                        size="xs"
+                                                        onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
+                                                        className="shrink-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                                                    >
+                                                        <Edit2 size={18} />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary-500">
+                                                <span>{t('pricing:table.approvedAt')}: {item.approvedAt ? formatDate(item.approvedAt) : '-'}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -222,33 +285,35 @@ const CenterPricing: React.FC = () => {
                         >
                             <motion.div
                                 initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-                                className="bg-white rounded-3xl max-w-md w-full"
+                                className="bg-slate-100 rounded-3xl max-w-md w-full"
                                 onClick={e => e.stopPropagation()}
                             >
                                 <div className="p-6 space-y-4">
-                                    <h2 className="text-2xl font-bold text-secondary-900">Add Pricing</h2>
+                                    <h2 className="text-2xl font-bold text-secondary-900">{t('pricing:addForm.title')}</h2>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Modality</label>
+                                        <label htmlFor="center-pricing-new-modality" className="block text-sm font-medium text-secondary-700 mb-1">{t('pricing:addForm.modalityLabel')}</label>
                                         <select
+                                            id="center-pricing-new-modality"
                                             value={newModality}
                                             onChange={e => { setNewModality(e.target.value); setNewSubtype(''); }}
                                             className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                                         >
-                                            <option value="">Select modality</option>
+                                            <option value="">{t('pricing:addForm.selectModality')}</option>
                                             {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Study Type</label>
+                                        <label htmlFor="center-pricing-new-subtype" className="block text-sm font-medium text-secondary-700 mb-1">{t('pricing:addForm.studyTypeLabel')}</label>
                                         <select
+                                            id="center-pricing-new-subtype"
                                             value={newSubtype}
                                             onChange={e => setNewSubtype(e.target.value)}
                                             disabled={!newModality}
                                             className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-50 disabled:bg-secondary-50"
                                         >
-                                            <option value="">Select study type</option>
+                                            <option value="">{t('pricing:addForm.selectStudyType')}</option>
                                             {(MODALITY_SUBTYPES[newModality] ?? [])
                                                 .filter(s => !pricing.some(p => p.modality === newModality && p.modalitySubtype === s))
                                                 .map(s => <option key={s} value={s}>{s}</option>)}
@@ -256,28 +321,29 @@ const CenterPricing: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-secondary-700 mb-1">Price (SDG)</label>
+                                        <label htmlFor="center-pricing-new-price" className="block text-sm font-medium text-secondary-700 mb-1">{t('pricing:addForm.priceLabel')}</label>
                                         <input
+                                            id="center-pricing-new-price"
                                             type="number"
                                             min={0}
                                             value={newPrice || ''}
                                             onChange={e => setNewPrice(parseFloat(e.target.value) || 0)}
                                             className="w-full px-4 py-2 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                                            placeholder="e.g. 150"
+                                            placeholder={t('pricing:addForm.pricePlaceholder') as string}
                                         />
                                     </div>
 
                                     <div className="flex justify-end gap-3 pt-2">
-                                        <button onClick={() => setShowAddForm(false)} className="px-4 py-2 bg-secondary-100 text-secondary-700 rounded-xl hover:bg-secondary-200 transition-colors">
-                                            Cancel
-                                        </button>
-                                        <button
+                                        <Button variant="ghost" onClick={() => setShowAddForm(false)} className="bg-secondary-100 text-secondary-700 hover:bg-secondary-200">
+                                            {t('common:actions.cancel')}
+                                        </Button>
+                                        <Button variant="primary"
                                             onClick={handleAdd}
                                             disabled={saving || !newModality || !newSubtype || !newPrice}
-                                            className="btn-primary disabled:opacity-50"
+                                            className="disabled:opacity-50"
                                         >
-                                            {saving ? <LoaderCircle className="animate-spin" size={16} /> : 'Add Pricing'}
-                                        </button>
+                                            {saving ? <LoaderCircle className="animate-spin" size={16} /> : t('pricing:addPricing')}
+                                        </Button>
                                     </div>
                                 </div>
                             </motion.div>

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '../../lib/utils';
+import { useTranslation } from 'react-i18next';
+import { cn, getErrorMessage } from '../../lib/utils';
 import {
   Search,
   Stethoscope,
@@ -14,11 +15,13 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { getMyCenter } from '../../api/centers';
 import { format } from 'date-fns';
-import { Link } from 'react-router-dom';
+import { dateFnsLocale } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
+import Button from '../common/Button';
 
+/** A radiologist already under contract with the center, with performance stats used to render their card/row. */
 interface ContractedRadiologist {
   id: string;
   radiologistId: string;
@@ -49,8 +52,57 @@ interface AvailableRadiologist {
   perCaseRate?: number;
 }
 
+// Raw shapes as the backend actually returns them — several fields are
+// defensively read from more than one possible location/name below.
+interface RawContract {
+  id?: string;
+  radiologistId?: string;
+  radiologistName?: string;
+  radiologistEmail?: string;
+  radiologistPhone?: string;
+  name?: string;
+  specialization?: string[];
+  rating?: number;
+  totalReviews?: number;
+  completedCases?: number;
+  avgTurnaround?: number;
+  startDate?: string;
+  contractStart?: string;
+  endDate?: string;
+  contractEnd?: string;
+  status?: 'active' | 'expiring' | 'expired';
+  radiologist?: {
+    id?: string;
+    user?: { firstName?: string; lastName?: string; email?: string };
+    specialization?: string[];
+    rating?: number;
+    totalReviews?: number;
+  };
+}
+
+interface RawRadiologist {
+  id?: string;
+  name?: string;
+  email?: string;
+  specialization?: string[];
+  rating?: number;
+  totalReviews?: number;
+  slots?: number;
+  availableSlots?: number;
+  workPreference?: 'PER_CASE' | 'CONTRACTED';
+  perCaseRate?: number;
+  hourlyRate?: number;
+  user?: { firstName?: string; lastName?: string; email?: string };
+}
+
+/**
+ * Lets a medical center admin browse contracted radiologists (with
+ * performance stats) and search/invite available ones to a contract, gated
+ * behind {@link VerificationGuard}.
+ */
 const CenterRadiologists: React.FC = () => {
-  const { user } = useAuth();
+  const { t } = useTranslation(['radiologists', 'common']);
+  const [centerId, setCenterId] = useState<string | null>(null);
   const [contractedRadiologists, setContractedRadiologists] = useState<ContractedRadiologist[]>([]);
   const [availableRadiologists, setAvailableRadiologists] = useState<AvailableRadiologist[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +113,7 @@ const CenterRadiologists: React.FC = () => {
   const [filterSpecialization, setFilterSpecialization] = useState<string>('all');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [selectedRadiologist, setSelectedRadiologist] = useState<AvailableRadiologist | null>(null);
+  const [viewingRadiologist, setViewingRadiologist] = useState<ContractedRadiologist | null>(null);
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState('');
   const [inviteError, setInviteError] = useState('');
@@ -70,19 +123,17 @@ const CenterRadiologists: React.FC = () => {
     duration: 12,
   });
 
-  useEffect(() => {
-    fetchRadiologists();
-  }, []);
-
-  const fetchRadiologists = async () => {
+  const fetchRadiologists = useCallback(async () => {
     setLoading(true);
     setFetchError('');
     try {
-      const contractsRes = await api.get(`/centers/${user?.medicalCenter?.id}/contracts`);
+      const myCenterId = centerId ?? (await getMyCenter()).id;
+      if (!centerId) setCenterId(myCenterId);
+      const contractsRes = await api.get(`/centers/${myCenterId}/contracts`);
       const contracts = contractsRes.data?.data || contractsRes.data || [];
 
       const contractedData: ContractedRadiologist[] = Array.isArray(contracts)
-        ? contracts.map((contract: any) => ({
+        ? contracts.map((contract: RawContract) => ({
             id: contract.id || '',
             radiologistId: contract.radiologistId || contract.radiologist?.id || '',
             name:
@@ -111,7 +162,7 @@ const CenterRadiologists: React.FC = () => {
       const available = availableRes.data?.data || availableRes.data || [];
 
       const availableData: AvailableRadiologist[] = Array.isArray(available)
-        ? available.map((rad: any) => ({
+        ? available.map((rad: RawRadiologist) => ({
             id: rad.id || '',
             name:
               rad.user?.firstName && rad.user?.lastName
@@ -131,11 +182,15 @@ const CenterRadiologists: React.FC = () => {
       setAvailableRadiologists(availableData);
     } catch (error) {
       console.error('Failed to fetch radiologists:', error);
-      setFetchError('Failed to load radiologist data. Please try again.');
+      setFetchError(t('radiologists:loadError'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [centerId, t]);
+
+  useEffect(() => {
+    fetchRadiologists();
+  }, [fetchRadiologists]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -148,9 +203,9 @@ const CenterRadiologists: React.FC = () => {
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'active':   return 'Active';
-      case 'expiring': return 'Expiring Soon';
-      case 'expired':  return 'Expired';
+      case 'active':   return t('radiologists:contracted.status.active');
+      case 'expiring': return t('radiologists:contracted.status.expiring');
+      case 'expired':  return t('radiologists:contracted.status.expired');
       default:         return status;
     }
   };
@@ -198,18 +253,18 @@ const CenterRadiologists: React.FC = () => {
     setInviteError('');
     try {
       await api.post(
-        `/centers/${user?.medicalCenter?.id}/contracts/${selectedRadiologist.id}`,
+        `/centers/${centerId}/contracts/${selectedRadiologist.id}`,
         contractTerms
       );
-      setInviteSuccess(`Invitation sent to ${selectedRadiologist.name}`);
+      setInviteSuccess(t('radiologists:inviteModal.successMessage', { name: selectedRadiologist.name }));
       setTimeout(() => {
         setShowInviteModal(false);
         setInviteSuccess('');
         fetchRadiologists();
       }, 1500);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to send invitation:', error);
-      setInviteError(error.response?.data?.message || 'Failed to send invitation. Please try again.');
+      setInviteError(getErrorMessage(error, t('radiologists:inviteModal.errorMessage')));
     } finally {
       setInviteSending(false);
     }
@@ -228,18 +283,14 @@ const CenterRadiologists: React.FC = () => {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-secondary-900">Radiologists</h1>
+            <h1 className="text-3xl font-bold text-secondary-900">{t('radiologists:page.title')}</h1>
             <p className="mt-1 text-secondary-500">
-              Manage contracted radiologists and find new specialists
+              {t('radiologists:page.subtitle')}
             </p>
           </div>
-          <button
-            onClick={fetchRadiologists}
-            className="p-2 hover:bg-secondary-100 rounded-xl"
-            title="Refresh"
-          >
+          <Button variant="ghost" icon size="md" onClick={fetchRadiologists} title={t('radiologists:page.refresh')}>
             <RefreshCw size={20} className="text-secondary-600" />
-          </button>
+          </Button>
         </div>
 
         {/* ✅ NEW: surface fetch errors */}
@@ -254,17 +305,18 @@ const CenterRadiologists: React.FC = () => {
         <div className="border-b border-secondary-200">
           <nav className="flex gap-6">
             {(['contracted', 'available'] as const).map((tab) => (
-              <button
+              <Button
                 key={tab}
+                variant="ghost"
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  'pb-3 text-sm font-medium transition-colors relative capitalize',
+                  'pb-3 text-sm relative capitalize',
                   activeTab === tab
-                    ? 'text-blue-600'
-                    : 'text-secondary-500 hover:text-secondary-700'
+                    ? 'text-blue-600 hover:bg-transparent'
+                    : 'text-secondary-500 hover:text-secondary-700 hover:bg-transparent'
                 )}
               >
-                {tab} (
+                {t(`radiologists:tabs.${tab}`)} (
                 {tab === 'contracted'
                   ? contractedRadiologists.length
                   : availableRadiologists.length}
@@ -275,7 +327,7 @@ const CenterRadiologists: React.FC = () => {
                     className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600"
                   />
                 )}
-              </button>
+              </Button>
             ))}
           </nav>
         </div>
@@ -290,7 +342,7 @@ const CenterRadiologists: React.FC = () => {
               />
               <input
                 type="text"
-                placeholder="Search by name or email..."
+                placeholder={t('radiologists:searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-secondary-200 rounded-xl"
@@ -299,9 +351,9 @@ const CenterRadiologists: React.FC = () => {
             <select
               value={filterSpecialization}
               onChange={(e) => setFilterSpecialization(e.target.value)}
-              className="px-4 py-2 border border-secondary-200 rounded-xl bg-white"
+              className="px-4 py-2 border border-secondary-200 rounded-xl bg-slate-100"
             >
-              <option value="all">All Specializations</option>
+              <option value="all">{t('radiologists:allSpecializations')}</option>
               {specializations.map((spec) => (
                 <option key={spec} value={spec}>
                   {spec}
@@ -317,13 +369,13 @@ const CenterRadiologists: React.FC = () => {
             {filteredContracted.length === 0 ? (
               <div className="card p-12 text-center">
                 <Stethoscope size={48} className="mx-auto mb-4 text-secondary-300" />
-                <p className="text-secondary-500">No contracted radiologists yet</p>
-                <button
+                <p className="text-secondary-500">{t('radiologists:contracted.emptyTitle')}</p>
+                <Button variant="primary"
                   onClick={() => setActiveTab('available')}
-                  className="btn-primary mt-4 inline-block"
+                  className="mt-4 inline-block"
                 >
-                  Find Radiologists
-                </button>
+                  {t('radiologists:contracted.findButton')}
+                </Button>
               </div>
             ) : (
               filteredContracted.map((rad) => (
@@ -331,11 +383,11 @@ const CenterRadiologists: React.FC = () => {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       {/* ✅ FIX: typo was bg-liner-to-br — should be bg-gradient-to-br */}
-                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xl">
+                      <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 flex items-center justify-center text-white font-bold text-xl">
                         {rad.name?.charAt(0) || '?'}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-secondary-900">{rad.name || 'Unknown'}</h3>
+                        <h3 className="font-semibold text-secondary-900">{rad.name || t('radiologists:contracted.unknownName')}</h3>
                         <div className="flex flex-wrap gap-2 mt-1">
                           {(rad.specialization || []).map((spec, i) => (
                             <span key={i} className="px-2 py-0.5 bg-secondary-100 rounded-lg text-xs">
@@ -344,9 +396,9 @@ const CenterRadiologists: React.FC = () => {
                           ))}
                         </div>
                         <div className="flex flex-wrap gap-4 mt-2 text-sm text-secondary-500">
-                          <div className="flex items-center gap-1">
-                            <Mail size={14} />
-                            {rad.email || 'No email'}
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Mail size={14} className="shrink-0" />
+                            <span className="truncate max-w-[14rem]">{rad.email || t('radiologists:contracted.noEmail')}</span>
                           </div>
                           {rad.phone && (
                             <div className="flex items-center gap-1">
@@ -360,30 +412,30 @@ const CenterRadiologists: React.FC = () => {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Rating</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:contracted.rating')}</p>
                         <div className="flex items-center gap-1">
                           <Star size={16} className="text-amber-400 fill-amber-400" />
                           <span className="font-semibold">{rad.rating}</span>
                         </div>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Cases</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:contracted.cases')}</p>
                         <p className="font-semibold">{rad.completedCases || 0}</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Avg Time</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:contracted.avgTime')}</p>
                         <p className="font-semibold">{rad.avgTurnaround || 0}h</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Contract</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:contracted.contract')}</p>
                         <p className="text-xs">
                           {rad.contractStart
-                            ? format(new Date(rad.contractStart), 'MMM yyyy')
-                            : 'N/A'}{' '}
+                            ? format(new Date(rad.contractStart), 'MMM yyyy', { locale: dateFnsLocale() })
+                            : t('radiologists:contracted.contractNA')}{' '}
                           –{' '}
                           {rad.contractEnd
-                            ? format(new Date(rad.contractEnd), 'MMM yyyy')
-                            : 'N/A'}
+                            ? format(new Date(rad.contractEnd), 'MMM yyyy', { locale: dateFnsLocale() })
+                            : t('radiologists:contracted.contractNA')}
                         </p>
                       </div>
                       <span
@@ -394,13 +446,14 @@ const CenterRadiologists: React.FC = () => {
                       >
                         {getStatusText(rad.status)}
                       </span>
-                      <Link
-                        to={`/center/radiologists/${rad.radiologistId}`}
+                      <button
+                        type="button"
+                        onClick={() => setViewingRadiologist(rad)}
                         className="p-2 hover:bg-secondary-100 rounded-lg"
-                        title="View profile"
+                        title={t('radiologists:contracted.viewProfile')}
                       >
                         <Eye size={18} />
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -415,7 +468,7 @@ const CenterRadiologists: React.FC = () => {
             {filteredAvailable.length === 0 ? (
               <div className="card p-12 text-center">
                 <Search size={48} className="mx-auto mb-4 text-secondary-300" />
-                <p className="text-secondary-500">No radiologists found matching your criteria</p>
+                <p className="text-secondary-500">{t('radiologists:available.emptyTitle')}</p>
               </div>
             ) : (
               filteredAvailable.map((rad) => (
@@ -427,7 +480,7 @@ const CenterRadiologists: React.FC = () => {
                         {rad.name?.charAt(0) || '?'}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-secondary-900">{rad.name || 'Unknown'}</h3>
+                        <h3 className="font-semibold text-secondary-900">{rad.name || t('radiologists:available.unknownName')}</h3>
                         <div className="flex flex-wrap gap-2 mt-1">
                           {(rad.specialization || []).map((spec, i) => (
                             <span key={i} className="px-2 py-0.5 bg-secondary-100 rounded-lg text-xs">
@@ -435,14 +488,14 @@ const CenterRadiologists: React.FC = () => {
                             </span>
                           ))}
                         </div>
-                        <div className="flex items-center gap-4 mt-2 text-sm text-secondary-500">
-                          <div className="flex items-center gap-1">
-                            <Mail size={14} />
-                            {rad.email || 'No email'}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-secondary-500">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <Mail size={14} className="shrink-0" />
+                            <span className="truncate max-w-[14rem]">{rad.email || t('radiologists:available.noEmail')}</span>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 shrink-0">
                             <Clock size={14} />
-                            {rad.availableSlots || 0} slots available
+                            {t('radiologists:available.slotsAvailable', { count: rad.availableSlots || 0 })}
                           </div>
                         </div>
                       </div>
@@ -450,30 +503,31 @@ const CenterRadiologists: React.FC = () => {
 
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Rating</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:available.rating')}</p>
                         <div className="flex items-center gap-1">
                           <Star size={16} className="text-amber-400 fill-amber-400" />
                           <span className="font-semibold">{rad.rating}</span>
                         </div>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Reviews</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:available.reviews')}</p>
                         <p className="font-semibold">{rad.totalReviews || 0}</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs text-secondary-500">Rate</p>
+                        <p className="text-xs text-secondary-500">{t('radiologists:available.rate')}</p>
                         <p className="font-semibold">
-                          SDG {rad.perCaseRate || rad.hourlyRate || 100}/
-                          {rad.workPreference === 'PER_CASE' ? 'case' : 'hour'}
+                          {rad.workPreference === 'PER_CASE'
+                            ? t('radiologists:available.ratePerCase', { rate: rad.perCaseRate || rad.hourlyRate || 100 })
+                            : t('radiologists:available.ratePerHour', { rate: rad.perCaseRate || rad.hourlyRate || 100 })}
                         </p>
                       </div>
-                      <button
+                      <Button variant="primary"
                         onClick={() => handleInvite(rad)}
-                        className="btn-primary inline-flex items-center gap-2"
+                        className="inline-flex items-center gap-2"
                       >
                         <UserPlus size={16} />
-                        Invite
-                      </button>
+                        {t('radiologists:available.invite')}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -496,15 +550,15 @@ const CenterRadiologists: React.FC = () => {
                 initial={{ scale: 0.9 }}
                 animate={{ scale: 1 }}
                 exit={{ scale: 0.9 }}
-                className="bg-white rounded-3xl max-w-md w-full"
+                className="bg-slate-100 rounded-3xl max-w-md w-full"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="p-6">
                   <h2 className="text-2xl font-bold text-secondary-900 mb-1">
-                    Invite Radiologist
+                    {t('radiologists:inviteModal.title')}
                   </h2>
                   <p className="text-secondary-600 mb-4">
-                    Send contract invitation to{' '}
+                    {t('radiologists:inviteModal.descriptionPrefix')}{' '}
                     <span className="font-medium">{selectedRadiologist.name}</span>
                   </p>
 
@@ -522,36 +576,39 @@ const CenterRadiologists: React.FC = () => {
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium mb-1">Contract Type</label>
+                      <label htmlFor="contract-type" className="block text-sm font-medium mb-1">{t('radiologists:inviteModal.contractType')}</label>
                       <select
+                        id="contract-type"
                         value={contractTerms.type}
                         onChange={(e) =>
                           setContractTerms({ ...contractTerms, type: e.target.value })
                         }
                         className="w-full px-4 py-2 border rounded-xl"
                       >
-                        <option value="PER_CASE">Per Case</option>
-                        <option value="CONTRACTED">Contracted (Monthly)</option>
+                        <option value="PER_CASE">{t('radiologists:inviteModal.contractTypePerCase')}</option>
+                        <option value="CONTRACTED">{t('radiologists:inviteModal.contractTypeContracted')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1">Rate (USD)</label>
+                      <label htmlFor="contract-rate" className="block text-sm font-medium mb-1">{t('radiologists:inviteModal.rate')}</label>
                       <input
+                        id="contract-rate"
                         type="number"
                         value={contractTerms.rate}
                         onChange={(e) =>
                           setContractTerms({ ...contractTerms, rate: parseInt(e.target.value) })
                         }
                         className="w-full px-4 py-2 border rounded-xl"
-                        placeholder="Enter rate"
+                        placeholder={t('radiologists:inviteModal.ratePlaceholder')}
                         min={0}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1">
-                        Contract Duration (months)
+                      <label htmlFor="contract-duration" className="block text-sm font-medium mb-1">
+                        {t('radiologists:inviteModal.duration')}
                       </label>
                       <select
+                        id="contract-duration"
                         value={contractTerms.duration}
                         onChange={(e) =>
                           setContractTerms({
@@ -561,25 +618,24 @@ const CenterRadiologists: React.FC = () => {
                         }
                         className="w-full px-4 py-2 border rounded-xl"
                       >
-                        <option value={3}>3 months</option>
-                        <option value={6}>6 months</option>
-                        <option value={12}>12 months</option>
-                        <option value={24}>24 months</option>
+                        <option value={3}>{t('radiologists:inviteModal.durationMonths', { count: 3 })}</option>
+                        <option value={6}>{t('radiologists:inviteModal.durationMonths', { count: 6 })}</option>
+                        <option value={12}>{t('radiologists:inviteModal.durationMonths', { count: 12 })}</option>
+                        <option value={24}>{t('radiologists:inviteModal.durationMonths', { count: 24 })}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="flex justify-end gap-3 mt-6">
-                    <button
+                    <Button variant="secondary"
                       onClick={() => setShowInviteModal(false)}
-                      className="btn-secondary"
                       disabled={inviteSending}
                     >
-                      Cancel
-                    </button>
-                    <button
+                      {t('common:actions.cancel')}
+                    </Button>
+                    <Button variant="primary"
                       onClick={sendInvitation}
-                      className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 disabled:opacity-50"
                       disabled={inviteSending}
                     >
                       {inviteSending ? (
@@ -587,8 +643,101 @@ const CenterRadiologists: React.FC = () => {
                       ) : (
                         <UserPlus size={16} />
                       )}
-                      {inviteSending ? 'Sending...' : 'Send Invitation'}
-                    </button>
+                      {inviteSending ? t('radiologists:inviteModal.sending') : t('radiologists:inviteModal.sendInvitation')}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {viewingRadiologist && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+              onClick={() => setViewingRadiologist(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.9 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0.9 }}
+                className="bg-slate-100 rounded-3xl max-w-md w-full"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="p-6">
+                  <h2 className="text-2xl font-bold text-secondary-900 mb-1">
+                    {t('radiologists:profileModal.title')}
+                  </h2>
+                  <p className="font-medium text-secondary-900 mb-4">{viewingRadiologist.name}</p>
+
+                  <div className="space-y-3 text-sm">
+                    <div className="flex items-center gap-2 text-secondary-700">
+                      <Mail size={16} className="shrink-0 text-secondary-400" />
+                      <span className="truncate">{viewingRadiologist.email || t('radiologists:contracted.noEmail')}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-secondary-700">
+                      <Phone size={16} className="shrink-0 text-secondary-400" />
+                      <span>{viewingRadiologist.phone || t('radiologists:profileModal.noPhone')}</span>
+                    </div>
+                    <div>
+                      <p className="text-secondary-500 mb-1">{t('radiologists:profileModal.specializations')}</p>
+                      {viewingRadiologist.specialization.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {viewingRadiologist.specialization.map((s) => (
+                            <span key={s} className="px-2 py-1 rounded-lg bg-secondary-200 text-secondary-700 text-xs">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-secondary-700">{t('radiologists:profileModal.noneListed')}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-secondary-200 text-center">
+                    <div>
+                      <p className="text-xs text-secondary-500 flex items-center justify-center gap-1">
+                        <Star size={12} /> {t('radiologists:contracted.rating')}
+                      </p>
+                      <p className="font-semibold">{viewingRadiologist.rating || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-secondary-500">{t('radiologists:contracted.cases')}</p>
+                      <p className="font-semibold">{viewingRadiologist.completedCases || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-secondary-500 flex items-center justify-center gap-1">
+                        <Clock size={12} /> {t('radiologists:contracted.avgTime')}
+                      </p>
+                      <p className="font-semibold">{viewingRadiologist.avgTurnaround || 0}h</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-4">
+                    <span className="text-xs text-secondary-500">
+                      {t('radiologists:contracted.contract')}:{' '}
+                      {viewingRadiologist.contractStart
+                        ? format(new Date(viewingRadiologist.contractStart), 'MMM yyyy', { locale: dateFnsLocale() })
+                        : t('radiologists:contracted.contractNA')}{' '}
+                      –{' '}
+                      {viewingRadiologist.contractEnd
+                        ? format(new Date(viewingRadiologist.contractEnd), 'MMM yyyy', { locale: dateFnsLocale() })
+                        : t('radiologists:contracted.contractNA')}
+                    </span>
+                    <span className={cn('px-3 py-1 rounded-full text-xs font-medium', getStatusBadge(viewingRadiologist.status))}>
+                      {getStatusText(viewingRadiologist.status)}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-end mt-6">
+                    <Button variant="secondary" onClick={() => setViewingRadiologist(null)}>
+                      {t('common:actions.close')}
+                    </Button>
                   </div>
                 </div>
               </motion.div>

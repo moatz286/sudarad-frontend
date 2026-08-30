@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper,
   Typography,
@@ -40,6 +41,7 @@ import {
   Event,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
 import api from '../../api/axios';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -51,8 +53,8 @@ interface AuditLog {
   action: string;
   entityType: string;
   entityId: string;
-  oldValues?: any;
-  newValues?: any;
+  oldValues?: Record<string, unknown>;
+  newValues?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
   createdAt: string;
@@ -63,7 +65,13 @@ interface AuditLog {
   };
 }
 
+/**
+ * System-admin audit log viewer: a searchable, filterable (entity type,
+ * action, date range), paginated table of platform actions, with a detail
+ * dialog that diffs `oldValues`/`newValues` for a selected entry.
+ */
 const AuditLogs: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,11 +87,7 @@ const AuditLogs: React.FC = () => {
     endDate: null as Date | null,
   });
 
-  useEffect(() => {
-    fetchLogs();
-  }, [filters]);
-
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -100,19 +104,23 @@ const AuditLogs: React.FC = () => {
       setLogs(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch audit logs:', error);
-      setError('Failed to load audit logs. Please try again.');
+      setError(t('admin:auditLogs.loadError'));
       setLogs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters, t]);
+
+  useEffect(() => {
+    fetchLogs();
+  }, [fetchLogs]);
 
   const handleViewDetails = (log: AuditLog) => {
     setSelectedLog(log);
     setDetailsOpen(true);
   };
 
-  const getActionColor = (action: string) => {
+  const getActionColor = (action: string): 'success' | 'info' | 'error' | 'primary' | 'secondary' | 'default' => {
     switch (action) {
       case 'CREATE': return 'success';
       case 'UPDATE': return 'info';
@@ -149,14 +157,19 @@ const AuditLogs: React.FC = () => {
   const entityTypes = ['User', 'Study', 'Report', 'Center', 'Radiologist'];
   const actions = ['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT'];
 
+  const translateEntityType = (type: string): string =>
+    entityTypes.includes(type) ? t(`admin:auditLogs.entityTypes.${type}`) : type;
+  const translateAction = (action: string): string =>
+    actions.includes(action) ? t(`admin:auditLogs.actionTypes.${action}`) : action;
+
   if (loading) return <LinearProgress />;
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-          <Typography variant="h4">Audit Logs</Typography>
-          <Tooltip title="Refresh">
+          <Typography variant="h4">{t('admin:auditLogs.title')}</Typography>
+          <Tooltip title={t('admin:auditLogs.refresh')}>
             <IconButton onClick={fetchLogs}>
               <Refresh />
             </IconButton>
@@ -174,7 +187,7 @@ const AuditLogs: React.FC = () => {
             <Grid size={{ xs: 12, md: 4 }}>
               <TextField
                 fullWidth
-                placeholder="Search by user, action, entity..."
+                placeholder={t('admin:auditLogs.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 InputProps={{
@@ -188,47 +201,47 @@ const AuditLogs: React.FC = () => {
             </Grid>
             <Grid size={{ xs: 12, md: 2 }}>
               <FormControl fullWidth>
-                <InputLabel>Entity Type</InputLabel>
+                <InputLabel>{t('admin:auditLogs.entityTypeLabel')}</InputLabel>
                 <Select
                   value={filters.entityType}
-                  label="Entity Type"
+                  label={t('admin:auditLogs.entityTypeLabel')}
                   onChange={(e) => setFilters({ ...filters, entityType: e.target.value })}
                 >
-                  <MenuItem value="all">All</MenuItem>
+                  <MenuItem value="all">{t('admin:auditLogs.allOption')}</MenuItem>
                   {entityTypes.map(type => (
-                    <MenuItem key={type} value={type}>{type}</MenuItem>
+                    <MenuItem key={type} value={type}>{translateEntityType(type)}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
             <Grid size={{ xs: 12, md: 2 }}>
               <FormControl fullWidth>
-                <InputLabel>Action</InputLabel>
+                <InputLabel>{t('admin:auditLogs.actionLabel')}</InputLabel>
                 <Select
                   value={filters.action}
-                  label="Action"
+                  label={t('admin:auditLogs.actionLabel')}
                   onChange={(e) => setFilters({ ...filters, action: e.target.value })}
                 >
-                  <MenuItem value="all">All</MenuItem>
+                  <MenuItem value="all">{t('admin:auditLogs.allOption')}</MenuItem>
                   {actions.map(action => (
-                    <MenuItem key={action} value={action}>{action}</MenuItem>
+                    <MenuItem key={action} value={action}>{translateAction(action)}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
             <Grid size={{ xs: 12, md: 2 }}>
               <DatePicker
-                label="From Date"
+                label={t('admin:auditLogs.fromDateLabel')}
                 value={filters.startDate}
-                onChange={(date: any) => setFilters({ ...filters, startDate: date })}
+                onChange={(date) => setFilters({ ...filters, startDate: date })}
                 slotProps={{ textField: { fullWidth: true, size: 'small' } }}
               />
             </Grid>
             <Grid size={{ xs: 12, md: 2 }}>
               <DatePicker
-                label="To Date"
+                label={t('admin:auditLogs.toDateLabel')}
                 value={filters.endDate}
-                onChange={(date: any) => setFilters({ ...filters, endDate: date })}
+                onChange={(date) => setFilters({ ...filters, endDate: date })}
                 slotProps={{ textField: { fullWidth: true, size: 'small' } }}
               />
             </Grid>
@@ -238,21 +251,21 @@ const AuditLogs: React.FC = () => {
         {logs.length === 0 && !loading ? (
           <Paper sx={{ p: 8, textAlign: 'center' }}>
             <History sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
-            <Typography variant="h6" color="textSecondary">No audit logs found</Typography>
-            <Typography variant="body2" color="textSecondary">Try adjusting your filters</Typography>
+            <Typography variant="h6" color="textSecondary">{t('admin:auditLogs.emptyTitle')}</Typography>
+            <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.emptySubtitle')}</Typography>
           </Paper>
         ) : (
           <TableContainer component={Paper}>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Timestamp</TableCell>
-                  <TableCell>User</TableCell>
-                  <TableCell>Action</TableCell>
-                  <TableCell>Entity Type</TableCell>
-                  <TableCell>Entity ID</TableCell>
-                  <TableCell>IP Address</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <TableCell>{t('admin:auditLogs.timestampColumn')}</TableCell>
+                  <TableCell>{t('admin:auditLogs.userColumn')}</TableCell>
+                  <TableCell>{t('admin:auditLogs.actionColumn')}</TableCell>
+                  <TableCell>{t('admin:auditLogs.entityTypeColumn')}</TableCell>
+                  <TableCell>{t('admin:auditLogs.entityIdColumn')}</TableCell>
+                  <TableCell>{t('admin:auditLogs.ipAddressColumn')}</TableCell>
+                  <TableCell align="right">{t('admin:auditLogs.actionsColumn')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -264,7 +277,7 @@ const AuditLogs: React.FC = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           <Event fontSize="small" color="action" />
                           <Typography variant="body2">
-                            {format(new Date(log.createdAt), 'PPpp')}
+                            {format(new Date(log.createdAt), 'PPpp', { locale: dateFnsLocale() })}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -283,20 +296,20 @@ const AuditLogs: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         <Chip
-                          label={log.action}
+                          label={translateAction(log.action)}
                           size="small"
-                          color={getActionColor(log.action) as any}
+                          color={getActionColor(log.action)}
                         />
                       </TableCell>
-                      <TableCell>{log.entityType}</TableCell>
+                      <TableCell>{translateEntityType(log.entityType)}</TableCell>
                       <TableCell>
                         <Typography variant="body2" fontFamily="monospace">
                           {log.entityId.substring(0, 8)}...
                         </Typography>
                       </TableCell>
-                      <TableCell>{log.ipAddress || 'N/A'}</TableCell>
+                      <TableCell>{log.ipAddress || t('admin:auditLogs.notAvailable')}</TableCell>
                       <TableCell align="right">
-                        <Tooltip title="View Details">
+                        <Tooltip title={t('admin:auditLogs.viewDetails')}>
                           <IconButton size="small" onClick={() => handleViewDetails(log)}>
                             <Visibility />
                           </IconButton>
@@ -328,29 +341,29 @@ const AuditLogs: React.FC = () => {
               <DialogTitle>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <History color="primary" />
-                  <Typography variant="h6">Audit Log Details</Typography>
+                  <Typography variant="h6">{t('admin:auditLogs.detailsTitle')}</Typography>
                 </Box>
               </DialogTitle>
               <DialogContent>
                 <Stack spacing={3} sx={{ mt: 2 }}>
                   <Card variant="outlined">
                     <CardContent>
-                      <Typography variant="subtitle1" gutterBottom>Basic Information</Typography>
+                      <Typography variant="subtitle1" gutterBottom>{t('admin:auditLogs.basicInformation')}</Typography>
                       <Grid container spacing={2}>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">Timestamp</Typography>
-                          <Typography variant="body1">{format(new Date(selectedLog.createdAt), 'PPpp')}</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.timestamp')}</Typography>
+                          <Typography variant="body1">{format(new Date(selectedLog.createdAt), 'PPpp', { locale: dateFnsLocale() })}</Typography>
                         </Grid>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">Action</Typography>
-                          <Chip label={selectedLog.action} color={getActionColor(selectedLog.action) as any} />
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.action')}</Typography>
+                          <Chip label={translateAction(selectedLog.action)} color={getActionColor(selectedLog.action)} />
                         </Grid>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">Entity Type</Typography>
-                          <Typography variant="body1">{selectedLog.entityType}</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.entityType')}</Typography>
+                          <Typography variant="body1">{translateEntityType(selectedLog.entityType)}</Typography>
                         </Grid>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">Entity ID</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.entityId')}</Typography>
                           <Typography variant="body1" fontFamily="monospace">{selectedLog.entityId}</Typography>
                         </Grid>
                       </Grid>
@@ -359,20 +372,20 @@ const AuditLogs: React.FC = () => {
 
                   <Card variant="outlined">
                     <CardContent>
-                      <Typography variant="subtitle1" gutterBottom>User Information</Typography>
+                      <Typography variant="subtitle1" gutterBottom>{t('admin:auditLogs.userInformation')}</Typography>
                       <Grid container spacing={2}>
                         <Grid size={{ xs: 4 }}>
-                          <Typography variant="body2" color="textSecondary">Name</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.name')}</Typography>
                           <Typography variant="body1">
                             {selectedLog.user.firstName} {selectedLog.user.lastName}
                           </Typography>
                         </Grid>
                         <Grid size={{ xs: 4 }}>
-                          <Typography variant="body2" color="textSecondary">Email</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.email')}</Typography>
                           <Typography variant="body1">{selectedLog.user.email}</Typography>
                         </Grid>
                         <Grid size={{ xs: 4 }}>
-                          <Typography variant="body2" color="textSecondary">User ID</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.userId')}</Typography>
                           <Typography variant="body1" fontFamily="monospace">{selectedLog.userId}</Typography>
                         </Grid>
                       </Grid>
@@ -381,15 +394,15 @@ const AuditLogs: React.FC = () => {
 
                   <Card variant="outlined">
                     <CardContent>
-                      <Typography variant="subtitle1" gutterBottom>Technical Details</Typography>
+                      <Typography variant="subtitle1" gutterBottom>{t('admin:auditLogs.technicalDetails')}</Typography>
                       <Grid container spacing={2}>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">IP Address</Typography>
-                          <Typography variant="body1">{selectedLog.ipAddress || 'N/A'}</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.ipAddress')}</Typography>
+                          <Typography variant="body1">{selectedLog.ipAddress || t('admin:auditLogs.notAvailable')}</Typography>
                         </Grid>
                         <Grid size={{ xs: 6 }}>
-                          <Typography variant="body2" color="textSecondary">User Agent</Typography>
-                          <Typography variant="body1" noWrap>{selectedLog.userAgent || 'N/A'}</Typography>
+                          <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.userAgent')}</Typography>
+                          <Typography variant="body1" noWrap>{selectedLog.userAgent || t('admin:auditLogs.notAvailable')}</Typography>
                         </Grid>
                       </Grid>
                     </CardContent>
@@ -398,12 +411,12 @@ const AuditLogs: React.FC = () => {
                   {(selectedLog.oldValues || selectedLog.newValues) && (
                     <Card variant="outlined">
                       <CardContent>
-                        <Typography variant="subtitle1" gutterBottom>Changes</Typography>
+                        <Typography variant="subtitle1" gutterBottom>{t('admin:auditLogs.changes')}</Typography>
                         <Grid container spacing={2}>
                           {selectedLog.oldValues && (
                             <Grid size={{ xs: 6 }}>
-                              <Typography variant="body2" color="textSecondary">Previous Values</Typography>
-                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: '#f5f5f5' }}>
+                              <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.previousValues')}</Typography>
+                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: 'var(--color-slate-100, #f5f5f5)' }}>
                                 <pre style={{ margin: 0, fontSize: '0.8rem' }}>
                                   {JSON.stringify(selectedLog.oldValues, null, 2)}
                                 </pre>
@@ -412,8 +425,8 @@ const AuditLogs: React.FC = () => {
                           )}
                           {selectedLog.newValues && (
                             <Grid size={{ xs: 6 }}>
-                              <Typography variant="body2" color="textSecondary">New Values</Typography>
-                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: '#e8f5e8' }}>
+                              <Typography variant="body2" color="textSecondary">{t('admin:auditLogs.newValues')}</Typography>
+                              <Paper variant="outlined" sx={{ p: 1, mt: 1, bgcolor: 'var(--color-green-100, #e8f5e8)' }}>
                                 <pre style={{ margin: 0, fontSize: '0.8rem' }}>
                                   {JSON.stringify(selectedLog.newValues, null, 2)}
                                 </pre>
@@ -427,7 +440,7 @@ const AuditLogs: React.FC = () => {
                 </Stack>
               </DialogContent>
               <DialogActions>
-                <Button onClick={() => setDetailsOpen(false)}>Close</Button>
+                <Button onClick={() => setDetailsOpen(false)}>{t('common:actions.close')}</Button>
               </DialogActions>
             </>
           )}

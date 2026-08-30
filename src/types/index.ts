@@ -1,5 +1,5 @@
 // src/types/index.ts
-export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN';
+export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT';
 export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
 export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
@@ -11,10 +11,13 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'SYSTEM_ADMIN' | 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST';
+  role: UserRole;
   isActive: boolean;
   createdAt: string;
   lastLogin?: string;
+  onboardingComplete?: boolean;
+  emailVerified?: boolean;
+  adminRole?: 'SUPER_ADMIN' | 'RAD_MANAGER' | 'LIBRARY_MANAGER' | 'REPORTS_VIEWER' | null;
   medicalCenter?: {
     id: string;
     name: string;
@@ -30,7 +33,9 @@ export interface MedicalCenter {
   licenseNumber: string;
   address: string;
   phone: string;
+  city?: string;
   isVerified: boolean;
+  isSuspended?: boolean;
   logo?: string;
   adminId: string;
   email?: string;
@@ -97,12 +102,14 @@ export interface Radiologist {
   createdAt: string;
   updatedAt: string;
   user?: {
+    id?: string;
     firstName: string;
     lastName: string;
     email: string;
   };
   phone?: string;
   title?: string;
+  signatureUrl?: string;
 }
 
 export interface DicomViewerSeriesItem {
@@ -159,6 +166,7 @@ export interface StudyClaim {
   expiresAt: string;
   isActive: boolean;
   reboundAt?: string;
+  radiologist?: Radiologist;
 }
 
 export interface ReportTemplateSection {
@@ -200,7 +208,7 @@ export interface Report {
   studyId: string;
   radiologistId: string;
   content: string;
-  findings?: any;
+  findings?: Record<string, unknown>;
   impression?: string;
   qrCode?: string;
   qrData?: ReportQrData;
@@ -214,13 +222,8 @@ export interface Report {
   submittedAt?: string;
   createdAt: string;
   updatedAt: string;
-  radiologist?: {
-    user: {
-      id?: string;
-      firstName: string;
-      lastName: string;
-    };
-  };
+  radiologist?: Radiologist;
+  study?: Pick<Study, 'modality'>;
 }
 
 export type StudyRequestStatus = 'PENDING' | 'UPLOADED' | 'CANCELLED';
@@ -236,6 +239,7 @@ export interface StudyRequest {
   patientAge?: number;
   patientGender?: string;
   modality: string;
+  modalitySubtype?: string;
   clinicalData: string;
   clinicalQuestion: string;
   requestImageUrl?: string;
@@ -266,7 +270,7 @@ export interface SystemAdminProfile extends BaseProfile {
 
 export interface CenterAdminProfile extends BaseProfile {
   position: string;
-  center: any;
+  center: MedicalCenter;
   role: 'MEDICAL_CENTER_ADMIN';
   centerName?: string;
   centerLicenseNumber?: string;
@@ -336,6 +340,8 @@ export interface UpdateRadiologistProfilePayload {
   avatarUrl?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  certificate?: string;
+  onboardingComplete?: boolean;
 }
 
 export interface AuthResponse {
@@ -358,6 +364,8 @@ export interface RegisterData {
   role: string;
   centerName?: string;
   licenseNumber?: string;
+  institution?: string;
+  graduationYear?: number;
 }
 
 // Add Notification interface
@@ -366,8 +374,10 @@ export interface Notification {
   userId: string;
   type: string;
   title: string;
+  titleAr?: string;
   message: string;
-  data?: any;
+  messageAr?: string;
+  data?: Record<string, unknown>;
   isRead: boolean;
   readAt?: string;
   createdAt: string;
@@ -382,7 +392,7 @@ export interface AuditLog {
     role: UserRole;
   };
   timestamp: string;
-  details?: any;
+  details?: Record<string, unknown>;
 }
 
 export interface SystemMetrics {

@@ -1,15 +1,28 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
+import Button from '../common/Button';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
-const GENDERS = ['Male', 'Female', 'Other'];
 
+/**
+ * Form for a medical center to request a study be performed (as opposed to
+ * uploading an already-acquired one), with an optional reference image and
+ * patient-document attachment; submits as multipart form data via
+ * `createStudyRequest`.
+ */
 const StudyRequestForm: React.FC = () => {
+  const { t } = useTranslation(['studies', 'common']);
+  const GENDERS = [
+    { value: 'Male', label: t('studies:requestForm.genderMale') },
+    { value: 'Female', label: t('studies:requestForm.genderFemale') },
+    { value: 'Other', label: t('studies:requestForm.genderOther') },
+  ];
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const patientDocInputRef = useRef<HTMLInputElement>(null);
@@ -58,7 +71,7 @@ const StudyRequestForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.patientName || !form.modality || !form.clinicalData || !form.clinicalQuestion) {
-      setError('Patient name, modality, clinical data, and clinical question are required.');
+      setError(t('studies:requestForm.errorRequiredFields'));
       return;
     }
     setSaving(true);
@@ -81,22 +94,22 @@ const StudyRequestForm: React.FC = () => {
       );
       setDone(true);
       setTimeout(() => navigate('/center/study-requests'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit study request.');
+    } catch (err) {
+      setError(getErrorMessage(err, t('studies:requestForm.errorSubmit')));
     } finally {
       setSaving(false);
     }
   };
 
-  const inputCls = 'w-full px-4 py-2.5 rounded-xl border border-secondary-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm bg-white transition-colors';
+  const inputCls = 'w-full px-4 py-2.5 rounded-xl border border-secondary-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm bg-slate-100 transition-colors';
   const labelCls = 'block text-sm font-medium text-secondary-700 mb-1';
 
   if (done) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4">
         <CheckCircle size={48} className="text-green-500" />
-        <p className="text-lg font-semibold text-secondary-800">Study request submitted!</p>
-        <p className="text-sm text-secondary-500">Redirecting to requests list…</p>
+        <p className="text-lg font-semibold text-secondary-800">{t('studies:requestForm.submitted')}</p>
+        <p className="text-sm text-secondary-500">{t('studies:requestForm.redirecting')}</p>
       </div>
     );
   }
@@ -105,12 +118,12 @@ const StudyRequestForm: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-3xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/center/study-requests')} className="p-2 hover:bg-secondary-100 rounded-xl transition-colors">
+        <Button variant="ghost" icon size="md" onClick={() => navigate('/center/study-requests')}>
           <ArrowLeft size={18} className="text-secondary-600" />
-        </button>
+        </Button>
         <div>
-          <h1 className="text-2xl font-bold text-secondary-900">New Study Request</h1>
-          <p className="text-sm text-secondary-500">Submit clinical details before uploading DICOM files</p>
+          <h1 className="text-2xl font-bold text-secondary-900">{t('studies:requestForm.title')}</h1>
+          <p className="text-sm text-secondary-500">{t('studies:requestForm.subtitle')}</p>
         </div>
       </div>
 
@@ -123,39 +136,39 @@ const StudyRequestForm: React.FC = () => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Patient Info */}
         <div className="card p-6 space-y-4">
-          <h2 className="font-semibold text-secondary-800">Patient Information</h2>
+          <h2 className="font-semibold text-secondary-800">{t('studies:requestForm.patientInformation')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Patient Name <span className="text-red-500">*</span></label>
-              <input className={inputCls} value={form.patientName} onChange={set('patientName')} placeholder="Full name" />
+              <label htmlFor="request-patient-name" className={labelCls}>{t('studies:requestForm.patientName')} <span className="text-red-500">*</span></label>
+              <input id="request-patient-name" className={inputCls} value={form.patientName} onChange={set('patientName')} placeholder={t('studies:requestForm.patientNamePlaceholder')} />
             </div>
             <div>
-              <label className={labelCls}>Patient ID</label>
-              <input className={inputCls} value={form.patientId} onChange={set('patientId')} placeholder="MRN / National ID" />
+              <label htmlFor="request-patient-id" className={labelCls}>{t('studies:requestForm.patientId')}</label>
+              <input id="request-patient-id" className={inputCls} value={form.patientId} onChange={set('patientId')} placeholder={t('studies:requestForm.patientIdPlaceholder')} />
             </div>
             <div>
-              <label className={labelCls}>Age</label>
-              <input type="number" min={0} max={150} className={inputCls} value={form.patientAge} onChange={set('patientAge')} placeholder="Years" />
+              <label htmlFor="request-patient-age" className={labelCls}>{t('studies:requestForm.age')}</label>
+              <input id="request-patient-age" type="number" min={0} max={150} className={inputCls} value={form.patientAge} onChange={set('patientAge')} placeholder={t('studies:requestForm.agePlaceholder')} />
             </div>
             <div>
-              <label className={labelCls}>Gender</label>
-              <select className={inputCls} value={form.patientGender} onChange={set('patientGender')}>
-                <option value="">Select gender</option>
-                {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
+              <label htmlFor="request-patient-gender" className={labelCls}>{t('studies:requestForm.gender')}</label>
+              <select id="request-patient-gender" className={inputCls} value={form.patientGender} onChange={set('patientGender')}>
+                <option value="">{t('studies:requestForm.selectGender')}</option>
+                {GENDERS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Modality <span className="text-red-500">*</span></label>
-              <select className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>
-                <option value="">Select modality</option>
+              <label htmlFor="request-modality" className={labelCls}>{t('studies:requestForm.modality')} <span className="text-red-500">*</span></label>
+              <select id="request-modality" className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>
+                <option value="">{t('studies:requestForm.selectModality')}</option>
                 {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
             {form.modality && (
               <div>
-                <label className={labelCls}>Study Type</label>
-                <select className={inputCls} value={form.modalitySubtype} onChange={set('modalitySubtype')}>
-                  <option value="">Select study type</option>
+                <label htmlFor="request-study-type" className={labelCls}>{t('studies:requestForm.studyType')}</label>
+                <select id="request-study-type" className={inputCls} value={form.modalitySubtype} onChange={set('modalitySubtype')}>
+                  <option value="">{t('studies:requestForm.selectStudyType')}</option>
                   {(MODALITY_SUBTYPES[form.modality] ?? []).map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
@@ -165,35 +178,38 @@ const StudyRequestForm: React.FC = () => {
 
         {/* Clinical Details */}
         <div className="card p-6 space-y-4">
-          <h2 className="font-semibold text-secondary-800">Clinical Details</h2>
+          <h2 className="font-semibold text-secondary-800">{t('studies:requestForm.clinicalDetails')}</h2>
           <div>
-            <label className={labelCls}>Clinical Data <span className="text-red-500">*</span></label>
+            <label htmlFor="request-clinical-data" className={labelCls}>{t('studies:requestForm.clinicalData')} <span className="text-red-500">*</span></label>
             <textarea
+              id="request-clinical-data"
               rows={4}
               className={cn(inputCls, 'resize-none')}
               value={form.clinicalData}
               onChange={set('clinicalData')}
-              placeholder="Patient history, symptoms, relevant findings, medications, allergies…"
+              placeholder={t('studies:requestForm.clinicalDataPlaceholder')}
             />
           </div>
           <div>
-            <label className={labelCls}>Clinical Question <span className="text-red-500">*</span></label>
+            <label htmlFor="request-clinical-question" className={labelCls}>{t('studies:requestForm.clinicalQuestion')} <span className="text-red-500">*</span></label>
             <textarea
+              id="request-clinical-question"
               rows={3}
               className={cn(inputCls, 'resize-none')}
               value={form.clinicalQuestion}
               onChange={set('clinicalQuestion')}
-              placeholder="What should the radiologist focus on or answer?"
+              placeholder={t('studies:requestForm.clinicalQuestionPlaceholder')}
             />
           </div>
           <div>
-            <label className={labelCls}>Additional Notes</label>
+            <label htmlFor="request-notes" className={labelCls}>{t('studies:requestForm.additionalNotes')}</label>
             <textarea
+              id="request-notes"
               rows={2}
               className={cn(inputCls, 'resize-none')}
               value={form.notes}
               onChange={set('notes')}
-              placeholder="Any other information for the radiologist…"
+              placeholder={t('studies:requestForm.additionalNotesPlaceholder')}
             />
           </div>
         </div>
@@ -201,9 +217,9 @@ const StudyRequestForm: React.FC = () => {
         {/* Patient ID Document */}
         <div className="card p-6 space-y-4">
           <div>
-            <h2 className="font-semibold text-secondary-800">Patient ID Document</h2>
+            <h2 className="font-semibold text-secondary-800">{t('studies:requestForm.patientIdDocument')}</h2>
             <p className="text-sm text-secondary-500 mt-1">
-              Upload patient's National ID or equivalent identification document (optional).
+              {t('studies:requestForm.patientIdDocumentHint')}
             </p>
           </div>
           <input
@@ -226,34 +242,36 @@ const StudyRequestForm: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-secondary-800 truncate">{patientDocFile.name}</p>
                 <p className="text-xs text-secondary-400 mt-0.5">{(patientDocFile.size / 1024).toFixed(0)} KB</p>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => { setPatientDocFile(null); setPatientDocPreview(null); }}
-                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 gap-1"
                 >
-                  <X size={12} /> Remove
-                </button>
+                  <X size={12} /> {t('studies:requestForm.remove')}
+                </Button>
               </div>
             </div>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => patientDocInputRef.current?.click()}
-              className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
+              className="flex-col w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 hover:border-blue-400 hover:bg-blue-50/30 gap-3"
             >
               <Upload size={28} className="text-secondary-400" />
-              <span className="text-sm text-secondary-500">Upload National ID / Patient ID</span>
-              <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
-            </button>
+              <span className="text-sm text-secondary-500">{t('studies:requestForm.uploadNationalId')}</span>
+              <span className="text-xs text-secondary-400">{t('studies:requestForm.imageOrPdfMax')}</span>
+            </Button>
           )}
         </div>
 
         {/* Request Document (referral / prescription) */}
         <div className="card p-6 space-y-4">
           <div>
-            <h2 className="font-semibold text-secondary-800">Referral / Prescription Document</h2>
+            <h2 className="font-semibold text-secondary-800">{t('studies:requestForm.referralDocument')}</h2>
             <p className="text-sm text-secondary-500 mt-1">
-              Attach the referral letter, prescription, or printed clinical request (optional). Images and PDFs accepted.
+              {t('studies:requestForm.referralDocumentHint')}
             </p>
           </div>
 
@@ -278,41 +296,43 @@ const StudyRequestForm: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-secondary-800 truncate">{imageFile.name}</p>
                 <p className="text-xs text-secondary-400 mt-0.5">{(imageFile.size / 1024).toFixed(0)} KB</p>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   onClick={() => { setImageFile(null); setImagePreview(null); }}
-                  className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 gap-1"
                 >
-                  <X size={12} /> Remove
-                </button>
+                  <X size={12} /> {t('studies:requestForm.remove')}
+                </Button>
               </div>
             </div>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50/30 transition-colors gap-3"
+              className="flex-col w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 hover:border-blue-400 hover:bg-blue-50/30 gap-3"
             >
               <FileImage size={28} className="text-secondary-400" />
-              <span className="text-sm text-secondary-500">Click to upload document</span>
-              <span className="text-xs text-secondary-400">Image or PDF — max 10 MB</span>
-            </button>
+              <span className="text-sm text-secondary-500">{t('studies:requestForm.clickToUploadDocument')}</span>
+              <span className="text-xs text-secondary-400">{t('studies:requestForm.imageOrPdfMax')}</span>
+            </Button>
           )}
         </div>
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pb-6">
-          <button type="button" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 rounded-xl border border-secondary-200 text-secondary-700 text-sm font-medium hover:bg-secondary-50 transition-colors">
-            Cancel
-          </button>
-          <button
+          <Button type="button" variant="ghost" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 border border-secondary-200 text-secondary-700 text-sm hover:bg-secondary-50">
+            {t('studies:requestForm.cancel')}
+          </Button>
+          <Button variant="primary"
             type="submit"
             disabled={saving}
-            className="btn-primary flex items-center gap-2 disabled:opacity-50"
+            className="flex items-center gap-2 disabled:opacity-50"
           >
             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
-            {saving ? 'Submitting…' : 'Submit Request'}
-          </button>
+            {saving ? t('studies:requestForm.submitting') : t('studies:requestForm.submitRequest')}
+          </Button>
         </div>
       </form>
     </motion.div>

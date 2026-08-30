@@ -1,0 +1,22 @@
+{
+  "subtitle": "Stay updated with your activity",
+  "markAllAsRead": "Mark all as read",
+  "tabs": {
+    "all": "All ({{count}})",
+    "unread": "Unread ({{count}})"
+  },
+  "emptyTitle": "No notifications yet",
+  "deleteTitle": "Delete notification",
+  "markAsRead": "Mark as read",
+  "selectAll": "Select all",
+  "selectedCount_one": "{{count}} selected",
+  "selectedCount_other": "{{count}} selected",
+  "deleteSelected_one": "Delete Selected ({{count}})",
+  "deleteSelected_other": "Delete Selected ({{count}})",
+  "selectOne": "Select notification",
+  "confirmDeleteTitle_one": "Delete this notification?",
+  "confirmDeleteTitle_other": "Delete {{count}} notifications?",
+  "confirmDeleteMessage": "This action cannot be undone.",
+  "deleteFailedCount_one": "Failed to delete {{count}} notification.",
+  "deleteFailedCount_other": "Failed to delete {{count}} notifications."
+}

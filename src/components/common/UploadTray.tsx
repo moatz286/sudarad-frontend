@@ -16,8 +16,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useUpload, type UploadItem } from '../../contexts/UploadContext';
+import { useUpload, type UploadItem } from '../../hooks/useUpload';
+import Button from './Button';
 
+/** Icon for an upload tray item's current status. */
 const statusIcon = (item: UploadItem) => {
   switch (item.status) {
     case 'queued':
@@ -42,6 +44,13 @@ const statusLabel = (item: UploadItem) => {
   }
 };
 
+/**
+ * Gmail-style persistent tray (rendered once, inside `Layout`, so it's
+ * visible across page navigation) showing the background upload queue from
+ * `useUpload`: per-item progress, retry-on-error, dismiss, and a
+ * clear-completed action. Purely a view over the `UploadContext` state —
+ * the actual upload logic lives in `UploadContext`/`api/studies.ts`.
+ */
 const UploadTray: React.FC = () => {
   const { uploads, retryUpload, dismissUpload, clearCompleted, hasPendingUploads } = useUpload();
   const [minimized, setMinimized] = useState(false);
@@ -59,7 +68,7 @@ const UploadTray: React.FC = () => {
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 100, opacity: 0 }}
-      className="fixed bottom-6 right-6 z-50 w-80 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+      className="fixed bottom-6 right-6 z-50 w-80 rounded-2xl bg-slate-100 shadow-2xl border border-slate-200 overflow-hidden"
     >
       {/* Header */}
       <div
@@ -89,20 +98,23 @@ const UploadTray: React.FC = () => {
         </div>
         <div className="flex items-center gap-1">
           {!hasPendingUploads && (
-            <button
+            <Button
+              variant="ghost"
+              icon
+              size="xs"
               onClick={(e) => {
                 e.stopPropagation();
                 clearCompleted();
               }}
-              className="p-1 rounded hover:bg-white/20 transition-colors"
+              className="rounded hover:bg-white/20"
               title="Clear completed"
             >
               <Trash2 size={14} />
-            </button>
+            </Button>
           )}
-          <button className="p-1 rounded hover:bg-white/20 transition-colors">
+          <Button variant="ghost" icon size="xs" className="rounded hover:bg-white/20">
             {minimized ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -155,22 +167,28 @@ const UploadTray: React.FC = () => {
                     </div>
                     <div className="shrink-0 flex items-center gap-0.5">
                       {item.status === 'error' && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="xs"
                           onClick={() => retryUpload(item.id)}
-                          className="p-1 rounded hover:bg-slate-100 text-blue-500 transition-colors"
+                          className="rounded hover:bg-slate-100 text-blue-500"
                           title="Retry upload"
                         >
                           <RotateCcw size={14} />
-                        </button>
+                        </Button>
                       )}
                       {(item.status === 'done' || item.status === 'error') && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          icon
+                          size="xs"
                           onClick={() => dismissUpload(item.id)}
-                          className="p-1 rounded hover:bg-slate-100 text-slate-400 transition-colors"
+                          className="rounded hover:bg-slate-100 text-slate-400"
                           title="Dismiss"
                         >
                           <X size={14} />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>

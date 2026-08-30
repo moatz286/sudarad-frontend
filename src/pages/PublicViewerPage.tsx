@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 const OHIF_BASE = 'https://ohif-viewer-157257014255.us-central1.run.app/viewer';
@@ -6,7 +6,8 @@ const API_BASE =
   import.meta.env.VITE_API_URL ||
   'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
 
-function decodeJwtPayload(token: string): Record<string, any> | null {
+/** Decodes a JWT's payload segment (base64url, with padding restored) without verifying its signature — signature verification happens server-side when the DICOMweb config endpoint is called; this is purely to read `studyId`/`studyInstanceUID` for building the viewer URL. */
+function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?: string } | null {
   try {
     const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return JSON.parse(atob(b64 + '=='.slice((2 - b64.length % 4) % 4)));
@@ -15,27 +16,33 @@ function decodeJwtPayload(token: string): Record<string, any> | null {
   }
 }
 
+/**
+ * Bare, unauthenticated embed of the OHIF viewer for a study — no app chrome,
+ * just the iframe — accessed via a signed `token` query param (e.g. from a
+ * QR code scanned at bedside). Distinct from {@link OHIFViewer}, which is
+ * embedded within the authenticated app shell and refreshes its token
+ * periodically; this page has no refresh logic since it's meant for a single
+ * short-lived viewing session.
+ */
 const PublicViewerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const [iframeSrc, setIframeSrc] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Purely synchronous derivation of the iframe src from the token, so this
+  // is computed directly rather than in an effect.
+  const { iframeSrc, error } = useMemo((): { iframeSrc: string | null; error: string | null } => {
     if (!token) {
-      setError('Invalid or missing viewer token.');
-      return;
+      return { iframeSrc: null, error: 'Invalid or missing viewer token.' };
     }
 
     const payload = decodeJwtPayload(token);
     if (!payload?.studyId || !payload?.studyInstanceUID) {
-      setError('Token is missing required study information.');
-      return;
+      return { iframeSrc: null, error: 'Token is missing required study information.' };
     }
 
     const configUrl = `${API_BASE}/dicom/config/study/${payload.studyId}?token=${encodeURIComponent(token)}`;
     const src = `${OHIF_BASE}?StudyInstanceUIDs=${encodeURIComponent(payload.studyInstanceUID)}&configUrl=${encodeURIComponent(configUrl)}`;
-    setIframeSrc(src);
+    return { iframeSrc: src, error: null };
   }, [token]);
 
   if (error) {

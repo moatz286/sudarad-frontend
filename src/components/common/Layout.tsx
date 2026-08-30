@@ -1,13 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../hooks/useLanguage';
 import { cn } from '../../lib/utils';
+import Button from './Button';
+import type { Notification } from '../../types';
 import {
   Bell,
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   CircleDollarSign,
   ClipboardList,
   LayoutDashboard,
@@ -25,60 +30,85 @@ import {
   FileText,
   MessageSquare,
   Building2,
+  BarChart3,
+  LifeBuoy,
+  Ticket,
+  PlusCircle,
+  BookOpen,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
+import Tooltip from './Tooltip';
 import NavigationSplash from './NavigationSplash';
 import ReportIssueModal from './ReportIssueModal';
+import LanguageSwitcher from './LanguageSwitcher';
 import api from '../../api/axios';
+import { playNotificationSound } from '../../lib/notificationSound';
 
 type NavigationItem = {
   to: string;
-  label: string;
+  labelKey: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
 };
 
 const centerNavigationItems: NavigationItem[] = [
-  { to: '/center/dashboard',       label: 'Dashboard',       icon: LayoutDashboard },
-  { to: '/center/study-requests',  label: 'Study Requests',  icon: ClipboardList },
-  { to: '/center/upload',          label: 'Upload Study',    icon: Upload },
-  { to: '/center/studies',         label: 'My Studies',      icon: FileText },
-  { to: '/center/reports',          label: 'Reports',          icon: Bookmark },
-  { to: '/center/second-opinions', label: 'Second Opinions',  icon: MessageSquare },
-  { to: '/center/radiologists',    label: 'Radiologists',     icon: Users },
-  { to: '/center/pricing',         label: 'Pricing',         icon: CircleDollarSign },
-  { to: '/center/settings',        label: 'Settings',        icon: Settings },
+  { to: '/center/dashboard',       labelKey: 'nav.dashboard',       icon: LayoutDashboard },
+  { to: '/center/study-requests',  labelKey: 'nav.studyRequests',   icon: ClipboardList },
+  { to: '/center/upload',          labelKey: 'nav.uploadStudy',     icon: Upload },
+  { to: '/center/studies',         labelKey: 'nav.myStudies',       icon: FileText },
+  { to: '/center/reports',          labelKey: 'nav.reports',         icon: Bookmark },
+  { to: '/center/second-opinions', labelKey: 'nav.secondOpinions',  icon: MessageSquare },
+  { to: '/center/radiologists',    labelKey: 'nav.radiologists',    icon: Users },
+  { to: '/center/pricing',         labelKey: 'nav.pricing',         icon: CircleDollarSign },
+  { to: '/center/settings',        labelKey: 'nav.settings',        icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
-  { to: '/radiologist/dashboard',      label: 'Dashboard',        icon: LayoutDashboard },
-  { to: '/radiologist/available',      label: 'Available Studies', icon: Search },
-  { to: '/radiologist/my-studies',     label: 'My Studies',        icon: Stethoscope },
-  { to: '/radiologist/reports',        label: 'Reports',           icon: FileText },
-  { to: '/radiologist/second-opinions',label: 'Second Opinions',   icon: MessageSquare },
-  { to: '/radiologist/teaching',       label: 'Teaching Library',  icon: GraduationCap },
-  { to: '/radiologist/teaching-panel', label: 'Teaching Panel',    icon: Users },
-  { to: '/radiologist/bookmarks',      label: 'Bookmarks',         icon: Bookmark },
-  { to: '/radiologist/profile',        label: 'Profile',           icon: UserCircle2 },
+  { to: '/radiologist/dashboard',      labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/available',      labelKey: 'nav.availableStudies', icon: Search },
+  { to: '/radiologist/my-studies',     labelKey: 'nav.myStudies',        icon: Stethoscope },
+  { to: '/radiologist/reports',        labelKey: 'nav.reports',          icon: FileText },
+  { to: '/radiologist/second-opinions',labelKey: 'nav.secondOpinions',   icon: MessageSquare },
+  { to: '/radiologist/teaching',       labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
+  { to: '/radiologist/teaching-panel', labelKey: 'nav.teachingPanel',    icon: Users },
+  { to: '/radiologist/bookmarks',      labelKey: 'nav.bookmarks',        icon: Bookmark },
+  { to: '/radiologist/profile',        labelKey: 'nav.profile',          icon: UserCircle2 },
 ];
 
 const registrarNavigationItems: NavigationItem[] = [
-  { to: '/registrar/dashboard', label: 'Dashboard',        icon: LayoutDashboard },
-  { to: '/registrar/cases',     label: 'My Cases',         icon: Stethoscope },
-  { to: '/registrar/library',   label: 'Teaching Library', icon: GraduationCap },
+  { to: '/registrar/dashboard', labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/registrar/cases',     labelKey: 'nav.myCases',          icon: Stethoscope },
+  { to: '/registrar/library',   labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
+];
+
+const centerSupportSubItems: { to: string; labelKey: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
+  { to: '/center/support/tickets', labelKey: 'nav.myTickets',   icon: Ticket },
+  { to: '/center/support/new',     labelKey: 'nav.newRequest',  icon: PlusCircle },
+  { to: '/center/support/help',    labelKey: 'nav.helpCenter',  icon: BookOpen },
 ];
 
 const systemAdminNavigationItems: NavigationItem[] = [
-  { to: '/admin/dashboard',    label: 'Overview',          icon: LayoutDashboard },
-  { to: '/admin/users',        label: 'User Management',   icon: Users },
-  { to: '/admin/centers',      label: 'Medical Centers',   icon: Building2 },
-  { to: '/admin/radiologists', label: 'Radiologists',      icon: Stethoscope },
-  { to: '/admin/pricing',      label: 'Pricing Approval',  icon: CircleDollarSign },
-  { to: '/admin/library',      label: 'Teaching Library',  icon: GraduationCap },
-  { to: '/admin/monitor',      label: 'System Monitor',    icon: MessageSquare },
-  { to: '/admin/audit',        label: 'Audit Logs',        icon: FileText },
+  { to: '/admin/dashboard',    labelKey: 'nav.overview',         icon: LayoutDashboard },
+  { to: '/admin/users',        labelKey: 'nav.userManagement',   icon: Users },
+  { to: '/admin/centers',      labelKey: 'nav.medicalCenters',   icon: Building2 },
+  { to: '/admin/radiologists', labelKey: 'nav.radiologists',     icon: Stethoscope },
+  { to: '/admin/pricing',      labelKey: 'nav.pricingApproval',  icon: CircleDollarSign },
+  { to: '/admin/library',      labelKey: 'nav.teachingLibrary',  icon: GraduationCap },
+  { to: '/admin/monitor',      labelKey: 'nav.systemMonitor',    icon: MessageSquare },
+  { to: '/admin/audit',        labelKey: 'nav.auditLogs',        icon: FileText },
+  { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3 },
 ];
 
+/**
+ * Shell layout for center/radiologist/registrar roles: collapsible sidebar
+ * (nav items chosen per role), top bar with notification bell (badge count
+ * polled via `useNotificationPoller`/`useFCMToken` elsewhere), the
+ * background {@link UploadTray}, and an `<Outlet>` for the active page. Also
+ * hosts the "report an issue" flow ({@link ReportIssueModal}) accessible from
+ * any page inside this layout.
+ */
 const Layout: React.FC = () => {
+  const { t } = useTranslation('common');
+  const { isRtl } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // ✅ NEW: live unread notification count for the bell badge
@@ -98,24 +128,44 @@ const Layout: React.FC = () => {
     ? registrarNavigationItems
     : centerNavigationItems;
 
+  // A boundary-aware match: `/radiologist/teaching-panel` must not match the
+  // `/radiologist/teaching` item just because it shares that prefix textually.
+  const matchesRoute = (pathname: string, to: string) =>
+    pathname === to || pathname.startsWith(`${to}/`);
+
   const currentPage = useMemo(
     () =>
-      navigationItems.find((item) => location.pathname.startsWith(item.to))?.to ??
+      navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.to ??
       navigationItems[0]?.to,
     [location.pathname, navigationItems]
   );
 
-  const currentPageLabel =
-    navigationItems.find((item) => item.to === currentPage)?.label ?? 'Dashboard';
+  const currentPageLabel = location.pathname.startsWith('/notifications')
+    ? t('layout.notificationsAria')
+    : location.pathname.startsWith('/profile')
+    ? t('nav.profile')
+    : t(
+        navigationItems.find((item) => matchesRoute(location.pathname, item.to))?.labelKey ??
+          centerSupportSubItems.find((item) => matchesRoute(location.pathname, item.to))?.labelKey ??
+          'nav.dashboard'
+      );
 
   // ✅ NEW: Poll unread notification count every 60s
+  const previousUnreadCount = useRef<number | null>(null);
   useEffect(() => {
     const fetchUnread = async () => {
       try {
         const res = await api.get('/notifications');
-        const data = res.data?.data || res.data || [];
+        const data: Notification[] = res.data?.data || res.data || [];
         if (Array.isArray(data)) {
-          setUnreadCount(data.filter((n: any) => !n.isRead).length);
+          const count = data.filter((n) => !n.isRead).length;
+          // Play the chime only when unread count actually rises (a new
+          // notification arrived), not on every poll tick or on first load.
+          if (previousUnreadCount.current !== null && count > previousUnreadCount.current) {
+            playNotificationSound();
+          }
+          previousUnreadCount.current = count;
+          setUnreadCount(count);
         }
       } catch {
         // silent — badge just stays at its last value
@@ -125,6 +175,31 @@ const Layout: React.FC = () => {
     const interval = setInterval(fetchUnread, 60_000);
     return () => clearInterval(interval);
   }, []);
+
+  const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+  const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/center/support'));
+  const [openTicketCount, setOpenTicketCount] = useState(0);
+
+  const [prevSupportPathname, setPrevSupportPathname] = useState(location.pathname);
+  if (location.pathname !== prevSupportPathname) {
+    setPrevSupportPathname(location.pathname);
+    if (location.pathname.startsWith('/center/support')) setSupportOpen(true);
+  }
+
+  useEffect(() => {
+    if (!isCenterAdmin) return;
+    const fetchOpenTickets = async () => {
+      try {
+        const res = await api.get('/support/tickets', { params: { status: 'OPEN', limit: 1 } });
+        setOpenTicketCount(res.data?.meta?.total ?? 0);
+      } catch {
+        // badge just stays at its last value
+      }
+    };
+    fetchOpenTickets();
+    const interval = setInterval(fetchOpenTickets, 60_000);
+    return () => clearInterval(interval);
+  }, [isCenterAdmin]);
 
   const handleLogout = async () => {
     logout();
@@ -140,23 +215,25 @@ const Layout: React.FC = () => {
     'SU';
 
   const roleLabel = isSystemAdmin
-    ? 'System Admin Portal'
+    ? t('layout.role.systemAdmin')
     : isRadiologist
-    ? 'Radiologist Portal'
+    ? t('layout.role.radiologist')
     : isRegistrar
-    ? 'Registrar Portal'
-    : 'Medical Center Portal';
+    ? t('layout.role.registrar')
+    : t('layout.role.center');
 
-  const profileActionLabel = isRadiologist ? 'View profile' : 'Open profile';
+  const profileActionLabel = isRadiologist ? t('layout.profileAction.view') : t('layout.profileAction.open');
 
   const renderNavItems = () =>
     navigationItems.map((item) => {
       const Icon = item.icon;
       const isActive = currentPage === item.to;
-      return (
+      const label = t(item.labelKey);
+      const link = (
         <NavLink
           key={item.to}
           to={item.to}
+          data-tour={item.to === '/center/pricing' ? 'pricing' : undefined}
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
             'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-all duration-200',
@@ -172,12 +249,78 @@ const Layout: React.FC = () => {
           />
           {!sidebarCollapsed && (
             <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              {item.label}
+              {label}
             </motion.span>
           )}
         </NavLink>
       );
+
+      return sidebarCollapsed ? (
+        <Tooltip key={item.to} content={label} placement="right">
+          {link}
+        </Tooltip>
+      ) : link;
     });
+
+  const renderSupportSection = () => {
+    if (!isCenterAdmin) return null;
+    return (
+      <div className="pt-1">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setSupportOpen((prev) => !prev)}
+          className={cn(
+            'group w-full gap-3 rounded-2xl px-3 py-3 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900',
+            sidebarCollapsed ? 'justify-center' : 'justify-between'
+          )}
+        >
+          <span className="flex items-center gap-3">
+            <LifeBuoy size={20} className="shrink-0 text-slate-500" />
+            {!sidebarCollapsed && <span>{t('layout.support')}</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <span className="flex items-center gap-1.5">
+              {openTicketCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {openTicketCount > 9 ? '9+' : openTicketCount}
+                </span>
+              )}
+              <ChevronDown size={14} className={cn('transition-transform', supportOpen && 'rotate-180')} />
+            </span>
+          )}
+        </Button>
+        <AnimatePresence>
+          {supportOpen && !sidebarCollapsed && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden ps-4 space-y-1"
+            >
+              {centerSupportSubItems.map((item) => {
+                const isActive = location.pathname === item.to;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all',
+                      isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    )}
+                  >
+                    <item.icon size={16} className="shrink-0" />
+                    <span>{t(item.labelKey)}</span>
+                  </NavLink>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -197,9 +340,10 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        className="fixed left-0 top-0 z-50 hidden h-full border-r border-slate-200 bg-white lg:block"
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
-        <div className="flex h-full flex-col">
+        <div className="flex h-full min-h-0 flex-col">
           <div
             className={cn(
               'flex h-20 items-center border-b border-slate-200 px-4',
@@ -208,33 +352,41 @@ const Layout: React.FC = () => {
           >
             {!sidebarCollapsed && (
               <div>
-                <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
                 <p className="text-xs text-slate-500">{roleLabel}</p>
               </div>
             )}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              icon
+              size="md"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
-              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              aria-label={sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
-              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            </button>
+              {sidebarCollapsed !== isRtl ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </Button>
           </div>
 
           <div className="border-b border-slate-200 px-4 py-5">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleProfileNavigation}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70',
+                'w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-start transition-all hover:border-blue-200 hover:bg-blue-50/70',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
-                {initials}
+              <div className="relative shrink-0">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
+                  {initials}
+                </div>
+                {user?.role === 'MEDICAL_CENTER_ADMIN' && (
+                  <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                )}
               </div>
               {!sidebarCollapsed && (
                 <motion.div
@@ -244,30 +396,31 @@ const Layout: React.FC = () => {
                   className="min-w-0"
                 >
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {user?.email ?? 'user@sudarad.com'}
+                    {user?.email ?? t('layout.defaultUserEmail')}
                   </p>
                 </motion.div>
               )}
-            </button>
+            </Button>
           </div>
 
-          <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
-          <div className="border-t border-slate-200 p-3">
-            <button
+          <div className="shrink-0 border-t border-slate-200 p-3">
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleLogout}
               className={cn(
-                'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50',
+                'w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50',
                 sidebarCollapsed ? 'justify-center' : 'justify-start'
               )}
             >
               <LogOut size={20} />
-              {!sidebarCollapsed && <span>Logout</span>}
-            </button>
+              {!sidebarCollapsed && <span>{t('layout.logout')}</span>}
+            </Button>
           </div>
         </div>
       </motion.aside>
@@ -276,64 +429,74 @@ const Layout: React.FC = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.aside
-            initial={{ x: -320 }}
+            initial={{ x: isRtl ? 320 : -320 }}
             animate={{ x: 0 }}
-            exit={{ x: -320 }}
+            exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            className="fixed left-0 top-0 z-50 h-full w-72 border-r border-slate-200 bg-white lg:hidden"
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+            className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
-            <div className="flex h-full flex-col">
+            <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
                 <div>
-                  <p className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-lg font-bold text-transparent">
+                  <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
                   <p className="text-xs text-slate-500">{roleLabel}</p>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  icon
+                  size="md"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                  aria-label="Close menu"
+                  className="text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  aria-label={t('layout.closeMenu')}
                 >
                   <X size={18} />
-                </button>
+                </Button>
               </div>
 
               <div className="border-b border-slate-200 px-4 py-5">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     handleProfileNavigation();
                   }}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50/70"
+                  className="w-full gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-start transition-all hover:border-blue-200 hover:bg-blue-50/70"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-semibold text-white">
-                    {initials}
+                  <div className="relative shrink-0">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-800 text-sm font-semibold text-white">
+                      {initials}
+                    </div>
+                    {user?.role === 'MEDICAL_CENTER_ADMIN' && (
+                      <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                      {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                      {user?.email ?? 'user@sudarad.com'}
+                      {user?.email ?? t('layout.defaultUserEmail')}
                     </p>
                   </div>
-                </button>
+                </Button>
               </div>
 
-              <nav className="flex-1 space-y-1 px-3 py-6">{renderNavItems()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
-              <div className="border-t border-slate-200 p-3">
-                <button
+              <div className="shrink-0 border-t border-slate-200 p-3">
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-rose-600 transition-all hover:bg-rose-50"
+                  className="w-full gap-3 rounded-2xl px-3 py-3 text-sm text-rose-600 transition-all hover:bg-rose-50"
                 >
                   <LogOut size={20} />
-                  <span>Logout</span>
-                </button>
+                  <span>{t('layout.logout')}</span>
+                </Button>
               </div>
             </div>
           </motion.aside>
@@ -342,27 +505,32 @@ const Layout: React.FC = () => {
 
       {/* Main content */}
       {/*
-        ✅ FIX: lg:ml-[88px] and lg:ml-[280px] instead of non-standard lg:ml-22 / lg:ml-70.
+        ✅ FIX: lg:ms-[88px] and lg:ms-[280px] instead of non-standard lg:ms-22 / lg:ms-70.
         Standard Tailwind spacing goes up to 96 (24rem); 22 and 70 are not included
         by default and would require a custom config — replaced with arbitrary values.
       */}
       <main
         className={cn(
           'min-h-screen transition-all duration-300',
-          sidebarCollapsed ? 'lg:ml-22' : 'lg:ml-70'
+          sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
         )}
       >
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <header
+          className="sticky z-30 border-b border-slate-200 bg-slate-100/90 backdrop-blur"
+          style={{ top: 'var(--email-verify-banner-h, 0px)' }}
+        >
           <div className="flex h-20 items-center justify-between gap-4 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-                aria-label="Open menu"
+                className="text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                aria-label={t('layout.openMenu')}
               >
                 <Menu size={20} />
-              </button>
+              </Button>
 
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
@@ -373,12 +541,16 @@ const Layout: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
+              <LanguageSwitcher className="hidden sm:inline-flex" />
+
               {/* ✅ NEW: live unread badge */}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                icon
+                size="md"
                 onClick={handleNotificationsNavigation}
-                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+                className="relative border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                aria-label={unreadCount > 0 ? t('layout.notificationsAriaUnread', { count: unreadCount }) : t('layout.notificationsAria')}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -386,23 +558,23 @@ const Layout: React.FC = () => {
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={handleProfileNavigation}
-                className="hidden items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
+                className="hidden gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-3 py-2 transition-all hover:border-blue-200 hover:bg-blue-50/70 sm:flex"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                   {isRadiologist ? <ShieldCheck size={18} /> : <UserCircle2 size={18} />}
                 </div>
-                <div className="text-left">
+                <div className="text-start">
                   <p className="max-w-40 truncate text-sm font-medium text-slate-900">
-                    {user ? `${user.firstName} ${user.lastName}`.trim() : 'Sudarad User'}
+                    {user ? `${user.firstName} ${user.lastName}`.trim() : t('layout.defaultUserName')}
                   </p>
                   <p className="text-xs text-slate-500">{profileActionLabel}</p>
                 </div>
-              </button>
+              </Button>
             </div>
           </div>
         </header>
@@ -417,6 +589,14 @@ const Layout: React.FC = () => {
         >
           <Outlet />
         </motion.div>
+
+        {/* Footer */}
+        <footer className="border-t border-secondary-200 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-secondary-400">
+            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-6 w-auto object-contain opacity-75" />
+            <span className="text-sm">{t('footer.developedBy')}</span>
+          </div>
+        </footer>
       </main>
 
       <UploadTray />

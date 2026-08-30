@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import {
   Bell,
@@ -12,23 +13,33 @@ import {
   CheckCheck,
 } from 'lucide-react';
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
+import { toast } from 'react-toastify';
 import api from '../../api/axios';
 import { format } from 'date-fns';
+import { dateFnsLocale } from '../../lib/formatters';
+import type { Notification } from '../../types';
+import Button from '../common/Button';
 
-interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  data?: any;
-  createdAt: string;
-}
+// Deleting is fired one id per request (no bulk endpoint) — chunking keeps
+// concurrent requests well under the backend's 100-req/60s rate limit, which
+// a plain Promise.all over a large selection would otherwise trip.
+const DELETE_CHUNK_SIZE = 10;
 
+/**
+ * Full notification inbox: list with read/unread filter, multi-select bulk
+ * delete, and mark-all-read. Bulk deletes are chunked ({@link DELETE_CHUNK_SIZE})
+ * into batches of concurrent requests since there's no bulk-delete endpoint,
+ * keeping the request rate under the backend's per-minute limit.
+ */
 const NotificationsPage: React.FC = () => {
+  const { t, i18n } = useTranslation(['notifications', 'common']);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteProgress, setDeleteProgress] = useState(0);
 
   useEffect(() => {
     fetchNotifications();
@@ -67,13 +78,52 @@ const NotificationsPage: React.FC = () => {
     }
   };
 
-  const deleteNotification = async (id: string) => {
+  const requestDelete = (ids: string[]) => setConfirmDeleteIds(ids);
+
+  const confirmDelete = async () => {
+    if (!confirmDeleteIds) return;
+    setDeleting(true);
+    setDeleteProgress(0);
+    const deletedIds: string[] = [];
+    let failedCount = 0;
     try {
-      await api.delete(`/notifications/${id}`);
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-    } catch (error) {
-      console.error('Failed to delete notification:', error);
+      for (let i = 0; i < confirmDeleteIds.length; i += DELETE_CHUNK_SIZE) {
+        const chunk = confirmDeleteIds.slice(i, i + DELETE_CHUNK_SIZE);
+        const results = await Promise.allSettled(chunk.map((id) => api.delete(`/notifications/${id}`)));
+        results.forEach((result, idx) => {
+          if (result.status === 'fulfilled') {
+            deletedIds.push(chunk[idx]);
+          } else {
+            failedCount += 1;
+            console.error('Failed to delete notification:', chunk[idx], result.reason);
+          }
+        });
+        setDeleteProgress(i + chunk.length);
+      }
+    } finally {
+      if (deletedIds.length > 0) {
+        setNotifications((prev) => prev.filter((n) => !deletedIds.includes(n.id)));
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          deletedIds.forEach((id) => next.delete(id));
+          return next;
+        });
+      }
+      setDeleting(false);
+      setConfirmDeleteIds(null);
+      if (failedCount > 0) {
+        toast.error(t('notifications:deleteFailedCount', { count: failedCount }), { position: 'top-center' });
+      }
     }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const getIcon = (type: string) => {
@@ -95,6 +145,11 @@ const NotificationsPage: React.FC = () => {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const filteredNotifications =
     filter === 'all' ? notifications : notifications.filter((n) => !n.isRead);
+  const allSelected =
+    filteredNotifications.length > 0 && filteredNotifications.every((n) => selectedIds.has(n.id));
+  const toggleSelectAll = () => {
+    setSelectedIds(allSelected ? new Set() : new Set(filteredNotifications.map((n) => n.id)));
+  };
 
   if (loading) {
     return (
@@ -108,54 +163,72 @@ const NotificationsPage: React.FC = () => {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-secondary-900">Notifications</h1>
-          <p className="mt-1 text-secondary-500">Stay updated with your activity</p>
+          <h1 className="text-3xl font-bold text-secondary-900">{t('common:layout.notificationsAria')}</h1>
+          <p className="mt-1 text-secondary-500">{t('notifications:subtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllAsRead}
-              className="btn-secondary inline-flex items-center gap-2"
+          {selectedIds.size > 0 ? (
+            <Button variant="secondary"
+              onClick={() => requestDelete(Array.from(selectedIds))}
+              className="inline-flex items-center gap-2 text-red-600 hover:bg-red-50"
             >
-              <CheckCheck size={16} />
-              Mark all as read
-            </button>
+              <Trash2 size={16} />
+              {t('notifications:deleteSelected', { count: selectedIds.size })}
+            </Button>
+          ) : (
+            unreadCount > 0 && (
+              <Button variant="secondary"
+                onClick={markAllAsRead}
+                className="inline-flex items-center gap-2"
+              >
+                <CheckCheck size={16} />
+                {t('notifications:markAllAsRead')}
+              </Button>
+            )
           )}
         </div>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex gap-2">
-        <button
+        <Button
+          variant="ghost"
           onClick={() => setFilter('all')}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
             filter === 'all'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-600 text-white hover:bg-blue-600'
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          All ({notifications.length})
-        </button>
-        <button
+          {t('notifications:tabs.all', { count: notifications.length })}
+        </Button>
+        <Button
+          variant="ghost"
           onClick={() => setFilter('unread')}
           className={cn(
-            'px-4 py-2 rounded-xl text-sm font-medium transition-colors',
             filter === 'unread'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-600 text-white hover:bg-blue-600'
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          Unread ({unreadCount})
-        </button>
+          {t('notifications:tabs.unread', { count: unreadCount })}
+        </Button>
       </div>
 
       {/* Notifications List */}
+      {filteredNotifications.length > 0 && (
+        <label className="flex items-center gap-2 text-sm text-secondary-500 cursor-pointer select-none">
+          <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
+          {selectedIds.size > 0
+            ? t('notifications:selectedCount', { count: selectedIds.size })
+            : t('notifications:selectAll')}
+        </label>
+      )}
       <div className="space-y-3">
         {filteredNotifications.length === 0 ? (
           <div className="card p-12 text-center">
             <Bell size={48} className="mx-auto mb-4 text-secondary-300" />
-            <p className="text-secondary-500">No notifications yet</p>
+            <p className="text-secondary-500">{t('notifications:emptyTitle')}</p>
           </div>
         ) : (
           filteredNotifications.map((notification) => (
@@ -167,36 +240,51 @@ const NotificationsPage: React.FC = () => {
               )}
             >
               <div className="flex items-start gap-4">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(notification.id)}
+                  onChange={() => toggleSelect(notification.id)}
+                  className="mt-3 shrink-0"
+                  aria-label={t('notifications:selectOne')}
+                />
                 <div className="p-2 rounded-xl bg-secondary-100">
                   {getIcon(notification.type)}
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-semibold text-secondary-900">{notification.title}</h3>
-                      <p className="text-secondary-600 text-sm mt-1">{notification.message}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-secondary-900">
+                        {i18n.language === 'ar' && notification.titleAr ? notification.titleAr : notification.title}
+                      </h3>
+                      <p className="text-secondary-600 text-sm mt-1 break-words">
+                        {i18n.language === 'ar' && notification.messageAr ? notification.messageAr : notification.message}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-secondary-400 flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs text-secondary-400 flex items-center gap-1 whitespace-nowrap">
                         <Clock size={12} />
-                        {format(new Date(notification.createdAt), 'MMM dd, HH:mm')}
+                        {format(new Date(notification.createdAt), 'MMM dd, HH:mm', { locale: dateFnsLocale() })}
                       </span>
-                      <button
-                        onClick={() => deleteNotification(notification.id)}
-                        className="p-1 hover:bg-red-50 rounded-lg text-red-500"
-                        title="Delete notification"
+                      <Button
+                        variant="ghost"
+                        icon
+                        size="xs"
+                        onClick={() => requestDelete([notification.id])}
+                        className="rounded-lg hover:bg-red-50 text-red-500"
+                        title={t('notifications:deleteTitle')}
                       >
                         <Trash2 size={16} />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {!notification.isRead && (
-                    <button
+                    <Button
+                      variant="link"
                       onClick={() => markAsRead(notification.id)}
                       className="mt-3 text-xs text-blue-600 hover:text-blue-700"
                     >
-                      Mark as read
-                    </button>
+                      {t('notifications:markAsRead')}
+                    </Button>
                   )}
                 </div>
               </div>
@@ -204,6 +292,63 @@ const NotificationsPage: React.FC = () => {
           ))
         )}
       </div>
+
+      <AnimatePresence>
+        {confirmDeleteIds && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+            onClick={() => !deleting && setConfirmDeleteIds(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              className="bg-slate-100 rounded-3xl max-w-sm w-full p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 mb-2">
+                <div className="rounded-xl bg-red-100 p-2.5 text-red-600 shrink-0">
+                  <Trash2 size={20} />
+                </div>
+                <h2 className="text-base font-semibold text-secondary-900">
+                  {t('notifications:confirmDeleteTitle', { count: confirmDeleteIds.length })}
+                </h2>
+              </div>
+              <p className="text-sm text-secondary-500 mb-6">{t('notifications:confirmDeleteMessage')}</p>
+              <div className="flex gap-3">
+                <Button
+                  variant="ghost"
+                  onClick={() => setConfirmDeleteIds(null)}
+                  disabled={deleting}
+                  className="flex-1 border border-secondary-200 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50"
+                >
+                  {t('common:actions.cancel')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={confirmDelete}
+                  disabled={deleting}
+                  className="flex-1 py-2.5 text-sm"
+                >
+                  {deleting ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      {confirmDeleteIds.length > DELETE_CHUNK_SIZE && (
+                        <span>{deleteProgress}/{confirmDeleteIds.length}</span>
+                      )}
+                    </span>
+                  ) : (
+                    t('common:actions.delete')
+                  )}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

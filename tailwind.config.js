@@ -8,6 +8,19 @@ export default withMT({
   theme: {
     extend: {
       colors: {
+        brand: {
+          50: '#ebf8f9',
+          100: '#d3f0f3',
+          200: '#aee5ea',
+          300: '#84d4db',
+          400: '#59bcc5',
+          500: '#277e86',
+          600: '#1b7b83',
+          700: '#196066',
+          800: '#174a4f',
+          900: '#164246',
+          950: '#0f2b2e',
+        },
         primary: {
           50: '#eef2ff',
           100: '#e0e7ff',

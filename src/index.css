@@ -6,14 +6,259 @@
 @source "./components/**/*.{js,ts,jsx,tsx}";
 @source "./App.tsx";
 
-/* Font import */
+/*
+  Sudarad dark theme.
+  These override Tailwind's default color tokens so every existing
+  `slate-*` / `blue-*` / etc. utility class in the app (not just the files
+  touched directly in this pass) renders as dark UI without having to hunt
+  down every call site. The slate scale is intentionally inverted: shades
+  that used to be light backgrounds (50-200) become dark surfaces/borders,
+  shades that used to be dark text (700-900) become light text.
+*/
+@theme {
+  --color-slate-50: #07090f;
+  --color-slate-100: #111827;
+  --color-slate-200: #1e2d45;
+  --color-slate-300: #243247;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #020617;
+
+  --color-blue-50: #164246;
+  --color-blue-100: #174a4f;
+  --color-blue-200: #196066;
+  --color-blue-300: #84d4db;
+  --color-blue-400: #59bcc5;
+  --color-blue-500: #277e86;
+  --color-blue-600: #1b7b83;
+  --color-blue-700: #196066;
+  --color-blue-800: #174a4f;
+  --color-blue-900: #164246;
+  --color-blue-950: #0f2b2e;
+
+  --color-indigo-50: rgb(99 102 241 / 0.10);
+  --color-indigo-100: rgb(99 102 241 / 0.16);
+  --color-indigo-200: rgb(99 102 241 / 0.28);
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #6366f1;
+  --color-indigo-700: #a5b4fc;
+
+  --color-rose-50: #2a0f1a;
+  --color-rose-100: #3f1420;
+  --color-rose-200: rgb(244 63 94 / 0.30);
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #f43f5e;
+  --color-rose-700: #fda4af;
+
+  --color-cyan-400: #22d3ee;
+
+  --color-emerald-50: rgb(16 185 129 / 0.10);
+  --color-emerald-100: rgb(16 185 129 / 0.16);
+  --color-emerald-200: rgb(16 185 129 / 0.28);
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+
+  --color-green-50: rgb(34 197 94 / 0.10);
+  --color-green-100: rgb(34 197 94 / 0.16);
+  --color-green-200: rgb(34 197 94 / 0.28);
+  --color-green-500: #22c55e;
+  --color-green-600: #4ade80;
+  --color-green-700: #86efac;
+
+  --color-amber-50: rgb(245 158 11 / 0.10);
+  --color-amber-100: rgb(245 158 11 / 0.16);
+  --color-amber-200: rgb(245 158 11 / 0.28);
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+
+  --color-yellow-50: rgb(234 179 8 / 0.10);
+  --color-yellow-100: rgb(234 179 8 / 0.16);
+  --color-yellow-700: #fde047;
+
+  --color-orange-50: rgb(249 115 22 / 0.10);
+  --color-orange-100: rgb(249 115 22 / 0.16);
+  --color-orange-200: rgb(249 115 22 / 0.28);
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f97316;
+  --color-orange-600: #fb923c;
+  --color-orange-700: #fdba74;
+
+  --color-red-50: rgb(239 68 68 / 0.10);
+  --color-red-100: rgb(239 68 68 / 0.16);
+  --color-red-200: rgb(239 68 68 / 0.28);
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+
+  --color-purple-50: rgb(168 85 247 / 0.10);
+  --color-purple-100: rgb(168 85 247 / 0.16);
+  --color-purple-500: #a855f7;
+  --color-purple-700: #d8b4fe;
+
+  --color-secondary-50: #07090f;
+  --color-secondary-100: #111827;
+  --color-secondary-200: #1e2d45;
+  --color-secondary-300: #243247;
+  --color-secondary-400: #64748b;
+  --color-secondary-500: #94a3b8;
+  --color-secondary-600: #cbd5e1;
+  --color-secondary-700: #e2e8f0;
+  --color-secondary-800: #f1f5f9;
+  --color-secondary-900: #f8fafc;
+  --color-secondary-950: #020617;
+}
+
+/* Light-mode palette — applied when <html class="light"> */
+:root.light {
+  --color-slate-50:  #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  --color-blue-50:  #ebf8f9;
+  --color-blue-100: #d3f0f3;
+  --color-blue-200: #aee5ea;
+  --color-blue-300: #84d4db;
+  --color-blue-400: #59bcc5;
+  --color-blue-500: #277e86;
+  --color-blue-600: #1b7b83;
+  --color-blue-700: #196066;
+  --color-blue-800: #174a4f;
+  --color-blue-900: #164246;
+  --color-blue-950: #0f2b2e;
+
+  --color-indigo-50:  rgb(238 242 255);
+  --color-indigo-100: rgb(224 231 255);
+  --color-indigo-200: rgb(199 210 254);
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
+
+  --color-rose-50:  #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: rgb(254 205 211);
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+
+  --color-emerald-50:  rgb(236 253 245);
+  --color-emerald-100: rgb(209 250 229);
+  --color-emerald-200: rgb(167 243 208);
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+
+  --color-green-50:  rgb(240 253 244);
+  --color-green-100: rgb(220 252 231);
+  --color-green-200: rgb(187 247 208);
+  --color-green-500: #22c55e;
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+
+  --color-amber-50:  rgb(255 251 235);
+  --color-amber-100: rgb(254 243 199);
+  --color-amber-200: rgb(253 230 138);
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+
+  --color-red-50:  rgb(254 242 242);
+  --color-red-100: rgb(254 226 226);
+  --color-red-200: rgb(254 202 202);
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+
+  --color-purple-50:  rgb(250 245 255);
+  --color-purple-100: rgb(243 232 255);
+  --color-purple-500: #a855f7;
+  --color-purple-700: #7e22ce;
+
+  --color-secondary-50:  #f8fafc;
+  --color-secondary-100: #f1f5f9;
+  --color-secondary-200: #e2e8f0;
+  --color-secondary-300: #cbd5e1;
+  --color-secondary-400: #94a3b8;
+  --color-secondary-500: #64748b;
+  --color-secondary-600: #475569;
+  --color-secondary-700: #334155;
+  --color-secondary-800: #1e293b;
+  --color-secondary-900: #0f172a;
+  --color-secondary-950: #020617;
+}
+
+/* Hardcoded component overrides for light mode */
+.light body {
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+.light .card {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07);
+}
+
+.light .card:hover {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08);
+}
+
+.light .stat-card {
+  --tw-gradient-from: #ffffff;
+  --tw-gradient-to: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.light .btn-secondary {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #1e293b;
+}
+
+.light .btn-secondary:hover {
+  background-color: #e2e8f0;
+}
+
+.light .table-header {
+  background-color: #f8fafc;
+  color: #64748b;
+}
+
+.light .table-row {
+  border-color: #e2e8f0;
+}
+
+.light .table-row:hover {
+  background-color: #f8fafc;
+}
 
 /* Custom base styles */
 @layer base {
   body {
     font-family: 'Inter', system-ui, sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #07090f;
+    color: #e5e7eb;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -22,33 +267,33 @@
 /* Custom component classes */
 @layer components {
   .card {
-    background-color: white;
+    background-color: #111827;
     border-radius: 1.5rem;
     border-width: 1px;
-    border-color: #f1f5f9;
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    border-color: #1e2d45;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.4);
     transition-property: box-shadow;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 200ms;
   }
-  
+
   .card:hover {
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.5);
   }
-  
+
   .stat-card {
     background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
-    --tw-gradient-from: #ffffff;
-    --tw-gradient-to: #f8fafc;
+    --tw-gradient-from: #111827;
+    --tw-gradient-to: #0d1420;
     --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
     border-radius: 1.5rem;
     border-width: 1px;
-    border-color: #f1f5f9;
+    border-color: #1e2d45;
     padding: 1.5rem;
   }
-  
+
   .btn-primary {
-    background-color: #2563eb;
+    background-color: #1b7b83;
     color: white;
     font-weight: 500;
     padding: 0.5rem 1rem;
@@ -57,17 +302,17 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 200ms;
   }
-  
+
   .btn-primary:hover {
-    background-color: #1d4ed8;
-    box-shadow: 0 10px 15px -3px rgb(37 99 235 / 0.3), 0 4px 6px -4px rgb(37 99 235 / 0.3);
+    background-color: #196066;
+    box-shadow: 0 10px 15px -3px rgb(27 123 131 / 0.35), 0 4px 6px -4px rgb(27 123 131 / 0.35);
   }
-  
+
   .btn-secondary {
-    background-color: white;
+    background-color: #111827;
     border-width: 1px;
-    border-color: #e2e8f0;
-    color: #334155;
+    border-color: #1e2d45;
+    color: #e2e8f0;
     font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 0.75rem;
@@ -75,14 +320,14 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 200ms;
   }
-  
+
   .btn-secondary:hover {
-    background-color: #f8fafc;
+    background-color: #16213a;
   }
-  
+
   .badge-success {
-    background-color: #dcfce7;
-    color: #166534;
+    background-color: rgb(16 185 129 / 0.15);
+    color: #6ee7b7;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
     padding-top: 0.25rem;
@@ -91,10 +336,10 @@
     font-size: 0.75rem;
     font-weight: 500;
   }
-  
+
   .badge-warning {
-    background-color: #fef3c7;
-    color: #92400e;
+    background-color: rgb(245 158 11 / 0.15);
+    color: #fcd34d;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
     padding-top: 0.25rem;
@@ -103,10 +348,10 @@
     font-size: 0.75rem;
     font-weight: 500;
   }
-  
+
   .badge-error {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: rgb(244 63 94 / 0.15);
+    color: #fda4af;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
     padding-top: 0.25rem;
@@ -115,10 +360,10 @@
     font-size: 0.75rem;
     font-weight: 500;
   }
-  
+
   .badge-info {
-    background-color: #dbeafe;
-    color: #1e40af;
+    background-color: rgb(59 130 246 / 0.15);
+    color: #93c5fd;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
     padding-top: 0.25rem;
@@ -127,29 +372,29 @@
     font-size: 0.75rem;
     font-weight: 500;
   }
-  
+
   .table-header {
-    background-color: #f8fafc;
-    color: #334155;
+    background-color: #0d1420;
+    color: #94a3b8;
     font-weight: 600;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
-  
+
   .table-row {
     border-bottom-width: 1px;
-    border-color: #f1f5f9;
+    border-color: #1e2d45;
   }
-  
+
   .table-row:hover {
-    background-color: #f8fafc;
+    background-color: #16213a;
   }
-  
+
   .alarm-banner {
-    background-image: linear-gradient(to right, #fffbeb, #fef2f2);
+    background-image: linear-gradient(to right, rgb(245 158 11 / 0.12), rgb(244 63 94 / 0.12));
     border-left-width: 4px;
-    border-color: #ef4444;
+    border-color: #f43f5e;
     border-radius: 1rem;
     padding: 1rem;
   }

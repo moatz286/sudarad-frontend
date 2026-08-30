@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn } from 'lucide-react';
+import { Mail, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
+import Button from '../common/Button';
+import LanguageSwitcher from '../common/LanguageSwitcher';
 
+/** Purely decorative canvas animation (pulsing MRI-slice-like rings) rendered behind the login form; no props, no external state — safe to treat as presentational. */
 const MRIBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -123,9 +128,19 @@ const MRIBackground: React.FC = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
 };
 
+/**
+ * Login form. Once `useAuth()` reports an authenticated user, redirects to
+ * that role's dashboard (falling back to a generic `/dashboard` for an
+ * unrecognized role) — this also fires immediately on mount if a session was
+ * already restored, so a logged-in user hitting `/login` bounces straight
+ * through. A 401 is shown as "invalid credentials"; any other failure gets a
+ * generic error message.
+ */
 const Login: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login, user, isAuthenticated } = useAuth();
@@ -147,13 +162,13 @@ const Login: React.FC = () => {
     setLoading(true);
     try {
       await login(email, password);
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.response?.data?.data?.message ||
-        err.message ||
-        'Invalid email or password';
-      setError(errorMessage);
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      setError(
+        status === 401
+          ? t('auth:login.invalidCredentials')
+          : t('auth:login.genericError')
+      );
     } finally {
       setLoading(false);
     }
@@ -163,6 +178,10 @@ const Login: React.FC = () => {
     <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gray-950">
       <MRIBackground />
       <div className="absolute inset-0 bg-gray-950/60 backdrop-blur-[2px]" />
+
+      <div className="absolute top-4 end-4 z-20">
+        <LanguageSwitcher className="border-white/10 bg-gray-900/60 text-gray-300 hover:bg-gray-800/80 hover:text-white" />
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -175,20 +194,12 @@ const Login: React.FC = () => {
             initial={{ scale: 0, rotate: -10 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4 relative"
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
           >
-            <div className="absolute inset-0 rounded-3xl bg-blue-500/20 backdrop-blur-sm border border-blue-400/30" />
-            <svg viewBox="0 0 40 40" className="relative z-10 w-10 h-10" fill="none">
-              <ellipse cx="20" cy="20" rx="18" ry="16" stroke="#60a5fa" strokeWidth="1.5" />
-              <ellipse cx="20" cy="20" rx="12" ry="10" stroke="#93c5fd" strokeWidth="1" />
-              <ellipse cx="20" cy="20" rx="5" ry="4" fill="#60a5fa" opacity="0.6" />
-              <line x1="8" y1="14" x2="32" y2="14" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-              <line x1="6" y1="20" x2="34" y2="20" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-              <line x1="8" y1="26" x2="32" y2="26" stroke="#3b82f6" strokeWidth="0.8" opacity="0.5" />
-            </svg>
+            <img src="/sudarad-icon.png" alt={t('common:app.name')} className="w-20 h-20 rounded-3xl shadow-xl shadow-blue-500/20" />
           </motion.div>
-          <h1 className="text-4xl font-bold text-white tracking-tight">Sudarad</h1>
-          <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">Medical Imaging Platform</p>
+          <h1 className="text-4xl font-bold text-white tracking-tight">{t('common:app.name')}</h1>
+          <p className="text-blue-300/70 mt-1 text-sm tracking-widest uppercase">{t('common:app.tagline')}</p>
         </div>
 
         <motion.div
@@ -197,7 +208,7 @@ const Login: React.FC = () => {
           transition={{ delay: 0.3 }}
           className="bg-gray-900/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8"
         >
-          <h2 className="text-2xl font-bold text-white mb-6">Welcome Back</h2>
+          <h2 className="text-2xl font-bold text-white mb-6">{t('auth:login.welcomeBack')}</h2>
 
           {error && (
             <motion.div
@@ -205,48 +216,65 @@ const Login: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6"
             >
-              <p className="text-red-400 text-sm">{error}</p>
+              <p id="login-error" className="text-red-400 text-sm">{error}</p>
             </motion.div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+              <label htmlFor="login-email" className="block text-sm font-medium text-gray-300 mb-2">{t('auth:login.emailLabel')}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
+                  inputMode="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
-                  placeholder="Enter your email"
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="w-full ps-10 pe-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
+                  placeholder={t('auth:login.emailPlaceholder')}
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-gray-300 mb-2">{t('auth:login.passwordLabel')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                 <input
-                  type="password"
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
-                  placeholder="Enter your password"
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="w-full ps-10 pe-10 py-3 bg-gray-800/60 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all"
+                  placeholder={t('auth:login.passwordPlaceholder')}
                   required
                 />
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? t('auth:login.hidePassword') : t('auth:login.showPassword')}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </Button>
               </div>
             </div>
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2">
                 <input type="checkbox" className="rounded border-gray-600 bg-gray-800 text-blue-500 focus:ring-blue-500/30" />
-                <span className="text-sm text-gray-400">Remember me</span>
+                <span className="text-sm text-gray-400">{t('auth:login.rememberMe')}</span>
               </label>
               <Link to="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                Forgot password?
+                {t('auth:login.forgotPassword')}
               </Link>
             </div>
 
@@ -258,7 +286,7 @@ const Login: React.FC = () => {
               className={cn(
                 'w-full py-3 px-4 rounded-xl font-semibold text-white',
                 'bg-gradient-to-r from-blue-600 to-blue-500',
-                'hover:from-blue-500 hover:to-blue-400 transition-all duration-200',
+                'hover:from-blue-700 hover:to-blue-600 transition-all duration-200',
                 'shadow-lg shadow-blue-500/20',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
                 'flex items-center justify-center gap-2'
@@ -267,28 +295,37 @@ const Login: React.FC = () => {
               {loading ? (
                 <>
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                  <span>Signing in...</span>
+                  <span>{t('auth:login.signingIn')}</span>
                 </>
               ) : (
                 <>
                   <LogIn size={18} />
-                  <span>Sign In</span>
+                  <span>{t('auth:login.signIn')}</span>
                 </>
               )}
             </motion.button>
           </form>
 
           <p className="text-center text-gray-500 text-sm mt-6">
-            Don't have an account?{' '}
+            {t('auth:login.noAccount')}{' '}
             <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
-              Sign up
+              {t('auth:login.signUp')}
             </Link>
           </p>
         </motion.div>
 
-        <p className="text-center text-gray-600 text-xs mt-8">
-          © {new Date().getFullYear()} Sudarad. All rights reserved.
-        </p>
+        <div className="text-center mt-8 space-y-2">
+          <p className="text-gray-600 text-xs">
+            {t('common:footer.copyright', { year: new Date().getFullYear() })} ·{' '}
+            <Link to="/privacy-policy" className="text-gray-500 hover:text-gray-400 underline">
+              {t('common:footer.privacyPolicy')}
+            </Link>
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-gray-500">
+            <img src="/t2h2soft-logo.png" alt="T2h2Soft" className="h-6 w-auto object-contain opacity-75" />
+            <span className="text-sm">{t('common:footer.developedBy')}</span>
+          </div>
+        </div>
       </motion.div>
     </div>
   );

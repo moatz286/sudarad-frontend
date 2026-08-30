@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import api from '../../api/axios';
 import { Save, Building2, Mail, Phone, Globe, LoaderCircle, BadgeCheck, ShieldCheck, UserCircle2, CreditCard, FileText, Landmark, Hash } from 'lucide-react';
+import Button from '../common/Button';
 
 interface CenterProfile {
   id: string;
@@ -29,6 +30,7 @@ interface CenterProfile {
   };
 }
 
+/** Profile editor for a medical center admin: center details (name, contact, bank info for payouts) plus the admin's own personal info, and an embedded {@link AccountDeletionSection}. */
 const CenterAdminProfile: React.FC = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<CenterProfile | null>(null);
@@ -53,11 +55,7 @@ const CenterAdminProfile: React.FC = () => {
     centerIban: '',
   });
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -88,7 +86,11 @@ const CenterAdminProfile: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,7 +189,7 @@ const CenterAdminProfile: React.FC = () => {
         {/* Sidebar */}
         <div className="xl:col-span-1">
           <div className="card overflow-hidden">
-            <div className="bg-linear-to-r from-blue-600 to-indigo-600 px-6 py-8 text-white">
+            <div className="bg-linear-to-r from-blue-600 to-blue-800 px-6 py-8 text-white">
               <div className="flex items-center gap-4">
                 <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/15 text-2xl font-bold">
                   {initials}
@@ -196,8 +198,8 @@ const CenterAdminProfile: React.FC = () => {
                   <h2 className="truncate text-2xl font-semibold">
                     {formData.firstName} {formData.lastName}
                   </h2>
-                  <p className="mt-1 truncate text-sm text-blue-100">{profile?.email || user?.email}</p>
-                  <p className="mt-2 text-sm text-blue-100">{formData.position}</p>
+                  <p className="mt-1 truncate text-sm text-white/70">{profile?.email || user?.email}</p>
+                  <p className="mt-2 text-sm text-white/70">{formData.position}</p>
                 </div>
               </div>
             </div>
@@ -261,8 +263,9 @@ const CenterAdminProfile: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Center Name</label>
+                  <label htmlFor="centerName" className="block text-sm font-medium text-secondary-700 mb-1">Center Name</label>
                   <input
+                    id="centerName"
                     name="centerName"
                     value={formData.centerName}
                     onChange={handleChange}
@@ -271,18 +274,21 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">License Number</label>
+                  <label htmlFor="centerLicenseNumber" className="block text-sm font-medium text-secondary-700 mb-1">License Number</label>
                   <input
+                    id="centerLicenseNumber"
                     name="centerLicenseNumber"
                     value={formData.centerLicenseNumber}
                     disabled
+                    aria-describedby="centerLicenseNumber-hint"
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl bg-slate-50 text-slate-500"
                   />
-                  <p className="text-xs text-secondary-400 mt-1">License number cannot be changed</p>
+                  <p id="centerLicenseNumber-hint" className="text-xs text-secondary-400 mt-1">License number cannot be changed</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
+                  <label htmlFor="centerPhone" className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
                   <input
+                    id="centerPhone"
                     name="centerPhone"
                     value={formData.centerPhone}
                     onChange={handleChange}
@@ -291,8 +297,9 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
+                  <label htmlFor="centerAddress" className="block text-sm font-medium text-secondary-700 mb-1">Address</label>
                   <input
+                    id="centerAddress"
                     name="centerAddress"
                     value={formData.centerAddress}
                     onChange={handleChange}
@@ -301,11 +308,12 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  <label htmlFor="centerWebsite" className="block text-sm font-medium text-secondary-700 mb-1">
                     <Globe size={14} className="inline mr-1" />
                     Website
                   </label>
                   <input
+                    id="centerWebsite"
                     name="centerWebsite"
                     value={formData.centerWebsite}
                     onChange={handleChange}
@@ -314,11 +322,12 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  <label htmlFor="centerAccountNumber" className="block text-sm font-medium text-secondary-700 mb-1">
                     <CreditCard size={14} className="inline mr-1" />
                     Account Number
                   </label>
                   <input
+                    id="centerAccountNumber"
                     name="centerAccountNumber"
                     value={formData.centerAccountNumber}
                     onChange={handleChange}
@@ -327,11 +336,12 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  <label htmlFor="centerBankName" className="block text-sm font-medium text-secondary-700 mb-1">
                     <Landmark size={14} className="inline mr-1" />
                     Bank Name
                   </label>
                   <input
+                    id="centerBankName"
                     name="centerBankName"
                     value={formData.centerBankName}
                     onChange={handleChange}
@@ -340,25 +350,28 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  <label htmlFor="centerIban" className="block text-sm font-medium text-secondary-700 mb-1">
                     <Hash size={14} className="inline mr-1" />
                     IBAN
                   </label>
                   <input
+                    id="centerIban"
                     name="centerIban"
                     value={formData.centerIban}
                     onChange={(e) => setFormData({ ...formData, centerIban: e.target.value.toUpperCase() })}
+                    aria-describedby="centerIban-hint"
                     className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none font-mono tracking-wider"
                     placeholder="SD00 0000 0000 0000 0000 0000"
                   />
-                  <p className="text-xs text-secondary-400 mt-1">International Bank Account Number</p>
+                  <p id="centerIban-hint" className="text-xs text-secondary-400 mt-1">International Bank Account Number</p>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">
+                  <label htmlFor="centerDescription" className="block text-sm font-medium text-secondary-700 mb-1">
                     <FileText size={14} className="inline mr-1" />
                     Center Description
                   </label>
                   <textarea
+                    id="centerDescription"
                     name="centerDescription"
                     value={formData.centerDescription}
                     onChange={handleChange}
@@ -382,8 +395,9 @@ const CenterAdminProfile: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">First Name</label>
+                  <label htmlFor="adminFirstName" className="block text-sm font-medium text-secondary-700 mb-1">First Name</label>
                   <input
+                    id="adminFirstName"
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
@@ -392,8 +406,9 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Last Name</label>
+                  <label htmlFor="adminLastName" className="block text-sm font-medium text-secondary-700 mb-1">Last Name</label>
                   <input
+                    id="adminLastName"
                     name="lastName"
                     value={formData.lastName}
                     onChange={handleChange}
@@ -402,8 +417,9 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
+                  <label htmlFor="adminPhone" className="block text-sm font-medium text-secondary-700 mb-1">Phone</label>
                   <input
+                    id="adminPhone"
                     name="adminPhone"
                     value={formData.adminPhone}
                     onChange={handleChange}
@@ -412,8 +428,9 @@ const CenterAdminProfile: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1">Position</label>
+                  <label htmlFor="position" className="block text-sm font-medium text-secondary-700 mb-1">Position</label>
                   <input
+                    id="position"
                     name="position"
                     value={formData.position}
                     onChange={handleChange}
@@ -425,14 +442,14 @@ const CenterAdminProfile: React.FC = () => {
             </div>
 
             <div className="flex justify-end">
-              <button
+              <Button variant="primary"
                 type="submit"
                 disabled={saving}
-                className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+                className="inline-flex items-center gap-2 disabled:opacity-50"
               >
                 {saving ? <LoaderCircle className="animate-spin" size={16} /> : <Save size={16} />}
                 {saving ? 'Saving...' : 'Save Changes'}
-              </button>
+              </Button>
             </div>
           </form>
           <AccountDeletionSection />

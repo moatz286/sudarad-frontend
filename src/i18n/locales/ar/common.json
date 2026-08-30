@@ -1,0 +1,131 @@
+{
+  "app": {
+    "name": "Sudarad",
+    "tagline": "منصة التصوير الطبي"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sudarad. جميع الحقوق محفوظة.",
+    "privacyPolicy": "سياسة الخصوصية",
+    "developedBy": "تطوير T2h2Soft"
+  },
+  "actions": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "submit": "إرسال",
+    "close": "إغلاق",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "search": "بحث",
+    "filters": "عوامل التصفية",
+    "back": "رجوع",
+    "next": "التالي",
+    "viewDetails": "عرض التفاصيل",
+    "skipForNow": "تخطي الآن"
+  },
+  "language": {
+    "label": "اللغة",
+    "english": "English",
+    "arabic": "العربية"
+  },
+  "emailVerification": {
+    "message": "يرجى تفعيل بريدك الإلكتروني لفتح جميع الميزات.",
+    "resend": "إعادة إرسال البريد",
+    "sending": "جارٍ الإرسال…",
+    "dismiss": "إغلاق",
+    "sentSuccess": "تم إرسال رسالة التفعيل — تحقق من بريدك الوارد.",
+    "sentError": "فشل إرسال رسالة التفعيل."
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "studyRequests": "طلبات الحالات",
+    "uploadStudy": "رفع حالة",
+    "myStudies": "حالاتي",
+    "reports": "التقارير",
+    "secondOpinions": "الآراء الثانية",
+    "radiologists": "أطباء الأشعة",
+    "pricing": "التسعير",
+    "settings": "الإعدادات",
+    "availableStudies": "الحالات المتاحة",
+    "teachingLibrary": "المكتبة التعليمية",
+    "teachingPanel": "لوحة التدريس",
+    "bookmarks": "المحفوظات",
+    "profile": "الملف الشخصي",
+    "myCases": "حالاتي",
+    "myTickets": "تذاكري",
+    "newRequest": "طلب جديد",
+    "helpCenter": "مركز المساعدة",
+    "overview": "نظرة عامة",
+    "userManagement": "إدارة المستخدمين",
+    "medicalCenters": "المراكز الطبية",
+    "pricingApproval": "اعتماد التسعير",
+    "systemMonitor": "مراقبة النظام",
+    "auditLogs": "سجلات التدقيق",
+    "auditLog": "سجل التدقيق",
+    "systemReport": "تقرير النظام",
+    "receipts": "الإيصالات",
+    "payouts": "المدفوعات",
+    "centers": "المراكز",
+    "messages": "الرسائل",
+    "supportDashboard": "لوحة التحكم",
+    "tickets": "التذاكر",
+    "agentHealth": "حالة الوكيل",
+    "alerts": "التنبيهات",
+    "knowledgeBase": "قاعدة المعرفة",
+    "contacts": "جهات الاتصال"
+  },
+  "layout": {
+    "role": {
+      "systemAdmin": "بوابة مدير النظام",
+      "radiologist": "بوابة طبيب الأشعة",
+      "registrar": "بوابة المسجل",
+      "center": "بوابة المركز الطبي",
+      "accountant": "البوابة المالية"
+    },
+    "profileAction": {
+      "view": "عرض الملف الشخصي",
+      "open": "فتح الملف الشخصي"
+    },
+    "defaultUserName": "مستخدم Sudarad",
+    "defaultUserEmail": "user@sudarad.io",
+    "defaultAdminName": "مدير النظام",
+    "defaultAdminEmail": "admin@sudarad.io",
+    "accountantTitle": "محاسب",
+    "searchPlaceholder": "بحث...",
+    "support": "الدعم",
+    "logout": "تسجيل الخروج",
+    "expandSidebar": "توسيع الشريط الجانبي",
+    "collapseSidebar": "طي الشريط الجانبي",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "notificationsAria": "الإشعارات",
+    "notificationsAriaUnread_one": "الإشعارات (إشعار واحد غير مقروء)",
+    "notificationsAriaUnread_two": "الإشعارات (إشعاران غير مقروءين)",
+    "notificationsAriaUnread_few": "الإشعارات ({{count}} إشعارات غير مقروءة)",
+    "notificationsAriaUnread_many": "الإشعارات ({{count}} إشعارًا غير مقروء)",
+    "notificationsAriaUnread_other": "الإشعارات ({{count}} إشعار غير مقروء)"
+  },
+  "tour": {
+    "step": "خطوة {{current}} / {{total}}",
+    "back": "رجوع",
+    "next": "التالي",
+    "finish": "إنهاء",
+    "startTour": "بدء الجولة الإرشادية",
+    "tourButton": "جولة"
+  },
+  "accountDeletion": {
+    "title": "حذف الحساب",
+    "description": "إزالة حسابك وجميع البيانات المرتبطة به نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+    "submittedMessage": "تم إرسال طلب الحذف الخاص بك. سيقوم أحد المسؤولين بمعالجته والتواصل معك إذا لزم الأمر.",
+    "requestDeletion": "طلب الحذف",
+    "requestSent": "تم إرسال الطلب",
+    "submitFailed": "فشل إرسال الطلب. يرجى المحاولة مرة أخرى.",
+    "confirmTitle": "تأكيد طلب الحذف",
+    "confirmIntro": "أنت على وشك طلب حذف حسابك نهائيًا. سيؤدي هذا إلى:",
+    "consequenceData": "إزالة جميع بياناتك الشخصية ومعلومات ملفك الشخصي",
+    "consequenceAccess": "إلغاء الوصول إلى جميع الحالات والتقارير",
+    "consequenceSubscriptions": "إلغاء أي اشتراكات نشطة أو مدفوعات معلّقة",
+    "reviewNotice": "سيقوم أحد المسؤولين بمراجعة طلبك ومعالجته. قد يتم التواصل معك للتحقق.",
+    "submitting": "جارٍ الإرسال…",
+    "submitRequest": "إرسال الطلب"
+  }
+}

@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { TextField, Button, FormControlLabel, Checkbox, MenuItem, Alert } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { getStudyById, updateStudy } from '../../api/studies';
 import { motion } from 'framer-motion';
+import AppButton from '../common/Button';
 
+/** Form for editing a study's metadata (patient/clinical fields) after upload, using `react-hook-form` seeded from the fetched study via `reset()`. */
 const EditStudy: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -13,26 +15,26 @@ const EditStudy: React.FC = () => {
   const [error, setError] = useState('');
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
-  useEffect(() => {
-    fetchStudy();
-  }, [id]);
-
-  const fetchStudy = async () => {
+  const fetchStudy = useCallback(async () => {
     try {
       const study = await getStudyById(id!);
       reset(study);
-    } catch (err) {
+    } catch {
       setError('Failed to load study');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, reset]);
 
-  const onSubmit = async (data: any) => {
+  useEffect(() => {
+    fetchStudy();
+  }, [fetchStudy]);
+
+  const onSubmit = async (data: Record<string, unknown>) => {
     try {
       await updateStudy(id!, data);
       navigate('/center/studies');
-    } catch (err) {
+    } catch {
       setError('Failed to update study');
     }
   };
@@ -47,13 +49,14 @@ const EditStudy: React.FC = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto">
-      <button
+      <AppButton
+        variant="link"
         onClick={() => navigate('/center/studies')}
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
+        className="mb-6 gap-2 text-sm font-medium text-secondary-500 hover:text-secondary-700"
       >
         <ArrowLeft size={16} />
         Back to Studies
-      </button>
+      </AppButton>
 
       <div className="card p-6">
         <h1 className="text-2xl font-bold text-secondary-900 mb-6">Edit Study</h1>

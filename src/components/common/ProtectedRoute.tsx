@@ -1,13 +1,20 @@
 // components/common/ProtectedRoute.tsx
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 
 interface ProtectedRouteProps {
   children?: React.ReactNode;
   allowedRoles?: string[];
 }
 
+/**
+ * Route guard: shows a spinner while auth is still initializing, redirects
+ * to `/login` (preserving the attempted location in router state) if
+ * unauthenticated, and to `/unauthorized` if `allowedRoles` is given and the
+ * user's role isn't in it. Renders `children` if provided, otherwise an
+ * `<Outlet>` for nested routes.
+ */
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();

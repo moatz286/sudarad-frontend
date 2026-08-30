@@ -1,26 +1,45 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Box, CircularProgress, Typography } from '@mui/material';
-import { ToastContainer } from 'react-toastify';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Box, CircularProgress, Typography, ThemeProvider, createTheme } from '@mui/material';
+import { CacheProvider } from '@emotion/react';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { useTranslation } from 'react-i18next';
+import * as authApi from './api/auth';
+import { cacheLtr, cacheRtl } from './lib/rtlCache';
 
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
+import { useAuth } from './hooks/useAuth';
+import { useLanguage } from './hooks/useLanguage';
 import { usePageTitle } from './hooks/usePageTitle';
 import { useFCMToken } from './hooks/useFCMToken';
+import { useNotificationPoller } from './hooks/useNotificationPoller';
+import { useInactivityLogout } from './hooks/useInactivityLogout';
 import { UploadProvider } from './contexts/UploadContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/common/Layout';
 import ProfileRoute from './components/common/ProfileRoute';
 import RoleBasedLayout from './components/common/RoleBasedLayout';
 import Collaboration from './components/common/Collaboration';
+import Button from './components/common/Button';
 import AdminLayout from './components/admin/AdminLayout';
 
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
 import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
+import CentersMapPage from './pages/CentersMapPage';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import AccountantLayout from './components/accountant/AccountantLayout';
+import AccountantDashboard from './pages/accountant/AccountantDashboard';
+import ReceiptsPage from './pages/accountant/ReceiptsPage';
+import PayoutsPage from './pages/accountant/PayoutsPage';
+import CentersPageAccountant from './pages/accountant/CentersPage';
+import AuditLogPage from './pages/accountant/AuditLogPage';
+import MessagesPage from './pages/accountant/MessagesPage';
 
 import CenterDashboard from './components/centers/CenterDashboard';
 import StudyUpload from './components/studies/StudyUpload';
@@ -38,6 +57,7 @@ import AuditLogs from './components/admin/AuditLogs';
 import PricingApproval from './components/admin/PricingApproval';
 import RadiologistManagement from './components/admin/RadiologistManagement';
 import SystemMonitor from './components/admin/SystemMonitor';
+import SystemReport from './components/admin/SystemReport';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import LibraryManagement from './components/admin/LibraryManagement';
@@ -57,6 +77,16 @@ import RegistrarCases from './components/registrar/RegistrarCases';
 import TeachingPanel from './components/registrar/TeachingPanel';
 import LibraryPage from './components/radiologists/LibraryPage';
 import OnboardingGuard from './components/common/OnboardingGuard';
+import SupportDashboard from './components/admin/support/SupportDashboard';
+import SupportTicketList from './components/admin/support/SupportTicketList';
+import SupportTicketDetail from './components/admin/support/SupportTicketDetail';
+import KnowledgeBaseManager from './components/admin/support/KnowledgeBaseManager';
+import AgentHealthMonitor from './components/admin/support/AgentHealthMonitor';
+import SystemAlerts from './components/admin/support/SystemAlerts';
+import SupportContacts from './components/admin/support/SupportContacts';
+import CenterTicketList from './components/centers/support/CenterTicketList';
+import NewTicketForm from './components/centers/support/NewTicketForm';
+import HelpCenterPage from './components/centers/support/HelpCenterPage';
 
 function PageTitleSync() {
   usePageTitle();
@@ -64,34 +94,123 @@ function PageTitleSync() {
 }
 
 function FCMTokenSync() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { requestPermission } = useFCMToken(user?.id);
-  const [showBanner, setShowBanner] = React.useState(
-    () => !!user && 'Notification' in window && Notification.permission === 'default',
-  );
+  useNotificationPoller(user?.id); // polls /notifications every 30 s as FCM fallback
+  useInactivityLogout(logout, 30 * 60 * 1000, !!user); // auto-logout after 30 min idle
+  // Track dismissal separately; compute visibility reactively so it responds
+  // when user finishes loading (was null at mount → useState initializer missed it).
+  const [dismissed, setDismissed] = React.useState(false);
+  const [permState, setPermState] = React.useState<NotificationPermission>('default');
 
-  if (!showBanner || !user) return null;
+  // Sync permission state once the component mounts and whenever user changes
+  React.useEffect(() => {
+    if ('Notification' in window) setPermState(Notification.permission);
+  }, [user]);
+
+  const showBanner = !!user && 'Notification' in window && permState === 'default' && !dismissed;
+
+  if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-white border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
-      <button
+      <Button
+        variant="primary"
+        size="xs"
         onClick={async () => {
           const granted = await requestPermission();
-          if (granted || Notification.permission !== 'default') setShowBanner(false);
+          setPermState(Notification.permission);
+          if (granted || Notification.permission !== 'default') setDismissed(true);
         }}
-        className="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+        className="shrink-0 rounded-xl"
       >
         Enable
-      </button>
-      <button
-        onClick={() => setShowBanner(false)}
+      </Button>
+      <Button
+        variant="link"
+        onClick={() => setDismissed(true)}
         className="shrink-0 text-slate-400 hover:text-slate-600 text-lg leading-none"
         aria-label="Dismiss"
       >
         ×
-      </button>
+      </Button>
+    </div>
+  );
+}
+
+// Published on <html> as --email-verify-banner-h so any sticky page header
+// (Layout.tsx, AccountantLayout.tsx) can offset its own `top` by this banner's
+// actual rendered height instead of also using `top: 0`, which would make two
+// same-offset sticky siblings overlap once scrolled (the banner can wrap to
+// multiple lines on narrow viewports, so a fixed guess isn't safe either).
+const EMAIL_BANNER_HEIGHT_VAR = '--email-verify-banner-h';
+
+function EmailVerificationBanner() {
+  const { t } = useTranslation('common');
+  const { user } = useAuth();
+  const [dismissed, setDismissed] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
+  const bannerRef = React.useRef<HTMLDivElement>(null);
+  const visible = !!user && !user.emailVerified && !dismissed;
+
+  React.useEffect(() => {
+    const root = document.documentElement;
+    if (!visible) {
+      root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, '0px');
+      return;
+    }
+    const el = bannerRef.current;
+    if (!el) return;
+    const update = () => root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, `${el.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.setProperty(EMAIL_BANNER_HEIGHT_VAR, '0px');
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+
+  const resend = async () => {
+    setSending(true);
+    try {
+      await authApi.resendVerification();
+      toast.success(t('emailVerification.sentSuccess'));
+    } catch {
+      toast.error(t('emailVerification.sentError'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div
+      ref={bannerRef}
+      className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
+    >
+      <span>📧</span>
+      <span className="flex-1">{t('emailVerification.message')}</span>
+      <Button
+        variant="warning"
+        size="xs"
+        onClick={resend}
+        disabled={sending}
+        className="shrink-0 py-1"
+      >
+        {sending ? t('emailVerification.sending') : t('emailVerification.resend')}
+      </Button>
+      <Button
+        variant="link"
+        onClick={() => setDismissed(true)}
+        className="shrink-0 text-amber-500 hover:text-amber-700 text-lg leading-none"
+        aria-label={t('emailVerification.dismiss')}
+      >
+        ×
+      </Button>
     </div>
   );
 }
@@ -101,6 +220,7 @@ const roleRedirects: Record<string, string> = {
   RADIOLOGIST: '/radiologist/dashboard',
   SYSTEM_ADMIN: '/admin/dashboard',
   REGISTRAR: '/registrar/dashboard',
+  ACCOUNTANT: '/accountant/dashboard',
 };
 
 const LoadingScreen: React.FC = () => (
@@ -121,9 +241,27 @@ const LoadingScreen: React.FC = () => (
   </Box>
 );
 
-const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
-  <Typography variant="h5">{title} (Coming Soon)</Typography>
-);
+const UnauthorizedPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-slate-50">
+      <div className="text-5xl select-none">🔒</div>
+      <h1 className="text-2xl font-bold text-slate-800">Access denied</h1>
+      <p className="text-slate-500 max-w-sm text-sm">You don&apos;t have permission to view this page. Contact your administrator if you think this is a mistake.</p>
+      <div className="flex gap-3 mt-2">
+        <Button variant="ghost" onClick={() => navigate(-1)}
+          className="border border-slate-200 text-sm text-slate-700 hover:bg-slate-100">
+          Go back
+        </Button>
+        <Button variant="ghost" onClick={() => { logout(); navigate('/login'); }}
+          className="bg-red-50 text-sm text-red-600 hover:bg-red-100">
+          Log out
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 // App.tsx - Update the RootRedirect component
 const RootRedirect: React.FC = () => {
@@ -148,22 +286,34 @@ const RootRedirect: React.FC = () => {
 };
 
 function App() {
+  const { isRtl } = useLanguage();
+  const muiTheme = React.useMemo(
+    () => createTheme({ direction: isRtl ? 'rtl' : 'ltr' }),
+    [isRtl]
+  );
+
   return (
-    <Router>
-      <PageTitleSync />
-      <AuthProvider>
-        <FCMTokenSync />
-        <UploadProvider>
-        <ToastContainer position="top-right" autoClose={3000} />
-        <OnboardingGuard>
-        <Routes>
+    <CacheProvider value={isRtl ? cacheRtl : cacheLtr}>
+      <ThemeProvider theme={muiTheme}>
+        <Router>
+          <PageTitleSync />
+          <AuthProvider>
+            <FCMTokenSync />
+            <EmailVerificationBanner />
+            <UploadProvider>
+            <ToastContainer position="top-right" autoClose={3000} />
+            <OnboardingGuard>
+            <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/doctor-consult" element={<DoctorConsultPage />} />
           <Route path="/public/viewer" element={<PublicViewerPage />} />
+          <Route path="/map" element={<CentersMapPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
@@ -181,6 +331,10 @@ function App() {
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
               <Route path="/center/study-requests" element={<StudyRequestList />} />
               <Route path="/center/study-requests/new" element={<StudyRequestForm />} />
+              <Route path="/center/support/tickets" element={<CenterTicketList />} />
+              <Route path="/center/support/tickets/:id" element={<CenterTicketList />} />
+              <Route path="/center/support/new" element={<NewTicketForm />} />
+              <Route path="/center/support/help" element={<HelpCenterPage />} />
             </Route>
           </Route>
 
@@ -222,7 +376,17 @@ function App() {
               <Route path="/admin/pricing" element={<PricingApproval />} />
               <Route path="/admin/library" element={<LibraryManagement />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
+              <Route path="/admin/report" element={<SystemReport />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
+              <Route path="/admin/support" element={<SupportDashboard />} />
+              <Route path="/admin/support/tickets" element={<SupportTicketList />} />
+              <Route path="/admin/support/tickets/:id" element={<SupportTicketDetail />} />
+              <Route path="/admin/support/kb" element={<KnowledgeBaseManager />} />
+              <Route path="/admin/support/agent-health" element={<AgentHealthMonitor />} />
+              <Route path="/admin/support/agent-health/:centerId" element={<AgentHealthMonitor />} />
+              <Route path="/admin/support/alerts" element={<SystemAlerts />} />
+              <Route path="/admin/support/contacts" element={<SupportContacts />} />
+              <Route path="/admin/support/stats" element={<SupportDashboard />} />
             </Route>
           </Route>
 
@@ -230,6 +394,18 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN']} />}>
             <Route element={<AdminLayout />}>
               <Route path="/system-admin/profile" element={<SystemAdminProfile />} />
+            </Route>
+          </Route>
+
+          {/* Accountant Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['ACCOUNTANT', 'SYSTEM_ADMIN']} />}>
+            <Route element={<AccountantLayout />}>
+              <Route path="/accountant/dashboard" element={<AccountantDashboard />} />
+              <Route path="/accountant/receipts"  element={<ReceiptsPage />} />
+              <Route path="/accountant/payouts"   element={<PayoutsPage />} />
+              <Route path="/accountant/centers"   element={<CentersPageAccountant />} />
+              <Route path="/accountant/audit-log" element={<AuditLogPage />} />
+              <Route path="/accountant/messages"  element={<MessagesPage />} />
             </Route>
           </Route>
 
@@ -258,14 +434,16 @@ function App() {
 
 
           {/* Error Routes */}
-          <Route path="/unauthorized" element={<PlaceholderPage title="Unauthorized Access" />} />
+          <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        </OnboardingGuard>
-        </UploadProvider>
-      </AuthProvider>
-    </Router>
+            </Routes>
+            </OnboardingGuard>
+            </UploadProvider>
+          </AuthProvider>
+        </Router>
+      </ThemeProvider>
+    </CacheProvider>
   );
 }
 

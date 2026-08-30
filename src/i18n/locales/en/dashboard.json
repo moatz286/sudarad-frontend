@@ -1,0 +1,310 @@
+{
+  "registrar": {
+    "cases": {
+      "title": "My Assigned Cases",
+      "emptyTitle": "No cases assigned",
+      "emptySubtitle": "Your specialist will assign cases once you are added to their roster.",
+      "table": {
+        "patient": "Patient",
+        "modality": "Modality",
+        "center": "Center",
+        "date": "Date",
+        "status": "Status",
+        "action": "Action"
+      },
+      "writeReport": "Write Report",
+      "status": {
+        "COMPLETED": "COMPLETED",
+        "IN_PROGRESS": "IN PROGRESS",
+        "PENDING": "PENDING"
+      }
+    }
+  },
+  "accountant": {
+    "loadError": "Failed to load dashboard",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "apply": "Apply",
+    "cards": {
+      "totalRevenue": "Total Revenue",
+      "platform": "Platform ({{percent}}%)",
+      "doctorShare": "Doctor Share ({{percent}}%)",
+      "totalPaidOut": "Total Paid Out",
+      "pendingPayouts": "Pending Payouts",
+      "completedStudies": "Completed Studies"
+    },
+    "receiptStats": {
+      "total": "Total Receipts",
+      "pending": "Pending Receipts",
+      "approved": "Approved Receipts",
+      "rejected": "Rejected Receipts"
+    }
+  },
+  "center": {
+    "tour": {
+      "welcome": { "title": "Welcome to your Dashboard", "content": "This is your command center. You can see all your studies, reports, and center performance at a glance." },
+      "stats": { "title": "Performance Stats", "content": "Track your total studies, pending work, completed reports, and total spending across your center." },
+      "upload": { "title": "Upload Studies", "content": "Click here to upload new DICOM studies for radiologist review. Supports batch uploads." },
+      "studies": { "title": "Recent Studies", "content": "Your latest study submissions appear here with their current status — Pending, In Progress, or Completed." },
+      "pricing": { "title": "Pricing Management", "content": "Set and manage your pricing for each scan type. Radiologists see your prices when claiming studies." }
+    },
+    "loadError": "Failed to load dashboard data",
+    "retry": "Retry",
+    "title": "Center Dashboard",
+    "welcomeBack": "Welcome back, {{firstName}} {{lastName}}",
+    "medicalCenterFallback": "Medical Center",
+    "verified": "Verified",
+    "pendingVerification": "Pending Verification",
+    "verificationBanner": {
+      "title": "Account Pending Verification",
+      "description": "Your medical center account is awaiting verification. During this time:",
+      "cannotUpload": "You cannot upload new studies",
+      "cannotManagePricing": "You cannot manage pricing",
+      "cannotInviteRadiologists": "You cannot invite radiologists",
+      "canViewStudies": "You can view existing studies",
+      "contactSupport": "Please contact support if you have questions about the verification process."
+    },
+    "performanceSnapshot": {
+      "label": "Performance Snapshot",
+      "description": "{{pendingPhrase}} and {{completedPhrase}} across your center.",
+      "pendingCount_one": "{{count}} pending study",
+      "pendingCount_other": "{{count}} pending studies",
+      "completedCount_one": "{{count}} completed report",
+      "completedCount_other": "{{count}} completed reports",
+      "viewAll": "View all studies"
+    },
+    "statCards": {
+      "totalStudies": { "title": "Total Studies", "meta": "All submitted cases" },
+      "pendingReviews": { "title": "Pending Reviews", "meta": "Awaiting assignment" },
+      "completedReports": { "title": "Completed Reports", "meta": "Finalized interpretations" },
+      "totalSpend": { "title": "Total Spend", "meta": "Lifetime spend" }
+    },
+    "recentStudies": {
+      "title": "Recent Studies",
+      "subtitle": "Latest activity from your center",
+      "viewAll": "View All",
+      "empty": "No recent studies found.",
+      "view": "View",
+      "table": {
+        "studyId": "Study ID",
+        "patient": "Patient",
+        "modality": "Modality",
+        "status": "Status",
+        "deadline": "Deadline",
+        "action": "Action"
+      }
+    },
+    "studyStatus": {
+      "PENDING": "PENDING",
+      "CLAIMED": "CLAIMED",
+      "IN_PROGRESS": "IN PROGRESS",
+      "COMPLETED": "COMPLETED",
+      "REBOUND": "REBOUND"
+    },
+    "quickActions": {
+      "title": "Quick Actions",
+      "verificationRequired": "Verification required to access this feature",
+      "upload": { "title": "Upload Study", "description": "Send a new case for reporting" },
+      "viewStudies": { "title": "View Studies", "description": "Browse all submitted studies" },
+      "radiologists": { "title": "Radiologists", "description": "Review assigned specialists" }
+    },
+    "panel": {
+      "centerStatus": "Center Status",
+      "pendingQueue": "Pending Queue",
+      "pendingQueueValue_one": "{{count}} study",
+      "pendingQueueValue_other": "{{count}} studies",
+      "completedQueue": "Completed Queue",
+      "completedQueueValue_one": "{{count}} report",
+      "completedQueueValue_other": "{{count}} reports"
+    }
+  },
+  "radiologist": {
+    "tour": {
+      "welcome": { "title": "Welcome, Radiologist!", "content": "This is your personal dashboard. Track your performance, earnings, and manage study claims all in one place." },
+      "metrics": { "title": "Your Performance Metrics", "content": "Monitor your completion rate, average rating, total earnings, and tier level. These update after each report." },
+      "available": { "title": "Available Studies", "content": "Browse studies waiting for a radiologist. Click Claim to take ownership — you have a deadline to submit the report." },
+      "slots": { "title": "Availability Slots", "content": "Set your working hours so centers know when you are available to accept new studies." },
+      "consult": { "title": "Doctor Consultations", "content": "Doctors may request your opinion on cases here. Respond within the deadline to maintain your rating." }
+    },
+    "verificationBanner": {
+      "title": "Profile Pending Verification",
+      "description": "Your radiologist profile is awaiting verification. During this time:",
+      "cannotClaim": "You cannot claim new studies",
+      "viewOnly": "You can view available studies but not claim them",
+      "cannotSubmit": "You cannot submit reports for new studies",
+      "contactSupport": "Please upload your certificate and contact support to complete verification."
+    },
+    "welcomeBack": "Welcome back, Dr. {{lastName}}",
+    "defaultLastName": "Radiologist",
+    "specialistTitle": "Radiology Specialist",
+    "tierBadge": "{{tier}} Tier",
+    "tier": {
+      "STARTING": "STARTING",
+      "PERFORMANCE": "PERFORMANCE"
+    },
+    "browseAvailableStudies": "Browse Available Studies",
+    "stats": {
+      "reports": { "label": "Reports", "sub_one": "{{count}} completed", "sub_other": "{{count}} completed" },
+      "rating": { "label": "Rating" },
+      "slots": { "label": "Slots", "sub": "Available slots" },
+      "earnings": { "label": "Earnings", "sub": "Total earned" }
+    },
+    "activeStudies": {
+      "title": "Active Studies",
+      "viewAll": "View All",
+      "emptyTitle": "No active studies",
+      "unknownPatient": "Unknown Patient",
+      "unknownModality": "Unknown Modality",
+      "deadline": "Deadline:",
+      "deadlineNA": "N/A",
+      "continue": "Continue"
+    },
+    "consultations": {
+      "title": "Consultations",
+      "pendingCount_one": "{{count}} pending",
+      "pendingCount_other": "{{count}} pending",
+      "activeCount_one": "{{count}} active",
+      "activeCount_other": "{{count}} active",
+      "initialsFallback": "DR",
+      "drName": "Dr. {{firstName}} {{lastName}}",
+      "specializationFallback": "Radiologist",
+      "statusActive": "Active",
+      "statusPending": "Pending",
+      "accepting": "Accepting…",
+      "accept": "Accept",
+      "openChat": "Open Chat",
+      "viewStudy": "View Study"
+    },
+    "quickActions": {
+      "title": "Quick Actions",
+      "teachingLibrary": "Teaching Library",
+      "updateProfile": "Update Profile"
+    },
+    "performance": {
+      "title": "Performance",
+      "completionRate": "Completion Rate",
+      "todaysCompletions": "Today's Completions",
+      "slotUtilization": "Slot Utilization"
+    },
+    "doctorConsultInbox": {
+      "title": "Doctor Consultations",
+      "subtitle": "Incoming messages from doctors about your reports"
+    },
+    "paymentHistory": {
+      "title": "Payment History",
+      "table": {
+        "date": "Date",
+        "amount": "Amount",
+        "status": "Status",
+        "reference": "Reference",
+        "study": "Study"
+      },
+      "status": {
+        "COMPLETED": "COMPLETED",
+        "PENDING": "PENDING"
+      }
+    }
+  },
+  "admin": {
+    "roleLabels": {
+      "SUPER_ADMIN": "Super Admin",
+      "RAD_MANAGER": "Rad Manager",
+      "LIBRARY_MANAGER": "Library Manager",
+      "REPORTS_VIEWER": "Reports Viewer"
+    },
+    "loadError": "Failed to load dashboard data",
+    "createAdminError": "Failed to create admin",
+    "createAccountantError": "Failed to create accountant",
+    "welcome": {
+      "title": "Dashboard Overview",
+      "subtitle": "Welcome back, System Administrator",
+      "systemHealthy": "System Healthy"
+    },
+    "alarms": {
+      "deadlineMessage_one": "{{count}} study approaching deadline ({{threshold}})",
+      "deadlineMessage_other": "{{count}} studies approaching deadline ({{threshold}})",
+      "defaultThreshold": "2 hours",
+      "overdueMessage_one": "{{count}} study is overdue and will be reassigned",
+      "overdueMessage_other": "{{count}} studies are overdue and will be reassigned",
+      "now": "Now",
+      "action": {
+        "viewStudies": "View studies",
+        "review": "Review"
+      }
+    },
+    "sections": {
+      "platformOverview": { "title": "Platform Overview", "subtitle": "Live metrics across all system entities" },
+      "approvals": { "title": "Approvals & System Health", "subtitle": "Pending reviews and infrastructure status" },
+      "quickActions": { "title": "Quick Actions", "subtitle": "Navigate to key management pages" },
+      "staffManagement": { "title": "Staff Management", "subtitle": "Sub-admin accounts and accountant users" },
+      "userFeedback": { "title": "User Feedback & Issues", "subtitle": "Reports submitted by platform users" }
+    },
+    "statCards": {
+      "totalUsers": { "title": "Total Users", "change": "{{count}} total" },
+      "medicalCenters": { "title": "Medical Centers", "change_one": "{{count}} pending", "change_other": "{{count}} pending" },
+      "radiologists": { "title": "Radiologists", "change_one": "{{count}} pending", "change_other": "{{count}} pending" },
+      "activeStudies": { "title": "Active Studies", "change": "{{count}} in progress" }
+    },
+    "pendingApprovals": {
+      "title": "Pending Approvals",
+      "centers": { "title": "Centers Verification", "waiting_one": "{{count}} center waiting", "waiting_other": "{{count}} centers waiting" },
+      "radiologists": { "title": "Radiologist Verification", "waiting_one": "{{count}} radiologist waiting", "waiting_other": "{{count}} radiologists waiting" },
+      "pricing": { "title": "Pricing Approval", "waiting_one": "{{count}} request pending", "waiting_other": "{{count}} requests pending" },
+      "review": "Review"
+    },
+    "infrastructure": {
+      "title": "Infrastructure Health",
+      "database": "Database",
+      "redisCache": "Redis Cache",
+      "storage": "Storage",
+      "operational": "Operational",
+      "storageUsed": "78% used",
+      "responseTime": "Response Time",
+      "uptime": "Uptime"
+    },
+    "quickAccess": {
+      "label": "Quick Access",
+      "userManagement": "User Management",
+      "centerManagement": "Center Management",
+      "radiologistManagement": "Radiologist Management",
+      "auditLogs": "Audit Logs"
+    },
+    "subAdmins": {
+      "title": "Sub-Admin Accounts",
+      "addAdmin": "Add Admin",
+      "empty": "No sub-admins yet.",
+      "table": { "name": "Name", "email": "Email", "role": "Role", "status": "Status" },
+      "active": "Active",
+      "inactive": "Inactive",
+      "modal": {
+        "title": "Create Sub-Admin",
+        "firstName": "First Name",
+        "lastName": "Last Name",
+        "email": "Email",
+        "password": "Password",
+        "role": "Role",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "creating": "Creating…",
+        "create": "Create"
+      }
+    },
+    "accountants": {
+      "title": "Accountant Accounts",
+      "addAccountant": "Add Accountant",
+      "description": "Accountants can manage receipts, payouts, pricing, and send messages to centers and doctors. Create their accounts here.",
+      "modal": {
+        "title": "Create Accountant",
+        "creating": "Creating…",
+        "create": "Create Accountant"
+      }
+    },
+    "issues": {
+      "title": "User Issue Reports",
+      "newCount_one": "{{count}} new",
+      "newCount_other": "{{count}} new",
+      "refresh": "Refresh",
+      "empty": "No issue reports yet."
+    }
+  }
+}

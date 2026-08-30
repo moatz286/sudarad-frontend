@@ -1,6 +1,14 @@
+/**
+ * Client for radiology reports, second-opinion requests, and a radiologist's
+ * saved report templates. Three distinct concerns share this file because
+ * they're all "report-adjacent": creating/submitting/approving a report,
+ * asking a peer to weigh in on one (paid second opinion), and reusing
+ * boilerplate text across reports (templates).
+ */
 import api from './axios';
-import type { DicomViewerMetadata, Report, ReportQrData, ReportTemplate } from '../types';
+import type { Report, ReportQrData } from '../types';
 
+/** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const unwrapData = <T,>(response: { data: T | { data: T } }): T => {
   if (response.data && typeof response.data === 'object' && 'data' in response.data) {
     return response.data.data as T;
@@ -12,7 +20,7 @@ const unwrapData = <T,>(response: { data: T | { data: T } }): T => {
 export interface CreateReportData {
   studyId: string;
   content: string;
-  findings?: any;
+  findings?: Record<string, unknown>;
   impression?: string;
   templateId?: string;
   templateModality?: string;
@@ -24,19 +32,13 @@ export interface UpdateReportData extends Partial<CreateReportData> {
   status?: Report['status'];
 }
 
-export interface SaveViewerMetadataPayload extends Partial<DicomViewerMetadata> {
-  studyId?: string;
-}
-
-export interface SaveReportQrDataPayload extends Partial<ReportQrData> {
-  studyId: string;
-}
-
+/** Creates a draft report on a study (radiologist flow). */
 export const createReport = async (data: CreateReportData): Promise<Report> => {
   const response = await api.post('/reports', data);
   return unwrapData<Report>(response);
 };
 
+/** Creates a draft report via the registrar workflow, which routes it for radiologist approval before it's finalized (see `approveReport`). */
 export const createRegistrarReport = async (data: CreateReportData): Promise<Report> => {
   const response = await api.post('/reports/registrar', data);
   return unwrapData<Report>(response);
@@ -57,58 +59,20 @@ export const updateReport = async (id: string, data: UpdateReportData): Promise<
   return unwrapData<Report>(response);
 };
 
+/** Finalizes a draft report, moving it out of editable state. */
 export const submitReport = async (id: string): Promise<Report> => {
   const response = await api.post(`/reports/${id}/submit`);
   return unwrapData<Report>(response);
 };
 
-export const amendReport = async (id: string, data: UpdateReportData): Promise<Report> => {
-  const response = await api.post(`/reports/${id}/amend`, data);
-  return unwrapData<Report>(response);
-};
-
-export const getReportTemplates = async (modality?: string): Promise<ReportTemplate[]> => {
-  const response = await api.get('/reports/templates', {
-    params: modality ? { modality } : undefined,
-  });
-
-  return unwrapData<ReportTemplate[]>(response);
-};
-
-export const getStudyReportTemplates = async (studyId: string): Promise<ReportTemplate[]> => {
-  const response = await api.get(`/reports/study/${studyId}/templates`);
-  return unwrapData<ReportTemplate[]>(response);
-};
-
-export const getStudyViewerMetadata = async (studyId: string): Promise<DicomViewerMetadata | null> => {
-  const response = await api.get(`/reports/study/${studyId}/viewer-metadata`);
-  return unwrapData<DicomViewerMetadata | null>(response);
-};
-
-export const saveStudyViewerMetadata = async (
-  studyId: string,
-  data: SaveViewerMetadataPayload
-): Promise<DicomViewerMetadata> => {
-  const response = await api.put(`/reports/study/${studyId}/viewer-metadata`, data);
-  return unwrapData<DicomViewerMetadata>(response);
-};
-
-export const getStudyQrData = async (studyId: string): Promise<ReportQrData | null> => {
-  const response = await api.get(`/reports/study/${studyId}/qr`);
-  return unwrapData<ReportQrData | null>(response);
-};
-
-export const saveStudyQrData = async (studyId: string, data: SaveReportQrDataPayload): Promise<ReportQrData> => {
-  const response = await api.put(`/reports/study/${studyId}/qr`, data);
-  return unwrapData<ReportQrData>(response);
-};
-
+/** Fetches the join URL for a live doctor-consult session tied to a report. */
 export const getConsultUrl = async (reportId: string): Promise<string> => {
   const response = await api.get(`/doctor-consult/url/${reportId}`);
   const data = unwrapData<{ url: string }>(response);
   return data.url;
 };
 
+/** Radiologist approval of a registrar-authored report, finalizing it. */
 export const approveReport = async (reportId: string): Promise<Report> => {
   const response = await api.post(`/reports/${reportId}/approve`);
   return unwrapData<Report>(response);
@@ -123,26 +87,31 @@ export interface RequestSecondOpinionData {
   offeredPrice?: number;
 }
 
+/** Requests a paid second opinion on a study/report from another radiologist. */
 export const requestSecondOpinion = async (data: RequestSecondOpinionData): Promise<unknown> => {
   const response = await api.post('/second-opinion/request', data);
   return unwrapData<unknown>(response);
 };
 
+/** Lists open second-opinion requests a radiologist can pick up. */
 export const getAvailableSecondOpinions = async (): Promise<unknown[]> => {
   const response = await api.get('/second-opinion/available');
   return unwrapData<unknown[]>(response) ?? [];
 };
 
+/** Lists second-opinion requests the current radiologist has been asked to weigh in on. */
 export const getMySecondOpinions = async (): Promise<unknown[]> => {
   const response = await api.get('/second-opinion/my-opinions');
   return unwrapData<unknown[]>(response) ?? [];
 };
 
+/** Lists second-opinion requests raised by the current medical center. */
 export const getCenterSecondOpinions = async (): Promise<unknown[]> => {
   const response = await api.get('/second-opinion/center');
   return unwrapData<unknown[]>(response) ?? [];
 };
 
+/** Consulted radiologist accepts or declines a second-opinion request, optionally with a counter-offer on price. */
 export const respondToSecondOpinion = async (
   id: string,
   data: { accept: boolean; message?: string; counterOffer?: number },
@@ -151,6 +120,7 @@ export const respondToSecondOpinion = async (
   return unwrapData<unknown>(response);
 };
 
+/** Marks an accepted second opinion as actively being worked on. */
 export const startSecondOpinion = async (id: string): Promise<unknown> => {
   const response = await api.patch(`/second-opinion/${id}/start`);
   return unwrapData<unknown>(response);
@@ -170,6 +140,7 @@ export const submitSecondOpinion = async (
   return unwrapData<unknown>(response);
 };
 
+/** Requester rates the quality of a completed second opinion. */
 export const provideSecondOpinionFeedback = async (
   id: string,
   data: { rating: number; feedback?: string },
@@ -206,6 +177,7 @@ export interface SavedTemplatePayload {
   isDefault?: boolean;
 }
 
+/** Lists the current radiologist's saved report boilerplate templates (per-user, not shared across radiologists). */
 export const listMyTemplates = async (): Promise<SavedTemplate[]> => {
   const response = await api.get('/report-templates');
   return unwrapData<SavedTemplate[]>(response) ?? [];
@@ -223,22 +195,4 @@ export const updateMyTemplate = async (id: string, data: Partial<SavedTemplatePa
 
 export const deleteMyTemplate = async (id: string): Promise<void> => {
   await api.delete(`/report-templates/${id}`);
-};
-
-/* ── Doctor Consult File Upload ─────────────────────────────────── */
-
-export const uploadConsultFile = async (
-  sessionId: string,
-  file: File,
-  role: 'doctor' | 'radiologist' = 'doctor',
-): Promise<{ fileUrl: string; fileName: string; fileMimeType: string }> => {
-  const form = new FormData();
-  form.append('file', file);
-  const endpoint = role === 'radiologist'
-    ? `/doctor-consult/session/${sessionId}/upload-reply`
-    : `/doctor-consult/session/${sessionId}/upload`;
-  const response = await api.post(endpoint, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return unwrapData<any>(response);
 };
