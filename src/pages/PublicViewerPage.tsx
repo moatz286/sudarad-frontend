@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 const OHIF_BASE = 'https://ohif-viewer-157257014255.us-central1.run.app/viewer';
 const API_BASE =
   import.meta.env.VITE_API_URL ||
-  'https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1';
+  'https://api.sudarad.io/api/v1';
 
 /** Decodes a JWT's payload segment (base64url, with padding restored) without verifying its signature — signature verification happens server-side when the DICOMweb config endpoint is called; this is purely to read `studyId`/`studyInstanceUID` for building the viewer URL. */
 function decodeJwtPayload(token: string): { studyId?: string; studyInstanceUID?: string } | null {

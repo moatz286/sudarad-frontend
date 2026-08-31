@@ -22,7 +22,7 @@ reuses the same constant — both default to the **staging** API
 Point at production with:
 
 ```bash
-$ VITE_API_URL=https://sudarad-api-prod-157257014255.me-central1.run.app/api/v1 npm run dev
+$ VITE_API_URL=https://api.sudarad.io/api/v1 npm run dev
 ```
 
 ## Structure
