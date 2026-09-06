@@ -37,6 +37,7 @@ interface StudyFormData {
   patientName: string;
   patientAge?: number;
   patientGender?: string;
+  patientDob?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
@@ -59,6 +60,7 @@ interface DicomMetadata {
   patientId?: string;
   patientAge?: string;
   patientSex?: string;
+  patientDob?: string;
   studyInstanceUID?: string;
   seriesInstanceUID?: string;
   modality?: string;
@@ -81,6 +83,8 @@ const schema = yup.object({
   patientId: yup.string().required('Patient ID is required'),
   patientName: yup.string().required('Patient Name is required'),
   patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
+  patientDob: yup.string().optional(),
+  patientGender: yup.string().optional(),
   modality: yup.string().required('Modality is required'),
   modalitySubtype: yup.string().optional(),
   isTumorCase: yup.boolean().default(false),
@@ -157,6 +161,8 @@ const StudyUpload: React.FC = () => {
       patientId: '',
       patientName: '',
       patientAge: undefined,
+      patientDob: '',
+      patientGender: '',
       description: '',
     },
   });
@@ -312,9 +318,19 @@ const StudyUpload: React.FC = () => {
             metadata.patientSex = patientSex;
           }
 
-          // Calculate age from birth date if available
+          // Calculate age from birth date if available, and keep the birth
+          // date itself (DICOM DA format YYYYMMDD → ISO YYYY-MM-DD) — this
+          // is what lets the study be registered with the national patient
+          // registry, which keys duplicate-detection off an exact DOB and
+          // so never accepts a derived/approximate one.
           const birthDate = dataSet.string(DICOM_TAGS.PatientBirthDate);
           const studyDate = dataSet.string(DICOM_TAGS.StudyDate);
+          if (birthDate && birthDate.length === 8) {
+            const year = birthDate.substring(0, 4);
+            const month = birthDate.substring(4, 6);
+            const day = birthDate.substring(6, 8);
+            metadata.patientDob = `${year}-${month}-${day}`;
+          }
           if (birthDate && studyDate && birthDate.length >= 4 && studyDate.length >= 4) {
             const birthYear = parseInt(birthDate.substring(0, 4));
             const studyYear = parseInt(studyDate.substring(0, 4));
@@ -427,6 +443,13 @@ const StudyUpload: React.FC = () => {
     if (mergedMetadata.patientName) setValue('patientName', mergedMetadata.patientName);
     if (mergedMetadata.patientId)   setValue('patientId',   mergedMetadata.patientId);
     if (mergedMetadata.patientAge)  setValue('patientAge',  parseInt(mergedMetadata.patientAge));
+    if (mergedMetadata.patientDob)  setValue('patientDob',  mergedMetadata.patientDob);
+    if (mergedMetadata.patientSex) {
+      const sex = mergedMetadata.patientSex.trim().toUpperCase();
+      if (sex === 'M' || sex === 'F' || sex === 'O') {
+        setValue('patientGender', sex.toLowerCase());
+      }
+    }
     if (mergedMetadata.studyInstanceUID) setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
     if (mergedMetadata.studyDescription) setValue('description', mergedMetadata.studyDescription);
 
@@ -585,6 +608,7 @@ const StudyUpload: React.FC = () => {
       patientName: data.patientName,
       patientAge: data.patientAge ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
+      patientDob: data.patientDob || undefined,
       modality: data.modality,
       modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
@@ -993,6 +1017,40 @@ const StudyUpload: React.FC = () => {
                     slotProps={{ inputLabel: { shrink: hasValue('patientAge') } }}
                     sx={fieldSx}
                   />
+
+                  {/* Patient Date of Birth — optional, auto-filled from DICOM
+                      when present. Only a real DOB (never derived from age)
+                      lets this study be registered with the national
+                      patient registry. */}
+                  <TextField
+                    fullWidth
+                    label={t('studies:upload.patientDob')}
+                    type="date"
+                    {...register('patientDob')}
+                    error={!!errors.patientDob}
+                    helperText={errors.patientDob?.message || t('studies:upload.patientDobHelper')}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={fieldSx}
+                  />
+
+                  {/* Patient Gender - optional, auto-filled from DICOM when present */}
+                  <FormControl fullWidth sx={fieldSx}>
+                    <InputLabel id="patient-gender-label" shrink={hasValue('patientGender')}>
+                      {t('studies:upload.patientGender')}
+                    </InputLabel>
+                    <Controller
+                      name="patientGender"
+                      control={control}
+                      render={({ field }) => (
+                        <Select {...field} value={field.value ?? ''} label={t('studies:upload.patientGender')} labelId="patient-gender-label">
+                          <MenuItem value=""><em>{t('studies:upload.selectGender')}</em></MenuItem>
+                          <MenuItem value="male">{t('studies:upload.genderMale')}</MenuItem>
+                          <MenuItem value="female">{t('studies:upload.genderFemale')}</MenuItem>
+                          <MenuItem value="other">{t('studies:upload.genderOther')}</MenuItem>
+                        </Select>
+                      )}
+                    />
+                  </FormControl>
 
                   {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>
