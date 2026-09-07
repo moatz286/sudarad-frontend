@@ -6,7 +6,7 @@
  */
 import axios from 'axios';
 import api, { ensureFreshToken } from './axios';
-import type { Study } from '../types';
+import type { PendingReleaseItem, ReleaseStatusInfo, Study } from '../types';
 
 export interface StudyFilters {
   status?: string;
@@ -212,5 +212,40 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   const response = await api.get(`/studies/${studyId}/viewer-qr`);
   const data = extractData<{ url: string }>(response);
   return data.url;
+};
+
+/** Studies in the caller's own center with a finalized report awaiting release to the patient. */
+export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; total: number; page: number; limit: number }> => {
+  const response = await api.get('/studies/pending-release', { params: { page, limit } });
+  return extractData(response);
+};
+
+export const getReleaseStatus = async (studyId: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.get(`/studies/${studyId}/release`);
+  return extractData(response);
+};
+
+/** Records patient consent ahead of release — required before a study can auto-release under the center's AUTO_ON_FINALIZE policy. */
+export const captureConsent = async (studyId: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/consent`);
+  return extractData(response);
+};
+
+export const releaseStudy = async (studyId: string, consentConfirmed: boolean): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/release`, { consentConfirmed });
+  return extractData(response);
+};
+
+export const bulkReleaseStudies = async (
+  studyIds: string[],
+  consentConfirmed: boolean,
+): Promise<Array<{ id: string; success: boolean; error?: string }>> => {
+  const response = await api.post('/studies/release/bulk', { studyIds, consentConfirmed });
+  return extractData(response);
+};
+
+export const revokeRelease = async (studyId: string, reason: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/revoke`, { reason });
+  return extractData(response);
 };
 

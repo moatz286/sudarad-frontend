@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff } from 'lucide-react';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
 import api from '../../api/axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
@@ -35,6 +35,7 @@ interface CenterData {
   bankName?: string;
   iban?: string;
   availableScans?: string[];
+  releasePolicy?: 'MANUAL' | 'AUTO_ON_FINALIZE';
 }
 
 interface NotificationSettings {
@@ -56,7 +57,8 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release'>('general');
+  const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
   const [availableScans, setAvailableScans] = useState<string[]>([]);
@@ -79,6 +81,7 @@ const CenterSettings: React.FC = () => {
       const data = response.data?.data || response.data;
       setCenter(data);
       if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
+      if (data?.releasePolicy) setReleasePolicy(data.releasePolicy);
 
       // Load saved preferences from localStorage
       const savedPrefs = localStorage.getItem('center_preferences');
@@ -134,6 +137,22 @@ const CenterSettings: React.FC = () => {
     } catch (err) {
       console.error('Failed to save settings:', err);
       setError(getErrorMessage(err, t('settings:general.saveError')));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveReleasePolicy = async () => {
+    if (!center) return;
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.patch(`/centers/${center.id}`, { releasePolicy });
+      setSuccess(t('settings:release.saveSuccess'));
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(getErrorMessage(err, t('settings:release.saveError')));
     } finally {
       setSaving(false);
     }
@@ -221,6 +240,7 @@ const CenterSettings: React.FC = () => {
             { id: 'notifications', labelKey: 'settings:tabs.notifications', icon: Bell },
             { id: 'preferences', labelKey: 'settings:tabs.preferences', icon: Settings },
             { id: 'agent', labelKey: 'settings:tabs.agent', icon: Bot },
+            { id: 'release', labelKey: 'settings:tabs.release', icon: Send },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -542,6 +562,42 @@ const CenterSettings: React.FC = () => {
             <Button onClick={handleSaveNotifications}>
               <Save size={16} />
               {t('settings:notifications.saveNotificationSettings')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Patient Release Policy Tab */}
+      {activeTab === 'release' && (
+        <div className="card p-6">
+          <div className="flex items-center justify-between py-3 border-b border-secondary-100">
+            <div className="pe-4">
+              <p className="font-medium text-secondary-900">{t('settings:release.autoReleaseTitle')}</p>
+              <p className="text-sm text-secondary-500 mt-1">{t('settings:release.autoReleaseDesc')}</p>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => setReleasePolicy((p) => (p === 'AUTO_ON_FINALIZE' ? 'MANUAL' : 'AUTO_ON_FINALIZE'))}
+              className={cn(
+                'relative h-6 w-11 p-0 rounded-full shrink-0',
+                releasePolicy === 'AUTO_ON_FINALIZE' ? 'bg-blue-600 hover:bg-blue-600' : 'bg-secondary-300 hover:bg-secondary-300',
+              )}
+            >
+              <span className={cn(
+                'inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform',
+                releasePolicy === 'AUTO_ON_FINALIZE' ? 'translate-x-6' : 'translate-x-1',
+              )} />
+            </Button>
+          </div>
+
+          <p className="mt-4 text-sm text-secondary-500">
+            {releasePolicy === 'AUTO_ON_FINALIZE' ? t('settings:release.autoExplanation') : t('settings:release.manualExplanation')}
+          </p>
+
+          <div className="flex justify-end mt-6">
+            <Button onClick={handleSaveReleasePolicy} disabled={saving}>
+              <Save size={16} />
+              {t('settings:release.save')}
             </Button>
           </div>
         </div>

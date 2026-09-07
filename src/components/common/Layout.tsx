@@ -19,6 +19,7 @@ import {
   LogOut,
   Menu,
   Search,
+  Send,
   Settings,
   ShieldCheck,
   Stethoscope,
@@ -42,6 +43,7 @@ import NavigationSplash from './NavigationSplash';
 import ReportIssueModal from './ReportIssueModal';
 import LanguageSwitcher from './LanguageSwitcher';
 import api from '../../api/axios';
+import { getPendingRelease } from '../../api/studies';
 import { playNotificationSound } from '../../lib/notificationSound';
 
 type NavigationItem = {
@@ -56,6 +58,7 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/upload',          labelKey: 'nav.uploadStudy',     icon: Upload },
   { to: '/center/studies',         labelKey: 'nav.myStudies',       icon: FileText },
   { to: '/center/reports',          labelKey: 'nav.reports',         icon: Bookmark },
+  { to: '/center/pending-release', labelKey: 'nav.pendingRelease',  icon: Send },
   { to: '/center/second-opinions', labelKey: 'nav.secondOpinions',  icon: MessageSquare },
   { to: '/center/radiologists',    labelKey: 'nav.radiologists',    icon: Users },
   { to: '/center/pricing',         labelKey: 'nav.pricing',         icon: CircleDollarSign },
@@ -113,6 +116,7 @@ const Layout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // ✅ NEW: live unread notification count for the bell badge
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingReleaseCount, setPendingReleaseCount] = useState(0);
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -177,6 +181,21 @@ const Layout: React.FC = () => {
   }, []);
 
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+
+  useEffect(() => {
+    if (!isCenterAdmin) return;
+    const fetchPendingRelease = async () => {
+      try {
+        const { total } = await getPendingRelease(1, 1);
+        setPendingReleaseCount(total);
+      } catch {
+        // silent — badge just stays at its last value
+      }
+    };
+    fetchPendingRelease();
+    const interval = setInterval(fetchPendingRelease, 60_000);
+    return () => clearInterval(interval);
+  }, [isCenterAdmin]);
   const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/center/support'));
   const [openTicketCount, setOpenTicketCount] = useState(0);
 
@@ -248,8 +267,13 @@ const Layout: React.FC = () => {
             className={cn('shrink-0', isActive ? 'text-blue-600' : 'text-slate-500')}
           />
           {!sidebarCollapsed && (
-            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">
               {label}
+              {item.to === '/center/pending-release' && pendingReleaseCount > 0 && (
+                <span className="rounded-full bg-orange-500 text-white px-1.5 py-px text-[10px] font-bold">
+                  {pendingReleaseCount > 9 ? '9+' : pendingReleaseCount}
+                </span>
+              )}
             </motion.span>
           )}
         </NavLink>

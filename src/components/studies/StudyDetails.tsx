@@ -7,9 +7,12 @@ import {
   BadgeCheck,
   Bookmark,
   BookmarkCheck,
+  Ban,
   CheckCircle2,
   Clock3,
   Edit2,
+  Eye,
+  EyeOff,
   FileText,
   MessageSquare,
   Mic,
@@ -17,6 +20,7 @@ import {
   PlayCircle,
   Search,
   Send,
+  ShieldCheck,
   Star,
   Stethoscope,
   Trash2,
@@ -27,7 +31,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { format, isToday, isYesterday } from 'date-fns';
-import type { Radiologist, Report, SpeechToTextState, Study } from '../../types';
+import type { Radiologist, ReleaseStatusInfo, Report, SpeechToTextState, Study } from '../../types';
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
@@ -114,6 +118,13 @@ const StudyDetails: React.FC = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [releaseStatus, setReleaseStatus] = useState<ReleaseStatusInfo | null>(null);
+  const [releaseActionLoading, setReleaseActionLoading] = useState(false);
+  const [showReleaseDialog, setShowReleaseDialog] = useState(false);
+  const [showRevokeDialog, setShowRevokeDialog] = useState(false);
+  const [revokeReason, setRevokeReason] = useState('');
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
   const [consultations, setConsultations] = useState<Consultation[]>([]);
@@ -142,6 +153,7 @@ const StudyDetails: React.FC = () => {
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isRegistrar = user?.role === 'REGISTRAR';
+  const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
 
   // Join the selected consultation's socket room (or nothing if none selected)
   const { connected, messages: realtimeMessages, error: chatError, sendMessage } =
@@ -236,6 +248,12 @@ const StudyDetails: React.FC = () => {
     if (!isRadiologist) return;
     listMyTemplates().then(setSavedTemplates).catch(() => {});
   }, [isRadiologist]);
+
+  // Load patient-release status for the center admin's release panel
+  useEffect(() => {
+    if (!study?.id || !isCenterAdmin || study.status !== 'COMPLETED') return;
+    studiesApi.getReleaseStatus(study.id).then(setReleaseStatus).catch(() => {});
+  }, [study?.id, study?.status, isCenterAdmin]);
 
   // Case timer — counts up from claimedAt when study is IN_PROGRESS
   useEffect(() => {
@@ -363,6 +381,38 @@ const StudyDetails: React.FC = () => {
     } catch (err) {
       console.error('Failed to delete study:', err);
       setError(t('studies:details.failedToDeleteStudy'));
+    }
+  };
+
+  const handleRelease = async () => {
+    if (!study?.id) return;
+    setReleaseActionLoading(true);
+    try {
+      const updated = await studiesApi.releaseStudy(study.id, consentConfirmed);
+      setReleaseStatus(updated);
+      setShowReleaseDialog(false);
+      setConsentConfirmed(false);
+      toast.success(t('studies:details.releaseSuccess'), { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('studies:details.releaseFailed')), { position: 'top-center' });
+    } finally {
+      setReleaseActionLoading(false);
+    }
+  };
+
+  const handleRevoke = async () => {
+    if (!study?.id || !revokeReason.trim()) return;
+    setReleaseActionLoading(true);
+    try {
+      const updated = await studiesApi.revokeRelease(study.id, revokeReason.trim());
+      setReleaseStatus(updated);
+      setShowRevokeDialog(false);
+      setRevokeReason('');
+      toast.success(t('studies:details.revokeSuccess'), { position: 'top-center' });
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('studies:details.revokeFailed')), { position: 'top-center' });
+    } finally {
+      setReleaseActionLoading(false);
     }
   };
 
@@ -1159,6 +1209,75 @@ const StudyDetails: React.FC = () => {
             </div>
           </div>
 
+          {/* Patient release panel (center admin only, once a report is final) */}
+          {isCenterAdmin && study.status === 'COMPLETED' && (
+            <div className="card p-6">
+              <h2 className="text-sm font-semibold text-secondary-900 flex items-center gap-2">
+                <div className="p-1.5 bg-blue-100 rounded-lg">
+                  <ShieldCheck size={13} className="text-blue-600" />
+                </div>
+                {t('studies:details.patientRelease')}
+              </h2>
+
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-secondary-600">{t('studies:details.releasePhone')}</span>
+                  <span className="font-mono text-sm text-secondary-900">
+                    {releaseStatus?.maskedPhone ?? '—'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-secondary-600">{t('studies:details.releaseConsent')}</span>
+                  <span className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                    releaseStatus?.consentCaptured ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600',
+                  )}>
+                    {releaseStatus?.consentCaptured ? t('studies:details.consentCaptured') : t('studies:details.consentMissing')}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-secondary-600">{t('studies:details.releaseStatus')}</span>
+                  <span className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                    releaseStatus?.status === 'RELEASED' && 'bg-green-100 text-green-700',
+                    releaseStatus?.status === 'REVOKED' && 'bg-red-100 text-red-700',
+                    (!releaseStatus || releaseStatus.status === 'NOT_RELEASED') && 'bg-amber-100 text-amber-700',
+                  )}>
+                    {t(`studies:details.releaseStatus${releaseStatus?.status ?? 'NOT_RELEASED'}`)}
+                  </span>
+                </div>
+
+                {releaseStatus?.recommendClinicalDelivery && (
+                  <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-700">
+                    {t('studies:details.recommendClinicalDeliveryNotice')}
+                  </p>
+                )}
+
+                {releaseStatus?.status === 'REVOKED' && releaseStatus.revokeReason && (
+                  <p className="text-xs text-secondary-500">
+                    {t('studies:details.revokedReasonLabel')}: {releaseStatus.revokeReason}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 flex gap-3">
+                {releaseStatus?.status === 'RELEASED' ? (
+                  <Button variant="destructive" size="sm" onClick={() => setShowRevokeDialog(true)}>
+                    <Ban size={14} className="me-1.5" />
+                    {t('studies:details.revoke')}
+                  </Button>
+                ) : (
+                  <Button variant="primary" size="sm" onClick={() => setShowReleaseDialog(true)}>
+                    <Send size={14} className="me-1.5" />
+                    {t('studies:details.release')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Collaboration panel (radiologists only) */}
           {isRadiologist && (
             <div className="card flex flex-col overflow-hidden" style={{ height: '580px' }}>
@@ -1775,6 +1894,119 @@ const StudyDetails: React.FC = () => {
                 </Button>
                 <Button variant="destructive" onClick={handleDelete} >
                   {t('studies:details.delete')}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Release Confirmation Modal */}
+      <AnimatePresence>
+        {showReleaseDialog && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => setShowReleaseDialog(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-xl"
+            >
+              <h3 className="text-lg font-semibold text-secondary-900">{t('studies:details.releaseStudyTitle')}</h3>
+              <p className="mt-3 text-secondary-600">{t('studies:details.releaseConfirmText')}</p>
+
+              <div className="mt-3 flex items-center justify-between rounded-xl bg-white border border-secondary-200 px-3 py-2">
+                <span className="text-sm text-secondary-500">{t('studies:details.releaseDestinationNumber')}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-sm text-secondary-900">
+                    {phoneRevealed ? (study.patientPhone ?? '—') : releaseStatus?.maskedPhone ?? '—'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPhoneRevealed((v) => !v)}
+                    className="text-secondary-400 hover:text-secondary-600"
+                  >
+                    {phoneRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </div>
+
+              {!releaseStatus?.consentCaptured && (
+                <label className="mt-4 flex items-start gap-2 text-sm text-secondary-700">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={consentConfirmed}
+                    onChange={(e) => setConsentConfirmed(e.target.checked)}
+                  />
+                  {t('studies:details.consentCheckboxLabel')}
+                </label>
+              )}
+
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="secondary" onClick={() => setShowReleaseDialog(false)}>
+                  {t('studies:details.cancel')}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleRelease}
+                  loading={releaseActionLoading}
+                  disabled={!releaseStatus?.consentCaptured && !consentConfirmed}
+                >
+                  {t('studies:details.release')}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Revoke Confirmation Modal */}
+      <AnimatePresence>
+        {showRevokeDialog && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => setShowRevokeDialog(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-xl"
+            >
+              <h3 className="text-lg font-semibold text-secondary-900">{t('studies:details.revokeStudyTitle')}</h3>
+              <p className="mt-3 text-secondary-600">{t('studies:details.revokeConfirmText')}</p>
+              <p className="mt-2 text-sm text-red-600">{t('studies:details.revokeDestinationNumber')}: {study.patientPhone ?? '—'}</p>
+
+              <textarea
+                className="mt-4 w-full rounded-xl border border-secondary-200 p-3 text-sm"
+                rows={3}
+                placeholder={t('studies:details.revokeReasonPlaceholder') ?? ''}
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+              />
+
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="secondary" onClick={() => setShowRevokeDialog(false)}>
+                  {t('studies:details.cancel')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleRevoke}
+                  loading={releaseActionLoading}
+                  disabled={!revokeReason.trim()}
+                >
+                  {t('studies:details.revoke')}
                 </Button>
               </div>
             </motion.div>

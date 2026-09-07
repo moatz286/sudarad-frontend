@@ -3,6 +3,8 @@ export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' |
 export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
 export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
+export type ReleaseStatus = 'NOT_RELEASED' | 'RELEASED' | 'REVOKED';
+export type ReleasePolicy = 'MANUAL' | 'AUTO_ON_FINALIZE';
 export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
 
 // types/index.ts or wherever your User type is defined
@@ -153,9 +155,31 @@ export interface Study {
     id: string;
     name: string;
   };
+  patientPhone?: string;
   claims?: StudyClaim[];
   reports?: Report[];
   viewerMetadata?: DicomViewerMetadata;
+}
+
+export interface ReleaseStatusInfo {
+  status: ReleaseStatus;
+  maskedPhone: string | null;
+  consentCaptured: boolean;
+  consentCapturedAt: string | null;
+  releasedAt: string | null;
+  releasedById: string | null;
+  revokedAt: string | null;
+  revokeReason: string | null;
+  recommendClinicalDelivery: boolean;
+}
+
+export interface PendingReleaseItem {
+  studyId: string;
+  studyInstanceUID: string;
+  maskedPhone: string | null;
+  consentCaptured: boolean;
+  recommendClinicalDelivery: boolean;
+  finalizedAt: string | null;
 }
 
 export interface StudyClaim {
@@ -217,6 +241,7 @@ export interface Report {
   templateModality?: string;
   dicomViewerSnapshotUrl?: string;
   status: ReportStatus;
+  recommendClinicalDelivery?: boolean;
   version: number;
   previousVersion?: string;
   submittedAt?: string;

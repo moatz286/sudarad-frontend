@@ -45,6 +45,7 @@ import CenterDashboard from './components/centers/CenterDashboard';
 import StudyUpload from './components/studies/StudyUpload';
 import StudyList from './components/studies/StudyList';
 import StudyDetails from './components/studies/StudyDetails';
+import PendingReleaseList from './components/studies/PendingReleaseList';
 
 import RadiologistDashboard from './components/radiologists/RadiologistDashboard';
 import AvailableStudies from './components/radiologists/AvailableStudies';
@@ -324,6 +325,7 @@ function App() {
               <Route path="/center/studies/:id" element={<StudyDetails />} />
               <Route path="/center/reports" element={<ReportsPage />} />
               <Route path="/center/reports/:reportId" element={<ReportDetails />} />
+              <Route path="/center/pending-release" element={<PendingReleaseList />} />
               <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
