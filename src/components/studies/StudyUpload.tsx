@@ -83,7 +83,13 @@ const schema = yup.object({
   patientId: yup.string().required('Patient ID is required'),
   patientName: yup.string().required('Patient Name is required'),
   patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
-  patientDob: yup.string().optional(),
+  patientDob: yup
+    .string()
+    .optional()
+    .test('not-future', 'Date of birth cannot be in the future', (value) => {
+      if (!value) return true;
+      return new Date(value) <= new Date();
+    }),
   patientGender: yup.string().optional(),
   modality: yup.string().required('Modality is required'),
   modalitySubtype: yup.string().optional(),
@@ -606,7 +612,7 @@ const StudyUpload: React.FC = () => {
       studyInstanceUID: data.studyInstanceUID,
       patientId: data.patientId,
       patientName: data.patientName,
-      patientAge: data.patientAge ? Number(data.patientAge) : undefined,
+      patientAge: data.patientAge != null ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
       patientDob: data.patientDob || undefined,
       modality: data.modality,
@@ -1029,7 +1035,10 @@ const StudyUpload: React.FC = () => {
                     {...register('patientDob')}
                     error={!!errors.patientDob}
                     helperText={errors.patientDob?.message || t('studies:upload.patientDobHelper')}
-                    slotProps={{ inputLabel: { shrink: true } }}
+                    slotProps={{
+                      inputLabel: { shrink: true },
+                      htmlInput: { max: new Date().toISOString().slice(0, 10) },
+                    }}
                     sx={fieldSx}
                   />
 

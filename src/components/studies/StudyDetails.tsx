@@ -323,8 +323,7 @@ const StudyDetails: React.FC = () => {
         .then((url) => {
           if (url) setStudyViewerUrl(url);
         })
-        .catch((err) => {
-          console.warn('[StudyDetails] getViewerQrUrl failed:', err?.response?.status, err?.message);
+        .catch(() => {
           const ohifBase = import.meta.env.VITE_OHIF_URL ?? '';
           if (ohifBase && studyData.studyInstanceUID) {
             const fallback = `${ohifBase}/viewer?StudyInstanceUIDs=${studyData.studyInstanceUID}`;
@@ -342,8 +341,8 @@ const StudyDetails: React.FC = () => {
           .then((url) => {
             if (url) setStudyConsultUrl(url);
           })
-          .catch((err) => {
-            console.warn('[StudyDetails] consultUrl failed:', err?.response?.status, err?.message);
+          .catch(() => {
+            // Best-effort — no consult URL available for this report yet.
           });
       }
 
