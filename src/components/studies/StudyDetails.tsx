@@ -55,6 +55,7 @@ import {
 } from '../../api/collaboration';
 import type { Consultation } from '../../api/collaboration';
 import Button from '../common/Button';
+import ConsentBadge from '../common/ConsentBadge';
 
 declare global {
   interface Window {
@@ -249,10 +250,20 @@ const StudyDetails: React.FC = () => {
     listMyTemplates().then(setSavedTemplates).catch(() => {});
   }, [isRadiologist]);
 
-  // Load patient-release status for the center admin's release panel
+  // Load patient-release status for the center admin's release panel.
+  // Polled (not just fetched once) so the badge doesn't go stale if another
+  // admin releases/revokes this study, or an auto-release fires, while this
+  // page is left open — same 60s idiom used for the sidebar's pending-release
+  // count and unread-message badges (see common/Layout.tsx).
   useEffect(() => {
     if (!study?.id || !isCenterAdmin || study.status !== 'COMPLETED') return;
-    studiesApi.getReleaseStatus(study.id).then(setReleaseStatus).catch(() => {});
+    const studyId = study.id;
+    const fetchReleaseStatus = () => {
+      studiesApi.getReleaseStatus(studyId).then(setReleaseStatus).catch(() => {});
+    };
+    fetchReleaseStatus();
+    const interval = setInterval(fetchReleaseStatus, 60_000);
+    return () => clearInterval(interval);
   }, [study?.id, study?.status, isCenterAdmin]);
 
   // Case timer — counts up from claimedAt when study is IN_PROGRESS
@@ -1228,12 +1239,7 @@ const StudyDetails: React.FC = () => {
 
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-secondary-600">{t('studies:details.releaseConsent')}</span>
-                  <span className={cn(
-                    'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    releaseStatus?.consentCaptured ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600',
-                  )}>
-                    {releaseStatus?.consentCaptured ? t('studies:details.consentCaptured') : t('studies:details.consentMissing')}
-                  </span>
+                  <ConsentBadge captured={!!releaseStatus?.consentCaptured} />
                 </div>
 
                 <div className="flex items-center justify-between">

@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../lib/utils';
 import { bulkReleaseStudies, getPendingRelease } from '../../api/studies';
 import type { PendingReleaseItem } from '../../types';
 import Button from '../common/Button';
+import ConsentBadge from '../common/ConsentBadge';
 
 /** Center-scoped queue of finalized-but-not-yet-released studies, with a
  *  bulk release action. Individual release/revoke with the full confirm
@@ -143,11 +144,7 @@ const PendingReleaseList: React.FC = () => {
               <div className="flex-1 min-w-0 cursor-pointer" onClick={() => navigate(`/center/studies/${item.studyId}`)}>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono text-sm text-secondary-900">{item.maskedPhone ?? '—'}</span>
-                  <span className={item.consentCaptured
-                    ? 'px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700'
-                    : 'px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600'}>
-                    {item.consentCaptured ? t('studies:details.consentCaptured') : t('studies:details.consentMissing')}
-                  </span>
+                  <ConsentBadge captured={item.consentCaptured} className="px-2" />
                   {item.recommendClinicalDelivery && (
                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
                       {t('studies:pendingRelease.recommendClinicalDeliveryBadge')}
