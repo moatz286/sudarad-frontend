@@ -10,6 +10,7 @@ import { bulkReleaseStudies, getPendingRelease } from '../../api/studies';
 import type { PendingReleaseItem } from '../../types';
 import Button from '../common/Button';
 import ConsentBadge from '../common/ConsentBadge';
+import { useConsentConfirmGate } from '../../hooks/useConsentConfirmGate';
 
 /** Center-scoped queue of finalized-but-not-yet-released studies, with a
  *  bulk release action. Individual release/revoke with the full confirm
@@ -22,7 +23,6 @@ const PendingReleaseList: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkConsentConfirmed, setBulkConsentConfirmed] = useState(false);
   const [releasing, setReleasing] = useState(false);
 
   const load = useCallback(async () => {
@@ -52,19 +52,20 @@ const PendingReleaseList: React.FC = () => {
   const allSelectedHaveConsent = items
     .filter((i) => selected.has(i.studyId))
     .every((i) => i.consentCaptured);
+  const consentGate = useConsentConfirmGate(allSelectedHaveConsent);
 
   const handleBulkRelease = async () => {
     if (selected.size === 0) return;
     setReleasing(true);
     try {
-      const results = await bulkReleaseStudies(Array.from(selected), bulkConsentConfirmed);
+      const results = await bulkReleaseStudies(Array.from(selected), consentGate.confirmed);
       const failed = results.filter((r) => !r.success);
       if (failed.length > 0) {
         toast.error(t('studies:pendingRelease.someFailed', { count: failed.length }), { position: 'top-center' });
       } else {
         toast.success(t('studies:pendingRelease.bulkReleaseSuccess', { count: results.length }), { position: 'top-center' });
       }
-      setBulkConsentConfirmed(false);
+      consentGate.reset();
       await load();
     } catch (err) {
       toast.error(getErrorMessage(err, t('studies:pendingRelease.bulkReleaseFailed')), { position: 'top-center' });
@@ -101,8 +102,8 @@ const PendingReleaseList: React.FC = () => {
               <label className="flex items-center gap-2 text-sm text-secondary-700">
                 <input
                   type="checkbox"
-                  checked={bulkConsentConfirmed}
-                  onChange={(e) => setBulkConsentConfirmed(e.target.checked)}
+                  checked={consentGate.confirmed}
+                  onChange={(e) => consentGate.setConfirmed(e.target.checked)}
                 />
                 {t('studies:pendingRelease.bulkConsentLabel')}
               </label>
@@ -113,7 +114,7 @@ const PendingReleaseList: React.FC = () => {
             size="sm"
             onClick={handleBulkRelease}
             loading={releasing}
-            disabled={!allSelectedHaveConsent && !bulkConsentConfirmed}
+            disabled={!consentGate.canProceed}
           >
             <Send size={14} className="me-1.5" />
             {t('studies:pendingRelease.releaseSelected')}

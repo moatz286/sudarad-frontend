@@ -56,6 +56,7 @@ import {
 import type { Consultation } from '../../api/collaboration';
 import Button from '../common/Button';
 import ConsentBadge from '../common/ConsentBadge';
+import { useConsentConfirmGate } from '../../hooks/useConsentConfirmGate';
 
 declare global {
   interface Window {
@@ -124,7 +125,7 @@ const StudyDetails: React.FC = () => {
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
   const [showRevokeDialog, setShowRevokeDialog] = useState(false);
   const [revokeReason, setRevokeReason] = useState('');
-  const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const consentGate = useConsentConfirmGate(!!releaseStatus?.consentCaptured);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
   const [collabTab, setCollabTab] = useState<0 | 1>(0);
@@ -398,10 +399,10 @@ const StudyDetails: React.FC = () => {
     if (!study?.id) return;
     setReleaseActionLoading(true);
     try {
-      const updated = await studiesApi.releaseStudy(study.id, consentConfirmed);
+      const updated = await studiesApi.releaseStudy(study.id, consentGate.confirmed);
       setReleaseStatus(updated);
       setShowReleaseDialog(false);
-      setConsentConfirmed(false);
+      consentGate.reset();
       toast.success(t('studies:details.releaseSuccess'), { position: 'top-center' });
     } catch (err) {
       toast.error(getErrorMessage(err, t('studies:details.releaseFailed')), { position: 'top-center' });
@@ -1947,8 +1948,8 @@ const StudyDetails: React.FC = () => {
                   <input
                     type="checkbox"
                     className="mt-0.5"
-                    checked={consentConfirmed}
-                    onChange={(e) => setConsentConfirmed(e.target.checked)}
+                    checked={consentGate.confirmed}
+                    onChange={(e) => consentGate.setConfirmed(e.target.checked)}
                   />
                   {t('studies:details.consentCheckboxLabel')}
                 </label>
@@ -1962,7 +1963,7 @@ const StudyDetails: React.FC = () => {
                   variant="primary"
                   onClick={handleRelease}
                   loading={releaseActionLoading}
-                  disabled={!releaseStatus?.consentCaptured && !consentConfirmed}
+                  disabled={!consentGate.canProceed}
                 >
                   {t('studies:details.release')}
                 </Button>
