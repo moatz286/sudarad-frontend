@@ -1,5 +1,5 @@
 // src/types/index.ts
-export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT';
+export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT' | 'SUPPORT_AGENT';
 export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
 export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
@@ -242,6 +242,7 @@ export interface Report {
   dicomViewerSnapshotUrl?: string;
   status: ReportStatus;
   recommendClinicalDelivery?: boolean;
+  archivedAt?: string | null;
   version: number;
   previousVersion?: string;
   submittedAt?: string;

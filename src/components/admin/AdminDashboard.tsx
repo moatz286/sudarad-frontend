@@ -567,7 +567,7 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {/* ── Staff Management ── */}
-      {isFullAdmin(adminRole) && (<>
+      {isFullAdmin(user?.role, adminRole) && (<>
       <SectionHeader
         icon={<Shield size={18} className="text-indigo-600" />}
         title={t('dashboard:admin.sections.staffManagement.title')}

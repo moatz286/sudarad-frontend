@@ -80,7 +80,8 @@
       "radiologist": "Radiologist Portal",
       "registrar": "Registrar Portal",
       "center": "Medical Center Portal",
-      "accountant": "Finance Portal"
+      "accountant": "Finance Portal",
+      "supportAgent": "Support Portal"
     },
     "profileAction": {
       "view": "View profile",

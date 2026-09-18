@@ -80,7 +80,8 @@
       "radiologist": "بوابة طبيب الأشعة",
       "registrar": "بوابة المسجل",
       "center": "بوابة المركز الطبي",
-      "accountant": "البوابة المالية"
+      "accountant": "البوابة المالية",
+      "supportAgent": "بوابة الدعم الفني"
     },
     "profileAction": {
       "view": "عرض الملف الشخصي",

@@ -222,6 +222,7 @@ const roleRedirects: Record<string, string> = {
   SYSTEM_ADMIN: '/admin/dashboard',
   REGISTRAR: '/registrar/dashboard',
   ACCOUNTANT: '/accountant/dashboard',
+  SUPPORT_AGENT: '/admin/support',
 };
 
 const LoadingScreen: React.FC = () => (
@@ -380,6 +381,14 @@ function App() {
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/report" element={<SystemReport />} />
               <Route path="/admin/audit" element={<AuditLogs />} />
+            </Route>
+          </Route>
+
+          {/* Support Module Routes — SYSTEM_ADMIN has full access; SUPPORT_AGENT
+              is scoped to exactly this module (see adminPermissions.ts /
+              AdminLayout, which hide every other admin nav item for it). */}
+          <Route element={<ProtectedRoute allowedRoles={['SYSTEM_ADMIN', 'SUPPORT_AGENT']} />}>
+            <Route element={<AdminLayout />}>
               <Route path="/admin/support" element={<SupportDashboard />} />
               <Route path="/admin/support/tickets" element={<SupportTicketList />} />
               <Route path="/admin/support/tickets/:id" element={<SupportTicketDetail />} />
