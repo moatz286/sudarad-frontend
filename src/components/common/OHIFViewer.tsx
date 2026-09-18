@@ -11,19 +11,32 @@ interface OHIFViewerProps {
 
 /**
  * Embeds the OHIF DICOM viewer for a study in an iframe, using a short-lived
- * token/URL fetched from `getStudyDicomToken`. Since the embedded JWT expires
- * after an hour, {@link scheduleRefresh} re-fetches a fresh `viewerUrl` 5
- * minutes before expiry and keeps rescheduling itself — a 404 on refresh
+ * token fetched from `getStudyDicomToken`. The iframe's `src`
+ * (`iframeViewerUrl`) carries no token at all — it's delivered separately via
+ * `postMessage` once the viewer signals it's ready (see the message-listener
+ * effect below and the paired auth bridge in the OHIF fork), so it never sits
+ * in browser history or access logs. The "open in new tab" button still uses
+ * the self-contained, token-in-URL `viewerUrl` instead, since a `noopener`
+ * new tab has no postMessage channel back to us.
+ *
+ * Since the underlying JWT expires after an hour, {@link scheduleRefresh}
+ * re-fetches a fresh token 5 minutes before expiry, re-posts it to the
+ * already-loaded iframe, and keeps rescheduling itself — a 404 on refresh
  * means the study was removed, surfaced as a terminal error rather than
  * retried. Also manages browser fullscreen for the viewer container.
  */
 export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
+  const [iframeViewerUrl, setIframeViewerUrl] = useState<string | null>(null);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef    = useRef<HTMLDivElement>(null);
+  const iframeRef       = useRef<HTMLIFrameElement>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read by the postMessage listener effect below — a ref (not state) since
+  // updating it on token refresh shouldn't itself trigger a re-render.
+  const viewerTokenRef  = useRef<string | null>(null);
   // onError is typically passed as an inline, unmemoized arrow function by
   // callers — putting it directly in an effect's deps would re-run that
   // effect (and re-fetch the viewer URL) on every parent render. Keeping the
@@ -31,6 +44,37 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
   // depending on its identity.
   const onErrorRef = useRef(onError);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
+
+  // Send the current token to the iframe directly — used both on refresh
+  // (where the viewer is already loaded and won't announce "ready" again)
+  // and as the response to that readiness announcement below.
+  const sendAuthToIframe = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    const url = iframeViewerUrl;
+    if (!win || !url || !viewerTokenRef.current) return;
+    win.postMessage({ type: 'sudarad:auth', token: viewerTokenRef.current }, new URL(url).origin);
+  }, [iframeViewerUrl]);
+
+  // Responds to the OHIF viewer's "sudarad:ready" announcement (sent once
+  // its own message listener is registered — see the auth bridge in the
+  // Viewers fork) by posting the current token back to it. Origin-checked
+  // both ways: only accepted from the exact origin we embedded, and only
+  // sent back to that same origin, never '*'.
+  useEffect(() => {
+    if (!iframeViewerUrl) return;
+    const expectedOrigin = new URL(iframeViewerUrl).origin;
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedOrigin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.data?.type === 'sudarad:ready') {
+        sendAuthToIframe();
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [iframeViewerUrl, sendAuthToIframe]);
 
   const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
@@ -52,9 +96,14 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
 
     refreshTimerRef.current = setTimeout(async () => {
       try {
-        // Get a fresh viewerUrl — backend embeds a new user JWT + configUrl each call
-        const { viewerUrl: freshUrl } = await getStudyDicomToken(studyId);
+        // Get a fresh token — backend mints a new one each call. The iframe
+        // itself doesn't need reloading: its src (StudyInstanceUIDs +
+        // apiBaseUrl only) never changes, only the token does, so it's just
+        // re-posted to the already-loaded viewer.
+        const { viewerUrl: freshUrl, viewerToken } = await getStudyDicomToken(studyId);
         setViewerUrl(freshUrl);
+        viewerTokenRef.current = viewerToken;
+        sendAuthToIframe();
         scheduleRefresh();
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 404) {
@@ -64,16 +113,16 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
         }
       }
     }, 55 * 60 * 1000); // refresh 5 min before the 1-hour JWT expires
-  }, [studyId]);
+  }, [studyId, sendAuthToIframe]);
 
   useEffect(() => {
     async function fetchViewerUrl() {
       try {
         setLoading(true);
-        // viewerUrl contains: ?StudyInstanceUIDs=...&configUrl=...&token=userJwt
-        // OHIF reads ?token= to authenticate against our /api/v1/dicom/wado proxy
-        const { viewerUrl: url } = await getStudyDicomToken(studyId);
+        const { viewerUrl: url, iframeViewerUrl: iframeUrl, viewerToken } = await getStudyDicomToken(studyId);
         setViewerUrl(url);
+        setIframeViewerUrl(iframeUrl);
+        viewerTokenRef.current = viewerToken;
         scheduleRefresh();
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to load DICOM viewer';
@@ -131,7 +180,8 @@ export const OHIFViewer: React.FC<OHIFViewerProps> = ({ studyId, onError }) => {
       className="relative w-full h-150 rounded-xl overflow-hidden border border-gray-800 bg-black shadow-2xl"
     >
       <iframe
-        src={viewerUrl ?? undefined}
+        ref={iframeRef}
+        src={iframeViewerUrl ?? undefined}
         className="w-full h-full"
         allow="cross-origin-isolated; fullscreen; autoplay; clipboard-read; clipboard-write"
         title="Sudarad Diagnostic Viewer"

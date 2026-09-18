@@ -11,7 +11,23 @@ import type { PendingReleaseItem, ReleaseStatusInfo, Study } from '../types';
 export interface StudyFilters {
   status?: string;
   modality?: string;
-  [key: string]: string | undefined;
+  isUrgent?: boolean;
+  startDate?: string;
+  endDate?: string;
+  /** Single search box: Study Instance UID substring OR exact patient ID
+   *  match — patientId is encrypted at rest server-side, so a partial name/ID
+   *  search isn't possible (see FindStudiesQueryDto on the backend). */
+  search?: string;
+  page?: number;
+  limit?: number;
+  [key: string]: string | number | boolean | undefined;
+}
+
+export interface StudyListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 /** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
@@ -155,14 +171,18 @@ export const uploadChunk = async (
 
 
 
-export const getStudies = async (filters?: StudyFilters): Promise<Study[]> => {
+export const getStudies = async (filters?: StudyFilters): Promise<{ data: Study[]; meta: StudyListMeta }> => {
   const response = await api.get('/studies', { params: filters });
-  return extractData<Study[]>(response);
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
 };
 
-export const getCenterStudies = async (centerId: string, filters?: StudyFilters): Promise<Study[]> => {
+export const getCenterStudies = async (centerId: string, filters?: StudyFilters): Promise<{ data: Study[]; meta: StudyListMeta }> => {
   const response = await api.get(`/studies/center/${centerId}`, { params: filters });
-  return extractData<Study[]>(response);
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
 };
 
 export const getStudyById = async (id: string): Promise<Study> => {
@@ -192,12 +212,14 @@ export const updateStudy = async (studyId: string, data: Partial<Study>): Promis
   return extractData(response);
 };
 
-/** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. */
+/** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. `iframeViewerUrl`/`viewerToken` are for the embedded-iframe (postMessage) auth path; `viewerUrl`/`configUrl` are the self-contained, token-in-URL variant for contexts with no postMessage channel back to us (opening in a new tab, QR-code scans). */
 export const getStudyDicomToken = async (studyId: string): Promise<{
   accessToken: string;
   studyInstanceUID: string;
   viewerUrl: string;
   configUrl: string;
+  iframeViewerUrl: string;
+  viewerToken: string;
   dicomWebRoot?: string;
   wadoUriRoot?: string;
   qidoRoot?: string;
