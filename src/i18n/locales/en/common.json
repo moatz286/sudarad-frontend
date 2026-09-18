@@ -126,5 +126,20 @@
     "reviewNotice": "An administrator will review and process your request. You may be contacted for verification.",
     "submitting": "Submitting…",
     "submitRequest": "Submit Request"
+  },
+  "genericProfile": {
+    "accountInfo": "Account information",
+    "email": "Email",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "memberSince": "Member since",
+    "lastLogin": "Last login",
+    "roles": {
+      "registrar": "Registrar",
+      "accountant": "Accountant",
+      "supportAgent": "Support Agent",
+      "fallback": "User"
+    }
   }
 }

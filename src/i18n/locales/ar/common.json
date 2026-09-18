@@ -129,5 +129,20 @@
     "reviewNotice": "سيقوم أحد المسؤولين بمراجعة طلبك ومعالجته. قد يتم التواصل معك للتحقق.",
     "submitting": "جارٍ الإرسال…",
     "submitRequest": "إرسال الطلب"
+  },
+  "genericProfile": {
+    "accountInfo": "معلومات الحساب",
+    "email": "البريد الإلكتروني",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "memberSince": "عضو منذ",
+    "lastLogin": "آخر تسجيل دخول",
+    "roles": {
+      "registrar": "المسجل",
+      "accountant": "محاسب",
+      "supportAgent": "موظف الدعم الفني",
+      "fallback": "مستخدم"
+    }
   }
 }
