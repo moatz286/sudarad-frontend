@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
-import api from '../api/axios';
+import api, { getAccessToken } from '../api/axios';
 
 export interface CollaborationMessage {
   // shape the backend actually emits on newMessage
@@ -39,8 +39,9 @@ interface UseCollaborationReturn {
  * Connects with `transports: ['polling']` only — Cloud Run's load balancer
  * doesn't support the WebSocket upgrade handshake, so long-polling is used
  * instead of the socket.io default (websocket-first with polling fallback).
- * The socket is authenticated via the `accessToken` in localStorage at connect
- * time; if there's no token, the hook simply doesn't connect. Reconnection is
+ * The socket is authenticated via the in-memory access token (see
+ * `api/axios.ts`) at connect time; if there's no token, the hook simply
+ * doesn't connect. Reconnection is
  * capped at 4 attempts, 3s apart, before giving up silently.
  *
  * When `consultationId` changes (or on unmount), the previous socket is torn
@@ -80,7 +81,7 @@ export const useCollaboration = ({
   }, [consultationId]);
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
+    const token = getAccessToken();
     if (!token) return;
 
     const serverUrl = ((import.meta.env.VITE_API_URL as string) ?? '').replace(/\/api\/v1\/?$/, '');

@@ -1,7 +1,7 @@
 // contexts/AuthContext.tsx
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as authApi from '../api/auth';
-import api from '../api/axios';
+import api, { setAccessToken } from '../api/axios';
 import type { User, RegisterData } from '../types';
 import { AuthContext } from '../hooks/useAuth';
 
@@ -12,19 +12,21 @@ const INACTIVITY_MS = 30 * 60 * 1000;
  * Provides the `AuthContext` value for the whole app: the current user,
  * login/register/logout actions, and session restoration on load.
  *
- * On mount, if an `accessToken` is in localStorage it's applied as the
- * default axios Authorization header, and the user is populated in two
- * steps: first optimistically by decoding the JWT payload directly (since
- * `/auth/me` was unreliable at one point), then overwritten with the full
- * profile from `authApi.getCurrentUser()` so fields like `onboardingComplete`
- * are accurate — if that second fetch fails, the token-decoded user is kept
- * rather than clearing the session. A token that can't even be decoded clears
- * both stored tokens and the auth header, forcing a fresh login.
+ * The access token lives only in memory (see `api/axios.ts`), never
+ * persisted storage, so it doesn't survive a reload — on mount, session
+ * restoration instead exchanges the httpOnly `refreshToken` cookie (set by
+ * the backend at login) for a fresh access token via `POST /auth/refresh`,
+ * then fetches the full profile from `/auth/me`. If there's no valid
+ * refresh cookie (never logged in, or it expired), refresh 401s and the user
+ * is simply left logged out — no separate token-decode fallback is needed
+ * since `/auth/me` is a normal, reliable endpoint.
  *
- * `login`/`register` persist the returned tokens to localStorage and set the
+ * `login`/`register` keep the returned access token in memory and set the
  * axios default header immediately so subsequent requests are authenticated
- * without waiting for a re-render. `logout` best-effort notifies the backend
- * (ignoring failures) but always clears local session state regardless.
+ * without waiting for a re-render; the backend sets the refresh cookie on
+ * the same response. `logout` best-effort notifies the backend (which clears
+ * the cookie, ignoring failures here) but always clears local session state
+ * regardless.
  *
  * While a user is present, an inactivity timer (`INACTIVITY_MS` = 30 min)
  * resets on mouse/keyboard/touch/scroll activity and calls `logout()` if it
@@ -36,51 +38,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [isInitializing, setIsInitializing] = useState(true);
 
-  // Check for existing session on mount
+  // Check for existing session on mount by trading the httpOnly refresh
+  // cookie for a fresh access token, then loading the profile.
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('accessToken');
-      
-      if (!token) {
-        setLoading(false);
-        setIsInitializing(false);
-        return;
-      }
-
       try {
-        // Set default auth header
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        
-        // Try to get user info from token payload instead of calling /auth/me
-        // Since /auth/me returns 404, we'll decode the JWT token to get user info
-        try {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          const userFromToken: User = {
-            id: payload.sub || payload.userId,
-            email: payload.email,
-            firstName: payload.firstName || '',
-            lastName: payload.lastName || '',
-            role: payload.role || 'MEDICAL_CENTER_ADMIN',
-            isActive: true,
-            createdAt: new Date().toISOString(),
-          };
-          setUser(userFromToken);
-        } catch {
-          // token decode failed — fall through to /auth/me below
-        }
+        const { accessToken } = await authApi.refreshToken();
+        setAccessToken(accessToken);
+        api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
 
-        // Always fetch full profile so onboardingComplete is up-to-date
-        try {
-          const userData = await authApi.getCurrentUser();
-          setUser('data' in userData ? userData.data : userData);
-        } catch {
-          // /auth/me failed — keep the token-decoded user if we have it
-        }
-      } catch (error) {
-        console.error('Session validation failed:', error);
-        // Clear invalid tokens
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        const userData = await authApi.getCurrentUser();
+        setUser('data' in userData ? userData.data : userData);
+      } catch {
+        // No valid refresh cookie, or /auth/me failed — not logged in.
+        setAccessToken(null);
         delete api.defaults.headers.common['Authorization'];
       } finally {
         setLoading(false);
@@ -94,14 +65,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     try {
       const response = await authApi.login({ email, password });
-      
-      // Store tokens
-      localStorage.setItem('accessToken', response.accessToken);
-      localStorage.setItem('refreshToken', response.refreshToken);
-      
-      // Set default auth header for all future requests
+
+      // Access token in memory only; the refresh token is set as an
+      // httpOnly cookie by the backend response — nothing to store here.
+      setAccessToken(response.accessToken);
       api.defaults.headers.common['Authorization'] = `Bearer ${response.accessToken}`;
-      
+
       setUser(response.user);
     } catch (error) {
       console.error('Login failed:', error);
@@ -112,11 +81,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (data: RegisterData) => {
     try {
       const response = await authApi.register(data);
-      
-      // Store tokens after registration
+
       if (response.accessToken) {
-        localStorage.setItem('accessToken', response.accessToken);
-        localStorage.setItem('refreshToken', response.refreshToken);
+        setAccessToken(response.accessToken);
         api.defaults.headers.common['Authorization'] = `Bearer ${response.accessToken}`;
         setUser(response.user);
       }
@@ -134,8 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Logout API error:', error);
     } finally {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      setAccessToken(null);
       delete api.defaults.headers.common['Authorization'];
       setUser(null);
     }

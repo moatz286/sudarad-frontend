@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
-import api from '../../api/axios';
+import api, { getAccessToken } from '../../api/axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
@@ -605,7 +605,7 @@ const CenterSettings: React.FC = () => {
 
       {/* DICOM Agent Tab */}
       {activeTab === 'agent' && (() => {
-        const token = localStorage.getItem('accessToken') || '';
+        const token = getAccessToken() || '';
         const maskedToken = token ? `${token.slice(0, 20)}${'•'.repeat(20)}${token.slice(-8)}` : '';
 
         const copyToken = () => {

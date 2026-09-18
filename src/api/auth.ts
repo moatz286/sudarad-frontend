@@ -46,14 +46,15 @@ export const resendVerification = async (): Promise<{ message: string }> => {
 };
 
 /**
- * Exchanges a refresh token for a new access/refresh token pair. Exposed
- * separately from the axios interceptor's own refresh call so other code
- * (e.g. `ensureFreshToken`) doesn't have to duplicate the request shape —
- * though note `axios.ts` currently calls the endpoint directly rather than
- * importing this to avoid interceptor re-entrancy.
+ * Exchanges the httpOnly `refreshToken` cookie for a new access token (the
+ * backend also rotates and re-sets the cookie). Exposed separately from the
+ * axios interceptor's own refresh call so other code doesn't have to
+ * duplicate the request shape — though note `axios.ts` currently calls the
+ * endpoint directly (via plain axios, not this `api` instance) to avoid
+ * interceptor re-entrancy.
  */
-export const refreshToken = async (refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> => {
-  const response = await api.post('/auth/refresh', { refreshToken });
+export const refreshToken = async (): Promise<{ accessToken: string; refreshToken: string }> => {
+  const response = await api.post('/auth/refresh', {});
   return response.data?.data || response.data;
 };
 
