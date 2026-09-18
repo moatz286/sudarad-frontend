@@ -101,9 +101,16 @@ describe('OHIFViewer', () => {
       vi.advanceTimersByTime(55 * 60 * 1000 + 1000);
     });
 
-    expect(postMessageSpy).toHaveBeenCalledWith(
-      { type: 'sudarad:auth', token: 'refreshed-viewer-token-2' },
-      'https://ohif.example.com',
-    );
+    // The timer callback awaits a real Promise (the mocked API call) before
+    // posting — fake timers don't advance that microtask chain, so under
+    // load (e.g. the full suite running many files at once) it may not have
+    // settled the instant advanceTimersByTime returns. waitFor polls on
+    // real time until it has, rather than asserting on a fixed instant.
+    await waitFor(() => {
+      expect(postMessageSpy).toHaveBeenCalledWith(
+        { type: 'sudarad:auth', token: 'refreshed-viewer-token-2' },
+        'https://ohif.example.com',
+      );
+    });
   });
 });
