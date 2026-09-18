@@ -16,7 +16,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import api, { ensureFreshToken } from '../../api/axios';
+import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { useUpload } from '../../hooks/useUpload';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,7 +25,6 @@ import { cn } from '../../lib/utils';
 import { formatDate } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
-import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
 import { getStudyRequestById, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
@@ -127,12 +126,13 @@ const DICOM_TAGS = {
 /**
  * Study upload flow for a medical center: DICOM file/ZIP selection (parsed
  * client-side with `dicom-parser`/`jszip` to pre-fill patient metadata and
- * validate before upload), pricing lookup for the chosen modality, and the
- * chunked upload itself (`initChunkedUpload` → `uploadChunk` per chunk →
- * `completeChunkedUpload`), handed off to the background {@link useUpload}
- * tray so navigating away doesn't cancel it. Can also fulfill an existing
- * study request (`getStudyRequestById`) rather than starting a request-free
- * upload.
+ * validate before upload), pricing lookup for the chosen modality, and
+ * handing the raw files off to the background {@link useUpload} tray, which
+ * owns the actual chunked upload (`initChunkedUpload` → `uploadChunk` per
+ * chunk → `completeChunkedUpload`) and persists its progress so navigating
+ * away — or reloading mid-upload — doesn't lose it. Can also fulfill an
+ * existing study request (`getStudyRequestById`) rather than starting a
+ * request-free upload.
  */
 const StudyUpload: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
@@ -140,7 +140,7 @@ const StudyUpload: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId');
-  const { enqueueUpload } = useUpload();
+  const { enqueueStudyUpload } = useUpload();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [error, setError] = useState<string>('');
   const [showFileList, setShowFileList] = useState(false);
@@ -229,8 +229,11 @@ const StudyUpload: React.FC = () => {
 
   const fetchPendingRequests = () => {
     setLoadingRequests(true);
-    getStudyRequests('PENDING')
-      .then(reqs => setPendingRequests(reqs))
+    // Generous limit — this feeds a "link an upload to a pending request"
+    // picker, not a browsable list, so it should realistically show all of
+    // a center's currently-pending requests rather than just the first page.
+    getStudyRequests('PENDING', 1, 200)
+      .then(({ data }) => setPendingRequests(data))
       .catch(() => {})
       .finally(() => setLoadingRequests(false));
   };
@@ -623,54 +626,19 @@ const StudyUpload: React.FC = () => {
       studyRequestId: linkedRequest.id,
     };
 
-    // Snapshot the file list so the closure stays valid after navigation
+    // Snapshot the file list so it stays valid after navigation
     const capturedFiles = [...files];
     const displayName = `${data.patientName} — ${data.modality} (${capturedFiles.length} files)`;
 
-    // Hand off to the global UploadContext — the tray in the Layout shows live
-    // progress from any page. The component can navigate away immediately.
-    enqueueUpload(displayName, async (onProgress) => {
-      await ensureFreshToken();
-
-      // Use 1 MB for the init pre-calculation — matches the server's default.
-      // After init, the server's returned chunkSize drives the actual slicing.
-      const INIT_CHUNK_SIZE = 1 * 1024 * 1024;
-      let totalChunksCount = 0;
-      let totalSize = 0;
-      const fileNames: string[] = [];
-
-      capturedFiles.forEach((f) => {
-        totalChunksCount += Math.ceil(f.file.size / INIT_CHUNK_SIZE) || 1;
-        totalSize += f.file.size;
-        fileNames.push(f.file.name);
-      });
-
-      const initResponse = await initChunkedUpload({
-        studyInstanceUID: metadata.studyInstanceUID,
-        totalChunks: totalChunksCount,
-        totalSize,
-        fileNames,
-        metadata,
-      });
-      if (!initResponse?.uploadId) {
-        throw new Error('Backend did not return a valid upload session ID.');
-      }
-      const { uploadId, chunkSize } = initResponse;
-
-      let processedChunks = 0;
-      for (const f of capturedFiles) {
-        const fileChunksCount = Math.ceil(f.file.size / chunkSize) || 1;
-        for (let ci = 0; ci < fileChunksCount; ci++) {
-          const blob = f.file.slice(ci * chunkSize, Math.min((ci + 1) * chunkSize, f.file.size));
-          await uploadChunk(uploadId, ci, f.file.name, fileChunksCount, blob);
-          processedChunks++;
-          onProgress(Math.min(Math.round((processedChunks / totalChunksCount) * 98), 98));
-        }
-      }
-
-      const study = await completeChunkedUpload(uploadId);
-      onProgress(100);
-      return { studyId: study.id };
+    // Hand off to the global UploadContext — it owns the chunked upload and
+    // persists its progress (IndexedDB) so the tray in the Layout keeps
+    // showing/resuming it from any page, or after a reload. The component
+    // can navigate away immediately.
+    enqueueStudyUpload(displayName, {
+      files: capturedFiles.map((f) => f.file),
+      fileNames: capturedFiles.map((f) => f.file.name),
+      studyInstanceUID: metadata.studyInstanceUID,
+      metadata,
     });
 
     // Navigate immediately — upload continues in the background tray
