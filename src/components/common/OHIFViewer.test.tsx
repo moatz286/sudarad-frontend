@@ -85,11 +85,23 @@ describe('OHIFViewer', () => {
   });
 
   it('re-posts a freshly refreshed token to the already-loaded iframe without waiting for another ready signal', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Fully fake timers, no real-time dependency anywhere in this test —
+    // two earlier versions of it relied on real elapsed time (either a
+    // shouldAdvanceTime-ticked clock, or a waitFor polling loop) to let the
+    // refresh timer's async callback settle, and both were flaky under a
+    // full-suite run's CPU contention. Fake timers must be installed before
+    // mount: scheduleRefresh's setTimeout is registered as part of the
+    // component's very first effect, and installing them afterwards
+    // wouldn't retroactively convert an already-scheduled real timer into a
+    // fake one.
+    vi.useFakeTimers();
     vi.mocked(getStudyDicomToken).mockResolvedValue(baseResponse);
 
     render(<OHIFViewer studyId="study-1" />);
-    const iframe = await waitFor(() => screen.getByTitle('Sudarad Diagnostic Viewer') as HTMLIFrameElement);
+    // The initial fetch resolves on a plain microtask (no timer involved) —
+    // flushing it via `act` needs no real time at all, unlike waitFor.
+    await act(async () => {});
+    const iframe = screen.getByTitle('Sudarad Diagnostic Viewer') as HTMLIFrameElement;
     const postMessageSpy = vi.spyOn(iframe.contentWindow!, 'postMessage');
 
     vi.mocked(getStudyDicomToken).mockResolvedValue({
@@ -97,20 +109,16 @@ describe('OHIFViewer', () => {
       viewerToken: 'refreshed-viewer-token-2',
     });
 
-    await act(async () => {
-      vi.advanceTimersByTime(55 * 60 * 1000 + 1000);
-    });
+    // advanceTimersByTimeAsync (unlike the sync advanceTimersByTime) also
+    // flushes the microtask queue after firing due timers, awaiting any
+    // promises their callbacks create — needed here since the refresh
+    // timer's callback is itself async (awaits the mocked API call before
+    // posting).
+    await vi.advanceTimersByTimeAsync(55 * 60 * 1000 + 1000);
 
-    // The timer callback awaits a real Promise (the mocked API call) before
-    // posting — fake timers don't advance that microtask chain, so under
-    // load (e.g. the full suite running many files at once) it may not have
-    // settled the instant advanceTimersByTime returns. waitFor polls on
-    // real time until it has, rather than asserting on a fixed instant.
-    await waitFor(() => {
-      expect(postMessageSpy).toHaveBeenCalledWith(
-        { type: 'sudarad:auth', token: 'refreshed-viewer-token-2' },
-        'https://ohif.example.com',
-      );
-    });
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      { type: 'sudarad:auth', token: 'refreshed-viewer-token-2' },
+      'https://ohif.example.com',
+    );
   });
 });

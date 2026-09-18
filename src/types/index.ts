@@ -387,11 +387,15 @@ export interface RegisterData {
   password: string;
   firstName: string;
   lastName: string;
-  role: string;
+  role: UserRole;
   centerName?: string;
   licenseNumber?: string;
   institution?: string;
   graduationYear?: number;
+  /** Required by the backend when role is RADIOLOGIST (400 if missing). */
+  contractType?: 'FLEXIBLE' | 'FIXED';
+  /** Required by the backend when role is RADIOLOGIST (400 if missing). */
+  credentialBoard?: 'SMSB' | 'ARAB_BOARD' | 'EGYPTIAN_BOARD';
 }
 
 // Add Notification interface

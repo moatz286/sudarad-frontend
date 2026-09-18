@@ -2,6 +2,23 @@
 /** Client for authentication: login/register/refresh/logout and the password-reset and email-verification flows. `AuthContext` is the primary consumer. */
 import api from './axios';
 import type { LoginCredentials, RegisterData, AuthResponse, User } from '../types';
+import type { components } from '../types/api-schema.generated';
+
+// Request bodies checked against the backend's real DTOs (generated from its
+// live OpenAPI spec — see `npm run generate:api-types`), not just our own
+// hand-written types: `LoginCredentials`/`RegisterData` must stay assignable
+// to `LoginDto`/`RegisterDto`, so a real backend contract change (a renamed
+// or newly-required field) becomes a compile error here instead of a
+// runtime 400 discovered later. This caught RegisterDto.contractType/
+// credentialBoard being required for RADIOLOGIST — fields Register.tsx never
+// collected, silently breaking radiologist self-registration end to end
+// (fixed alongside this change). Response bodies aren't checked the same way
+// — the backend's OpenAPI spec currently documents almost no response
+// schemas (verified: 1 of 313 operations), so generated response types would
+// just be `unknown` everywhere; not worth wiring up until that's addressed
+// backend-side.
+type LoginDto = components['schemas']['LoginDto'];
+type RegisterDto = components['schemas']['RegisterDto'];
 
 /**
  * Logs in with email/password. Handles both response shapes the backend has
@@ -10,7 +27,8 @@ import type { LoginCredentials, RegisterData, AuthResponse, User } from '../type
  * is present, rather than returning malformed data to the caller.
  */
 export const login = async (credentials: LoginCredentials): Promise<AuthResponse> => {
-  const response = await api.post('/auth/login', credentials);
+  const body: LoginDto = credentials;
+  const response = await api.post('/auth/login', body);
 
   let authData;
   if (response.data?.data) {
@@ -29,7 +47,8 @@ export const login = async (credentials: LoginCredentials): Promise<AuthResponse
 };
 
 export const register = async (data: RegisterData): Promise<AuthResponse> => {
-  const response = await api.post('/auth/register', data);
+  const body: RegisterDto = data;
+  const response = await api.post('/auth/register', body);
   return response.data?.data || response.data;
 };
 

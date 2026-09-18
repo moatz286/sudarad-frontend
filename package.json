@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "generate:api-types": "openapi-typescript \"${OPENAPI_SPEC_URL:-https://sudarad-api-staging-157257014255.me-central1.run.app/api/docs-json}\" -o src/types/api-schema.generated.ts"
   },
   "dependencies": {
     "@date-io/date-fns": "^3.2.1",
@@ -72,6 +73,7 @@
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.4.0",
     "jsdom": "^29.1.1",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.8",
     "tailwindcss": "^4.2.1",
     "typescript": "~5.9.3",
