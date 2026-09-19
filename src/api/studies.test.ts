@@ -12,6 +12,7 @@ import {
   claimStudy,
   startStudy,
   deleteStudy,
+  cancelStudy,
   updateStudy,
   getStudyDicomToken,
   getViewerQrUrl,
@@ -399,6 +400,17 @@ describe('studies api', () => {
 
       await expect(deleteStudy('s1')).resolves.toBeUndefined();
       expect(mock.history.delete).toHaveLength(1);
+    });
+
+    it('cancelStudy POSTs the reason and unwraps the cancelled study', async () => {
+      mock.onPost('/studies/s1/cancel').reply((config) => {
+        expect(JSON.parse(config.data)).toEqual({ reason: 'duplicate upload' });
+        return [200, { data: { id: 's1', status: 'CANCELLED' } }];
+      });
+
+      const result = await cancelStudy('s1', 'duplicate upload');
+
+      expect(result).toEqual({ id: 's1', status: 'CANCELLED' });
     });
   });
 

@@ -26,6 +26,7 @@ import {
   Trash2,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -120,6 +121,9 @@ const StudyDetails: React.FC = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
   const [releaseStatus, setReleaseStatus] = useState<ReleaseStatusInfo | null>(null);
   const [releaseActionLoading, setReleaseActionLoading] = useState(false);
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
@@ -395,6 +399,25 @@ const StudyDetails: React.FC = () => {
     }
   };
 
+  // Unlike delete, this keeps the study (and its reports/payments/claim
+  // history) intact for audit — it just marks it CANCELLED and refetches
+  // in place rather than navigating away.
+  const handleCancelStudy = async () => {
+    if (!study?.id || !cancelReason.trim()) return;
+    setCancelling(true);
+    try {
+      await studiesApi.cancelStudy(study.id, cancelReason.trim());
+      setShowCancelDialog(false);
+      setCancelReason('');
+      await fetchStudyDetails();
+    } catch (err) {
+      console.error('Failed to cancel study:', err);
+      toast.error(getErrorMessage(err, t('studies:details.failedToCancelStudy')));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleRelease = async () => {
     if (!study?.id) return;
     setReleaseActionLoading(true);
@@ -649,6 +672,7 @@ const StudyDetails: React.FC = () => {
       case 'IN_PROGRESS': return 'badge-info';
       case 'COMPLETED': return 'badge-success';
       case 'REBOUND': return 'badge-error';
+      case 'CANCELLED': return 'badge-secondary';
       default: return 'badge-info';
     }
   };
@@ -725,6 +749,12 @@ const StudyDetails: React.FC = () => {
           <p className="mt-2 text-secondary-500">
             {t('studies:details.subtitle')}
           </p>
+
+          {study.status === 'CANCELLED' && study.cancelReason && (
+            <p className="mt-1 text-sm text-secondary-500">
+              {t('studies:details.cancelReasonLabel')}: {study.cancelReason}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -737,6 +767,15 @@ const StudyDetails: React.FC = () => {
                 <Edit2 size={16} />
                 {t('studies:details.editStudy')}
               </Button>
+              {study.status !== 'COMPLETED' && study.status !== 'CANCELLED' && (
+                <Button variant="secondary"
+                  onClick={() => setShowCancelDialog(true)}
+                  className="inline-flex items-center gap-2"
+                >
+                  <XCircle size={16} />
+                  {t('studies:details.cancelStudy')}
+                </Button>
+              )}
               <Button variant="destructive"
                 onClick={() => setShowDeleteDialog(true)}
                 className="inline-flex items-center gap-2"
@@ -2013,6 +2052,52 @@ const StudyDetails: React.FC = () => {
                   disabled={!revokeReason.trim()}
                 >
                   {t('studies:details.revoke')}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Cancel Study Confirmation Modal */}
+      <AnimatePresence>
+        {showCancelDialog && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => setShowCancelDialog(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-slate-100 p-6 shadow-xl"
+            >
+              <h3 className="text-lg font-semibold text-secondary-900">{t('studies:details.cancelStudyTitle')}</h3>
+              <p className="mt-3 text-secondary-600">{t('studies:details.cancelConfirmText')}</p>
+
+              <textarea
+                className="mt-4 w-full rounded-xl border border-secondary-200 p-3 text-sm"
+                rows={3}
+                placeholder={t('studies:details.cancelReasonPlaceholder') ?? ''}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+              />
+
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="secondary" onClick={() => setShowCancelDialog(false)}>
+                  {t('studies:details.cancel')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleCancelStudy}
+                  loading={cancelling}
+                  disabled={!cancelReason.trim()}
+                >
+                  {t('studies:details.cancelStudy')}
                 </Button>
               </div>
             </motion.div>

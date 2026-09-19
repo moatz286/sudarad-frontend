@@ -211,7 +211,13 @@
     "revokeDestinationNumber": "Patient number",
     "revokeReasonPlaceholder": "Why is this being revoked?",
     "revokeSuccess": "Patient access revoked.",
-    "revokeFailed": "Failed to revoke access."
+    "revokeFailed": "Failed to revoke access.",
+    "cancelStudy": "Cancel Study",
+    "cancelStudyTitle": "Cancel Study",
+    "cancelConfirmText": "The study will be marked as cancelled but kept for audit — unlike Delete, this does not remove any files, reports, or history. This cannot be undone.",
+    "cancelReasonLabel": "Cancellation reason",
+    "cancelReasonPlaceholder": "Why is this study being cancelled?",
+    "failedToCancelStudy": "Failed to cancel study."
   },
   "upload": {
     "backToStudies": "Back to studies",

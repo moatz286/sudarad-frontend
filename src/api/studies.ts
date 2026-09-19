@@ -206,6 +206,12 @@ export const deleteStudy = async (studyId: string): Promise<void> => {
   await api.delete(`/studies/${studyId}`);
 };
 
+/** Soft-cancels a study (sets status to CANCELLED, keeps the record for audit) — unlike {@link deleteStudy}, which permanently destroys it and every dependent record. Requires a reason. */
+export const cancelStudy = async (studyId: string, reason: string): Promise<Study> => {
+  const response = await api.post(`/studies/${studyId}/cancel`, { reason });
+  return extractData(response);
+};
+
 export const updateStudy = async (studyId: string, data: Partial<Study>): Promise<Study> => {
   const response = await api.patch(`/studies/${studyId}`, data, { timeout: 30000 });
 

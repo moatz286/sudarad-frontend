@@ -219,7 +219,13 @@
     "revokeDestinationNumber": "رقم المريض",
     "revokeReasonPlaceholder": "ما سبب السحب؟",
     "revokeSuccess": "تم سحب وصول المريض.",
-    "revokeFailed": "فشل سحب الوصول."
+    "revokeFailed": "فشل سحب الوصول.",
+    "cancelStudy": "إلغاء الحالة",
+    "cancelStudyTitle": "إلغاء الحالة",
+    "cancelConfirmText": "سيتم وضع علامة \"ملغاة\" على الحالة مع الاحتفاظ بها للتدقيق — على عكس الحذف، لن يتم حذف أي ملفات أو تقارير أو سجل. لا يمكن التراجع عن هذا الإجراء.",
+    "cancelReasonLabel": "سبب الإلغاء",
+    "cancelReasonPlaceholder": "لماذا يتم إلغاء هذه الحالة؟",
+    "failedToCancelStudy": "فشل إلغاء الحالة."
   },
   "upload": {
     "backToStudies": "العودة إلى الحالات",
