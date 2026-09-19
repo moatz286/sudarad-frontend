@@ -51,7 +51,19 @@
       "empty": "لا توجد أسئلة متاحة بعد",
       "correct": "إجابة صحيحة!",
       "incorrect": "إجابة خاطئة",
-      "tryAgain": "حاول مرة أخرى"
+      "tryAgain": "حاول مرة أخرى",
+      "generalCategory": "عام",
+      "questionCount_zero": "لا أسئلة",
+      "questionCount_one": "سؤال واحد",
+      "questionCount_two": "سؤالان",
+      "questionCount_few": "{{count}} أسئلة",
+      "questionCount_many": "{{count}} سؤالاً",
+      "questionCount_other": "{{count}} سؤال",
+      "progress": "السؤال {{current}} من {{total}}",
+      "percentCorrect": "{{percent}}٪ إجابات صحيحة",
+      "seeResults": "عرض النتائج",
+      "retryTopic": "إعادة المحاولة",
+      "backToTopics": "العودة إلى المواضيع"
     },
     "mindmaps": {
       "premiumNotice": "الخرائط الذهنية محتوى مميز. اشترك أعلاه للوصول إلى الخرائط الذهنية التفاعلية للمراجعة.",

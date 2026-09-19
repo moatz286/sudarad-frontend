@@ -51,7 +51,15 @@
       "empty": "No questions available yet",
       "correct": "Correct!",
       "incorrect": "Incorrect",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "generalCategory": "General",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "progress": "Question {{current}} of {{total}}",
+      "percentCorrect": "{{percent}}% correct",
+      "seeResults": "See results",
+      "retryTopic": "Retry topic",
+      "backToTopics": "Back to topics"
     },
     "mindmaps": {
       "premiumNotice": "Mind maps are premium content. Subscribe above to access interactive mind maps for revision.",

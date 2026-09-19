@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { Dialog, DialogTitle, DialogContent } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
+import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle, Trophy, X } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite } from '../../api/library';
 import { paymentsApi } from '../../api/payments';
@@ -198,39 +199,110 @@ const CaseCard: React.FC<{
 };
 
 // ── MCQ Quiz ──────────────────────────────────────────────────────
+// Mirrors sudarad-mobile's quiz UX (teaching_library_screen.dart's
+// _buildQuestionsTab + quiz_session_screen.dart): questions are grouped into
+// per-category topic tiles rather than browsed as a flat answerable list,
+// and opening a topic runs a one-question-at-a-time session with a running
+// score, instead of every question being answerable in place.
 
-const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> = ({ question, isPremium }) => {
-  const { t } = useTranslation('teaching');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState(false);
+interface QuestionTopic {
+  category: string;
+  total: number;
+  /** Questions the caller can actually take — premium ones excluded when unsubscribed. */
+  accessible: LibraryQuestion[];
+}
 
-  if (question.isPremium && !isPremium) {
-    return (
-      <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 flex items-center gap-4 opacity-75">
-        <Lock size={20} className="text-slate-400 shrink-0" />
-        <div>
-          <p className="font-medium text-slate-600 line-clamp-1">{question.question}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{t('library.questions.premiumLocked')}</p>
-        </div>
-      </div>
-    );
+const groupQuestionsIntoTopics = (
+  questions: LibraryQuestion[],
+  isPremiumUser: boolean,
+  generalCategoryLabel: string,
+): QuestionTopic[] => {
+  const byCategory = new Map<string, LibraryQuestion[]>();
+  for (const q of questions) {
+    const category = q.category || generalCategoryLabel;
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category)!.push(q);
   }
+  return Array.from(byCategory.entries())
+    .map(([category, qs]) => ({
+      category,
+      total: qs.length,
+      accessible: qs.filter(q => !q.isPremium || isPremiumUser),
+    }))
+    .sort((a, b) => a.category.localeCompare(b.category));
+};
 
-  const correct = question.options.find(o => o.isCorrect);
-  const isCorrect = selected === correct?.id;
+const shuffled = <T,>(items: T[]): T[] => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+const DIFFICULTY_CLASSES: Record<string, string> = {
+  HARD: 'bg-red-100 text-red-600',
+  MEDIUM: 'bg-amber-100 text-amber-600',
+  EASY: 'bg-green-100 text-green-600',
+};
+
+const QuizTopicTile: React.FC<{ topic: QuestionTopic; onOpen: () => void }> = ({ topic, onOpen }) => {
+  const { t } = useTranslation('teaching');
+  const locked = topic.accessible.length === 0;
+  return (
+    <div
+      onClick={locked ? undefined : onOpen}
+      className={`bg-slate-100 rounded-2xl border border-slate-200 p-4 flex items-center gap-3 transition-shadow ${
+        locked ? 'opacity-60' : 'cursor-pointer hover:shadow-md'
+      }`}
+    >
+      <div className={`p-2.5 rounded-xl shrink-0 ${locked ? 'bg-slate-200' : 'bg-blue-100'}`}>
+        {locked ? <Lock size={20} className="text-slate-400" /> : <HelpCircle size={20} className="text-blue-600" />}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-slate-800 truncate">{topic.category}</p>
+        <p className="text-xs text-slate-400 mt-0.5">
+          {locked
+            ? t('library.questions.premiumLocked')
+            : t('library.questions.questionCount', { count: topic.accessible.length })}
+        </p>
+      </div>
+      {!locked && <ChevronRight size={18} className="text-slate-400 shrink-0" />}
+    </div>
+  );
+};
+
+const QuizQuestionView: React.FC<{
+  question: LibraryQuestion;
+  index: number;
+  total: number;
+  selectedOptionId: string | null;
+  onSelect: (optionId: string) => void;
+  onNext: () => void;
+}> = ({ question, index, total, selectedOptionId, onSelect, onNext }) => {
+  const { t } = useTranslation('teaching');
+  const answered = selectedOptionId !== null;
+  const difficultyClass = DIFFICULTY_CLASSES[question.difficulty] ?? 'bg-slate-100 text-slate-500';
 
   return (
-    <div className="bg-slate-100 rounded-2xl border border-slate-200 p-5 space-y-4">
+    <div className="space-y-4">
+      <div>
+        <p className="text-xs text-slate-400">{t('library.questions.progress', { current: index + 1, total })}</p>
+        <div className="h-1 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+          <div
+            className="h-full bg-blue-500 transition-all"
+            style={{ width: `${total === 0 ? 0 : (index / total) * 100}%` }}
+          />
+        </div>
+      </div>
+
       <div className="flex items-start gap-3">
         <div className="flex flex-col gap-1 shrink-0">
-          <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-            question.difficulty === 'HARD' ? 'bg-red-100 text-red-600'
-            : question.difficulty === 'MEDIUM' ? 'bg-amber-100 text-amber-600'
-            : 'bg-green-100 text-green-600'
-          }`}>
-            {question.difficulty}
-          </span>
-          <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-500 rounded-full text-center">{question.category}</span>
+          <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${difficultyClass}`}>{question.difficulty}</span>
+          {question.tags.map(tag => (
+            <span key={tag} className="px-2 py-0.5 text-xs bg-slate-100 text-slate-500 rounded-full text-center">{tag}</span>
+          ))}
         </div>
         <div className="flex-1 min-w-0">
           {question.imageUrl && (
@@ -241,21 +313,18 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
       </div>
 
       <div className="space-y-2">
-        {question.options.map(opt => {
-          const isSelected = selected === opt.id;
-          const showResult = revealed;
+        {question.options.map((opt, i) => {
+          const isSelected = selectedOptionId === opt.id;
           const optCorrect = opt.isCorrect;
           return (
             <Button
               key={opt.id}
               variant="ghost"
-              disabled={revealed}
-              onClick={() => { setSelected(opt.id); setRevealed(true); }}
+              disabled={answered}
+              onClick={() => onSelect(opt.id)}
               className={`w-full justify-start text-start py-3 border text-sm ${
-                !showResult
-                  ? isSelected
-                    ? 'border-blue-400 bg-blue-50 text-blue-800 hover:bg-blue-50'
-                    : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
+                !answered
+                  ? 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
                   : optCorrect
                   ? 'border-green-400 bg-green-50 text-green-800 hover:bg-green-50'
                   : isSelected && !optCorrect
@@ -265,34 +334,91 @@ const QuestionCard: React.FC<{ question: LibraryQuestion; isPremium: boolean }> 
             >
               <div className="flex items-center gap-3">
                 <span className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-bold">
-                  {String.fromCharCode(65 + question.options.indexOf(opt))}
+                  {String.fromCharCode(65 + i)}
                 </span>
                 <span>{opt.text}</span>
-                {showResult && optCorrect && <CheckCircle2 size={15} className="ms-auto text-green-600" />}
-                {showResult && isSelected && !optCorrect && <XCircle size={15} className="ms-auto text-red-500" />}
+                {answered && optCorrect && <CheckCircle2 size={15} className="ms-auto text-green-600" />}
+                {answered && isSelected && !optCorrect && <XCircle size={15} className="ms-auto text-red-500" />}
               </div>
             </Button>
           );
         })}
       </div>
 
-      {revealed && (
-        <div className={`rounded-xl px-4 py-3 text-sm ${isCorrect ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          <p className="font-semibold mb-1">{isCorrect ? t('library.questions.correct') : t('library.questions.incorrect')}</p>
-          {question.explanation && <p className="leading-relaxed">{question.explanation}</p>}
+      {answered && question.explanation && (
+        <div className="rounded-xl px-4 py-3 text-sm bg-slate-100 text-slate-600 leading-relaxed">
+          {question.explanation}
         </div>
       )}
 
-      {revealed && (
-        <Button
-          variant="link"
-          onClick={() => { setSelected(null); setRevealed(false); }}
-          className="text-xs text-slate-400 hover:text-slate-600"
-        >
-          {t('library.questions.tryAgain')}
-        </Button>
-      )}
+      <Button variant="primary" disabled={!answered} onClick={onNext} className="w-full">
+        {index === total - 1 ? t('library.questions.seeResults') : t('common:actions.next')}
+      </Button>
     </div>
+  );
+};
+
+const QuizSessionModal: React.FC<{ topic: QuestionTopic; onClose: () => void }> = ({ topic, onClose }) => {
+  const { t } = useTranslation('teaching');
+  const [questions, setQuestions] = useState(() => shuffled(topic.accessible));
+  const [index, setIndex] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+
+  const total = questions.length;
+  const finished = index >= total;
+  const pct = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+
+  const handleSelect = (optionId: string) => {
+    if (selectedOptionId) return;
+    const option = questions[index].options.find(o => o.id === optionId);
+    setSelectedOptionId(optionId);
+    if (option?.isCorrect) setCorrectCount(c => c + 1);
+  };
+
+  const handleNext = () => {
+    setIndex(i => i + 1);
+    setSelectedOptionId(null);
+  };
+
+  const handleRetry = () => {
+    setQuestions(shuffled(topic.accessible));
+    setIndex(0);
+    setCorrectCount(0);
+    setSelectedOptionId(null);
+  };
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ className: 'rounded-2xl' }}>
+      <DialogTitle className="flex items-center justify-between gap-3 pb-1">
+        <span className="font-semibold truncate">{topic.category}</span>
+        <Button variant="ghost" icon size="sm" onClick={onClose} className="shrink-0">
+          <X size={18} />
+        </Button>
+      </DialogTitle>
+      <DialogContent className="pb-6">
+        {finished ? (
+          <div className="text-center py-6">
+            <Trophy size={48} className="mx-auto text-amber-500 mb-3" />
+            <p className="text-3xl font-extrabold text-slate-800">{correctCount} / {total}</p>
+            <p className="text-sm text-slate-500 mt-1">{t('library.questions.percentCorrect', { percent: pct })}</p>
+            <div className="flex items-center justify-center gap-3 mt-6">
+              <Button variant="secondary" onClick={handleRetry}>{t('library.questions.retryTopic')}</Button>
+              <Button variant="primary" onClick={onClose}>{t('library.questions.backToTopics')}</Button>
+            </div>
+          </div>
+        ) : (
+          <QuizQuestionView
+            question={questions[index]}
+            index={index}
+            total={total}
+            selectedOptionId={selectedOptionId}
+            onSelect={handleSelect}
+            onNext={handleNext}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -371,6 +497,7 @@ const LibraryPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [paymentPlan, setPaymentPlan] = useState<'MONTHLY' | 'YEARLY' | null>(null);
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [activeQuizTopic, setActiveQuizTopic] = useState<QuestionTopic | null>(null);
 
   const isPremium = Boolean(
     subscription?.isActive && subscription.expiresAt && new Date() < new Date(subscription.expiresAt)
@@ -440,20 +567,22 @@ const LibraryPage: React.FC = () => {
     setSubscription(s);
   };
 
+  const questionTopics = groupQuestionsIntoTopics(questions, isPremium, t('library.questions.generalCategory'));
+
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count: number }[] = [
     { id: 'cases', label: t('cases.tabLabel'), icon: <Images size={16} />, count: cases.length },
     { id: 'posts', label: t('library.tabs.posts'), icon: <BookOpen size={16} />, count: posts.length },
     { id: 'mindmaps', label: t('library.tabs.mindmaps'), icon: <Brain size={16} />, count: mindMaps.length },
-    { id: 'questions', label: t('library.tabs.questions'), icon: <HelpCircle size={16} />, count: questions.length },
+    { id: 'questions', label: t('library.tabs.questions'), icon: <HelpCircle size={16} />, count: questionTopics.length },
   ];
 
   const filteredPosts = categoryFilter
     ? posts.filter(p => p.category?.toLowerCase().includes(categoryFilter.toLowerCase()) || p.tags.some(t => t.toLowerCase().includes(categoryFilter.toLowerCase())))
     : posts;
 
-  const filteredQuestions = categoryFilter
-    ? questions.filter(q => q.category?.toLowerCase().includes(categoryFilter.toLowerCase()))
-    : questions;
+  const filteredQuestionTopics = categoryFilter
+    ? questionTopics.filter(topic => topic.category.toLowerCase().includes(categoryFilter.toLowerCase()))
+    : questionTopics;
 
   const filteredMindMaps = categoryFilter
     ? mindMaps.filter(m => m.category?.toLowerCase().includes(categoryFilter.toLowerCase()))
@@ -488,6 +617,10 @@ const LibraryPage: React.FC = () => {
           onInitiate={(accountId) => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan, accountId)}
           onSuccess={handlePaymentSuccess}
         />
+      )}
+
+      {activeQuizTopic && (
+        <QuizSessionModal topic={activeQuizTopic} onClose={() => setActiveQuizTopic(null)} />
       )}
 
       {/* Tabs + filter */}
@@ -565,20 +698,16 @@ const LibraryPage: React.FC = () => {
 
           {/* Questions */}
           {tab === 'questions' && (
-            <div className="space-y-4">
-              {!isPremium && (
-                <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700 flex items-center gap-2">
-                  <Crown size={15} className="text-amber-500 shrink-0" />
-                  {t('library.questions.premiumNotice')}
-                </div>
-              )}
-              {filteredQuestions.length === 0 ? (
+            <div className="space-y-3">
+              {filteredQuestionTopics.length === 0 ? (
                 <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
                   <HelpCircle size={40} className="mx-auto mb-3 opacity-40" />
                   <p>{t('library.questions.empty')}</p>
                 </div>
               ) : (
-                filteredQuestions.map(q => <QuestionCard key={q.id} question={q} isPremium={isPremium} />)
+                filteredQuestionTopics.map(topic => (
+                  <QuizTopicTile key={topic.category} topic={topic} onOpen={() => setActiveQuizTopic(topic)} />
+                ))
               )}
             </div>
           )}
