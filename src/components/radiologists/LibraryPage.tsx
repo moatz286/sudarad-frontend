@@ -227,7 +227,10 @@ const groupQuestionsIntoTopics = (
     .map(([category, qs]) => ({
       category,
       total: qs.length,
-      accessible: qs.filter(q => !q.isPremium || isPremiumUser),
+      // A question with no answer options can never be "answered" in the
+      // session flow (Next only enables once an option is picked), so treat
+      // it the same as inaccessible rather than soft-locking the quiz.
+      accessible: qs.filter(q => (!q.isPremium || isPremiumUser) && q.options.length > 0),
     }))
     .sort((a, b) => a.category.localeCompare(b.category));
 };
