@@ -210,6 +210,8 @@ interface QuestionTopic {
   total: number;
   /** Questions the caller can actually take — premium ones excluded when unsubscribed. */
   accessible: LibraryQuestion[];
+  /** Whether being locked (accessible.length === 0) is because of premium gating specifically, as opposed to every question in the category being unanswerable (no options) — the two need different copy. */
+  lockedByPremium: boolean;
 }
 
 const groupQuestionsIntoTopics = (
@@ -224,14 +226,18 @@ const groupQuestionsIntoTopics = (
     byCategory.get(category)!.push(q);
   }
   return Array.from(byCategory.entries())
-    .map(([category, qs]) => ({
-      category,
-      total: qs.length,
+    .map(([category, qs]) => {
       // A question with no answer options can never be "answered" in the
       // session flow (Next only enables once an option is picked), so treat
       // it the same as inaccessible rather than soft-locking the quiz.
-      accessible: qs.filter(q => (!q.isPremium || isPremiumUser) && q.options.length > 0),
-    }))
+      const accessible = qs.filter(q => (!q.isPremium || isPremiumUser) && q.options.length > 0);
+      return {
+        category,
+        total: qs.length,
+        accessible,
+        lockedByPremium: accessible.length === 0 && qs.some(q => q.isPremium && !isPremiumUser),
+      };
+    })
     .sort((a, b) => a.category.localeCompare(b.category));
 };
 
@@ -267,7 +273,9 @@ const QuizTopicTile: React.FC<{ topic: QuestionTopic; onOpen: () => void }> = ({
         <p className="font-semibold text-slate-800 truncate">{topic.category}</p>
         <p className="text-xs text-slate-400 mt-0.5">
           {locked
-            ? t('library.questions.premiumLocked')
+            ? topic.lockedByPremium
+              ? t('library.questions.premiumLocked')
+              : t('library.questions.noneAvailable')
             : t('library.questions.questionCount', { count: topic.accessible.length })}
         </p>
       </div>

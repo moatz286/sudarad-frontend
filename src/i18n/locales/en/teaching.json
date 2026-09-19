@@ -48,6 +48,7 @@
     "questions": {
       "premiumNotice": "Some questions require a premium subscription. Subscribe above to unlock the full question bank.",
       "premiumLocked": "Premium — subscribe to unlock",
+      "noneAvailable": "No questions available in this topic yet",
       "empty": "No questions available yet",
       "correct": "Correct!",
       "incorrect": "Incorrect",
