@@ -6,7 +6,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../hooks/useLanguage';
 import { cn } from '../../lib/utils';
 import Button from './Button';
-import type { Notification } from '../../types';
 import {
   Bell,
   Bookmark,
@@ -159,18 +158,18 @@ const Layout: React.FC = () => {
   useEffect(() => {
     const fetchUnread = async () => {
       try {
-        const res = await api.get('/notifications');
-        const data: Notification[] = res.data?.data || res.data || [];
-        if (Array.isArray(data)) {
-          const count = data.filter((n) => !n.isRead).length;
-          // Play the chime only when unread count actually rises (a new
-          // notification arrived), not on every poll tick or on first load.
-          if (previousUnreadCount.current !== null && count > previousUnreadCount.current) {
-            playNotificationSound();
-          }
-          previousUnreadCount.current = count;
-          setUnreadCount(count);
+        // The dedicated count endpoint, not the full list — this badge only
+        // ever needs the number, and the list itself is now paginated (see
+        // NotificationsPage.tsx) so it no longer represents "everything" anyway.
+        const res = await api.get('/notifications/unread-count');
+        const count = typeof res.data?.data === 'number' ? res.data.data : 0;
+        // Play the chime only when unread count actually rises (a new
+        // notification arrived), not on every poll tick or on first load.
+        if (previousUnreadCount.current !== null && count > previousUnreadCount.current) {
+          playNotificationSound();
         }
+        previousUnreadCount.current = count;
+        setUnreadCount(count);
       } catch {
         // silent — badge just stays at its last value
       }

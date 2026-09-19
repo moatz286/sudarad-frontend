@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertCircle, CheckCircle2, FileText, LoaderCircle,
+  AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -573,33 +573,50 @@ const SecondOpinionsPage: React.FC = () => {
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isCenter = user?.role === 'MEDICAL_CENTER_ADMIN';
 
+  const PAGE_SIZE = 20;
+
   const [tab, setTab] = useState<'available' | 'mine'>('available');
   const [items, setItems] = useState<SO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
+
+  // The "available" pool (radiologist marketplace) is self-limiting — it can
+  // only ever contain currently-PENDING, unexpired requests, unlike "mine"/
+  // the center's own list which accumulate every request ever made.
+  const paginated = tab === 'mine' || isCenter;
 
   const fetch = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      let data: SO[] = [];
-      if (isRadiologist) {
-        data = tab === 'available'
-          ? (await getAvailableSecondOpinions()) as SO[]
-          : (await getMySecondOpinions()) as SO[];
+      if (isRadiologist && tab === 'available') {
+        const data = (await getAvailableSecondOpinions()) as SO[];
+        setItems(Array.isArray(data) ? data : []);
+        setMeta({ total: data.length, totalPages: 1 });
+      } else if (isRadiologist) {
+        const { data, meta: pageMeta } = await getMySecondOpinions({ page: page + 1, limit: PAGE_SIZE });
+        setItems(data as SO[]);
+        setMeta(pageMeta);
       } else if (isCenter) {
-        data = (await getCenterSecondOpinions()) as SO[];
+        const { data, meta: pageMeta } = await getCenterSecondOpinions({ page: page + 1, limit: PAGE_SIZE });
+        setItems(data as SO[]);
+        setMeta(pageMeta);
       }
-      setItems(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(getErrorMessage(err, t('reports:secondOpinions.loadError')));
     } finally {
       setLoading(false);
     }
-  }, [tab, isRadiologist, isCenter, t]);
+  }, [tab, page, isRadiologist, isCenter, t]);
 
   useEffect(() => { fetch(); }, [fetch]);
+
+  // A tab change starts back at page 0 — a stale page number from the other
+  // tab's result set could otherwise land past the end of this one's.
+  useEffect(() => { setPage(0); }, [tab]);
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);
@@ -676,6 +693,34 @@ const SecondOpinionsPage: React.FC = () => {
               onAction={() => showSuccess(t('reports:secondOpinions.updateSuccess'))}
             />
           ))}
+        </div>
+      )}
+
+      {paginated && meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="rounded-lg"
+          >
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
+            {t('reports:secondOpinions.pageOf', { current: page + 1, total: meta.totalPages })}
+          </span>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page + 1 >= meta.totalPages}
+            className="rounded-lg"
+          >
+            <ChevronRight size={18} />
+          </Button>
         </div>
       )}
     </motion.div>

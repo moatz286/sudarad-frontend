@@ -14,7 +14,7 @@
     "radiologistWorkflow": "سير عمل أخصائي الأشعة",
     "searchFilters": "البحث وعوامل التصفية",
     "narrowBy": "ضيّق القائمة حسب المريض أو الحالة أو نوع التصوير.",
-    "searchPlaceholder": "ابحث بالمريض أو المعرّف أو معرّف الحالة",
+    "searchPlaceholder": "ابحث بمعرّف المريض (مطابقة تامة) أو معرّف الحالة (جزئي)",
     "status": "الحالة",
     "modality": "نوع التصوير",
     "all": "الكل",
@@ -341,6 +341,7 @@
     "statusFailed": "فشل"
   },
   "requestList": {
+    "pageOf": "صفحة {{current}} من {{total}}",
     "statusPending": "قيد الانتظار",
     "statusUploaded": "تم الرفع",
     "statusCancelled": "ملغى",

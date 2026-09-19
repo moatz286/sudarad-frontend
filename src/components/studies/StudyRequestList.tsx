@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCircle } from 'lucide-react';
+import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatDate } from '../../lib/formatters';
 import { cancelStudyRequest, getStudyRequests } from '../../api/study-requests';
@@ -25,6 +25,8 @@ const MODALITY_COLORS: Record<string, string> = {
 const modalityClass = (modality: string) =>
   MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
 
+const PAGE_SIZE = 20;
+
 /** A center's outgoing study requests, filterable by status, with a cancel action for still-pending ones. */
 const StudyRequestList: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
@@ -32,6 +34,8 @@ const StudyRequestList: React.FC = () => {
   const [requests, setRequests] = useState<StudyRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<StudyRequestStatus | 'ALL'>('ALL');
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
 
@@ -45,17 +49,22 @@ const StudyRequestList: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await getStudyRequests(filter === 'ALL' ? undefined : filter);
+      const { data, meta: pageMeta } = await getStudyRequests(filter === 'ALL' ? undefined : filter, page + 1, PAGE_SIZE);
       setRequests(data);
+      setMeta(pageMeta);
     } catch {
       setError(t('studies:requestList.failedToLoad'));
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { load(); }, [load]);
+
+  // A filter change starts back at page 0 — a stale page number from a
+  // wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => { setPage(0); }, [filter]);
 
   const handleCancel = async (id: string) => {
     if (!confirm(t('studies:requestList.confirmCancel'))) return;
@@ -70,7 +79,8 @@ const StudyRequestList: React.FC = () => {
     }
   };
 
-  const visible = requests.filter(r => filter === 'ALL' || r.status === filter);
+  // Filtering/pagination happen server-side now.
+  const visible = requests;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -207,6 +217,34 @@ const StudyRequestList: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="rounded-lg"
+          >
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
+            {t('studies:requestList.pageOf', { current: page + 1, total: meta.totalPages })}
+          </span>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page + 1 >= meta.totalPages}
+            className="rounded-lg"
+          >
+            <ChevronRight size={18} />
+          </Button>
         </div>
       )}
     </motion.div>

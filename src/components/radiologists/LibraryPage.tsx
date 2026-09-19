@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { libraryApi } from '../../api/library';
-import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription } from '../../api/library';
+import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite } from '../../api/library';
 import { paymentsApi } from '../../api/payments';
+import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
@@ -12,7 +14,7 @@ import type { MindMapNode } from '../common/MindMapBuilder';
 import Button from '../common/Button';
 import PaymentOtpModal from '../common/PaymentOtpModal';
 
-type Tab = 'posts' | 'questions' | 'mindmaps';
+type Tab = 'posts' | 'questions' | 'mindmaps' | 'cases';
 
 // ── Subscription Gate ─────────────────────────────────────────────
 
@@ -116,6 +118,81 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+// ── Teaching Cases ────────────────────────────────────────────────
+
+// Mirrors sudarad-mobile's per-modality palette (lib/core/theme/app_colors.dart)
+// and StudyList.tsx's existing MODALITY_COLORS convention, so the same study
+// modality reads the same color across every Sudarad client.
+const MODALITY_COLORS: Record<string, string> = {
+  CT: 'bg-cyan-500/15 text-cyan-300',
+  MRI: 'bg-blue-500/15 text-blue-300',
+  XRAY: 'bg-purple-500/15 text-purple-300',
+  FLUOROSCOPY: 'bg-emerald-500/15 text-emerald-300',
+};
+const modalityClass = (modality: string) => MODALITY_COLORS[modality] ?? 'badge-info';
+
+// Card layout (whole card tappable, bookmark as a trailing icon button, no
+// report-impression preview) intentionally mirrors sudarad-mobile's Cases tab
+// (TeachingCaseTile + teaching_library_screen.dart's _buildCasesTab).
+const CaseCard: React.FC<{
+  favorite: TeachingFavorite;
+  canBookmark: boolean;
+  isBookmarked: boolean;
+  onToggleBookmark: () => void;
+  bookmarking: boolean;
+  onView: () => void;
+}> = ({ favorite, canBookmark, isBookmarked, onToggleBookmark, bookmarking, onView }) => {
+  const { t } = useTranslation('teaching');
+  const { study } = favorite;
+  const sharedBy = favorite.radiologist
+    ? `${favorite.radiologist.user.firstName} ${favorite.radiologist.user.lastName}`.trim()
+    : null;
+
+  return (
+    <div
+      onClick={onView}
+      className="bg-slate-100 rounded-2xl border border-slate-200 p-5 cursor-pointer hover:shadow-md transition-shadow flex items-start gap-3"
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${modalityClass(study.modality)}`}>{study.modality}</span>
+          {study.isUrgent && <span className="badge-error flex items-center gap-1"><AlertTriangle size={11} /> {t('cases.urgent')}</span>}
+          {study.isTumorCase && <span className="badge-warning">{t('cases.tumorCase')}</span>}
+        </div>
+        <p className="font-semibold text-slate-800 mt-1.5 leading-snug line-clamp-2">
+          {study.description || t('cases.untitledCase')}
+        </p>
+        {study.center?.name && (
+          <p className="text-xs text-slate-400 mt-1">{study.center.name}</p>
+        )}
+        <div className="flex items-center gap-2 mt-1">
+          {sharedBy && (
+            <span className="text-xs text-slate-400 truncate">{t('cases.sharedBy', { firstName: favorite.radiologist!.user.firstName, lastName: favorite.radiologist!.user.lastName })}</span>
+          )}
+          <span className="text-xs text-slate-400 ms-auto shrink-0">
+            {format(new Date(favorite.createdAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}
+          </span>
+        </div>
+        {favorite.notes && (
+          <p className="text-xs text-slate-500 mt-1">{favorite.notes}</p>
+        )}
+      </div>
+      {canBookmark && (
+        <Button
+          variant="ghost"
+          icon
+          disabled={bookmarking}
+          onClick={(e) => { e.stopPropagation(); onToggleBookmark(); }}
+          title={isBookmarked ? t('cases.alreadyBookmarked') : t('cases.bookmarkThisCase')}
+          className={`shrink-0 ${isBookmarked ? 'text-blue-400 hover:bg-blue-500/10' : 'text-slate-400 hover:bg-slate-200'}`}
+        >
+          {isBookmarked ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+        </Button>
+      )}
     </div>
   );
 };
@@ -280,10 +357,16 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
  */
 const LibraryPage: React.FC = () => {
   const { t } = useTranslation('teaching');
-  const [tab, setTab] = useState<Tab>('posts');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isRadiologist = user?.role === 'RADIOLOGIST';
+  const [tab, setTab] = useState<Tab>('cases');
   const [posts, setPosts] = useState<LibraryPost[]>([]);
   const [questions, setQuestions] = useState<LibraryQuestion[]>([]);
   const [mindMaps, setMindMaps] = useState<LibraryMindMap[]>([]);
+  const [cases, setCases] = useState<TeachingFavorite[]>([]);
+  const [myFavorites, setMyFavorites] = useState<TeachingFavorite[]>([]);
+  const [bookmarkingStudyId, setBookmarkingStudyId] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<LibrarySubscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [paymentPlan, setPaymentPlan] = useState<'MONTHLY' | 'YEARLY' | null>(null);
@@ -296,22 +379,52 @@ const LibraryPage: React.FC = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [p, q, m, s] = await Promise.allSettled([
+      const [p, q, m, s, c, f] = await Promise.allSettled([
         libraryApi.getPosts(),
         libraryApi.getQuestions().catch(() => []),
         libraryApi.getMindMaps().catch(() => []),
         libraryApi.getSubscription().catch(() => null),
+        libraryApi.getPublicCases().catch(() => []),
+        isRadiologist ? libraryApi.getMyFavorites().catch(() => []) : Promise.resolve([]),
       ]);
       if (p.status === 'fulfilled') setPosts(p.value);
       if (q.status === 'fulfilled') setQuestions(q.value as LibraryQuestion[]);
       if (m.status === 'fulfilled') setMindMaps(m.value as LibraryMindMap[]);
       if (s.status === 'fulfilled') setSubscription(s.value as LibrarySubscription | null);
+      if (c.status === 'fulfilled') setCases(c.value as TeachingFavorite[]);
+      if (f.status === 'fulfilled') setMyFavorites(f.value as TeachingFavorite[]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isRadiologist]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
+
+  const myFavoriteByStudyId = new Map(myFavorites.map(f => [f.studyId, f]));
+
+  const handleToggleBookmark = async (favorite: TeachingFavorite) => {
+    const studyId = favorite.studyId;
+    const existing = myFavoriteByStudyId.get(studyId);
+    setBookmarkingStudyId(studyId);
+    try {
+      if (existing) {
+        await libraryApi.removeFavorite(existing.id);
+        setMyFavorites(prev => prev.filter(f => f.id !== existing.id));
+      } else {
+        const created = await libraryApi.addFavorite(studyId);
+        setMyFavorites(prev => [...prev, created]);
+        toast.success(t('cases.bookmarkSuccess'));
+      }
+    } catch {
+      toast.error(t('cases.bookmarkError'));
+    } finally {
+      setBookmarkingStudyId(null);
+    }
+  };
+
+  const handleViewCase = (studyId: string) => {
+    navigate(user?.role === 'REGISTRAR' ? `/registrar/cases/${studyId}` : `/radiologist/studies/${studyId}`);
+  };
 
   // Opens the Bravo OTP payment modal for the chosen plan — the actual
   // subscription only activates once the payment is confirmed (see
@@ -328,9 +441,10 @@ const LibraryPage: React.FC = () => {
   };
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count: number }[] = [
+    { id: 'cases', label: t('cases.tabLabel'), icon: <Images size={16} />, count: cases.length },
     { id: 'posts', label: t('library.tabs.posts'), icon: <BookOpen size={16} />, count: posts.length },
-    { id: 'questions', label: t('library.tabs.questions'), icon: <HelpCircle size={16} />, count: questions.length },
     { id: 'mindmaps', label: t('library.tabs.mindmaps'), icon: <Brain size={16} />, count: mindMaps.length },
+    { id: 'questions', label: t('library.tabs.questions'), icon: <HelpCircle size={16} />, count: questions.length },
   ];
 
   const filteredPosts = categoryFilter
@@ -344,6 +458,17 @@ const LibraryPage: React.FC = () => {
   const filteredMindMaps = categoryFilter
     ? mindMaps.filter(m => m.category?.toLowerCase().includes(categoryFilter.toLowerCase()))
     : mindMaps;
+
+  const filteredCases = categoryFilter
+    ? cases.filter(c => {
+        const term = categoryFilter.toLowerCase();
+        return (
+          c.study.modality?.toLowerCase().includes(term) ||
+          c.study.modalitySubtype?.toLowerCase().includes(term) ||
+          c.study.description?.toLowerCase().includes(term)
+        );
+      })
+    : cases;
 
   return (
     <div className="space-y-6">
@@ -389,7 +514,7 @@ const LibraryPage: React.FC = () => {
         <input
           value={categoryFilter}
           onChange={e => setCategoryFilter(e.target.value)}
-          placeholder={t('library.filterPlaceholder') as string}
+          placeholder={(tab === 'cases' ? t('cases.searchPlaceholder') : t('library.filterPlaceholder')) as string}
           className="sm:ms-auto border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 w-full sm:w-56"
         />
       </div>
@@ -400,6 +525,30 @@ const LibraryPage: React.FC = () => {
         </div>
       ) : (
         <>
+          {/* Teaching Cases */}
+          {tab === 'cases' && (
+            <div className="space-y-4">
+              {filteredCases.length === 0 ? (
+                <div className="bg-slate-100 rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+                  <Images size={40} className="mx-auto mb-3 opacity-40" />
+                  <p>{t('cases.empty')}</p>
+                </div>
+              ) : (
+                filteredCases.map(c => (
+                  <CaseCard
+                    key={c.id}
+                    favorite={c}
+                    canBookmark={isRadiologist}
+                    isBookmarked={myFavoriteByStudyId.has(c.studyId)}
+                    bookmarking={bookmarkingStudyId === c.studyId}
+                    onToggleBookmark={() => handleToggleBookmark(c)}
+                    onView={() => handleViewCase(c.studyId)}
+                  />
+                ))
+              )}
+            </div>
+          )}
+
           {/* Posts */}
           {tab === 'posts' && (
             <div className="space-y-4">

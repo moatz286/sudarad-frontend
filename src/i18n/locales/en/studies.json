@@ -10,7 +10,7 @@
     "radiologistWorkflow": "Radiologist workflow",
     "searchFilters": "Search & filters",
     "narrowBy": "Narrow the list by patient, status, or modality.",
-    "searchPlaceholder": "Search by patient, ID, or UID",
+    "searchPlaceholder": "Search by patient ID or study UID (exact patient ID, partial UID)",
     "status": "Status",
     "modality": "Modality",
     "all": "All",
@@ -325,6 +325,7 @@
     "statusFailed": "Failed"
   },
   "requestList": {
+    "pageOf": "Page {{current}} of {{total}}",
     "statusPending": "Pending",
     "statusUploaded": "Uploaded",
     "statusCancelled": "Cancelled",

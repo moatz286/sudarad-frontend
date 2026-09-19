@@ -61,6 +61,32 @@ export interface LibrarySubscription {
   expiresAt: string;
 }
 
+/** A study as projected by the teaching-library module — deliberately omits patient PII. */
+export interface TeachingCaseStudy {
+  id: string;
+  studyInstanceUID: string;
+  modality: string;
+  modalitySubtype?: string;
+  description?: string;
+  isTumorCase: boolean;
+  isUrgent: boolean;
+  status: string;
+  completedAt?: string;
+  createdAt: string;
+  reports: { id: string; content: string; impression?: string }[];
+  center?: { name: string };
+}
+
+export interface TeachingFavorite {
+  id: string;
+  studyId: string;
+  radiologistId: string;
+  notes?: string;
+  createdAt: string;
+  study: TeachingCaseStudy;
+  radiologist?: { user: { firstName: string; lastName: string } };
+}
+
 export type LibraryPostInput = Partial<Omit<LibraryPost, 'id' | 'createdAt' | 'author'>>;
 export type LibraryQuestionInput = Partial<Omit<LibraryQuestion, 'id' | 'createdAt' | 'options'>> & {
   options?: Omit<QuestionOption, 'id'>[];
@@ -85,6 +111,25 @@ export const libraryApi = {
   getMindMaps: (category?: string) =>
     api.get<LibraryMindMap[]>('/teaching-library/mind-maps', { params: category ? { category } : {} })
       .then(r => extract<LibraryMindMap[]>(r.data)),
+
+  /** Fetches the 50 most recent public teaching cases (bookmarked studies shared by any radiologist). */
+  getPublicCases: () =>
+    api.get<TeachingFavorite[]>('/teaching-library/public')
+      .then(r => extract<TeachingFavorite[]>(r.data)),
+
+  /** Fetches the caller's own bookmarked (teaching-favorite) studies — radiologist-only. */
+  getMyFavorites: () =>
+    api.get<TeachingFavorite[]>('/teaching-library/favorites')
+      .then(r => extract<TeachingFavorite[]>(r.data)),
+
+  /** Bookmarks a completed study into the caller's teaching favorites — radiologist-only. */
+  addFavorite: (studyId: string, notes?: string) =>
+    api.post<TeachingFavorite>('/teaching-library/favorites', { studyId, notes })
+      .then(r => extract<TeachingFavorite>(r.data)),
+
+  /** Removes one of the caller's own teaching favorites by its favorite id. */
+  removeFavorite: (id: string) =>
+    api.delete(`/teaching-library/favorites/${id}`).then(r => r.data),
 
   /** Fetches the current user's library subscription, or `null` if they've never subscribed. */
   getSubscription: () =>

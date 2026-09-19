@@ -47,8 +47,17 @@ const isImage = (mime?: string) => mime?.startsWith('image/') ?? false;
  * message thread (with image/file attachments) on demand rather than
  * upfront.
  */
+// Active threads are naturally few (currently-ongoing conversations), so
+// they're fetched in one shot; closed ones accumulate forever, so they're
+// paginated with a "load more" affordance instead.
+const CLOSED_PAGE_SIZE = 20;
+
 const DoctorConsultInbox: React.FC = () => {
-  const [sessions, setSessions] = useState<ConsultSession[]>([]);
+  const [activeSessions, setActiveSessions] = useState<ConsultSession[]>([]);
+  const [closedSessions, setClosedSessions] = useState<ConsultSession[]>([]);
+  const [closedPage, setClosedPage] = useState(0);
+  const [closedTotalPages, setClosedTotalPages] = useState(0);
+  const [loadingMoreClosed, setLoadingMoreClosed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<SessionDetail | null>(null);
@@ -70,13 +79,36 @@ const DoctorConsultInbox: React.FC = () => {
   const fetchSessions = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/doctor-consult/my-sessions');
-      const data = unwrap<ConsultSession[]>(res);
-      setSessions(Array.isArray(data) ? data : []);
+      const [activeRes, closedRes] = await Promise.all([
+        api.get('/doctor-consult/my-sessions', { params: { isActive: true, limit: 100 } }),
+        api.get('/doctor-consult/my-sessions', { params: { isActive: false, page: 1, limit: CLOSED_PAGE_SIZE } }),
+      ]);
+      const active = unwrap<{ data: ConsultSession[] }>(activeRes);
+      const closed = unwrap<{ data: ConsultSession[]; meta: { totalPages: number } }>(closedRes);
+      setActiveSessions(Array.isArray(active?.data) ? active.data : []);
+      setClosedSessions(Array.isArray(closed?.data) ? closed.data : []);
+      setClosedTotalPages(closed?.meta?.totalPages ?? 0);
+      setClosedPage(1);
     } catch {
-      setSessions([]);
+      setActiveSessions([]);
+      setClosedSessions([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMoreClosed = async () => {
+    setLoadingMoreClosed(true);
+    try {
+      const nextPage = closedPage + 1;
+      const res = await api.get('/doctor-consult/my-sessions', {
+        params: { isActive: false, page: nextPage, limit: CLOSED_PAGE_SIZE },
+      });
+      const closed = unwrap<{ data: ConsultSession[] }>(res);
+      setClosedSessions((prev) => [...prev, ...(Array.isArray(closed?.data) ? closed.data : [])]);
+      setClosedPage(nextPage);
+    } finally {
+      setLoadingMoreClosed(false);
     }
   };
 
@@ -140,9 +172,6 @@ const DoctorConsultInbox: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  const activeSessions = sessions.filter((s) => s.isActive);
-  const closedSessions = sessions.filter((s) => !s.isActive);
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -151,7 +180,7 @@ const DoctorConsultInbox: React.FC = () => {
     );
   }
 
-  if (sessions.length === 0) {
+  if (activeSessions.length === 0 && closedSessions.length === 0) {
     return (
       <div className="text-center py-8 text-secondary-400">
         <MessageSquare size={32} className="mx-auto mb-2 opacity-40" />
@@ -338,6 +367,16 @@ const DoctorConsultInbox: React.FC = () => {
           <div className="mt-2 space-y-2 opacity-70">
             {closedSessions.map(renderSession)}
           </div>
+          {closedPage < closedTotalPages && (
+            <Button
+              variant="link"
+              onClick={loadMoreClosed}
+              disabled={loadingMoreClosed}
+              className="mt-2 text-xs text-secondary-500 hover:text-secondary-700"
+            >
+              {loadingMoreClosed ? <LoaderCircle size={12} className="animate-spin" /> : 'Load more'}
+            </Button>
+          )}
         </details>
       )}
     </div>

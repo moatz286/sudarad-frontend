@@ -30,6 +30,9 @@ interface User {
   lastLogin?: string;
 }
 
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 400;
+
 /** System-admin listing of all platform users with search, role filtering, and activate/deactivate actions. */
 const UserManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
@@ -37,7 +40,7 @@ const UserManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage] = useState(10);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -47,20 +50,36 @@ const UserManagement: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/users');
-      const usersData = response.data?.data || response.data || [];
+      const response = await api.get('/users', {
+        params: {
+          page: page + 1,
+          limit: PAGE_SIZE,
+          search: searchTerm || undefined,
+          role: filterRole !== 'all' ? filterRole : undefined,
+        },
+      });
+      const usersData = response.data?.data || [];
       setUsers(Array.isArray(usersData) ? usersData : []);
+      setMeta(response.data?.meta ?? { total: usersData.length, totalPages: 1 });
     } catch (error) {
       console.error('Failed to fetch users:', error);
       setError(t('admin:userManagement.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, page, searchTerm, filterRole]);
 
+  // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    fetchUsers();
+    const timeout = setTimeout(fetchUsers, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
   }, [fetchUsers]);
+
+  // A search/role change starts back at page 0 — a stale page number from a
+  // wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm, filterRole]);
 
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
     try {
@@ -98,21 +117,7 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = 
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.lastName.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesRole = filterRole === 'all' || user.role === filterRole;
-    
-    return matchesSearch && matchesRole;
-  });
-
-  const paginatedUsers = filteredUsers.slice(
-    page * rowsPerPage,
-    page * rowsPerPage + rowsPerPage
-  );
+  const paginatedUsers = users;
 
   if (loading) {
     return (
@@ -342,9 +347,9 @@ const UserManagement: React.FC = () => {
         <div className="flex items-center justify-between px-6 py-4 border-t border-secondary-100">
           <p className="text-sm text-secondary-500">
             {t('admin:userManagement.showingRange', {
-              from: page * rowsPerPage + 1,
-              to: Math.min((page + 1) * rowsPerPage, filteredUsers.length),
-              count: filteredUsers.length,
+              from: meta.total === 0 ? 0 : page * PAGE_SIZE + 1,
+              to: Math.min((page + 1) * PAGE_SIZE, meta.total),
+              count: meta.total,
             })}
           </p>
           <div className="flex items-center gap-2">
@@ -359,14 +364,14 @@ const UserManagement: React.FC = () => {
               <ChevronLeft size={20} />
             </Button>
             <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-              {t('admin:userManagement.pageOf', { current: page + 1, total: Math.ceil(filteredUsers.length / rowsPerPage) })}
+              {t('admin:userManagement.pageOf', { current: page + 1, total: meta.totalPages })}
             </span>
             <Button
               variant="ghost"
               icon
               size="md"
               onClick={() => setPage(p => p + 1)}
-              disabled={(page + 1) * rowsPerPage >= filteredUsers.length}
+              disabled={page + 1 >= meta.totalPages}
               className="rounded-lg"
             >
               <ChevronRight size={20} />

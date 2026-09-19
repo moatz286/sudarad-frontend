@@ -59,6 +59,26 @@ export interface AccountantAuditEntry {
   newValue?: unknown;
 }
 
+export interface PageMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Unwraps a paginated `{ data, meta }` response, tolerating a plain array
+ *  (e.g. a mocked/older response with no envelope) by synthesizing a
+ *  single-page meta so callers never have to branch on the shape. */
+const unwrapPage = <T,>(
+  r: { data: { data?: unknown; meta?: PageMeta } | unknown[] }
+): { data: T[]; meta: PageMeta } => {
+  const body = r.data;
+  const payload = Array.isArray(body) ? body : (body?.data ?? body);
+  const data: T[] = Array.isArray(payload) ? (payload as T[]) : [];
+  const meta: PageMeta = (!Array.isArray(body) ? body?.meta : undefined) ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
+};
+
 export const accountantApi = {
   // Dashboard
   /** Revenue/payout/receipt summary for the accountant dashboard, optionally scoped to a date range and/or center. */
@@ -66,8 +86,8 @@ export const accountantApi = {
     api.get(`${BASE}/dashboard`, { params }).then(r => r.data?.data ?? r.data),
 
   // Receipts
-  listReceipts: (params?: { status?: string; centerId?: string; from?: string; to?: string }): Promise<Receipt[]> =>
-    api.get(`${BASE}/receipts`, { params }).then(r => r.data?.data ?? r.data),
+  listReceipts: (params?: { status?: string; centerId?: string; from?: string; to?: string; page?: number; limit?: number }): Promise<{ data: Receipt[]; meta: PageMeta }> =>
+    api.get(`${BASE}/receipts`, { params }).then(unwrapPage<Receipt>),
   getReceipt: (id: string): Promise<Receipt> =>
     api.get(`${BASE}/receipts/${id}`).then(r => r.data?.data ?? r.data),
   /** Records a payment receipt (e.g. a bank transfer proof) for accountant review; `imageUrl` points to an already-uploaded image. */
@@ -79,8 +99,8 @@ export const accountantApi = {
     api.patch(`${BASE}/receipts/${id}/reject`, { reason }).then(r => r.data?.data ?? r.data),
 
   // Payouts
-  listPayouts: (params?: { status?: string; radiologistId?: string; from?: string; to?: string }): Promise<AccountantPayout[]> =>
-    api.get(`${BASE}/payouts`, { params }).then(r => r.data?.data ?? r.data),
+  listPayouts: (params?: { status?: string; radiologistId?: string; from?: string; to?: string; page?: number; limit?: number }): Promise<{ data: AccountantPayout[]; meta: PageMeta }> =>
+    api.get(`${BASE}/payouts`, { params }).then(unwrapPage<AccountantPayout>),
   /** Manually creates a payout to a radiologist (ad hoc, outside the automated revenue-split job), optionally tied to a specific study. */
   createPayout: (data: { radiologistId: string; amount: number; studyId?: string; notes?: string; referenceId?: string }): Promise<AccountantPayout> =>
     api.post(`${BASE}/payouts`, data).then(r => r.data?.data ?? r.data),
@@ -107,8 +127,8 @@ export const accountantApi = {
 
   // Audit log
   /** Financial audit trail (receipt approvals, payouts, pricing overrides, suspensions), filterable by entity type and date range. */
-  getAuditLog: (params?: { entityType?: string; from?: string; to?: string }): Promise<AccountantAuditEntry[]> =>
-    api.get(`${BASE}/audit-log`, { params }).then(r => r.data?.data ?? r.data),
+  getAuditLog: (params?: { entityType?: string; from?: string; to?: string; page?: number; limit?: number }): Promise<{ data: AccountantAuditEntry[]; meta: PageMeta }> =>
+    api.get(`${BASE}/audit-log`, { params }).then(unwrapPage<AccountantAuditEntry>),
 
   // Messaging
   /** Sends a direct in-app message/notification from the accountant to a specific user (e.g. a center admin about a rejected receipt). */

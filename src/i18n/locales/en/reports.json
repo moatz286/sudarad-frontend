@@ -13,6 +13,9 @@
     "approveSuccess": "Report approved successfully.",
     "loadError": "Failed to load reports.",
     "approveError": "Failed to approve report.",
+    "archiveSuccess": "Report archived.",
+    "unarchiveSuccess": "Report restored.",
+    "archiveError": "Failed to update the report's archive status.",
     "loading": "Loading reports...",
     "filters": {
       "button": "Filters",
@@ -25,9 +28,18 @@
       "modality": "Modality",
       "modalityPlaceholder": "e.g. CT",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "radiologist": "Radiologist",
+      "radiologistAll": "All radiologists",
+      "showArchived": "Show archived instead"
     },
-    "count": "{{filtered}} of {{total}} reports",
+    "count": "{{from}}-{{to}} of {{total}} reports",
+    "countEmpty": "0 reports",
+    "pagination": {
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{totalPages}}"
+    },
     "emptyFilteredTitle": "No reports match your filters",
     "emptyFilteredDesc": "Try adjusting or clearing your filters.",
     "emptyDefaultTitle": "No reports yet",
@@ -41,7 +53,10 @@
       "date": "Date:",
       "viewReport": "View Report",
       "approve": "Approve",
-      "secondOpinion": "2nd Opinion"
+      "secondOpinion": "2nd Opinion",
+      "archived": "Archived",
+      "archive": "Archive",
+      "unarchive": "Restore"
     }
   },
   "templates": {
@@ -141,6 +156,7 @@
   },
   "secondOpinions": {
     "title": "Second Opinions",
+    "pageOf": "Page {{current}} of {{total}}",
     "descRadiologist": "Browse available requests or manage opinions you have accepted.",
     "descCenter": "Track second opinion requests submitted by your center.",
     "tabAvailable": "Available Requests",

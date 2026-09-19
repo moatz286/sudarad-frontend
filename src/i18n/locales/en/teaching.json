@@ -1,17 +1,21 @@
 {
   "cases": {
     "title": "Teaching Library",
+    "tabLabel": "Cases",
     "subtitle": "Educational cases shared by radiologists",
     "searchPlaceholder": "Search by patient or modality...",
     "allModalities": "All Modalities",
     "empty": "No teaching cases found",
+    "untitledCase": "Untitled case",
     "addedOn": "Added {{date}}",
     "alreadyBookmarked": "Already bookmarked",
     "bookmarkThisCase": "Bookmark this case",
     "viewStudy": "View study",
     "sharedBy": "Shared by Dr. {{firstName}} {{lastName}}",
     "bookmarkSuccess": "Case saved to your bookmarks",
-    "bookmarkError": "Failed to save bookmark. Please try again."
+    "bookmarkError": "Failed to save bookmark. Please try again.",
+    "tumorCase": "Tumor case",
+    "urgent": "Urgent"
   },
   "library": {
     "title": "Teaching Library",

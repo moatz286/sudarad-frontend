@@ -73,8 +73,59 @@ export const getConsultUrl = async (reportId: string): Promise<string> => {
 };
 
 /** Radiologist approval of a registrar-authored report, finalizing it. */
+export interface ReportListParams {
+  status?: string;
+  radiologistId?: string;
+  modality?: string;
+  startDate?: string;
+  endDate?: string;
+  archived?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface ReportListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Backs the reports list page for all three roles — `endpoint` is
+ *  `/reports`, `/reports/my`, or `/reports/center` depending on who's
+ *  asking. Filtering/pagination happen server-side now (see
+ *  FindReportsQueryDto on the backend); this just passes params through. */
+export const getReports = async (
+  endpoint: '/reports' | '/reports/my' | '/reports/center',
+  params: ReportListParams,
+): Promise<{ data: Report[]; meta: ReportListMeta }> => {
+  const response = await api.get(endpoint, {
+    params: { ...params, archived: params.archived ? 'true' : undefined },
+  });
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: ReportListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
+};
+
+/** Distinct radiologists who've reported for the caller's center — powers the reports-page filter dropdown. */
+export const getCenterRadiologistOptions = async (): Promise<{ id: string; name: string }[]> => {
+  const response = await api.get('/reports/center/radiologists');
+  return unwrapData<{ id: string; name: string }[]>(response);
+};
+
 export const approveReport = async (reportId: string): Promise<Report> => {
   const response = await api.post(`/reports/${reportId}/approve`);
+  return unwrapData<Report>(response);
+};
+
+/** Hides a report from the default reports list without deleting it. */
+export const archiveReport = async (reportId: string): Promise<Report> => {
+  const response = await api.post(`/reports/${reportId}/archive`);
+  return unwrapData<Report>(response);
+};
+
+export const unarchiveReport = async (reportId: string): Promise<Report> => {
+  const response = await api.post(`/reports/${reportId}/unarchive`);
   return unwrapData<Report>(response);
 };
 
@@ -99,16 +150,45 @@ export const getAvailableSecondOpinions = async (): Promise<unknown[]> => {
   return unwrapData<unknown[]>(response) ?? [];
 };
 
+export interface SecondOpinionFilters {
+  status?: string;
+  radiologistId?: string;
+  centerId?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface SecondOpinionListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+const extractListWithMeta = (
+  response: { data: { data?: unknown; meta?: SecondOpinionListMeta } }
+): { data: unknown[]; meta: SecondOpinionListMeta } => {
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: SecondOpinionListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
+};
+
 /** Lists second-opinion requests the current radiologist has been asked to weigh in on. */
-export const getMySecondOpinions = async (): Promise<unknown[]> => {
-  const response = await api.get('/second-opinion/my-opinions');
-  return unwrapData<unknown[]>(response) ?? [];
+export const getMySecondOpinions = async (
+  filters?: SecondOpinionFilters,
+): Promise<{ data: unknown[]; meta: SecondOpinionListMeta }> => {
+  const response = await api.get('/second-opinion/my-opinions', { params: filters });
+  return extractListWithMeta(response);
 };
 
 /** Lists second-opinion requests raised by the current medical center. */
-export const getCenterSecondOpinions = async (): Promise<unknown[]> => {
-  const response = await api.get('/second-opinion/center');
-  return unwrapData<unknown[]>(response) ?? [];
+export const getCenterSecondOpinions = async (
+  filters?: SecondOpinionFilters,
+): Promise<{ data: unknown[]; meta: SecondOpinionListMeta }> => {
+  const response = await api.get('/second-opinion/center', { params: filters });
+  return extractListWithMeta(response);
 };
 
 /** Consulted radiologist accepts or declines a second-opinion request, optionally with a counter-offer on price. */

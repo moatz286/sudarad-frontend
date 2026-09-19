@@ -1,17 +1,21 @@
 {
   "cases": {
     "title": "المكتبة التعليمية",
+    "tabLabel": "الحالات",
     "subtitle": "حالات تعليمية شاركها أطباء الأشعة",
     "searchPlaceholder": "البحث حسب المريض أو نوع التصوير...",
     "allModalities": "جميع أنواع التصوير",
     "empty": "لم يتم العثور على حالات تعليمية",
+    "untitledCase": "حالة بدون عنوان",
     "addedOn": "أُضيفت في {{date}}",
     "alreadyBookmarked": "محفوظة بالفعل",
     "bookmarkThisCase": "حفظ هذه الحالة",
     "viewStudy": "عرض الحالة",
     "sharedBy": "شارك بها د. {{firstName}} {{lastName}}",
     "bookmarkSuccess": "تم حفظ الحالة في محفوظاتك",
-    "bookmarkError": "فشل حفظ العلامة المرجعية. يرجى المحاولة مرة أخرى."
+    "bookmarkError": "فشل حفظ العلامة المرجعية. يرجى المحاولة مرة أخرى.",
+    "tumorCase": "حالة ورمية",
+    "urgent": "عاجلة"
   },
   "library": {
     "title": "المكتبة التعليمية",
