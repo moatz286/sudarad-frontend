@@ -65,6 +65,7 @@ const DoctorConsultInbox: React.FC = () => {
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [closing, setClosing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -165,6 +166,24 @@ const DoctorConsultInbox: React.FC = () => {
       // silently ignore
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleCloseSession = async () => {
+    if (!expandedId || closing) return;
+    setClosing(true);
+    try {
+      await api.post(`/doctor-consult/session/${expandedId}/close`);
+      setActiveSessions((prev) => {
+        const closedSession = prev.find((s) => s.id === expandedId);
+        if (closedSession) {
+          setClosedSessions((c) => [{ ...closedSession, isActive: false }, ...c]);
+        }
+        return prev.filter((s) => s.id !== expandedId);
+      });
+      setDetail((prev) => (prev ? { ...prev, isActive: false } : prev));
+    } finally {
+      setClosing(false);
     }
   };
 
@@ -291,6 +310,18 @@ const DoctorConsultInbox: React.FC = () => {
                   </div>
 
                   {/* Reply input — only for active sessions */}
+                  {session.isActive && (
+                    <div className="px-4 py-2 border-t border-secondary-100 flex justify-end bg-slate-100">
+                      <Button
+                        variant="ghost"
+                        onClick={handleCloseSession}
+                        disabled={closing}
+                        className="text-xs text-secondary-400 hover:text-red-600 disabled:opacity-40"
+                      >
+                        {closing ? 'Closing…' : 'Close session'}
+                      </Button>
+                    </div>
+                  )}
                   {session.isActive && (
                     <div className="px-4 py-3 border-t border-secondary-100 flex items-end gap-2 bg-slate-100">
                       <input
