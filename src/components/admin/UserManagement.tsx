@@ -154,7 +154,7 @@ const UserManagement: React.FC = () => {
       <div className="card p-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
+            <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-secondary-400" size={20} />
             <input
               type="text"
               placeholder={t('admin:userManagement.searchPlaceholder')}

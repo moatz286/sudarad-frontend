@@ -70,7 +70,7 @@ interface IssueReport {
 const ADMIN_ROLE_KEYS = ['SUPER_ADMIN', 'RAD_MANAGER', 'LIBRARY_MANAGER', 'REPORTS_VIEWER'] as const;
 
 const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string; accent: string }> = ({ icon, title, subtitle, accent }) => (
-  <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border-l-4 ${accent}`}>
+  <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border-s-4 ${accent}`}>
     <div className="shrink-0">{icon}</div>
     <div>
       <h2 className="text-sm font-bold text-secondary-900 uppercase tracking-wider">{title}</h2>
@@ -347,7 +347,7 @@ const AdminDashboard: React.FC = () => {
 
       {/* Alarms Banner */}
       {alarms.length > 0 && (
-        <div className="bg-linear-to-r from-amber-50 to-red-50 border-l-4 border-red-500 rounded-2xl p-4">
+        <div className="bg-linear-to-r from-amber-50 to-red-50 border-s-4 border-red-500 rounded-2xl p-4">
           <div className="flex items-center gap-4 overflow-x-auto pb-2">
             {alarms.map((alarm) => (
               <motion.div

@@ -275,7 +275,7 @@ const NotificationsPage: React.FC = () => {
               key={notification.id}
               className={cn(
                 'card p-5 transition-all hover:shadow-md',
-                !notification.isRead ? 'border-l-4 border-l-blue-500' : ''
+                !notification.isRead ? 'border-s-4 border-s-blue-500' : ''
               )}
             >
               <div className="flex items-start gap-4">
