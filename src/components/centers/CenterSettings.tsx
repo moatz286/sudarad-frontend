@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff } from 'lucide-react';
-import api from '../../api/axios';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
+import api, { getAccessToken } from '../../api/axios';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
@@ -35,6 +35,7 @@ interface CenterData {
   bankName?: string;
   iban?: string;
   availableScans?: string[];
+  releasePolicy?: 'MANUAL' | 'AUTO_ON_FINALIZE';
 }
 
 interface NotificationSettings {
@@ -56,7 +57,8 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release'>('general');
+  const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
   const [availableScans, setAvailableScans] = useState<string[]>([]);
@@ -79,6 +81,7 @@ const CenterSettings: React.FC = () => {
       const data = response.data?.data || response.data;
       setCenter(data);
       if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
+      if (data?.releasePolicy) setReleasePolicy(data.releasePolicy);
 
       // Load saved preferences from localStorage
       const savedPrefs = localStorage.getItem('center_preferences');
@@ -134,6 +137,22 @@ const CenterSettings: React.FC = () => {
     } catch (err) {
       console.error('Failed to save settings:', err);
       setError(getErrorMessage(err, t('settings:general.saveError')));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveReleasePolicy = async () => {
+    if (!center) return;
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api.patch(`/centers/${center.id}`, { releasePolicy });
+      setSuccess(t('settings:release.saveSuccess'));
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(getErrorMessage(err, t('settings:release.saveError')));
     } finally {
       setSaving(false);
     }
@@ -221,6 +240,7 @@ const CenterSettings: React.FC = () => {
             { id: 'notifications', labelKey: 'settings:tabs.notifications', icon: Bell },
             { id: 'preferences', labelKey: 'settings:tabs.preferences', icon: Settings },
             { id: 'agent', labelKey: 'settings:tabs.agent', icon: Bot },
+            { id: 'release', labelKey: 'settings:tabs.release', icon: Send },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -252,12 +272,12 @@ const CenterSettings: React.FC = () => {
               {/* Center Name */}
               <FormField id="center-name" label={t('settings:general.centerNameLabel')} required hint={t('settings:general.centerNameHint')}>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <Building2 className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     id="center-name"
                     value={center.name}
                     onChange={(e) => setCenter({ ...center, name: e.target.value })}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                     placeholder={t('settings:general.centerNamePlaceholder')}
                   />
                 </div>
@@ -266,13 +286,13 @@ const CenterSettings: React.FC = () => {
               {/* Phone */}
               <FormField id="center-phone" label={t('settings:general.phoneLabel')} hint={t('settings:general.phoneHint')} helper={t('settings:general.phoneHelper')}>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <Phone className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     id="center-phone"
                     value={center.phone}
                     onChange={(e) => setCenter({ ...center, phone: e.target.value })}
                     aria-describedby="center-phone-description"
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                     placeholder={t('settings:general.phonePlaceholder')}
                   />
                 </div>
@@ -281,12 +301,12 @@ const CenterSettings: React.FC = () => {
               {/* City */}
               <FormField id="center-city" label={t('settings:general.cityLabel')} hint={t('settings:general.cityHint')}>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <select
                     id="center-city"
                     value={center.city || ''}
                     onChange={(e) => setCenter({ ...center, city: e.target.value })}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-slate-100"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm appearance-none bg-slate-100"
                   >
                     <option value="">{t('settings:general.cityPlaceholder')}</option>
                     {SUDAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -297,12 +317,12 @@ const CenterSettings: React.FC = () => {
               {/* Street Address */}
               <FormField id="center-address" label={t('settings:general.addressLabel')} hint={t('settings:general.addressHint')}>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     id="center-address"
                     value={center.address}
                     onChange={(e) => setCenter({ ...center, address: e.target.value })}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                     placeholder={t('settings:general.addressPlaceholder')}
                   />
                 </div>
@@ -343,12 +363,12 @@ const CenterSettings: React.FC = () => {
               {/* Email */}
               <FormField id="center-email" label={t('settings:general.emailLabel')} hint={t('settings:general.emailHint')}>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     id="center-email"
                     value={center.email}
                     disabled
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl bg-slate-50 text-slate-400 text-sm cursor-not-allowed"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl bg-slate-50 text-slate-400 text-sm cursor-not-allowed"
                   />
                 </div>
               </FormField>
@@ -356,12 +376,12 @@ const CenterSettings: React.FC = () => {
               {/* Website */}
               <FormField id="center-website" label={t('settings:general.websiteLabel')} hint={t('settings:general.websiteHint')}>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                  <Globe className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                   <input
                     id="center-website"
                     value={center.website || ''}
                     onChange={(e) => setCenter({ ...center, website: e.target.value })}
-                    className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                     placeholder={t('settings:general.websitePlaceholder')}
                   />
                 </div>
@@ -375,37 +395,37 @@ const CenterSettings: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <FormField id="center-account-number" label={t('settings:general.accountNumberLabel')} hint={t('settings:general.accountNumberHint')}>
                     <div className="relative">
-                      <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <CreditCard className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
                         id="center-account-number"
                         value={center.accountNumber || ''}
                         onChange={(e) => setCenter({ ...center, accountNumber: e.target.value })}
-                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                        className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                         placeholder={t('settings:general.accountNumberPlaceholder')}
                       />
                     </div>
                   </FormField>
                   <FormField id="center-bank-name" label={t('settings:general.bankNameLabel')} hint={t('settings:general.bankNameHint')}>
                     <div className="relative">
-                      <Landmark className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <Landmark className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
                         id="center-bank-name"
                         value={center.bankName || ''}
                         onChange={(e) => setCenter({ ...center, bankName: e.target.value })}
-                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                        className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                         placeholder={t('settings:general.bankNamePlaceholder')}
                       />
                     </div>
                   </FormField>
                   <FormField id="center-iban" label={t('settings:general.ibanLabel')} className="md:col-span-2" hint={t('settings:general.ibanHint')} helper={t('settings:general.ibanHelper')}>
                     <div className="relative">
-                      <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
+                      <Hash className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
                       <input
                         id="center-iban"
                         value={center.iban || ''}
                         onChange={(e) => setCenter({ ...center, iban: e.target.value.toUpperCase() })}
                         aria-describedby="center-iban-description"
-                        className="w-full pl-9 pr-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono tracking-wider"
+                        className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono tracking-wider"
                         placeholder={t('settings:general.ibanPlaceholder')}
                       />
                     </div>
@@ -547,9 +567,45 @@ const CenterSettings: React.FC = () => {
         </div>
       )}
 
+      {/* Patient Release Policy Tab */}
+      {activeTab === 'release' && (
+        <div className="card p-6">
+          <div className="flex items-center justify-between py-3 border-b border-secondary-100">
+            <div className="pe-4">
+              <p className="font-medium text-secondary-900">{t('settings:release.autoReleaseTitle')}</p>
+              <p className="text-sm text-secondary-500 mt-1">{t('settings:release.autoReleaseDesc')}</p>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => setReleasePolicy((p) => (p === 'AUTO_ON_FINALIZE' ? 'MANUAL' : 'AUTO_ON_FINALIZE'))}
+              className={cn(
+                'relative h-6 w-11 p-0 rounded-full shrink-0',
+                releasePolicy === 'AUTO_ON_FINALIZE' ? 'bg-blue-600 hover:bg-blue-600' : 'bg-secondary-300 hover:bg-secondary-300',
+              )}
+            >
+              <span className={cn(
+                'inline-block h-4 w-4 transform rounded-full bg-slate-100 transition-transform',
+                releasePolicy === 'AUTO_ON_FINALIZE' ? 'translate-x-6' : 'translate-x-1',
+              )} />
+            </Button>
+          </div>
+
+          <p className="mt-4 text-sm text-secondary-500">
+            {releasePolicy === 'AUTO_ON_FINALIZE' ? t('settings:release.autoExplanation') : t('settings:release.manualExplanation')}
+          </p>
+
+          <div className="flex justify-end mt-6">
+            <Button onClick={handleSaveReleasePolicy} disabled={saving}>
+              <Save size={16} />
+              {t('settings:release.save')}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* DICOM Agent Tab */}
       {activeTab === 'agent' && (() => {
-        const token = localStorage.getItem('accessToken') || '';
+        const token = getAccessToken() || '';
         const maskedToken = token ? `${token.slice(0, 20)}${'•'.repeat(20)}${token.slice(-8)}` : '';
 
         const copyToken = () => {

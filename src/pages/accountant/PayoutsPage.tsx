@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, CheckCircle2, XCircle, Filter } from 'lucide-react';
+import { Plus, CheckCircle2, XCircle, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantPayout } from '../../api/accountant';
 import type { Radiologist } from '../../types';
@@ -28,20 +28,26 @@ export default function PayoutsPage() {
   const [filter, setFilter]       = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ radiologistId: '', amount: '', studyId: '', notes: '', referenceId: '' });
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
+  const PAGE_SIZE = 20;
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [p, r] = await Promise.all([
-        accountantApi.listPayouts(filter ? { status: filter } : undefined),
+        accountantApi.listPayouts({ status: filter || undefined, page: page + 1, limit: PAGE_SIZE }),
         accountantApi.listRadiologists(),
       ]);
-      setPayouts(p); setRads(r);
+      setPayouts(p.data); setMeta(p.meta); setRads(r);
     } catch { toast.error('Failed to load'); }
     finally { setLoading(false); }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { load(); }, [load]);
+
+  // A status-filter change starts back at page 0.
+  useEffect(() => { setPage(0); }, [filter]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,6 +160,18 @@ export default function PayoutsPage() {
             ))}
             {payouts.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No payouts found</div>}
           </div>
+        </div>
+      )}
+
+      {meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="ghost" icon size="md" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0} className="rounded-lg">
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-slate-100 rounded-lg text-sm">Page {page + 1} of {meta.totalPages}</span>
+          <Button variant="ghost" icon size="md" onClick={() => setPage(p => p + 1)} disabled={page + 1 >= meta.totalPages} className="rounded-lg">
+            <ChevronRight size={18} />
+          </Button>
         </div>
       )}
 

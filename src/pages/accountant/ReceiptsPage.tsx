@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, XCircle, Eye, Filter } from 'lucide-react';
+import { CheckCircle2, XCircle, Eye, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
 import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
@@ -22,17 +22,28 @@ export default function ReceiptsPage() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [reason, setReason]     = useState('');
   const [filter, setFilter]     = useState('');
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
+  const PAGE_SIZE = 20;
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await accountantApi.listReceipts(filter ? { status: filter } : undefined);
+      const { data, meta: pageMeta } = await accountantApi.listReceipts({
+        status: filter || undefined,
+        page: page + 1,
+        limit: PAGE_SIZE,
+      });
       setReceipts(data);
+      setMeta(pageMeta);
     } catch { toast.error('Failed to load receipts'); }
     finally { setLoading(false); }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { load(); }, [load]);
+
+  // A status-filter change starts back at page 0.
+  useEffect(() => { setPage(0); }, [filter]);
 
   const approve = async (id: string) => {
     try {
@@ -134,6 +145,18 @@ export default function ReceiptsPage() {
             ))}
             {receipts.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No receipts found</div>}
           </div>
+        </div>
+      )}
+
+      {meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="ghost" icon size="md" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0} className="rounded-lg">
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-slate-100 rounded-lg text-sm">Page {page + 1} of {meta.totalPages}</span>
+          <Button variant="ghost" icon size="md" onClick={() => setPage(p => p + 1)} disabled={page + 1 >= meta.totalPages} className="rounded-lg">
+            <ChevronRight size={18} />
+          </Button>
         </div>
       )}
 

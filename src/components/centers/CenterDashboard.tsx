@@ -53,24 +53,11 @@ const CenterDashboard: React.FC = () => {
   const [stats, setStats] = useState<CenterStats>(DEFAULT_STATS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [centerId, setCenterId] = useState<string | null>(null);
   const { status, loading: statusLoading } = useVerificationStatus();
-
-  // Step 1: resolve center ID
-  useEffect(() => {
-    const fetchCenterId = async () => {
-      try {
-        const response = await api.get('/centers/my-center');
-        const center = response.data?.data || response.data;
-        if (center?.id) setCenterId(center.id);
-      } catch (err) {
-        console.error('Failed to fetch center ID:', err);
-        // If we can't get a center ID just show the empty dashboard
-        setLoading(false);
-      }
-    };
-    fetchCenterId();
-  }, []);
+  // useVerificationStatus already fetches /centers/my-center for the
+  // isVerified check — reusing its centerId here avoids a second,
+  // independent fetch of the same endpoint on every dashboard load.
+  const centerId = status.centerId;
 
   const fetchData = useCallback(async () => {
     if (!centerId) return;
@@ -101,12 +88,17 @@ const CenterDashboard: React.FC = () => {
     }
   }, [centerId, t]);
 
-  // Step 2: fetch dashboard data once centerId is available
+  // Fetch dashboard data once centerId resolves; if verification lookup
+  // finished without one (e.g. the fetch failed), stop waiting so the page
+  // doesn't hang on the loading spinner forever.
   useEffect(() => {
+    if (statusLoading) return;
     if (centerId) {
       fetchData();
+    } else {
+      setLoading(false);
     }
-  }, [centerId, fetchData]);
+  }, [centerId, statusLoading, fetchData]);
 
   const getStatusTone = (status: string) => {
     switch (status) {

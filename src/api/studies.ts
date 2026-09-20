@@ -6,12 +6,28 @@
  */
 import axios from 'axios';
 import api, { ensureFreshToken } from './axios';
-import type { Study } from '../types';
+import type { PendingReleaseItem, ReleaseStatusInfo, Study } from '../types';
 
 export interface StudyFilters {
   status?: string;
   modality?: string;
-  [key: string]: string | undefined;
+  isUrgent?: boolean;
+  startDate?: string;
+  endDate?: string;
+  /** Single search box: Study Instance UID substring OR exact patient ID
+   *  match — patientId is encrypted at rest server-side, so a partial name/ID
+   *  search isn't possible (see FindStudiesQueryDto on the backend). */
+  search?: string;
+  page?: number;
+  limit?: number;
+  [key: string]: string | number | boolean | undefined;
+}
+
+export interface StudyListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 /** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
@@ -155,14 +171,18 @@ export const uploadChunk = async (
 
 
 
-export const getStudies = async (filters?: StudyFilters): Promise<Study[]> => {
+export const getStudies = async (filters?: StudyFilters): Promise<{ data: Study[]; meta: StudyListMeta }> => {
   const response = await api.get('/studies', { params: filters });
-  return extractData<Study[]>(response);
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
 };
 
-export const getCenterStudies = async (centerId: string, filters?: StudyFilters): Promise<Study[]> => {
+export const getCenterStudies = async (centerId: string, filters?: StudyFilters): Promise<{ data: Study[]; meta: StudyListMeta }> => {
   const response = await api.get(`/studies/center/${centerId}`, { params: filters });
-  return extractData<Study[]>(response);
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
 };
 
 export const getStudyById = async (id: string): Promise<Study> => {
@@ -186,18 +206,26 @@ export const deleteStudy = async (studyId: string): Promise<void> => {
   await api.delete(`/studies/${studyId}`);
 };
 
+/** Soft-cancels a study (sets status to CANCELLED, keeps the record for audit) — unlike {@link deleteStudy}, which permanently destroys it and every dependent record. Requires a reason. */
+export const cancelStudy = async (studyId: string, reason: string): Promise<Study> => {
+  const response = await api.post(`/studies/${studyId}/cancel`, { reason });
+  return extractData(response);
+};
+
 export const updateStudy = async (studyId: string, data: Partial<Study>): Promise<Study> => {
   const response = await api.patch(`/studies/${studyId}`, data, { timeout: 30000 });
 
   return extractData(response);
 };
 
-/** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. */
+/** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. `iframeViewerUrl`/`viewerToken` are for the embedded-iframe (postMessage) auth path; `viewerUrl`/`configUrl` are the self-contained, token-in-URL variant for contexts with no postMessage channel back to us (opening in a new tab, QR-code scans). */
 export const getStudyDicomToken = async (studyId: string): Promise<{
   accessToken: string;
   studyInstanceUID: string;
   viewerUrl: string;
   configUrl: string;
+  iframeViewerUrl: string;
+  viewerToken: string;
   dicomWebRoot?: string;
   wadoUriRoot?: string;
   qidoRoot?: string;
@@ -212,5 +240,40 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   const response = await api.get(`/studies/${studyId}/viewer-qr`);
   const data = extractData<{ url: string }>(response);
   return data.url;
+};
+
+/** Studies in the caller's own center with a finalized report awaiting release to the patient. */
+export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; total: number; page: number; limit: number }> => {
+  const response = await api.get('/studies/pending-release', { params: { page, limit } });
+  return extractData(response);
+};
+
+export const getReleaseStatus = async (studyId: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.get(`/studies/${studyId}/release`);
+  return extractData(response);
+};
+
+/** Records patient consent ahead of release — required before a study can auto-release under the center's AUTO_ON_FINALIZE policy. */
+export const captureConsent = async (studyId: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/consent`);
+  return extractData(response);
+};
+
+export const releaseStudy = async (studyId: string, consentConfirmed: boolean): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/release`, { consentConfirmed });
+  return extractData(response);
+};
+
+export const bulkReleaseStudies = async (
+  studyIds: string[],
+  consentConfirmed: boolean,
+): Promise<Array<{ id: string; success: boolean; error?: string }>> => {
+  const response = await api.post('/studies/release/bulk', { studyIds, consentConfirmed });
+  return extractData(response);
+};
+
+export const revokeRelease = async (studyId: string, reason: string): Promise<ReleaseStatusInfo> => {
+  const response = await api.post(`/studies/${studyId}/revoke`, { reason });
+  return extractData(response);
 };
 

@@ -1,8 +1,10 @@
 {
   "subtitle": "Stay updated with your activity",
   "markAllAsRead": "Mark all as read",
+  "pageOf": "Page {{current}} of {{total}}",
   "tabs": {
     "all": "All ({{count}})",
+    "allPlain": "All",
     "unread": "Unread ({{count}})"
   },
   "emptyTitle": "No notifications yet",

@@ -1,17 +1,21 @@
 {
   "cases": {
     "title": "Teaching Library",
+    "tabLabel": "Cases",
     "subtitle": "Educational cases shared by radiologists",
     "searchPlaceholder": "Search by patient or modality...",
     "allModalities": "All Modalities",
     "empty": "No teaching cases found",
+    "untitledCase": "Untitled case",
     "addedOn": "Added {{date}}",
     "alreadyBookmarked": "Already bookmarked",
     "bookmarkThisCase": "Bookmark this case",
     "viewStudy": "View study",
     "sharedBy": "Shared by Dr. {{firstName}} {{lastName}}",
     "bookmarkSuccess": "Case saved to your bookmarks",
-    "bookmarkError": "Failed to save bookmark. Please try again."
+    "bookmarkError": "Failed to save bookmark. Please try again.",
+    "tumorCase": "Tumor case",
+    "urgent": "Urgent"
   },
   "library": {
     "title": "Teaching Library",
@@ -44,10 +48,19 @@
     "questions": {
       "premiumNotice": "Some questions require a premium subscription. Subscribe above to unlock the full question bank.",
       "premiumLocked": "Premium — subscribe to unlock",
+      "noneAvailable": "No questions available in this topic yet",
       "empty": "No questions available yet",
       "correct": "Correct!",
       "incorrect": "Incorrect",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "generalCategory": "General",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "progress": "Question {{current}} of {{total}}",
+      "percentCorrect": "{{percent}}% correct",
+      "seeResults": "See results",
+      "retryTopic": "Retry topic",
+      "backToTopics": "Back to topics"
     },
     "mindmaps": {
       "premiumNotice": "Mind maps are premium content. Subscribe above to access interactive mind maps for revision.",

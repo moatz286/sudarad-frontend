@@ -41,6 +41,7 @@
     "uploadStudy": "Upload Study",
     "myStudies": "My Studies",
     "reports": "Reports",
+    "pendingRelease": "Pending Release",
     "secondOpinions": "Second Opinions",
     "radiologists": "Radiologists",
     "pricing": "Pricing",
@@ -79,7 +80,8 @@
       "radiologist": "Radiologist Portal",
       "registrar": "Registrar Portal",
       "center": "Medical Center Portal",
-      "accountant": "Finance Portal"
+      "accountant": "Finance Portal",
+      "supportAgent": "Support Portal"
     },
     "profileAction": {
       "view": "View profile",
@@ -124,5 +126,20 @@
     "reviewNotice": "An administrator will review and process your request. You may be contacted for verification.",
     "submitting": "Submitting…",
     "submitRequest": "Submit Request"
+  },
+  "genericProfile": {
+    "accountInfo": "Account information",
+    "email": "Email",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "memberSince": "Member since",
+    "lastLogin": "Last login",
+    "roles": {
+      "registrar": "Registrar",
+      "accountant": "Accountant",
+      "supportAgent": "Support Agent",
+      "fallback": "User"
+    }
   }
 }

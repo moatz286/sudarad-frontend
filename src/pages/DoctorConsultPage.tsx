@@ -385,7 +385,7 @@ const DoctorConsultPage: React.FC = () => {
                   Your Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
+                  <User className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
                     id="doctor-consult-name"
                     type="text"
@@ -403,7 +403,7 @@ const DoctorConsultPage: React.FC = () => {
                   Your Email <span className="text-secondary-400 font-normal">(optional)</span>
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
+                  <Mail className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={18} />
                   <input
                     id="doctor-consult-email"
                     type="email"
@@ -420,7 +420,7 @@ const DoctorConsultPage: React.FC = () => {
                   Your Question <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <MessageSquare className="absolute left-3 top-3 text-secondary-400" size={18} />
+                  <MessageSquare className="absolute start-3 top-3 text-secondary-400" size={18} />
                   <textarea
                     id="doctor-consult-question"
                     rows={3}

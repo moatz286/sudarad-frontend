@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertCircle, CheckCircle2, FileText, LoaderCircle, MessageSquarePlus,
+  AlertCircle, Archive, ArchiveRestore, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle, MessageSquarePlus,
   X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import api from '../../api/axios';
 import { getErrorMessage } from '../../lib/utils';
 import {
-  approveReport, requestSecondOpinion, type RequestSecondOpinionData,
+  approveReport, archiveReport, unarchiveReport, getReports, getCenterRadiologistOptions,
+  type ReportListMeta, requestSecondOpinion, type RequestSecondOpinionData,
   listMyTemplates, createMyTemplate, updateMyTemplate, deleteMyTemplate,
   type SavedTemplate, type SavedTemplatePayload,
 } from '../../api/reports';
@@ -458,23 +458,20 @@ interface ReportFilters {
   dateFrom: string;
   dateTo: string;
   modality: string;
+  radiologistId: string;
+  archived: boolean;
 }
 
-const EMPTY_FILTERS: ReportFilters = { status: '', dateFrom: '', dateTo: '', modality: '' };
-
-const applyFilters = (reports: Report[], f: ReportFilters): Report[] => {
-  return reports.filter(r => {
-    if (f.status && r.status !== f.status) return false;
-    if (f.dateFrom && new Date(r.createdAt) < new Date(f.dateFrom)) return false;
-    if (f.dateTo) {
-      const to = new Date(f.dateTo);
-      to.setDate(to.getDate() + 1);
-      if (new Date(r.createdAt) >= to) return false;
-    }
-    if (f.modality && !r.study?.modality?.toLowerCase().includes(f.modality.toLowerCase())) return false;
-    return true;
-  });
+const EMPTY_FILTERS: ReportFilters = {
+  status: '', dateFrom: '', dateTo: '', modality: '', radiologistId: '', archived: false,
 };
+
+const PAGE_SIZE = 20;
+
+// Filtering/pagination happen server-side (see FindReportsQueryDto on the
+// backend) — filter changes are debounced before triggering a fetch so
+// typing in the modality/date fields doesn't fire a request per keystroke.
+const FILTER_DEBOUNCE_MS = 400;
 
 /* ── Main Page ────────────────────────────────────────────────────── */
 
@@ -498,6 +495,10 @@ const ReportsPage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState<ReportListMeta>({ total: 0, page: 1, limit: PAGE_SIZE, totalPages: 0 });
+  const [radiologistOptions, setRadiologistOptions] = useState<{ id: string; name: string }[]>([]);
 
   const role = user?.role ?? 'MEDICAL_CENTER_ADMIN';
   const isRadiologist = role === 'RADIOLOGIST';
@@ -509,10 +510,18 @@ const ReportsPage: React.FC = () => {
       setLoading(true);
       setError('');
       const endpoint = isAdmin ? '/reports' : isRadiologist ? '/reports/my' : '/reports/center';
-      const response = await api.get(endpoint);
-      const data = response.data?.data || response.data || [];
-      const list: Report[] = Array.isArray(data) ? data : [];
+      const { data: list, meta: pageMeta } = await getReports(endpoint, {
+        page,
+        limit: PAGE_SIZE,
+        status: filters.status || undefined,
+        startDate: filters.dateFrom || undefined,
+        endDate: filters.dateTo || undefined,
+        modality: filters.modality || undefined,
+        radiologistId: filters.radiologistId || undefined,
+        archived: filters.archived,
+      });
       setReports(list);
+      setMeta(pageMeta);
       const alreadyApproved = new Set(
         list.filter((r) => r.metadata?.approvedAt).map((r) => r.id)
       );
@@ -522,11 +531,27 @@ const ReportsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, isRadiologist, t]);
+  }, [isAdmin, isRadiologist, page, filters, t]);
 
+  // Debounced so typing in a text/date filter doesn't fire a request per keystroke.
   useEffect(() => {
-    fetchReports();
+    const timeout = setTimeout(fetchReports, FILTER_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
   }, [fetchReports]);
+
+  // Any filter change starts back at page 1 — a stale page number from a
+  // wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(1);
+  }, [filters.status, filters.dateFrom, filters.dateTo, filters.modality, filters.radiologistId, filters.archived]);
+
+  // Radiologist dropdown options — fetched once, independent of the current
+  // filters/page, so the list of choices doesn't shrink as filters narrow
+  // the visible reports.
+  useEffect(() => {
+    if (!isCenter) return;
+    getCenterRadiologistOptions().then(setRadiologistOptions).catch(() => {});
+  }, [isCenter]);
 
   const handleApprove = async (report: Report) => {
     setApprovingId(report.id);
@@ -538,6 +563,19 @@ const ReportsPage: React.FC = () => {
       setError(getErrorMessage(err, t('reports:list.approveError')));
     } finally {
       setApprovingId(null);
+    }
+  };
+
+  const handleToggleArchive = async (report: Report) => {
+    setArchivingId(report.id);
+    try {
+      const updated = report.archivedAt ? await unarchiveReport(report.id) : await archiveReport(report.id);
+      setReports((prev) => prev.map((r) => (r.id === report.id ? { ...r, archivedAt: updated.archivedAt } : r)));
+      showSuccess(report.archivedAt ? t('reports:list.unarchiveSuccess') : t('reports:list.archiveSuccess'));
+    } catch (err) {
+      setError(getErrorMessage(err, t('reports:list.archiveError')));
+    } finally {
+      setArchivingId(null);
     }
   };
 
@@ -566,7 +604,6 @@ const ReportsPage: React.FC = () => {
   };
 
   const hasActiveFilters = Object.values(filters).some(Boolean);
-  const filteredReports = applyFilters(reports, filters);
 
   if (loading) {
     return (
@@ -660,7 +697,13 @@ const ReportsPage: React.FC = () => {
             )}
 
             <span className="ms-auto text-sm text-slate-400">
-              {t('reports:list.count', { filtered: filteredReports.length, total: reports.length })}
+              {meta.total === 0
+                ? t('reports:list.countEmpty')
+                : t('reports:list.count', {
+                    from: (meta.page - 1) * meta.limit + 1,
+                    to: Math.min(meta.page * meta.limit, meta.total),
+                    total: meta.total,
+                  })}
             </span>
           </div>
 
@@ -717,12 +760,40 @@ const ReportsPage: React.FC = () => {
                       className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
                     />
                   </div>
+                  {!isRadiologist && (
+                    <div>
+                      <label htmlFor="reports-filter-radiologist" className="block text-xs font-medium text-slate-500 mb-1">{t('reports:list.filters.radiologist')}</label>
+                      <select
+                        id="reports-filter-radiologist"
+                        value={filters.radiologistId}
+                        onChange={e => setFilters(f => ({ ...f, radiologistId: e.target.value }))}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                      >
+                        <option value="">{t('reports:list.filters.radiologistAll')}</option>
+                        {radiologistOptions.map((rad) => (
+                          <option key={rad.id} value={rad.id}>{rad.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {!isRadiologist && (
+                    <div className="flex items-end pb-1.5">
+                      <label className="flex items-center gap-2 text-sm text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={filters.archived}
+                          onChange={e => setFilters(f => ({ ...f, archived: e.target.checked }))}
+                        />
+                        {t('reports:list.filters.showArchived')}
+                      </label>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {filteredReports.length === 0 && !error && (
+          {reports.length === 0 && !error && (
             <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
               <FileText size={40} className="text-slate-300" />
               <p className="text-lg font-semibold text-slate-700">
@@ -739,7 +810,7 @@ const ReportsPage: React.FC = () => {
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            {filteredReports.map((report) => {
+            {reports.map((report) => {
               const isApproved = approvedIds.has(report.id);
               const isFinal = report.status === 'FINAL';
 
@@ -760,6 +831,12 @@ const ReportsPage: React.FC = () => {
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusClass(report.status)}`}>
                         {report.status}
                       </span>
+                      {report.archivedAt && (
+                        <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+                          <Archive size={11} />
+                          {t('reports:list.card.archived')}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -821,11 +898,58 @@ const ReportsPage: React.FC = () => {
                         </Button>
                       </>
                     )}
+
+                    {(isCenter || isAdmin) && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => handleToggleArchive(report)}
+                        disabled={archivingId === report.id}
+                        className="gap-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      >
+                        {archivingId === report.id ? (
+                          <LoaderCircle size={13} className="animate-spin" />
+                        ) : report.archivedAt ? (
+                          <ArchiveRestore size={13} />
+                        ) : (
+                          <Archive size={13} />
+                        )}
+                        {report.archivedAt ? t('reports:list.card.unarchive') : t('reports:list.card.archive')}
+                      </Button>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {meta.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={meta.page <= 1}
+                className="gap-1 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ChevronLeft size={14} />
+                {t('reports:list.pagination.prev')}
+              </Button>
+              <span className="text-sm text-slate-500">
+                {t('reports:list.pagination.pageOf', { page: meta.page, totalPages: meta.totalPages })}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+                disabled={meta.page >= meta.totalPages}
+                className="gap-1 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+              >
+                {t('reports:list.pagination.next')}
+                <ChevronRight size={14} />
+              </Button>
+            </div>
+          )}
         </>
       )}
 

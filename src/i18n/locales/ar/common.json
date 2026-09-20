@@ -41,6 +41,7 @@
     "uploadStudy": "رفع حالة",
     "myStudies": "حالاتي",
     "reports": "التقارير",
+    "pendingRelease": "بانتظار الإتاحة",
     "secondOpinions": "الآراء الثانية",
     "radiologists": "أطباء الأشعة",
     "pricing": "التسعير",
@@ -79,7 +80,8 @@
       "radiologist": "بوابة طبيب الأشعة",
       "registrar": "بوابة المسجل",
       "center": "بوابة المركز الطبي",
-      "accountant": "البوابة المالية"
+      "accountant": "البوابة المالية",
+      "supportAgent": "بوابة الدعم الفني"
     },
     "profileAction": {
       "view": "عرض الملف الشخصي",
@@ -127,5 +129,20 @@
     "reviewNotice": "سيقوم أحد المسؤولين بمراجعة طلبك ومعالجته. قد يتم التواصل معك للتحقق.",
     "submitting": "جارٍ الإرسال…",
     "submitRequest": "إرسال الطلب"
+  },
+  "genericProfile": {
+    "accountInfo": "معلومات الحساب",
+    "email": "البريد الإلكتروني",
+    "status": "الحالة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "memberSince": "عضو منذ",
+    "lastLogin": "آخر تسجيل دخول",
+    "roles": {
+      "registrar": "المسجل",
+      "accountant": "محاسب",
+      "supportAgent": "موظف الدعم الفني",
+      "fallback": "مستخدم"
+    }
   }
 }

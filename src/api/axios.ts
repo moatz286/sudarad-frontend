@@ -10,16 +10,31 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 export const ENV_API_URL = import.meta.env.VITE_API_URL || 'https://sudarad-api-staging-157257014255.me-central1.run.app/api/v1';
 
 /**
+ * The access token lives only in memory — never localStorage — so an XSS
+ * payload can't read it out of storage after the fact; it only exists for as
+ * long as this tab's JS runtime does. A page reload clears it, which is why
+ * `AuthContext` calls `/auth/refresh` (backed by the httpOnly `refreshToken`
+ * cookie the backend sets at login) on every app boot to get a fresh one.
+ */
+let accessToken: string | null = null;
+export const getAccessToken = (): string | null => accessToken;
+export const setAccessToken = (token: string | null): void => {
+  accessToken = token;
+};
+
+/**
  * Shared axios instance used by every module in `src/api/**`. Configured with
- * a 120s timeout (long enough for large DICOM chunk uploads) and deliberately
- * no default `Content-Type`: axios sets `application/json` automatically for
- * plain objects, but for `FormData` bodies (chunked uploads) it must be free
- * to compute `multipart/form-data` with the correct boundary itself — a
- * hardcoded JSON default would break multer on the backend.
+ * a 120s timeout (long enough for large DICOM chunk uploads), `withCredentials`
+ * so the httpOnly `refreshToken` cookie is sent/received on auth requests, and
+ * deliberately no default `Content-Type`: axios sets `application/json`
+ * automatically for plain objects, but for `FormData` bodies (chunked
+ * uploads) it must be free to compute `multipart/form-data` with the correct
+ * boundary itself — a hardcoded JSON default would break multer on the backend.
  *
  * Two interceptors are attached below:
- * - Request: attaches `Authorization: Bearer <accessToken>` to every request
- *   except the public auth endpoints (`isPublicEndpoint`).
+ * - Request: attaches `Authorization: Bearer <accessToken>` (from the
+ *   in-memory token above) to every request except the public auth endpoints
+ *   (`isPublicEndpoint`).
  * - Response: retries once on bare network errors for safe (GET/HEAD/OPTIONS)
  *   methods, and transparently refreshes the access token on a 401 before
  *   retrying the original request (queuing concurrent 401s behind a single
@@ -33,6 +48,7 @@ const api = axios.create({
   // multipart/form-data with the correct boundary — a hardcoded
   // 'application/json' default overrides that and breaks multer.
   timeout: 120000,
+  withCredentials: true,
 });
 
 
@@ -44,9 +60,8 @@ const isPublicEndpoint = (url: string = '') => {
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('accessToken');
-    if (token && !isPublicEndpoint(config.url || '')) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (accessToken && !isPublicEndpoint(config.url || '')) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
   },
@@ -111,32 +126,30 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) {
-        localStorage.clear();
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
-
       try {
-        // Use standard axios to avoid trigger cycles on interceptors
-        const response = await axios.post(`${ENV_API_URL}/auth/refresh`, { refreshToken });
+        // Use standard axios (not the `api` instance) to avoid re-triggering
+        // this interceptor. No body needed — the httpOnly refreshToken cookie
+        // (sent via withCredentials) is what the backend actually reads.
+        const response = await axios.post(
+          `${ENV_API_URL}/auth/refresh`,
+          {},
+          { withCredentials: true },
+        );
         const authData = response.data?.data || response.data;
-        const { accessToken, refreshToken: newRefreshToken } = authData;
+        const newAccessToken: string = authData.accessToken;
 
-        localStorage.setItem('accessToken', accessToken);
-        localStorage.setItem('refreshToken', newRefreshToken);
-
-        api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
-        originalRequest.headers['Authorization'] = `Bearer ${accessToken}`;
+        setAccessToken(newAccessToken);
+        api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+        originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
 
         // Release all pending chunks with the brand new token!
-        processQueue(null, accessToken);
+        processQueue(null, newAccessToken);
 
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        localStorage.clear();
+        setAccessToken(null);
+        delete api.defaults.headers.common['Authorization'];
         window.location.href = '/login';
         return Promise.reject(refreshError);
       } finally {
@@ -160,7 +173,7 @@ api.interceptors.response.use(
  * handling remains the fallback in that case.
  */
 export const ensureFreshToken = async (): Promise<void> => {
-  const token = localStorage.getItem('accessToken');
+  const token = accessToken;
   if (!token) return;
 
   try {
@@ -169,15 +182,15 @@ export const ensureFreshToken = async (): Promise<void> => {
 
     // If token is already expired or expires within 60 seconds, refresh now
     if (expiresInMs < 60_000) {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) return;
-
-      const response = await axios.post(`${ENV_API_URL}/auth/refresh`, { refreshToken });
+      const response = await axios.post(
+        `${ENV_API_URL}/auth/refresh`,
+        {},
+        { withCredentials: true },
+      );
       const authData = response.data?.data || response.data;
 
       if (authData?.accessToken) {
-        localStorage.setItem('accessToken', authData.accessToken);
-        localStorage.setItem('refreshToken', authData.refreshToken);
+        setAccessToken(authData.accessToken);
         api.defaults.headers.common['Authorization'] = `Bearer ${authData.accessToken}`;
       }
     }

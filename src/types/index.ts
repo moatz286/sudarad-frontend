@@ -1,8 +1,10 @@
 // src/types/index.ts
-export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT';
+export type UserRole = 'MEDICAL_CENTER_ADMIN' | 'RADIOLOGIST' | 'SYSTEM_ADMIN' | 'REGISTRAR' | 'ACCOUNTANT' | 'SUPPORT_AGENT';
 export type WorkPreference = 'PER_CASE' | 'CONTRACTED';
-export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT';
+export type StudyStatus = 'PENDING' | 'CLAIMED' | 'IN_PROGRESS' | 'COMPLETED' | 'REBOUND' | 'URGENT' | 'CANCELLED';
 export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
+export type ReleaseStatus = 'NOT_RELEASED' | 'RELEASED' | 'REVOKED';
+export type ReleasePolicy = 'MANUAL' | 'AUTO_ON_FINALIZE';
 export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
 
 // types/index.ts or wherever your User type is defined
@@ -153,9 +155,34 @@ export interface Study {
     id: string;
     name: string;
   };
+  patientPhone?: string;
   claims?: StudyClaim[];
   reports?: Report[];
   viewerMetadata?: DicomViewerMetadata;
+  cancelledAt?: string | null;
+  cancelledById?: string | null;
+  cancelReason?: string | null;
+}
+
+export interface ReleaseStatusInfo {
+  status: ReleaseStatus;
+  maskedPhone: string | null;
+  consentCaptured: boolean;
+  consentCapturedAt: string | null;
+  releasedAt: string | null;
+  releasedById: string | null;
+  revokedAt: string | null;
+  revokeReason: string | null;
+  recommendClinicalDelivery: boolean;
+}
+
+export interface PendingReleaseItem {
+  studyId: string;
+  studyInstanceUID: string;
+  maskedPhone: string | null;
+  consentCaptured: boolean;
+  recommendClinicalDelivery: boolean;
+  finalizedAt: string | null;
 }
 
 export interface StudyClaim {
@@ -217,6 +244,8 @@ export interface Report {
   templateModality?: string;
   dicomViewerSnapshotUrl?: string;
   status: ReportStatus;
+  recommendClinicalDelivery?: boolean;
+  archivedAt?: string | null;
   version: number;
   previousVersion?: string;
   submittedAt?: string;
@@ -361,11 +390,15 @@ export interface RegisterData {
   password: string;
   firstName: string;
   lastName: string;
-  role: string;
+  role: UserRole;
   centerName?: string;
   licenseNumber?: string;
   institution?: string;
   graduationYear?: number;
+  /** Required by the backend when role is RADIOLOGIST (400 if missing). */
+  contractType?: 'FLEXIBLE' | 'FIXED';
+  /** Required by the backend when role is RADIOLOGIST (400 if missing). */
+  credentialBoard?: 'SMSB' | 'ARAB_BOARD' | 'EGYPTIAN_BOARD';
 }
 
 // Add Notification interface

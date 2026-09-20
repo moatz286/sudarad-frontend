@@ -11,6 +11,8 @@ import {
   UserPlus,
   Trash2,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import { toast } from 'react-toastify';
@@ -24,6 +26,7 @@ import Button from '../common/Button';
 // concurrent requests well under the backend's 100-req/60s rate limit, which
 // a plain Promise.all over a large selection would otherwise trip.
 const DELETE_CHUNK_SIZE = 10;
+const PAGE_SIZE = 20;
 
 /**
  * Full notification inbox: list with read/unread filter, multi-select bulk
@@ -36,6 +39,12 @@ const NotificationsPage: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
+  // Fetched independently of the current page/filter via the dedicated
+  // count endpoint — the visible page's own unread count would otherwise be
+  // wrong (only reflecting whichever 20 notifications happen to be showing).
+  const [globalUnreadCount, setGlobalUnreadCount] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -43,13 +52,37 @@ const NotificationsPage: React.FC = () => {
 
   useEffect(() => {
     fetchNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, page]);
+
+  useEffect(() => {
+    fetchUnreadCount();
   }, []);
 
-  const fetchNotifications = async () => {
+  // A filter change starts back at page 0 — a stale page number from a
+  // wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(0);
+  }, [filter]);
+
+  const fetchUnreadCount = async () => {
     try {
-      const response = await api.get('/notifications');
-      const data = response.data?.data || response.data || [];
+      const response = await api.get('/notifications/unread-count');
+      setGlobalUnreadCount(response.data?.data ?? 0);
+    } catch (error) {
+      console.error('Failed to fetch unread count:', error);
+    }
+  };
+
+  const fetchNotifications = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get('/notifications', {
+        params: { unreadOnly: filter === 'unread', page: page + 1, limit: PAGE_SIZE },
+      });
+      const data = response.data?.data || [];
       setNotifications(Array.isArray(data) ? data : []);
+      setMeta(response.data?.meta ?? { total: data.length, totalPages: 1 });
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
       setNotifications([]);
@@ -64,6 +97,7 @@ const NotificationsPage: React.FC = () => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
       );
+      fetchUnreadCount();
     } catch (error) {
       console.error('Failed to mark as read:', error);
     }
@@ -73,6 +107,7 @@ const NotificationsPage: React.FC = () => {
     try {
       await api.patch('/notifications/read-all');
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setGlobalUnreadCount(0);
     } catch (error) {
       console.error('Failed to mark all as read:', error);
     }
@@ -108,6 +143,11 @@ const NotificationsPage: React.FC = () => {
           deletedIds.forEach((id) => next.delete(id));
           return next;
         });
+        // Re-fetch rather than trust the optimistic local removal above for
+        // meta/counts — deleting items off the current page changes both
+        // the true total and possibly the unread count.
+        fetchNotifications();
+        fetchUnreadCount();
       }
       setDeleting(false);
       setConfirmDeleteIds(null);
@@ -142,13 +182,12 @@ const NotificationsPage: React.FC = () => {
     }
   };
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const filteredNotifications =
-    filter === 'all' ? notifications : notifications.filter((n) => !n.isRead);
+  // Filtering/pagination happen server-side now — `notifications` is already
+  // just the current page for the current filter.
   const allSelected =
-    filteredNotifications.length > 0 && filteredNotifications.every((n) => selectedIds.has(n.id));
+    notifications.length > 0 && notifications.every((n) => selectedIds.has(n.id));
   const toggleSelectAll = () => {
-    setSelectedIds(allSelected ? new Set() : new Set(filteredNotifications.map((n) => n.id)));
+    setSelectedIds(allSelected ? new Set() : new Set(notifications.map((n) => n.id)));
   };
 
   if (loading) {
@@ -176,7 +215,7 @@ const NotificationsPage: React.FC = () => {
               {t('notifications:deleteSelected', { count: selectedIds.size })}
             </Button>
           ) : (
-            unreadCount > 0 && (
+            globalUnreadCount > 0 && (
               <Button variant="secondary"
                 onClick={markAllAsRead}
                 className="inline-flex items-center gap-2"
@@ -200,7 +239,7 @@ const NotificationsPage: React.FC = () => {
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          {t('notifications:tabs.all', { count: notifications.length })}
+          {filter === 'all' ? t('notifications:tabs.all', { count: meta.total }) : t('notifications:tabs.allPlain')}
         </Button>
         <Button
           variant="ghost"
@@ -211,12 +250,12 @@ const NotificationsPage: React.FC = () => {
               : 'bg-secondary-100 text-secondary-600 hover:bg-secondary-200'
           )}
         >
-          {t('notifications:tabs.unread', { count: unreadCount })}
+          {t('notifications:tabs.unread', { count: globalUnreadCount })}
         </Button>
       </div>
 
       {/* Notifications List */}
-      {filteredNotifications.length > 0 && (
+      {notifications.length > 0 && (
         <label className="flex items-center gap-2 text-sm text-secondary-500 cursor-pointer select-none">
           <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
           {selectedIds.size > 0
@@ -225,18 +264,18 @@ const NotificationsPage: React.FC = () => {
         </label>
       )}
       <div className="space-y-3">
-        {filteredNotifications.length === 0 ? (
+        {notifications.length === 0 ? (
           <div className="card p-12 text-center">
             <Bell size={48} className="mx-auto mb-4 text-secondary-300" />
             <p className="text-secondary-500">{t('notifications:emptyTitle')}</p>
           </div>
         ) : (
-          filteredNotifications.map((notification) => (
+          notifications.map((notification) => (
             <div
               key={notification.id}
               className={cn(
                 'card p-5 transition-all hover:shadow-md',
-                !notification.isRead ? 'border-l-4 border-l-blue-500' : ''
+                !notification.isRead ? 'border-s-4 border-s-blue-500' : ''
               )}
             >
               <div className="flex items-start gap-4">
@@ -292,6 +331,34 @@ const NotificationsPage: React.FC = () => {
           ))
         )}
       </div>
+
+      {meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="rounded-lg"
+          >
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
+            {t('notifications:pageOf', { current: page + 1, total: meta.totalPages })}
+          </span>
+          <Button
+            variant="ghost"
+            icon
+            size="md"
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page + 1 >= meta.totalPages}
+            className="rounded-lg"
+          >
+            <ChevronRight size={18} />
+          </Button>
+        </div>
+      )}
 
       <AnimatePresence>
         {confirmDeleteIds && (

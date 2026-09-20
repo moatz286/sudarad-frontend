@@ -8,7 +8,17 @@
     "services": "Services",
     "notifications": "Notifications",
     "preferences": "Preferences",
-    "agent": "DICOM Agent"
+    "agent": "DICOM Agent",
+    "release": "Patient Release"
+  },
+  "release": {
+    "autoReleaseTitle": "Auto-release on finalize",
+    "autoReleaseDesc": "When on, a finalized report is released to the patient automatically — but only if consent was already captured and the radiologist hasn't flagged it for manual clinical delivery. Otherwise it lands in Pending Release for an admin to release by hand.",
+    "autoExplanation": "Reports finalize and release to patients automatically, subject to consent and the radiologist's clinical-delivery override.",
+    "manualExplanation": "Every finalized report waits in Pending Release until an admin releases it to the patient.",
+    "save": "Save",
+    "saveSuccess": "Release policy saved.",
+    "saveError": "Failed to save release policy."
   },
   "general": {
     "centerNameLabel": "Center Name",

@@ -57,12 +57,16 @@ const supportSubItems: { to: string; labelKey: string; icon: React.ElementType; 
 ];
 
 /**
- * Shell layout for the system-admin area: sidebar nav (with an expandable
- * "Support" sub-menu carrying live badge counts), top bar, and an
- * `<Outlet>` for the active page. Nav items are filtered through
- * {@link canAccessPage} against the current user's `adminRole`, so a
- * restricted sub-admin (e.g. `LIBRARY_MANAGER`) sees only the pages their
- * role grants rather than the full system-admin menu.
+ * Shell layout for the system-admin area — also used by `SUPPORT_AGENT`
+ * users, who get only the "Support" sub-menu since {@link canAccessPage}
+ * restricts them to the `support` page regardless of `adminRole` (which is
+ * always null for that role, since it's a distinct top-level role rather
+ * than a `SYSTEM_ADMIN` sub-role). Sidebar nav (with an expandable "Support"
+ * sub-menu carrying live badge counts), top bar, and an `<Outlet>` for the
+ * active page. Nav items are filtered through {@link canAccessPage} against
+ * the current user's role/`adminRole`, so a restricted sub-admin (e.g.
+ * `LIBRARY_MANAGER`) sees only the pages their role grants rather than the
+ * full system-admin menu.
  */
 const AdminLayout: React.FC = () => {
   const { t } = useTranslation('common');
@@ -84,8 +88,9 @@ const AdminLayout: React.FC = () => {
   );
 
   const adminRole = user?.adminRole ?? null;
-  const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, adminRole));
-  const canSeeSupport = canAccessPage('support', adminRole);
+  const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, user?.role, adminRole));
+  const canSeeSupport = canAccessPage('support', user?.role, adminRole);
+  const portalLabel = t(user?.role === 'SUPPORT_AGENT' ? 'layout.role.supportAgent' : 'layout.role.systemAdmin');
 
   const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/admin/support'));
   const [supportBadges, setSupportBadges] = useState({ open: 0, offline: 0, critical: 0 });
@@ -260,7 +265,7 @@ const AdminLayout: React.FC = () => {
                 <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                   Sudarad
                 </p>
-                <p className="text-xs text-slate-500">{t('layout.role.systemAdmin')}</p>
+                <p className="text-xs text-slate-500">{portalLabel}</p>
               </div>
             )}
             <Button
@@ -342,7 +347,7 @@ const AdminLayout: React.FC = () => {
                   <p className="bg-linear-to-r from-blue-600 to-blue-800 bg-clip-text text-lg font-bold text-transparent">
                     Sudarad
                   </p>
-                  <p className="text-xs text-slate-500">{t('layout.role.systemAdmin')}</p>
+                  <p className="text-xs text-slate-500">{portalLabel}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -400,7 +405,7 @@ const AdminLayout: React.FC = () => {
           <div className="flex-1 max-w-md mx-4">
             <div className="relative">
               <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400"
                 size={18}
               />
               <input

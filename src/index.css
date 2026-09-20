@@ -373,6 +373,18 @@
     font-weight: 500;
   }
 
+  .badge-secondary {
+    background-color: rgb(100 116 139 / 0.15);
+    color: #cbd5e1;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
   .table-header {
     background-color: #0d1420;
     color: #94a3b8;

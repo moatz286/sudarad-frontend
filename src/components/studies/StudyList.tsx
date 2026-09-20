@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   FormControl,
   InputAdornment,
@@ -59,6 +59,8 @@ const inputSx = {
  * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
  * for studies requiring payment before the report can be viewed.
  */
+const SEARCH_DEBOUNCE_MS = 400;
+
 const StudyList: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
   const { user } = useAuth();
@@ -69,6 +71,7 @@ const StudyList: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [meta, setMeta] = useState({ total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({
     status: '',
@@ -89,11 +92,23 @@ const StudyList: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // status/modality default to '' for the "All" filter option, but the
+  // backend's FindStudiesQueryDto validates status against a real StudyStatus
+  // enum (@IsOptional() only skips null/undefined, not an empty string) — an
+  // unconverted '' 400s the whole request. Omit both when unset instead.
+  const queryParams = {
+    ...filters,
+    status: filters.status || undefined,
+    modality: filters.modality || undefined,
+    search: searchTerm || undefined,
+    page: page + 1,
+    limit: rowsPerPage,
+  };
+
   const fetchStudies = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      let data;
       if (user?.role === 'MEDICAL_CENTER_ADMIN') {
         if (!centerId) {
           // Verification check already ran (verificationLoading is false by
@@ -104,16 +119,21 @@ const StudyList: React.FC = () => {
           setError(t('studies:list.unableToLoadCenter'));
           return;
         }
-        data = await studiesApi.getCenterStudies(centerId, filters);
+        const { data, meta: pageMeta } = await studiesApi.getCenterStudies(centerId, queryParams);
+        setStudies(data);
+        setMeta(pageMeta);
       } else if (user?.role === 'RADIOLOGIST') {
         // Radiologist: use the my-studies endpoint (no ID parameter needed)
-        const response = await api.get('/studies/radiologist/my-studies', { params: filters });
-        data = response.data?.data || response.data;
+        const response = await api.get('/studies/radiologist/my-studies', { params: queryParams });
+        const data = Array.isArray(response.data?.data) ? response.data.data : [];
+        setStudies(data);
+        setMeta(response.data?.meta ?? { total: data.length });
       } else {
         // System admin: get all studies
-        data = await studiesApi.getStudies(filters);
+        const { data, meta: pageMeta } = await studiesApi.getStudies(queryParams);
+        setStudies(data);
+        setMeta(pageMeta);
       }
-      setStudies(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to fetch studies:', err);
       setStudies([]);
@@ -121,13 +141,21 @@ const StudyList: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [filters, centerId, user?.role, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, searchTerm, page, rowsPerPage, centerId, user?.role, t]);
 
+  // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    if (!verificationLoading) {
-      fetchStudies();
-    }
+    if (verificationLoading) return;
+    const timeout = setTimeout(fetchStudies, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
   }, [verificationLoading, fetchStudies]);
+
+  // A search/filter change starts back at page 0 — a stale page number from
+  // a wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm, filters]);
 
   // Re-fetch when navigated here after an upload
   useEffect(() => {
@@ -215,18 +243,10 @@ const StudyList: React.FC = () => {
   const modalityClass = (modality: string) =>
     MODALITY_COLORS[modality] ?? 'bg-secondary-100 text-secondary-400';
 
-  const filteredStudies = useMemo(
-    () =>
-      studies.filter(
-        (study) =>
-          study.patientName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          study.studyInstanceUID?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          study.patientId?.toLowerCase().includes(searchTerm.toLowerCase())
-      ),
-    [studies, searchTerm]
-  );
-
-  const paginatedStudies = filteredStudies.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  // Filtering/search/pagination all happen server-side now — patientName is
+  // encrypted at rest, so a client-side substring match over it is no longer
+  // possible anyway (see StudyFilters.search on the API client).
+  const paginatedStudies = studies;
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
   
 
@@ -308,12 +328,12 @@ const StudyList: React.FC = () => {
         )}
       </div>
 
-      <div className="bg-linear-to-r from-blue-50 to-blue-100 border-l-4 border-blue-500 rounded-2xl p-4">
+      <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-blue-700">{t('studies:list.queueOverview')}</p>
             <p className="mt-1 text-secondary-700">
-              {t('studies:list.matchedFilters', { count: filteredStudies.length })}
+              {t('studies:list.matchedFilters', { count: meta.total })}
             </p>
           </div>
           <span className="badge-info self-start">{isCenterAdmin ? t('studies:list.centerWorkflow') : t('studies:list.radiologistWorkflow')}</span>
@@ -570,7 +590,7 @@ const StudyList: React.FC = () => {
               <TablePagination
                 rowsPerPageOptions={[5, 10, 25]}
                 component="div"
-                count={filteredStudies.length}
+                count={meta.total}
                 rowsPerPage={rowsPerPage}
                 page={page}
                 onPageChange={handleChangePage}
@@ -693,7 +713,7 @@ const StudyList: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card p-4">
           <p className="text-sm text-secondary-500">{t('studies:list.visibleStudies')}</p>
-          <p className="mt-2 text-2xl font-bold text-secondary-900">{filteredStudies.length}</p>
+          <p className="mt-2 text-2xl font-bold text-secondary-900">{meta.total}</p>
         </div>
         <div className="card p-4">
           <p className="text-sm text-secondary-500">{t('studies:list.pendingCases')}</p>

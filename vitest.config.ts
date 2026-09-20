@@ -5,8 +5,9 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      environment: 'node',
+      environment: 'jsdom',
       globals: true,
+      setupFiles: ['./src/test/setup.ts'],
     },
   }),
 );

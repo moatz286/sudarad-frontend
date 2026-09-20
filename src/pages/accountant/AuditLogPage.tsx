@@ -4,7 +4,7 @@ import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
-import { Filter } from 'lucide-react';
+import { Filter, ChevronLeft, ChevronRight } from 'lucide-react';
 import Button from '../../components/common/Button';
 
 const ACTION_COLORS: Record<string, string> = {
@@ -25,24 +25,34 @@ export default function AuditLogPage() {
   const [entityType, setEntityType] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo]     = useState('');
+  const [page, setPage] = useState(0);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
+  const PAGE_SIZE = 50;
 
-  const load = useCallback(async () => {
+  // Takes the target page explicitly (rather than reading the `page` state)
+  // so Apply can jump back to page 0 in the same call that also changes the
+  // filters, without a stale-closure race between setPage and this fetch.
+  const load = useCallback(async (targetPage = page) => {
     setLoading(true);
     try {
-      const data = await accountantApi.getAuditLog({
+      const { data, meta: pageMeta } = await accountantApi.getAuditLog({
         entityType: entityType || undefined,
         from: from || undefined,
         to:   to   || undefined,
+        page: targetPage + 1,
+        limit: PAGE_SIZE,
       });
       setLogs(data);
+      setMeta(pageMeta);
+      setPage(targetPage);
     } catch { toast.error('Failed to load audit log'); }
     finally { setLoading(false); }
-  }, [entityType, from, to]);
+  }, [entityType, from, to, page]);
 
   // Intentionally mount-only: filters start empty and are only applied
   // when the user clicks Apply (load() below), not automatically as edited.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(0); }, []);
 
   return (
     <div className="space-y-4">
@@ -65,7 +75,7 @@ export default function AuditLogPage() {
           <input id="audit-log-to" type="date" value={to} onChange={e => setTo(e.target.value)}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-300" />
         </div>
-        <Button variant="success" onClick={load}>Apply</Button>
+        <Button variant="success" onClick={() => load(0)}>Apply</Button>
       </div>
 
       {loading ? <div className="h-48 bg-slate-100 animate-pulse rounded-2xl" /> : (
@@ -134,6 +144,18 @@ export default function AuditLogPage() {
             ))}
             {logs.length === 0 && <div className="px-4 py-10 text-center text-slate-400">No audit entries</div>}
           </div>
+        </div>
+      )}
+
+      {meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="ghost" icon size="md" onClick={() => load(Math.max(0, page - 1))} disabled={page === 0} className="rounded-lg">
+            <ChevronLeft size={18} />
+          </Button>
+          <span className="px-4 py-2 bg-slate-100 rounded-lg text-sm">Page {page + 1} of {meta.totalPages}</span>
+          <Button variant="ghost" icon size="md" onClick={() => load(page + 1)} disabled={page + 1 >= meta.totalPages} className="rounded-lg">
+            <ChevronRight size={18} />
+          </Button>
         </div>
       )}
     </div>

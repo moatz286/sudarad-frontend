@@ -1,17 +1,21 @@
 {
   "cases": {
     "title": "المكتبة التعليمية",
+    "tabLabel": "الحالات",
     "subtitle": "حالات تعليمية شاركها أطباء الأشعة",
     "searchPlaceholder": "البحث حسب المريض أو نوع التصوير...",
     "allModalities": "جميع أنواع التصوير",
     "empty": "لم يتم العثور على حالات تعليمية",
+    "untitledCase": "حالة بدون عنوان",
     "addedOn": "أُضيفت في {{date}}",
     "alreadyBookmarked": "محفوظة بالفعل",
     "bookmarkThisCase": "حفظ هذه الحالة",
     "viewStudy": "عرض الحالة",
     "sharedBy": "شارك بها د. {{firstName}} {{lastName}}",
     "bookmarkSuccess": "تم حفظ الحالة في محفوظاتك",
-    "bookmarkError": "فشل حفظ العلامة المرجعية. يرجى المحاولة مرة أخرى."
+    "bookmarkError": "فشل حفظ العلامة المرجعية. يرجى المحاولة مرة أخرى.",
+    "tumorCase": "حالة ورمية",
+    "urgent": "عاجلة"
   },
   "library": {
     "title": "المكتبة التعليمية",
@@ -44,10 +48,23 @@
     "questions": {
       "premiumNotice": "بعض الأسئلة تتطلب اشتراكاً مميزاً. اشترك أعلاه لفتح بنك الأسئلة كاملاً.",
       "premiumLocked": "محتوى مميز — اشترك لفتحه",
+      "noneAvailable": "لا توجد أسئلة متاحة في هذا الموضوع بعد",
       "empty": "لا توجد أسئلة متاحة بعد",
       "correct": "إجابة صحيحة!",
       "incorrect": "إجابة خاطئة",
-      "tryAgain": "حاول مرة أخرى"
+      "tryAgain": "حاول مرة أخرى",
+      "generalCategory": "عام",
+      "questionCount_zero": "لا أسئلة",
+      "questionCount_one": "سؤال واحد",
+      "questionCount_two": "سؤالان",
+      "questionCount_few": "{{count}} أسئلة",
+      "questionCount_many": "{{count}} سؤالاً",
+      "questionCount_other": "{{count}} سؤال",
+      "progress": "السؤال {{current}} من {{total}}",
+      "percentCorrect": "{{percent}}٪ إجابات صحيحة",
+      "seeResults": "عرض النتائج",
+      "retryTopic": "إعادة المحاولة",
+      "backToTopics": "العودة إلى المواضيع"
     },
     "mindmaps": {
       "premiumNotice": "الخرائط الذهنية محتوى مميز. اشترك أعلاه للوصول إلى الخرائط الذهنية التفاعلية للمراجعة.",

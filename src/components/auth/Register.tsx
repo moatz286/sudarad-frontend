@@ -10,6 +10,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
 import LanguageSwitcher from '../common/LanguageSwitcher';
+import type { UserRole } from '../../types';
 
 /** Order of the multi-step registration wizard rendered by {@link Register}: pick account type, enter personal info, then set credentials. */
 const steps = [
@@ -26,7 +27,7 @@ const roleRedirects: Record<string, string> = {
 };
 
 interface RegisterFormData {
-  role: string;
+  role: UserRole;
   email: string;
   password: string;
   confirmPassword: string;
@@ -38,6 +39,11 @@ interface RegisterFormData {
   institution: string;
   graduationYear: string;
   agreesToTeach: boolean;
+  // Backend requires both for RADIOLOGIST registration (400 if missing —
+  // see auth.service.ts's register()), but this form never collected them
+  // until now: radiologist self-registration was silently broken end to end.
+  contractType: string;
+  credentialBoard: string;
 }
 
 /** Purely decorative canvas animation (pulsing MRI-slice-like rings) rendered behind the registration form; no props, no external state — safe to treat as presentational. */
@@ -167,6 +173,8 @@ const Register: React.FC = () => {
     institution: '',
     graduationYear: '',
     agreesToTeach: false,
+    contractType: '',
+    credentialBoard: '',
   });
   const [error, setError] = useState('');
   const [stepError, setStepError] = useState('');
@@ -191,6 +199,12 @@ const Register: React.FC = () => {
       }
       if (formData.role === 'RADIOLOGIST' && !formData.licenseNumber.trim()) {
         return t('auth:register.errors.licenseNumberRequired');
+      }
+      if (formData.role === 'RADIOLOGIST' && !formData.contractType) {
+        return t('auth:register.errors.contractTypeRequired');
+      }
+      if (formData.role === 'RADIOLOGIST' && !formData.credentialBoard) {
+        return t('auth:register.errors.credentialBoardRequired');
       }
     }
     if (currentStep === 2) {
@@ -241,6 +255,14 @@ const Register: React.FC = () => {
         nationalId: formData.role === 'RADIOLOGIST' && formData.nationalId.trim() ? formData.nationalId.trim() : undefined,
         institution: formData.role === 'REGISTRAR' && formData.institution.trim() ? formData.institution.trim() : undefined,
         graduationYear: formData.role === 'REGISTRAR' && formData.graduationYear.trim() ? parseInt(formData.graduationYear) : undefined,
+        // Values are constrained to the <select>'s own <option> list above,
+        // which matches the backend's contractType/credentialBoard enums.
+        contractType: formData.role === 'RADIOLOGIST'
+          ? (formData.contractType as 'FLEXIBLE' | 'FIXED')
+          : undefined,
+        credentialBoard: formData.role === 'RADIOLOGIST'
+          ? (formData.credentialBoard as 'SMSB' | 'ARAB_BOARD' | 'EGYPTIAN_BOARD')
+          : undefined,
       };
 
       await register(payload);
@@ -270,11 +292,13 @@ const Register: React.FC = () => {
           >
             <p className="text-sm font-medium text-secondary-700 mb-2">{t('auth:register.selectAccountType')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { role: 'RADIOLOGIST', Icon: Stethoscope, title: t('auth:register.roles.radiologist.title'), sub: t('auth:register.roles.radiologist.subtitle') },
-                { role: 'REGISTRAR', Icon: GraduationCap, title: t('auth:register.roles.registrar.title'), sub: t('auth:register.roles.registrar.subtitle') },
-                { role: 'MEDICAL_CENTER_ADMIN', Icon: Building2, title: t('auth:register.roles.medicalCenter.title'), sub: t('auth:register.roles.medicalCenter.subtitle') },
-              ].map(({ role, Icon, title, sub }) => (
+              {(
+                [
+                  { role: 'RADIOLOGIST', Icon: Stethoscope, title: t('auth:register.roles.radiologist.title'), sub: t('auth:register.roles.radiologist.subtitle') },
+                  { role: 'REGISTRAR', Icon: GraduationCap, title: t('auth:register.roles.registrar.title'), sub: t('auth:register.roles.registrar.subtitle') },
+                  { role: 'MEDICAL_CENTER_ADMIN', Icon: Building2, title: t('auth:register.roles.medicalCenter.title'), sub: t('auth:register.roles.medicalCenter.subtitle') },
+                ] as const satisfies readonly { role: UserRole; Icon: typeof Stethoscope; title: string; sub: string }[]
+              ).map(({ role, Icon, title, sub }) => (
                 <button
                   key={role}
                   type="button"
@@ -388,6 +412,35 @@ const Register: React.FC = () => {
                   <p className="mt-1 text-xs text-secondary-500">
                     {t('auth:register.nationalIdHint')}
                   </p>
+                </div>
+                <div>
+                  <label htmlFor="register-contract-type" className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.contractTypeLabel')}</label>
+                  <select
+                    id="register-contract-type"
+                    name="contractType"
+                    value={formData.contractType}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  >
+                    <option value="">{t('auth:register.contractTypePlaceholder')}</option>
+                    <option value="FLEXIBLE">{t('auth:register.contractTypes.flexible')}</option>
+                    <option value="FIXED">{t('auth:register.contractTypes.fixed')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="register-credential-board" className="block text-sm font-medium text-secondary-700 mb-2">{t('auth:register.credentialBoardLabel')}</label>
+                  <select
+                    id="register-credential-board"
+                    name="credentialBoard"
+                    value={formData.credentialBoard}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-secondary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  >
+                    <option value="">{t('auth:register.credentialBoardPlaceholder')}</option>
+                    <option value="SMSB">{t('auth:register.credentialBoards.smsb')}</option>
+                    <option value="ARAB_BOARD">{t('auth:register.credentialBoards.arabBoard')}</option>
+                    <option value="EGYPTIAN_BOARD">{t('auth:register.credentialBoards.egyptianBoard')}</option>
+                  </select>
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input

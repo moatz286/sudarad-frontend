@@ -13,13 +13,18 @@ export interface UploadItem {
   studyId?: string;
 }
 
-/** A function that performs the actual upload, reporting progress via `onProgress`, and resolves with the created study's id. */
-export type UploadFn = (onProgress: (pct: number) => void) => Promise<{ studyId: string }>;
+/** Everything `UploadContext` needs to drive (and, if interrupted, resume) a study's chunked upload — the raw files rather than a pre-built request, since the context itself now owns the init/chunk/complete sequence so it can persist progress between chunks. */
+export interface StudyUploadInput {
+  files: File[];
+  fileNames: string[];
+  studyInstanceUID: string;
+  metadata: Record<string, unknown>;
+}
 
 export interface UploadContextValue {
   uploads: UploadItem[];
-  /** Call this from the upload page to hand off a study upload to the background tray */
-  enqueueUpload: (displayName: string, uploadFn: UploadFn) => void;
+  /** Call this from the upload page to hand off a study upload to the background tray. Persisted to IndexedDB so it survives a reload — see `lib/uploadQueueDb.ts`. */
+  enqueueStudyUpload: (displayName: string, input: StudyUploadInput) => void;
   retryUpload: (id: string) => void;
   dismissUpload: (id: string) => void;
   clearCompleted: () => void;

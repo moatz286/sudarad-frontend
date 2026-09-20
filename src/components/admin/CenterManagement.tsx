@@ -68,13 +68,16 @@ interface MedicalCenter {
  * {@link CenterDetails} in a modal rather than navigating away, so the list's
  * scroll position and filters are preserved.
  */
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 400;
+
 const CenterManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [centers, setCenters] = useState<MedicalCenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage] = useState(10);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'studies'>('date');
@@ -91,9 +94,17 @@ const CenterManagement: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/centers');
-      const centersData = response.data?.data || response.data || [];
-      
+      const response = await api.get('/centers', {
+        params: {
+          page: page + 1,
+          limit: PAGE_SIZE,
+          search: searchTerm || undefined,
+          isVerified: filterStatus === 'all' ? undefined : filterStatus === 'verified',
+          sortBy,
+        },
+      });
+      const centersData = response.data?.data || [];
+
       // Ensure each center has default stats if missing
       const centersWithDefaults = centersData.map((center: MedicalCenter) => ({
         ...center,
@@ -113,41 +124,28 @@ const CenterManagement: React.FC = () => {
       }));
 
       setCenters(centersWithDefaults);
+      setMeta(response.data?.meta ?? { total: centersWithDefaults.length, totalPages: 1 });
     } catch (error) {
       console.error('Failed to fetch centers:', error);
       setError(t('admin:centerManagement.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, page, searchTerm, filterStatus, sortBy]);
 
+  // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    fetchCenters();
+    const timeout = setTimeout(fetchCenters, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
   }, [fetchCenters]);
 
-  const filteredCenters = centers.filter(center => {
-    const matchesSearch =
-      center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      center.licenseNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (center.admin?.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      center.address.toLowerCase().includes(searchTerm.toLowerCase());
+  // A search/filter/sort change starts back at page 0 — a stale page number
+  // from a wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm, filterStatus, sortBy]);
 
-    if (filterStatus === 'verified') return matchesSearch && center.isVerified;
-    if (filterStatus === 'pending') return matchesSearch && !center.isVerified;
-    return matchesSearch;
-  });
-
-  const sortedCenters = [...filteredCenters].sort((a, b) => {
-    if (sortBy === 'name') return a.name.localeCompare(b.name);
-    if (sortBy === 'date') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    if (sortBy === 'studies') return (b.stats?.totalStudies || 0) - (a.stats?.totalStudies || 0);
-    return 0;
-  });
-
-  const paginatedCenters = sortedCenters.slice(
-    page * rowsPerPage,
-    page * rowsPerPage + rowsPerPage
-  );
+  const paginatedCenters = centers;
 
   if (loading) {
     return (
@@ -511,9 +509,9 @@ const CenterManagement: React.FC = () => {
       <div className="flex items-center justify-between">
         <p className="text-sm text-secondary-500">
           {t('admin:centerManagement.pagination.showing', {
-            from: page * rowsPerPage + 1,
-            to: Math.min((page + 1) * rowsPerPage, sortedCenters.length),
-            total: sortedCenters.length,
+            from: meta.total === 0 ? 0 : page * PAGE_SIZE + 1,
+            to: Math.min((page + 1) * PAGE_SIZE, meta.total),
+            total: meta.total,
           })}
         </p>
         <div className="flex items-center gap-2">
@@ -528,14 +526,14 @@ const CenterManagement: React.FC = () => {
             <ChevronLeft size={20} />
           </Button>
           <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-            {t('admin:centerManagement.pagination.page', { current: page + 1, total: Math.ceil(sortedCenters.length / rowsPerPage) })}
+            {t('admin:centerManagement.pagination.page', { current: page + 1, total: meta.totalPages })}
           </span>
           <Button
             variant="ghost"
             icon
             size="md"
             onClick={() => setPage(p => p + 1)}
-            disabled={(page + 1) * rowsPerPage >= sortedCenters.length}
+            disabled={page + 1 >= meta.totalPages}
             className="rounded-lg"
           >
             <ChevronRight size={20} />

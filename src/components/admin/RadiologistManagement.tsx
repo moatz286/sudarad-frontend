@@ -49,13 +49,16 @@ interface Radiologist {
  * filtering, used to review credentials (certificate, license) and approve
  * or reject a radiologist's account.
  */
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 400;
+
 const RadiologistManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const [radiologists, setRadiologists] = useState<Radiologist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
-  const [rowsPerPage] = useState(10);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
   const [selectedRadiologist, setSelectedRadiologist] = useState<Radiologist | null>(null);
@@ -64,20 +67,36 @@ const RadiologistManagement: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/radiologists');
-      const data = response.data?.data || response.data || [];
+      const response = await api.get('/radiologists', {
+        params: {
+          page: page + 1,
+          limit: PAGE_SIZE,
+          search: searchTerm || undefined,
+          isVerified: filterStatus === 'all' ? undefined : filterStatus === 'verified',
+        },
+      });
+      const data = response.data?.data || [];
       setRadiologists(Array.isArray(data) ? data : []);
+      setMeta(response.data?.meta ?? { total: data.length, totalPages: 1 });
     } catch (error) {
       console.error('Failed to fetch radiologists:', error);
       setError(t('admin:radiologistManagement.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, page, searchTerm, filterStatus]);
 
+  // Debounced so typing in the search box doesn't fire a request per keystroke.
   useEffect(() => {
-    fetchRadiologists();
+    const timeout = setTimeout(fetchRadiologists, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
   }, [fetchRadiologists]);
+
+  // A search/status change starts back at page 0 — a stale page number from
+  // a wider result set could otherwise land past the end of a narrower one.
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm, filterStatus]);
 
   const handleVerifyRadiologist = async (radiologistId: string) => {
     try {
@@ -98,22 +117,7 @@ const RadiologistManagement: React.FC = () => {
     return tier === 'PERFORMANCE' ? 'badge-success' : 'badge-info';
   };
 
-  const filteredRadiologists = radiologists.filter(rad => {
-    const matchesSearch = 
-      rad.user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rad.user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rad.user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rad.licenseNumber.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (filterStatus === 'verified') return matchesSearch && rad.isVerified;
-    if (filterStatus === 'pending') return matchesSearch && !rad.isVerified;
-    return matchesSearch;
-  });
-
-  const paginatedRadiologists = filteredRadiologists.slice(
-    page * rowsPerPage,
-    page * rowsPerPage + rowsPerPage
-  );
+  const paginatedRadiologists = radiologists;
 
   if (loading) {
     return (
@@ -169,7 +173,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              {t('admin:radiologistManagement.filterAll', { count: radiologists.length })}
+              {filterStatus === 'all' ? t('admin:radiologistManagement.filterAll', { count: meta.total }) : t('admin:radiologistManagement.filterAllPlain')}
             </Button>
             <Button
               variant="ghost"
@@ -180,7 +184,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              {t('admin:radiologistManagement.filterVerified', { count: radiologists.filter(r => r.isVerified).length })}
+              {filterStatus === 'verified' ? t('admin:radiologistManagement.filterVerified', { count: meta.total }) : t('admin:radiologistManagement.filterVerifiedPlain')}
             </Button>
             <Button
               variant="ghost"
@@ -191,7 +195,7 @@ const RadiologistManagement: React.FC = () => {
                   : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200"
               )}
             >
-              {t('admin:radiologistManagement.filterPending', { count: radiologists.filter(r => !r.isVerified).length })}
+              {filterStatus === 'pending' ? t('admin:radiologistManagement.filterPending', { count: meta.total }) : t('admin:radiologistManagement.filterPendingPlain')}
             </Button>
           </div>
         </div>
@@ -272,9 +276,9 @@ const RadiologistManagement: React.FC = () => {
       <div className="flex items-center justify-between">
         <p className="text-sm text-secondary-500">
           {t('admin:radiologistManagement.showingRange', {
-            from: page * rowsPerPage + 1,
-            to: Math.min((page + 1) * rowsPerPage, filteredRadiologists.length),
-            count: filteredRadiologists.length,
+            from: meta.total === 0 ? 0 : page * PAGE_SIZE + 1,
+            to: Math.min((page + 1) * PAGE_SIZE, meta.total),
+            count: meta.total,
           })}
         </p>
         <div className="flex items-center gap-2">
@@ -289,14 +293,14 @@ const RadiologistManagement: React.FC = () => {
             <ChevronLeft size={20} />
           </Button>
           <span className="px-4 py-2 bg-secondary-100 rounded-lg text-sm">
-            {t('admin:radiologistManagement.pageOf', { page: page + 1, total: Math.ceil(filteredRadiologists.length / rowsPerPage) })}
+            {t('admin:radiologistManagement.pageOf', { page: page + 1, total: meta.totalPages })}
           </span>
           <Button
             variant="ghost"
             icon
             size="md"
             onClick={() => setPage(p => p + 1)}
-            disabled={(page + 1) * rowsPerPage >= filteredRadiologists.length}
+            disabled={page + 1 >= meta.totalPages}
             className="rounded-lg"
           >
             <ChevronRight size={20} />

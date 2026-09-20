@@ -16,7 +16,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import api, { ensureFreshToken } from '../../api/axios';
+import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { useUpload } from '../../hooks/useUpload';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,7 +25,6 @@ import { cn } from '../../lib/utils';
 import { formatDate } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
 import { getCenterPricing } from '../../api/centers';
-import { completeChunkedUpload, initChunkedUpload, uploadChunk } from '../../api/studies';
 import { getStudyRequestById, getStudyRequests } from '../../api/study-requests';
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
@@ -37,6 +36,7 @@ interface StudyFormData {
   patientName: string;
   patientAge?: number;
   patientGender?: string;
+  patientDob?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
@@ -59,6 +59,7 @@ interface DicomMetadata {
   patientId?: string;
   patientAge?: string;
   patientSex?: string;
+  patientDob?: string;
   studyInstanceUID?: string;
   seriesInstanceUID?: string;
   modality?: string;
@@ -81,6 +82,14 @@ const schema = yup.object({
   patientId: yup.string().required('Patient ID is required'),
   patientName: yup.string().required('Patient Name is required'),
   patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
+  patientDob: yup
+    .string()
+    .optional()
+    .test('not-future', 'Date of birth cannot be in the future', (value) => {
+      if (!value) return true;
+      return new Date(value) <= new Date();
+    }),
+  patientGender: yup.string().optional(),
   modality: yup.string().required('Modality is required'),
   modalitySubtype: yup.string().optional(),
   isTumorCase: yup.boolean().default(false),
@@ -117,12 +126,13 @@ const DICOM_TAGS = {
 /**
  * Study upload flow for a medical center: DICOM file/ZIP selection (parsed
  * client-side with `dicom-parser`/`jszip` to pre-fill patient metadata and
- * validate before upload), pricing lookup for the chosen modality, and the
- * chunked upload itself (`initChunkedUpload` → `uploadChunk` per chunk →
- * `completeChunkedUpload`), handed off to the background {@link useUpload}
- * tray so navigating away doesn't cancel it. Can also fulfill an existing
- * study request (`getStudyRequestById`) rather than starting a request-free
- * upload.
+ * validate before upload), pricing lookup for the chosen modality, and
+ * handing the raw files off to the background {@link useUpload} tray, which
+ * owns the actual chunked upload (`initChunkedUpload` → `uploadChunk` per
+ * chunk → `completeChunkedUpload`) and persists its progress so navigating
+ * away — or reloading mid-upload — doesn't lose it. Can also fulfill an
+ * existing study request (`getStudyRequestById`) rather than starting a
+ * request-free upload.
  */
 const StudyUpload: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
@@ -130,7 +140,7 @@ const StudyUpload: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId');
-  const { enqueueUpload } = useUpload();
+  const { enqueueStudyUpload } = useUpload();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [error, setError] = useState<string>('');
   const [showFileList, setShowFileList] = useState(false);
@@ -157,6 +167,8 @@ const StudyUpload: React.FC = () => {
       patientId: '',
       patientName: '',
       patientAge: undefined,
+      patientDob: '',
+      patientGender: '',
       description: '',
     },
   });
@@ -217,8 +229,11 @@ const StudyUpload: React.FC = () => {
 
   const fetchPendingRequests = () => {
     setLoadingRequests(true);
-    getStudyRequests('PENDING')
-      .then(reqs => setPendingRequests(reqs))
+    // Generous limit — this feeds a "link an upload to a pending request"
+    // picker, not a browsable list, so it should realistically show all of
+    // a center's currently-pending requests rather than just the first page.
+    getStudyRequests('PENDING', 1, 200)
+      .then(({ data }) => setPendingRequests(data))
       .catch(() => {})
       .finally(() => setLoadingRequests(false));
   };
@@ -312,9 +327,19 @@ const StudyUpload: React.FC = () => {
             metadata.patientSex = patientSex;
           }
 
-          // Calculate age from birth date if available
+          // Calculate age from birth date if available, and keep the birth
+          // date itself (DICOM DA format YYYYMMDD → ISO YYYY-MM-DD) — this
+          // is what lets the study be registered with the national patient
+          // registry, which keys duplicate-detection off an exact DOB and
+          // so never accepts a derived/approximate one.
           const birthDate = dataSet.string(DICOM_TAGS.PatientBirthDate);
           const studyDate = dataSet.string(DICOM_TAGS.StudyDate);
+          if (birthDate && birthDate.length === 8) {
+            const year = birthDate.substring(0, 4);
+            const month = birthDate.substring(4, 6);
+            const day = birthDate.substring(6, 8);
+            metadata.patientDob = `${year}-${month}-${day}`;
+          }
           if (birthDate && studyDate && birthDate.length >= 4 && studyDate.length >= 4) {
             const birthYear = parseInt(birthDate.substring(0, 4));
             const studyYear = parseInt(studyDate.substring(0, 4));
@@ -427,6 +452,13 @@ const StudyUpload: React.FC = () => {
     if (mergedMetadata.patientName) setValue('patientName', mergedMetadata.patientName);
     if (mergedMetadata.patientId)   setValue('patientId',   mergedMetadata.patientId);
     if (mergedMetadata.patientAge)  setValue('patientAge',  parseInt(mergedMetadata.patientAge));
+    if (mergedMetadata.patientDob)  setValue('patientDob',  mergedMetadata.patientDob);
+    if (mergedMetadata.patientSex) {
+      const sex = mergedMetadata.patientSex.trim().toUpperCase();
+      if (sex === 'M' || sex === 'F' || sex === 'O') {
+        setValue('patientGender', sex.toLowerCase());
+      }
+    }
     if (mergedMetadata.studyInstanceUID) setValue('studyInstanceUID', mergedMetadata.studyInstanceUID);
     if (mergedMetadata.studyDescription) setValue('description', mergedMetadata.studyDescription);
 
@@ -583,8 +615,9 @@ const StudyUpload: React.FC = () => {
       studyInstanceUID: data.studyInstanceUID,
       patientId: data.patientId,
       patientName: data.patientName,
-      patientAge: data.patientAge ? Number(data.patientAge) : undefined,
+      patientAge: data.patientAge != null ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
+      patientDob: data.patientDob || undefined,
       modality: data.modality,
       modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
@@ -593,54 +626,19 @@ const StudyUpload: React.FC = () => {
       studyRequestId: linkedRequest.id,
     };
 
-    // Snapshot the file list so the closure stays valid after navigation
+    // Snapshot the file list so it stays valid after navigation
     const capturedFiles = [...files];
     const displayName = `${data.patientName} — ${data.modality} (${capturedFiles.length} files)`;
 
-    // Hand off to the global UploadContext — the tray in the Layout shows live
-    // progress from any page. The component can navigate away immediately.
-    enqueueUpload(displayName, async (onProgress) => {
-      await ensureFreshToken();
-
-      // Use 1 MB for the init pre-calculation — matches the server's default.
-      // After init, the server's returned chunkSize drives the actual slicing.
-      const INIT_CHUNK_SIZE = 1 * 1024 * 1024;
-      let totalChunksCount = 0;
-      let totalSize = 0;
-      const fileNames: string[] = [];
-
-      capturedFiles.forEach((f) => {
-        totalChunksCount += Math.ceil(f.file.size / INIT_CHUNK_SIZE) || 1;
-        totalSize += f.file.size;
-        fileNames.push(f.file.name);
-      });
-
-      const initResponse = await initChunkedUpload({
-        studyInstanceUID: metadata.studyInstanceUID,
-        totalChunks: totalChunksCount,
-        totalSize,
-        fileNames,
-        metadata,
-      });
-      if (!initResponse?.uploadId) {
-        throw new Error('Backend did not return a valid upload session ID.');
-      }
-      const { uploadId, chunkSize } = initResponse;
-
-      let processedChunks = 0;
-      for (const f of capturedFiles) {
-        const fileChunksCount = Math.ceil(f.file.size / chunkSize) || 1;
-        for (let ci = 0; ci < fileChunksCount; ci++) {
-          const blob = f.file.slice(ci * chunkSize, Math.min((ci + 1) * chunkSize, f.file.size));
-          await uploadChunk(uploadId, ci, f.file.name, fileChunksCount, blob);
-          processedChunks++;
-          onProgress(Math.min(Math.round((processedChunks / totalChunksCount) * 98), 98));
-        }
-      }
-
-      const study = await completeChunkedUpload(uploadId);
-      onProgress(100);
-      return { studyId: study.id };
+    // Hand off to the global UploadContext — it owns the chunked upload and
+    // persists its progress (IndexedDB) so the tray in the Layout keeps
+    // showing/resuming it from any page, or after a reload. The component
+    // can navigate away immediately.
+    enqueueStudyUpload(displayName, {
+      files: capturedFiles.map((f) => f.file),
+      fileNames: capturedFiles.map((f) => f.file.name),
+      studyInstanceUID: metadata.studyInstanceUID,
+      metadata,
     });
 
     // Navigate immediately — upload continues in the background tray
@@ -993,6 +991,43 @@ const StudyUpload: React.FC = () => {
                     slotProps={{ inputLabel: { shrink: hasValue('patientAge') } }}
                     sx={fieldSx}
                   />
+
+                  {/* Patient Date of Birth — optional, auto-filled from DICOM
+                      when present. Only a real DOB (never derived from age)
+                      lets this study be registered with the national
+                      patient registry. */}
+                  <TextField
+                    fullWidth
+                    label={t('studies:upload.patientDob')}
+                    type="date"
+                    {...register('patientDob')}
+                    error={!!errors.patientDob}
+                    helperText={errors.patientDob?.message || t('studies:upload.patientDobHelper')}
+                    slotProps={{
+                      inputLabel: { shrink: true },
+                      htmlInput: { max: new Date().toISOString().slice(0, 10) },
+                    }}
+                    sx={fieldSx}
+                  />
+
+                  {/* Patient Gender - optional, auto-filled from DICOM when present */}
+                  <FormControl fullWidth sx={fieldSx}>
+                    <InputLabel id="patient-gender-label" shrink={hasValue('patientGender')}>
+                      {t('studies:upload.patientGender')}
+                    </InputLabel>
+                    <Controller
+                      name="patientGender"
+                      control={control}
+                      render={({ field }) => (
+                        <Select {...field} value={field.value ?? ''} label={t('studies:upload.patientGender')} labelId="patient-gender-label">
+                          <MenuItem value=""><em>{t('studies:upload.selectGender')}</em></MenuItem>
+                          <MenuItem value="male">{t('studies:upload.genderMale')}</MenuItem>
+                          <MenuItem value="female">{t('studies:upload.genderFemale')}</MenuItem>
+                          <MenuItem value="other">{t('studies:upload.genderOther')}</MenuItem>
+                        </Select>
+                      )}
+                    />
+                  </FormControl>
 
                   {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>

@@ -45,10 +45,23 @@ export const createStudyRequest = async (
   return extract<StudyRequest>(res);
 };
 
-/** Lists the current user's study requests, optionally filtered to a single status. */
-export const getStudyRequests = async (status?: StudyRequestStatus): Promise<StudyRequest[]> => {
-  const res = await api.get('/study-requests', { params: status ? { status } : undefined });
-  return extract<StudyRequest[]>(res);
+export interface StudyRequestListMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Lists the current user's study requests, optionally filtered to a single status. Paginated server-side. */
+export const getStudyRequests = async (
+  status?: StudyRequestStatus,
+  page = 1,
+  limit = 20,
+): Promise<{ data: StudyRequest[]; meta: StudyRequestListMeta }> => {
+  const res = await api.get('/study-requests', { params: { status, page, limit } });
+  const data = extract<StudyRequest[]>(res) ?? [];
+  const meta: StudyRequestListMeta = (res.data as { meta?: StudyRequestListMeta })?.meta ?? { total: data.length, page: 1, limit: data.length || 20, totalPages: 1 };
+  return { data, meta };
 };
 
 export const getStudyRequestById = async (id: string): Promise<StudyRequest> => {

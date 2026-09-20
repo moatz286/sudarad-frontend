@@ -1,73 +1,161 @@
 // contexts/UploadContext.tsx
 // Provides a global upload queue so DICOM uploads continue in the background
-// while the user navigates away from the upload page.
+// while the user navigates away from the upload page, and persist across a
+// page reload — see uploadQueueDb.ts for why IndexedDB (not localStorage) is
+// needed to survive a reload mid-upload.
 
-import React, { useCallback, useRef, useState } from 'react';
-import { UploadContext, type UploadFn, type UploadItem } from '../hooks/useUpload';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { UploadContext, type StudyUploadInput, type UploadItem } from '../hooks/useUpload';
+import { initChunkedUpload, uploadChunk, completeChunkedUpload } from '../api/studies';
+import { ensureFreshToken } from '../api/axios';
+import {
+  type PersistedUpload,
+  putUploadRecord,
+  updateUploadRecord,
+  deleteUploadRecord,
+  getAllUploadRecords,
+} from '../lib/uploadQueueDb';
+import { buildChunkPlan } from '../lib/chunkPlan';
 
-/**
- * Provides the `UploadContext` value backing the global background-upload
- * tray. Each queued item's actual upload function is kept in a `Map` ref
- * (not React state) since functions can't be serialized/diffed the way state
- * is meant to be — only the serializable progress/status metadata lives in
- * `uploads` state, which is what drives re-renders.
- *
- * `runUpload` drives one item through `queued → uploading → processing →
- * done`/`error`; the `processing` step holds for 1.5s after upload completes
- * purely as a UX pause before flipping to `done` (the backend has already
- * finished by then), and `retryUpload` re-invokes the same stored upload
- * function for a failed item.
- */
+// Only used to size the `totalChunks` estimate `initChunkedUpload` wants up
+// front — matches the server's own default. The server's returned
+// `chunkSize` (not this constant) drives the actual slicing below.
+const INIT_CHUNK_SIZE_ESTIMATE = 1 * 1024 * 1024;
+
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const idCounter = useRef(0);
-  // Store upload functions outside React state — functions can't be serialised.
-  const uploadFnsRef = useRef<Map<string, UploadFn>>(new Map());
+  // Mirrors IndexedDB in memory so the hot chunk-upload loop below doesn't
+  // need a DB round-trip per chunk just to read back its own record.
+  const recordsRef = useRef<Map<string, PersistedUpload>>(new Map());
 
   const updateItem = useCallback((id: string, patch: Partial<UploadItem>) => {
     setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
   }, []);
 
-  const runUpload = useCallback((id: string, uploadFn: UploadFn) => {
-    updateItem(id, { status: 'uploading', progress: 0, error: undefined });
-    uploadFn((pct) => {
-      updateItem(id, { progress: pct, status: 'uploading' });
-    })
-      .then(({ studyId }) => {
-        updateItem(id, { status: 'processing', progress: 100 });
-        setTimeout(() => {
-          updateItem(id, { status: 'done', studyId });
-        }, 1500);
-      })
-      .catch((err) => {
-        updateItem(id, {
-          status: 'error',
-          error: err instanceof Error ? err.message : 'Upload failed',
+  const runChunkedUpload = useCallback((id: string) => {
+    const record = recordsRef.current.get(id);
+    if (!record) return;
+
+    updateItem(id, { status: 'uploading', error: undefined });
+
+    (async () => {
+      await ensureFreshToken();
+
+      let { uploadId, chunkSize } = record;
+      if (!uploadId || !chunkSize) {
+        let totalChunksCount = 0;
+        let totalSize = 0;
+        record.files.forEach((f) => {
+          totalChunksCount += Math.ceil(f.size / INIT_CHUNK_SIZE_ESTIMATE) || 1;
+          totalSize += f.size;
         });
+
+        const initResponse = await initChunkedUpload({
+          studyInstanceUID: record.studyInstanceUID,
+          totalChunks: totalChunksCount,
+          totalSize,
+          fileNames: record.fileNames,
+          metadata: record.metadata,
+        });
+        if (!initResponse?.uploadId) {
+          throw new Error('Backend did not return a valid upload session ID.');
+        }
+        uploadId = initResponse.uploadId;
+        chunkSize = initResponse.chunkSize;
+        record.uploadId = uploadId;
+        record.chunkSize = chunkSize;
+        await putUploadRecord(record);
+      }
+
+      const plan = buildChunkPlan(record.files, chunkSize);
+      for (let i = record.completedChunks; i < plan.length; i++) {
+        const { fileIndex, chunkIndex, totalChunksForFile } = plan[i];
+        const file = record.files[fileIndex];
+        const blob = file.slice(chunkIndex * chunkSize, Math.min((chunkIndex + 1) * chunkSize, file.size));
+
+        await uploadChunk(uploadId, chunkIndex, file.name, totalChunksForFile, blob);
+
+        record.completedChunks = i + 1;
+        await updateUploadRecord(id, { completedChunks: record.completedChunks });
+        updateItem(id, { progress: Math.min(Math.round((record.completedChunks / plan.length) * 98), 98) });
+      }
+
+      const study = await completeChunkedUpload(uploadId);
+      recordsRef.current.delete(id);
+      await deleteUploadRecord(id);
+      updateItem(id, { status: 'processing', progress: 100 });
+      setTimeout(() => {
+        updateItem(id, { status: 'done', studyId: study.id });
+      }, 1500);
+    })().catch((err) => {
+      updateItem(id, {
+        status: 'error',
+        error: err instanceof Error ? err.message : 'Upload failed',
       });
+    });
   }, [updateItem]);
 
-  const enqueueUpload = useCallback(
-    (displayName: string, uploadFn: UploadFn) => {
+  // Resume any upload left mid-flight by a reload/crash — restores the tray
+  // item and continues from the last confirmed chunk.
+  useEffect(() => {
+    getAllUploadRecords()
+      .then((records) => {
+        if (records.length === 0) return;
+        setUploads((prev) => [
+          ...prev,
+          ...records.map((r) => ({
+            id: r.id,
+            fileName: r.displayName,
+            progress: r.chunkSize
+              ? Math.min(Math.round((r.completedChunks / buildChunkPlan(r.files, r.chunkSize).length) * 98), 98)
+              : 0,
+            status: 'uploading' as const,
+          })),
+        ]);
+        records.forEach((r) => {
+          recordsRef.current.set(r.id, r);
+          runChunkedUpload(r.id);
+        });
+      })
+      .catch(() => { /* IndexedDB unavailable (e.g. private browsing) — nothing to resume */ });
+    // Intentionally runs once on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const enqueueStudyUpload = useCallback(
+    (displayName: string, input: StudyUploadInput) => {
       const id = `upload-${++idCounter.current}-${Date.now()}`;
-      uploadFnsRef.current.set(id, uploadFn);
-      setUploads((prev) => [
-        ...prev,
-        { id, fileName: displayName, progress: 0, status: 'queued' },
-      ]);
-      runUpload(id, uploadFn);
+      const record: PersistedUpload = {
+        id,
+        displayName,
+        files: input.files,
+        fileNames: input.fileNames,
+        studyInstanceUID: input.studyInstanceUID,
+        metadata: input.metadata,
+        completedChunks: 0,
+        createdAt: Date.now(),
+      };
+      recordsRef.current.set(id, record);
+      setUploads((prev) => [...prev, { id, fileName: displayName, progress: 0, status: 'queued' }]);
+
+      // Best-effort persistence — an upload still proceeds this session even
+      // if IndexedDB is unavailable, it just won't survive a reload.
+      putUploadRecord(record).catch(() => {});
+
+      runChunkedUpload(id);
     },
-    [runUpload]
+    [runChunkedUpload]
   );
 
   const retryUpload = useCallback((id: string) => {
-    const fn = uploadFnsRef.current.get(id);
-    if (!fn) return;
-    runUpload(id, fn);
-  }, [runUpload]);
+    if (!recordsRef.current.has(id)) return;
+    runChunkedUpload(id);
+  }, [runChunkedUpload]);
 
   const dismissUpload = useCallback((id: string) => {
-    uploadFnsRef.current.delete(id);
+    recordsRef.current.delete(id);
+    deleteUploadRecord(id).catch(() => {});
     setUploads((prev) => prev.filter((u) => u.id !== id));
   }, []);
 
@@ -81,7 +169,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <UploadContext.Provider
-      value={{ uploads, enqueueUpload, retryUpload, dismissUpload, clearCompleted, hasPendingUploads }}
+      value={{ uploads, enqueueStudyUpload, retryUpload, dismissUpload, clearCompleted, hasPendingUploads }}
     >
       {children}
     </UploadContext.Provider>

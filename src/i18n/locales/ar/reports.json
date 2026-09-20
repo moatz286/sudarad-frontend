@@ -13,6 +13,9 @@
     "approveSuccess": "تمت الموافقة على التقرير بنجاح.",
     "loadError": "فشل تحميل التقارير.",
     "approveError": "فشلت الموافقة على التقرير.",
+    "archiveSuccess": "تمت أرشفة التقرير.",
+    "unarchiveSuccess": "تمت استعادة التقرير.",
+    "archiveError": "فشل تحديث حالة الأرشفة.",
     "loading": "جارٍ تحميل التقارير...",
     "filters": {
       "button": "عوامل التصفية",
@@ -25,9 +28,18 @@
       "modality": "الوسيلة التصويرية",
       "modalityPlaceholder": "مثال: أشعة مقطعية",
       "from": "من",
-      "to": "إلى"
+      "to": "إلى",
+      "radiologist": "أخصائي الأشعة",
+      "radiologistAll": "جميع الأخصائيين",
+      "showArchived": "عرض المؤرشف بدلاً من ذلك"
     },
-    "count": "{{filtered}} من {{total}} تقارير",
+    "count": "{{from}}-{{to}} من {{total}} تقارير",
+    "countEmpty": "0 تقارير",
+    "pagination": {
+      "prev": "السابق",
+      "next": "التالي",
+      "pageOf": "صفحة {{page}} من {{totalPages}}"
+    },
     "emptyFilteredTitle": "لا توجد تقارير مطابقة لعوامل التصفية",
     "emptyFilteredDesc": "حاول تعديل عوامل التصفية أو مسحها.",
     "emptyDefaultTitle": "لا توجد تقارير بعد",
@@ -41,7 +53,10 @@
       "date": "التاريخ:",
       "viewReport": "عرض التقرير",
       "approve": "اعتماد",
-      "secondOpinion": "رأي ثانٍ"
+      "secondOpinion": "رأي ثانٍ",
+      "archived": "مؤرشف",
+      "archive": "أرشفة",
+      "unarchive": "استعادة"
     }
   },
   "templates": {
@@ -145,6 +160,7 @@
   },
   "secondOpinions": {
     "title": "الآراء الثانية",
+    "pageOf": "صفحة {{current}} من {{total}}",
     "descRadiologist": "تصفح الطلبات المتاحة أو أدر الآراء التي قبلتها.",
     "descCenter": "تابع طلبات الرأي الثاني المقدَّمة من مركزك.",
     "tabAvailable": "الطلبات المتاحة",
