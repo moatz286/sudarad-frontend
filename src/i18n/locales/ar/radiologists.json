@@ -77,7 +77,12 @@
     "emptyTitle": "لا توجد عناصر محفوظة بعد",
     "browseStudies": "تصفح الفحوصات",
     "savedOn": "حُفظ في {{date}}",
-    "view": "عرض"
+    "view": "عرض",
+    "editNoteTitle": "تعديل الملاحظة",
+    "notePlaceholder": "أضف ملاحظة حول هذه الحالة...",
+    "cancel": "إلغاء",
+    "saveNote": "حفظ",
+    "saving": "جارٍ الحفظ..."
   },
   "onboarding": {
     "welcomeTitle": "!مرحبًا دكتور",

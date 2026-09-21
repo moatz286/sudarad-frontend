@@ -127,6 +127,11 @@ export const libraryApi = {
     api.post<TeachingFavorite>('/teaching-library/favorites', { studyId, notes })
       .then(r => extract<TeachingFavorite>(r.data)),
 
+  /** Updates the notes on one of the caller's own teaching favorites. */
+  updateFavorite: (id: string, notes: string) =>
+    api.patch<TeachingFavorite>(`/teaching-library/favorites/${id}`, { notes })
+      .then(r => extract<TeachingFavorite>(r.data)),
+
   /** Removes one of the caller's own teaching favorites by its favorite id. */
   removeFavorite: (id: string) =>
     api.delete(`/teaching-library/favorites/${id}`).then(r => r.data),

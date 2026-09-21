@@ -70,7 +70,12 @@
     "emptyTitle": "No bookmarks yet",
     "browseStudies": "Browse Studies",
     "savedOn": "Saved {{date}}",
-    "view": "View"
+    "view": "View",
+    "editNoteTitle": "Edit Note",
+    "notePlaceholder": "Add a note about this case...",
+    "cancel": "Cancel",
+    "saveNote": "Save",
+    "saving": "Saving..."
   },
   "onboarding": {
     "welcomeTitle": "Welcome, Doctor!",

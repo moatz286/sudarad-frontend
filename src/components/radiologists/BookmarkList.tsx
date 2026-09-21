@@ -2,8 +2,9 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Bookmark, FileText, Trash2, Eye, Calendar, Activity } from 'lucide-react';
+import { Bookmark, FileText, Trash2, Eye, Calendar, Activity, Pencil, X } from 'lucide-react';
 import api from '../../api/axios';
+import { libraryApi } from '../../api/library';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
@@ -28,6 +29,9 @@ const BookmarkList: React.FC = () => {
   const { t } = useTranslation('radiologists');
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingNotes, setEditingNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
 
   useEffect(() => {
     fetchBookmarks();
@@ -50,6 +54,25 @@ const BookmarkList: React.FC = () => {
       setBookmarks(bookmarks.filter(b => b.id !== id));
     } catch (error) {
       console.error('Failed to delete bookmark:', error);
+    }
+  };
+
+  const startEditingNotes = (bookmark: Bookmark) => {
+    setEditingId(bookmark.id);
+    setEditingNotes(bookmark.notes ?? '');
+  };
+
+  const saveNotes = async () => {
+    if (!editingId) return;
+    setSavingNotes(true);
+    try {
+      const updated = await libraryApi.updateFavorite(editingId, editingNotes);
+      setBookmarks(bookmarks.map(b => (b.id === editingId ? { ...b, notes: updated.notes ?? '' } : b)));
+      setEditingId(null);
+    } catch (error) {
+      console.error('Failed to update bookmark notes:', error);
+    } finally {
+      setSavingNotes(false);
     }
   };
 
@@ -83,9 +106,14 @@ const BookmarkList: React.FC = () => {
                   <FileText size={18} className="text-blue-600" />
                   <span className="font-mono text-sm">{bookmark.study.studyInstanceUID.slice(-8)}</span>
                 </div>
-                <Button variant="ghost" icon size="xs" onClick={() => deleteBookmark(bookmark.id)} className="rounded-lg hover:bg-red-50 text-red-500">
-                  <Trash2 size={16} />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" icon size="xs" onClick={() => startEditingNotes(bookmark)} className="rounded-lg hover:bg-secondary-100 text-secondary-400">
+                    <Pencil size={16} />
+                  </Button>
+                  <Button variant="ghost" icon size="xs" onClick={() => deleteBookmark(bookmark.id)} className="rounded-lg hover:bg-red-50 text-red-500">
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
               </div>
 
               <h3 className="font-semibold text-secondary-900 mb-1">{bookmark.study.patientName}</h3>
@@ -109,6 +137,33 @@ const BookmarkList: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {editingId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setEditingId(null)}>
+          <div className="card p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-secondary-900">{t('bookmarks.editNoteTitle')}</h3>
+              <Button variant="ghost" icon size="sm" onClick={() => setEditingId(null)} className="rounded-lg hover:bg-secondary-100 text-secondary-400">
+                <X size={16} />
+              </Button>
+            </div>
+            <textarea
+              value={editingNotes}
+              onChange={e => setEditingNotes(e.target.value)}
+              placeholder={t('bookmarks.notePlaceholder')}
+              className="w-full rounded-xl border border-secondary-200 p-3 text-sm text-secondary-700 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[100px]"
+            />
+            <div className="flex justify-end gap-2 mt-4">
+              <Button variant="secondary" onClick={() => setEditingId(null)} className="text-sm px-4 py-2">
+                {t('bookmarks.cancel')}
+              </Button>
+              <Button variant="primary" onClick={saveNotes} disabled={savingNotes} className="text-sm px-4 py-2">
+                {savingNotes ? t('bookmarks.saving') : t('bookmarks.saveNote')}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </motion.div>
