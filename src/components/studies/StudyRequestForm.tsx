@@ -7,6 +7,7 @@ import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
+import type { PatientIdType } from '../../types';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
@@ -40,6 +41,8 @@ const StudyRequestForm: React.FC = () => {
     patientId: '',
     patientAge: '',
     patientGender: '',
+    patientIdType: 'NATIONAL_ID' as PatientIdType,
+    guardianRelationship: '',
     modality: '',
     modalitySubtype: '',
     clinicalData: '',
@@ -74,6 +77,10 @@ const StudyRequestForm: React.FC = () => {
       setError(t('studies:requestForm.errorRequiredFields'));
       return;
     }
+    if (form.patientIdType === 'GUARDIAN_ID' && !form.guardianRelationship.trim()) {
+      setError(t('studies:requestForm.guardianRelationshipRequired'));
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -83,6 +90,8 @@ const StudyRequestForm: React.FC = () => {
           patientId: form.patientId || undefined,
           patientAge: form.patientAge ? parseInt(form.patientAge) : undefined,
           patientGender: form.patientGender || undefined,
+          patientIdType: form.patientIdType,
+          guardianRelationship: form.patientIdType === 'GUARDIAN_ID' ? form.guardianRelationship : undefined,
           modality: form.modality,
           modalitySubtype: form.modalitySubtype || undefined,
           clinicalData: form.clinicalData,
@@ -157,6 +166,31 @@ const StudyRequestForm: React.FC = () => {
                 {GENDERS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
               </select>
             </div>
+            <div>
+              <label htmlFor="request-patient-id-type" className={labelCls}>{t('studies:requestForm.patientIdType')}</label>
+              <select
+                id="request-patient-id-type"
+                className={inputCls}
+                value={form.patientIdType}
+                onChange={(e) => setForm(f => ({ ...f, patientIdType: e.target.value as PatientIdType }))}
+              >
+                <option value="NATIONAL_ID">{t('studies:requestForm.idTypeNationalId')}</option>
+                <option value="PASSPORT">{t('studies:requestForm.idTypePassport')}</option>
+                <option value="GUARDIAN_ID">{t('studies:requestForm.idTypeGuardianId')}</option>
+              </select>
+            </div>
+            {form.patientIdType === 'GUARDIAN_ID' && (
+              <div>
+                <label htmlFor="request-guardian-relationship" className={labelCls}>{t('studies:requestForm.guardianRelationship')} <span className="text-red-500">*</span></label>
+                <input
+                  id="request-guardian-relationship"
+                  className={inputCls}
+                  value={form.guardianRelationship}
+                  onChange={set('guardianRelationship')}
+                  placeholder={t('studies:requestForm.guardianRelationshipPlaceholder')}
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="request-modality" className={labelCls}>{t('studies:requestForm.modality')} <span className="text-red-500">*</span></label>
               <select id="request-modality" className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>

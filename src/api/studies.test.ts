@@ -395,6 +395,20 @@ describe('studies api', () => {
       expect(result).toEqual({ id: 's1', isUrgent: true });
     });
 
+    it('updateStudy PATCHes patientIdType and guardianRelationship', async () => {
+      mock.onPatch('/studies/s1').reply((config) => {
+        expect(JSON.parse(config.data)).toEqual({
+          patientIdType: 'GUARDIAN_ID',
+          guardianRelationship: 'mother',
+        });
+        return [200, { data: { id: 's1', patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' } }];
+      });
+
+      const result = await updateStudy('s1', { patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' });
+
+      expect(result).toEqual({ id: 's1', patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' });
+    });
+
     it('deleteStudy DELETEs the study', async () => {
       mock.onDelete('/studies/s1').reply(204);
 

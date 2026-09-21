@@ -31,15 +31,17 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
   onSave,
   isSaving = false 
 }) => {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
     defaultValues: study ?? undefined
   });
 
   React.useEffect(() => {
     if (study && open) {
-      reset(study);
+      reset({ ...study, patientIdType: study.patientIdType ?? 'NATIONAL_ID' });
     }
   }, [study, open, reset]);
+
+  const patientIdType = watch('patientIdType');
 
   return (
     <Dialog 
@@ -103,7 +105,36 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
               <MenuItem value="O">Other</MenuItem>
             </TextField>
           </div>
-          
+
+          <div className="grid grid-cols-2 gap-4">
+            <TextField
+              fullWidth
+              label="ID Type"
+              select
+              defaultValue="NATIONAL_ID"
+              {...register('patientIdType')}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '0.75rem' } }}
+            >
+              <MenuItem value="NATIONAL_ID">National ID</MenuItem>
+              <MenuItem value="PASSPORT">Passport</MenuItem>
+              <MenuItem value="GUARDIAN_ID">Guardian ID</MenuItem>
+            </TextField>
+
+            {patientIdType === 'GUARDIAN_ID' && (
+              <TextField
+                fullWidth
+                label="Guardian Relationship"
+                placeholder="e.g. father, mother, legal guardian"
+                {...register('guardianRelationship', {
+                  required: patientIdType === 'GUARDIAN_ID' ? 'Guardian relationship is required when ID type is Guardian ID' : false,
+                })}
+                error={!!errors.guardianRelationship}
+                helperText={errors.guardianRelationship?.message as string}
+                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '0.75rem' } }}
+              />
+            )}
+          </div>
+
           <TextField
             fullWidth
             label="Modality"

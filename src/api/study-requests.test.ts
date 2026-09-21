@@ -103,6 +103,40 @@ describe('study-requests api', () => {
         patientDocFile,
       );
     });
+
+    it('includes patientIdType and guardianRelationship when provided', async () => {
+      mock.onPost('/study-requests').reply((config) => {
+        const fd = config.data as FormData;
+        expect(fd.get('patientIdType')).toBe('GUARDIAN_ID');
+        expect(fd.get('guardianRelationship')).toBe('father');
+        return [201, { data: studyRequest }];
+      });
+
+      await createStudyRequest({
+        patientName: 'John Doe',
+        modality: 'CT',
+        clinicalData: 'History of headaches',
+        clinicalQuestion: 'Rule out mass',
+        patientIdType: 'GUARDIAN_ID',
+        guardianRelationship: 'father',
+      });
+    });
+
+    it('omits patientIdType and guardianRelationship when not provided', async () => {
+      mock.onPost('/study-requests').reply((config) => {
+        const fd = config.data as FormData;
+        expect(fd.has('patientIdType')).toBe(false);
+        expect(fd.has('guardianRelationship')).toBe(false);
+        return [201, { data: studyRequest }];
+      });
+
+      await createStudyRequest({
+        patientName: 'John Doe',
+        modality: 'CT',
+        clinicalData: 'History of headaches',
+        clinicalQuestion: 'Rule out mass',
+      });
+    });
   });
 
   describe('getStudyRequests', () => {

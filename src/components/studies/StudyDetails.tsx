@@ -942,6 +942,22 @@ const StudyDetails: React.FC = () => {
                 <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientId')}</p>
                 <p className="mt-2 text-sm text-secondary-900">{study.patientId}</p>
               </div>
+              {study.patientIdType && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientIdType')}</p>
+                  <p className="mt-2 text-sm text-secondary-900">
+                    {study.patientIdType === 'NATIONAL_ID' && t('studies:details.idTypeNationalId')}
+                    {study.patientIdType === 'PASSPORT' && t('studies:details.idTypePassport')}
+                    {study.patientIdType === 'GUARDIAN_ID' && t('studies:details.idTypeGuardianId')}
+                  </p>
+                </div>
+              )}
+              {study.patientIdType === 'GUARDIAN_ID' && study.guardianRelationship && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.guardianRelationship')}</p>
+                  <p className="mt-2 text-sm text-secondary-900">{study.guardianRelationship}</p>
+                </div>
+              )}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.ageGender')}</p>
                 <p className="mt-2 text-sm text-secondary-900">

@@ -5,7 +5,7 @@
  * workflow for studies that already exist.
  */
 import api from './axios';
-import type { StudyRequest, StudyRequestStatus } from '../types';
+import type { PatientIdType, StudyRequest, StudyRequestStatus } from '../types';
 
 /** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is. */
 const extract = <T>(res: { data: unknown }): T => {
@@ -26,6 +26,8 @@ export const createStudyRequest = async (
     patientId?: string;
     patientAge?: number;
     patientGender?: string;
+    patientIdType?: PatientIdType;
+    guardianRelationship?: string;
     modality: string;
     modalitySubtype?: string;
     clinicalData: string;

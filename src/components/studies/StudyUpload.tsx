@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Alert,
   Checkbox,
@@ -29,6 +29,7 @@ import { getStudyRequestById, getStudyRequests } from '../../api/study-requests'
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
+import type { PatientIdType } from '../../types';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -37,6 +38,8 @@ interface StudyFormData {
   patientAge?: number;
   patientGender?: string;
   patientDob?: string;
+  patientIdType: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
@@ -76,24 +79,6 @@ interface PricingInfo {
   price: number;
   isApproved: boolean;
 }
-
-const schema = yup.object({
-  studyInstanceUID: yup.string().required('Study Instance UID is required'),
-  patientId: yup.string().required('Patient ID is required'),
-  patientName: yup.string().required('Patient Name is required'),
-  patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
-  patientDob: yup
-    .string()
-    .optional()
-    .test('not-future', 'Date of birth cannot be in the future', (value) => {
-      if (!value) return true;
-      return new Date(value) <= new Date();
-    }),
-  patientGender: yup.string().optional(),
-  modality: yup.string().required('Modality is required'),
-  modalitySubtype: yup.string().optional(),
-  isTumorCase: yup.boolean().default(false),
-});
 
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
@@ -156,6 +141,32 @@ const StudyUpload: React.FC = () => {
   const [pendingRequests, setPendingRequests] = useState<StudyRequest[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
 
+  // Mirrors the backend's @ValidateIf on guardianRelationship exactly: it's
+  // only required when patientIdType is GUARDIAN_ID.
+  const schema = useMemo(() => yup.object({
+    studyInstanceUID: yup.string().required('Study Instance UID is required'),
+    patientId: yup.string().required('Patient ID is required'),
+    patientName: yup.string().required('Patient Name is required'),
+    patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
+    patientDob: yup
+      .string()
+      .optional()
+      .test('not-future', 'Date of birth cannot be in the future', (value) => {
+        if (!value) return true;
+        return new Date(value) <= new Date();
+      }),
+    patientGender: yup.string().optional(),
+    patientIdType: yup.string().oneOf(['NATIONAL_ID', 'PASSPORT', 'GUARDIAN_ID']).default('NATIONAL_ID'),
+    guardianRelationship: yup.string().when('patientIdType', {
+      is: 'GUARDIAN_ID',
+      then: (s) => s.required(t('studies:upload.guardianRelationshipRequired')),
+      otherwise: (s) => s.optional(),
+    }),
+    modality: yup.string().required('Modality is required'),
+    modalitySubtype: yup.string().optional(),
+    isTumorCase: yup.boolean().default(false),
+  }), [t]);
+
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as unknown as Resolver<StudyFormData>,
     defaultValues: {
@@ -169,12 +180,15 @@ const StudyUpload: React.FC = () => {
       patientAge: undefined,
       patientDob: '',
       patientGender: '',
+      patientIdType: 'NATIONAL_ID',
+      guardianRelationship: '',
       description: '',
     },
   });
 
   const watchedModality = watch('modality');
   const watchedSubtype = watch('modalitySubtype');
+  const watchedPatientIdType = watch('patientIdType');
 
   // First, get the center ID
   useEffect(() => {
@@ -224,6 +238,8 @@ const StudyUpload: React.FC = () => {
     if (req.patientId) setValue('patientId', req.patientId);
     if (req.patientAge) setValue('patientAge', req.patientAge);
     if (req.patientGender) setValue('patientGender', req.patientGender);
+    if (req.patientIdType) setValue('patientIdType', req.patientIdType);
+    if (req.guardianRelationship) setValue('guardianRelationship', req.guardianRelationship);
     setValue('modality', req.modality);
   }, [setValue]);
 
@@ -618,6 +634,8 @@ const StudyUpload: React.FC = () => {
       patientAge: data.patientAge != null ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
       patientDob: data.patientDob || undefined,
+      patientIdType: data.patientIdType,
+      guardianRelationship: data.patientIdType === 'GUARDIAN_ID' ? data.guardianRelationship : undefined,
       modality: data.modality,
       modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
@@ -1028,6 +1046,38 @@ const StudyUpload: React.FC = () => {
                       )}
                     />
                   </FormControl>
+
+                  {/* Patient ID type */}
+                  <FormControl fullWidth sx={fieldSx}>
+                    <InputLabel id="patient-id-type-label" shrink={hasValue('patientIdType')}>
+                      {t('studies:upload.patientIdType')}
+                    </InputLabel>
+                    <Controller
+                      name="patientIdType"
+                      control={control}
+                      render={({ field }) => (
+                        <Select {...field} label={t('studies:upload.patientIdType')} labelId="patient-id-type-label">
+                          <MenuItem value="NATIONAL_ID">{t('studies:upload.idTypeNationalId')}</MenuItem>
+                          <MenuItem value="PASSPORT">{t('studies:upload.idTypePassport')}</MenuItem>
+                          <MenuItem value="GUARDIAN_ID">{t('studies:upload.idTypeGuardianId')}</MenuItem>
+                        </Select>
+                      )}
+                    />
+                  </FormControl>
+
+                  {/* Guardian relationship — only required when ID type is Guardian ID */}
+                  {watchedPatientIdType === 'GUARDIAN_ID' && (
+                    <TextField
+                      fullWidth
+                      label={t('studies:upload.guardianRelationship')}
+                      placeholder={t('studies:upload.guardianRelationshipPlaceholder')}
+                      {...register('guardianRelationship')}
+                      error={!!errors.guardianRelationship}
+                      helperText={errors.guardianRelationship?.message}
+                      slotProps={{ inputLabel: { shrink: hasValue('guardianRelationship') } }}
+                      sx={fieldSx}
+                    />
+                  )}
 
                   {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>

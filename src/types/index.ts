@@ -6,6 +6,7 @@ export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
 export type ReleaseStatus = 'NOT_RELEASED' | 'RELEASED' | 'REVOKED';
 export type ReleasePolicy = 'MANUAL' | 'AUTO_ON_FINALIZE';
 export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
+export type PatientIdType = 'NATIONAL_ID' | 'PASSPORT' | 'GUARDIAN_ID';
 
 // types/index.ts or wherever your User type is defined
 export interface User {
@@ -140,6 +141,8 @@ export interface Study {
   patientName: string;
   patientAge?: number;
   patientGender?: string;
+  patientIdType?: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
@@ -267,6 +270,8 @@ export interface StudyRequest {
   patientId?: string;
   patientAge?: number;
   patientGender?: string;
+  patientIdType?: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   clinicalData: string;
