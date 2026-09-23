@@ -46,6 +46,13 @@ export interface AccountantDashboardStats {
   totalPaidOut: number;
   pendingPayouts: number;
   completedStudies: number;
+  /** 100% platform income (no radiologist share). Optional for older backends. */
+  librarySubscriptionRevenue?: number;
+  librarySubscriptionCount?: number;
+  secondOpinionRevenue?: number;
+  secondOpinionCount?: number;
+  /** Platform's study share + library subscriptions + second-opinion fees. */
+  totalPlatformIncome?: number;
   receiptStats: { total: number; pending: number; approved: number; rejected: number };
 }
 

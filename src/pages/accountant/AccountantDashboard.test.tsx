@@ -53,6 +53,24 @@ describe('AccountantDashboard', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
   });
 
+  it('shows library subscriptions and second-opinion fees as platform-only income', async () => {
+    vi.mocked(accountantApi.getDashboard).mockResolvedValue({
+      ...stats,
+      librarySubscriptionRevenue: 15000,
+      librarySubscriptionCount: 3,
+      secondOpinionRevenue: 4000,
+      secondOpinionCount: 2,
+      totalPlatformIncome: 21300,
+    });
+
+    render(<AccountantDashboard />);
+
+    await waitFor(() => expect(screen.getByText('SDG 15,000.00')).toBeInTheDocument());
+    expect(screen.getByText('Library Subscriptions (3) · 100% platform')).toBeInTheDocument();
+    expect(screen.getByText('SDG 4,000.00')).toBeInTheDocument();
+    expect(screen.getByText('SDG 21,300.00')).toBeInTheDocument();
+  });
+
   it('re-fetches with the chosen date range only when Apply is clicked', async () => {
     vi.mocked(accountantApi.getDashboard).mockResolvedValue(stats);
 

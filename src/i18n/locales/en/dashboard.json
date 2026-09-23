@@ -31,7 +31,10 @@
       "doctorShare": "Doctor Share ({{percent}}%)",
       "totalPaidOut": "Total Paid Out",
       "pendingPayouts": "Pending Payouts",
-      "completedStudies": "Completed Studies"
+      "completedStudies": "Completed Studies",
+      "librarySubscriptions": "Library Subscriptions ({{count}}) · 100% platform",
+      "secondOpinionFees": "Second-Opinion Fees ({{count}}) · 100% platform",
+      "totalPlatformIncome": "Total Platform Income"
     },
     "receiptStats": {
       "total": "Total Receipts",
