@@ -62,6 +62,9 @@ import SystemReport from './components/admin/SystemReport';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import LibraryManagement from './components/admin/LibraryManagement';
+import CenterBillingAdmin from './components/admin/CenterBillingAdmin';
+import RadiologistRates from './components/admin/RadiologistRates';
+import CenterBilling from './components/centers/CenterBilling';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
 import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
@@ -329,6 +332,7 @@ function App() {
               <Route path="/center/pending-release" element={<PendingReleaseList />} />
               <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
+              <Route path="/center/billing" element={<CenterBilling />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
               <Route path="/center/settings" element={<CenterSettings />} />
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
@@ -377,6 +381,8 @@ function App() {
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
+              <Route path="/admin/billing" element={<CenterBillingAdmin />} />
+              <Route path="/admin/radiologist-rates" element={<RadiologistRates />} />
               <Route path="/admin/library" element={<LibraryManagement />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/report" element={<SystemReport />} />
@@ -414,6 +420,7 @@ function App() {
               <Route path="/accountant/dashboard" element={<AccountantDashboard />} />
               <Route path="/accountant/receipts"  element={<ReceiptsPage />} />
               <Route path="/accountant/payouts"   element={<PayoutsPage />} />
+              <Route path="/accountant/billing"   element={<CenterBillingAdmin />} />
               <Route path="/accountant/centers"   element={<CentersPageAccountant />} />
               <Route path="/accountant/audit-log" element={<AuditLogPage />} />
               <Route path="/accountant/messages"  element={<MessagesPage />} />

@@ -32,6 +32,8 @@ import {
   Ticket,
   AlertTriangle,
   Phone,
+  Wallet,
+  Percent,
 } from 'lucide-react';
 
 const navigationItems: { to: string; labelKey: string; icon: React.ElementType; page: AdminPage }[] = [
@@ -40,6 +42,8 @@ const navigationItems: { to: string; labelKey: string; icon: React.ElementType; 
   { to: '/admin/centers',      labelKey: 'nav.medicalCenters',   icon: Building2,       page: 'centers'      },
   { to: '/admin/radiologists', labelKey: 'nav.radiologists',     icon: Stethoscope,     page: 'radiologists' },
   { to: '/admin/pricing',      labelKey: 'nav.pricingApproval',  icon: DollarSign,      page: 'pricing'      },
+  { to: '/admin/billing',      labelKey: 'nav.centerBilling',    icon: Wallet,          page: 'billing'      },
+  { to: '/admin/radiologist-rates', labelKey: 'nav.radiologistRates', icon: Percent,    page: 'rates'        },
   { to: '/admin/library',      labelKey: 'nav.teachingLibrary',  icon: BookOpen,        page: 'library'      },
   { to: '/admin/monitor',      labelKey: 'nav.systemMonitor',    icon: Activity,        page: 'monitor'      },
   { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3,       page: 'report'       },

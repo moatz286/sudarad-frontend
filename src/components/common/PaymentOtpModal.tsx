@@ -47,8 +47,8 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{9,15}$/.test(accountId)) {
-      setError('Enter a valid wallet/phone number (9-15 digits).');
+    if (!/^\d{8,15}$/.test(accountId)) {
+      setError('Enter a valid wallet/phone number (8-15 digits).');
       return;
     }
     setLoading(true);

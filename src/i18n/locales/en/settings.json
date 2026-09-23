@@ -138,6 +138,7 @@
       "location": "Location",
       "contact": "Contact & Web",
       "services": "Services",
+      "billing": "Payment",
       "done": "Done"
     },
     "cities": {

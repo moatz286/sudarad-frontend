@@ -59,6 +59,11 @@ const inputSx = {
  * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
  * for studies requiring payment before the report can be viewed.
  */
+/** What the center owes the platform for a case: 23% of its price after any
+ *  discount (mirrors the backend's studyCenterCharge). */
+const platformCommission = (study: { price?: number | null; priceDiscount?: number | null }) =>
+  (Math.round((study.price ?? 0) * (1 - (study.priceDiscount ?? 0) / 100) * 23) / 100).toFixed(2);
+
 const SEARCH_DEBOUNCE_MS = 400;
 
 const StudyList: React.FC = () => {
@@ -705,7 +710,7 @@ const StudyList: React.FC = () => {
           open
           onClose={() => setPaymentModalOpen(false)}
           title={t('studies:list.studyPayment')}
-          amountLabel={t('studies:list.payAmountLabel', { price: selectedStudyForAction.price, uid: selectedStudyForAction.studyInstanceUID })}
+          amountLabel={t('studies:list.payAmountLabel', { price: platformCommission(selectedStudyForAction), uid: selectedStudyForAction.studyInstanceUID })}
           onInitiate={(accountId) => paymentsApi.initiateStudyPayment(selectedStudyForAction.id, accountId)}
           onSuccess={() => setPaymentModalOpen(false)}
         />

@@ -35,6 +35,7 @@ import {
   Ticket,
   PlusCircle,
   BookOpen,
+  Wallet,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
@@ -61,6 +62,7 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/second-opinions', labelKey: 'nav.secondOpinions',  icon: MessageSquare },
   { to: '/center/radiologists',    labelKey: 'nav.radiologists',    icon: Users },
   { to: '/center/pricing',         labelKey: 'nav.pricing',         icon: CircleDollarSign },
+  { to: '/center/billing',         labelKey: 'nav.billing',         icon: Wallet },
   { to: '/center/settings',        labelKey: 'nav.settings',        icon: Settings },
 ];
 

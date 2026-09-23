@@ -1,0 +1,103 @@
+{
+  "period": {
+    "days": "Every {{count}} days",
+    "options": {
+      "3": "Every 3 days",
+      "7": "Every 7 days",
+      "10": "Every 10 days"
+    }
+  },
+  "status": {
+    "PENDING_APPROVAL": "Awaiting approval",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "none": "Not chosen"
+  },
+  "ledgerType": {
+    "TOPUP": "Top-up",
+    "ADJUSTMENT": "Adjustment",
+    "STUDY_CHARGE": "Case charge",
+    "STUDY_REFUND": "Case refund",
+    "SECOND_OPINION_CHARGE": "Second opinion"
+  },
+  "center": {
+    "title": "Billing",
+    "subtitle": "Each uploaded case is charged {{percent}}% of its price to your balance. Top up before each payment day.",
+    "balance": "Balance",
+    "amountDue": "Amount due",
+    "nextPaymentDay": "Next payment day",
+    "paymentPeriod": "Payment period",
+    "topUp": "Top up",
+    "topUpAmount": "Amount to add (SDG)",
+    "topUpTitle": "Top up balance",
+    "topUpLabel": "Add {{amount}} SDG to your balance",
+    "topUpSuccess": "Balance topped up",
+    "payDue": "Pay amount due",
+    "blocked": "Uploads are paused: {{amount}} SDG has been due since {{since}}. Top up to resume.",
+    "grace": "{{amount}} SDG is due. Uploads pause on {{date}} if it is not paid.",
+    "noPlanTitle": "Choose a payment period",
+    "noPlanBody": "Pick how often you settle your balance. A system admin will approve it, then uploaded cases are charged to your balance automatically.",
+    "pendingBody": "You asked for payment every {{count}} days. It is waiting for approval by a system admin.",
+    "rejectedBody": "Your requested payment period was not approved: {{reason}}",
+    "request": "Submit for approval",
+    "changePeriod": "Change period",
+    "requested": "Payment period submitted for approval",
+    "history": "Balance history",
+    "noHistory": "No balance activity yet",
+    "settled": "Covered",
+    "unsettled": "Awaiting payment",
+    "columns": {
+      "date": "Date",
+      "type": "Type",
+      "note": "Details",
+      "amount": "Amount",
+      "balanceAfter": "Balance"
+    }
+  },
+  "onboarding": {
+    "title": "How often will you pay?",
+    "subtitle": "Your balance is settled on this cycle. A system admin approves it before it starts.",
+    "skip": "Decide later"
+  },
+  "admin": {
+    "title": "Center billing",
+    "subtitle": "Approve payment periods and manage center balances.",
+    "pending": "Awaiting approval",
+    "all": "All accounts",
+    "requestedPeriod": "Requested",
+    "activePeriod": "Active period",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "approved": "Payment period approved",
+    "rejected": "Payment period rejected",
+    "adjust": "Adjust balance",
+    "adjustAmount": "Amount (SDG, negative to charge)",
+    "adjustNote": "Note (e.g. bank transfer ref)",
+    "adjusted": "Balance adjusted",
+    "viewHistory": "History",
+    "empty": "No centers here",
+    "blocked": "Uploads paused",
+    "overdue": "Overdue"
+  },
+  "rates": {
+    "title": "Radiologist rates",
+    "subtitle": "Set each radiologist's share of the case price. Changes are recorded and the radiologist is notified.",
+    "policy": "Studies: default {{studyDefault}}%, max {{studyMax}}% (center pays {{commission}}%). Second opinions: {{soMin}}-{{soMax}}%, or {{sub}}% for certified sub-specialists on {{modalities}}; platform keeps {{platform}}%.",
+    "radiologist": "Radiologist",
+    "studyShare": "Study share",
+    "soShare": "Second-opinion share",
+    "subspecialist": "Sub-specialist",
+    "certificate": "Certificate",
+    "custom": "custom",
+    "default": "default",
+    "edit": "Edit rates",
+    "editTitle": "Rates for {{name}}",
+    "reason": "Reason (e.g. promotion after review)",
+    "saved": "Rates updated",
+    "history": "History",
+    "noHistory": "No changes yet",
+    "search": "Search radiologists",
+    "certificateRequired": "Enter the certificate to mark a sub-specialist"
+  }
+}

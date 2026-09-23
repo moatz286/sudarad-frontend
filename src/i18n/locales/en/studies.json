@@ -53,7 +53,7 @@
     "failedToDelete": "Failed to delete study. Please try again.",
     "failedToUpdate": "Failed to update study. Please try again.",
     "studyPayment": "Study Payment",
-    "payAmountLabel": "Pay SDG {{price}} for study {{uid}}."
+    "payAmountLabel": "Pay the platform commission (SDG {{price}}) for study {{uid}}."
   },
   "details": {
     "back": "Back",

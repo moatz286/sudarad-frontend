@@ -7,7 +7,7 @@
  */
 import api from './axios';
 
-export type PaymentPurpose = 'STUDY_PAYMENT' | 'SECOND_OPINION_FEE' | 'LIBRARY_SUBSCRIPTION';
+export type PaymentPurpose = 'STUDY_PAYMENT' | 'SECOND_OPINION_FEE' | 'LIBRARY_SUBSCRIPTION' | 'CENTER_TOPUP';
 export type PaymentStatus = 'PENDING_OTP' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
 export interface Payment {
@@ -42,6 +42,12 @@ export const paymentsApi = {
   initiateSecondOpinionPayment: (secondOpinionId: string, accountId: string) =>
     api
       .post<{ data: Payment }>('/payments/second-opinion/initiate', { secondOpinionId, accountId })
+      .then((r) => extract<Payment>(r.data)),
+
+  /** Tops up the center's billing balance (centers with an approved payment period only). */
+  initiateCenterTopup: (amount: number, accountId: string) =>
+    api
+      .post<{ data: Payment }>('/payments/center-topup/initiate', { amount, accountId })
       .then((r) => extract<Payment>(r.data)),
 
   /** Starts a payment for a teaching-library subscription plan. This is the only way to grant a subscription — there is no free-subscribe path. */

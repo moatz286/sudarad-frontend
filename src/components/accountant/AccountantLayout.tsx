@@ -7,6 +7,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import {
   LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
   LogOut, Menu, X, ChevronLeft, ChevronRight, Bell,
+  Wallet,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
@@ -16,6 +17,7 @@ const NAV = [
   { to: '/accountant/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/accountant/receipts',  labelKey: 'nav.receipts',  icon: Receipt },
   { to: '/accountant/payouts',   labelKey: 'nav.payouts',   icon: Banknote },
+  { to: '/accountant/billing',   labelKey: 'nav.centerBilling', icon: Wallet },
   { to: '/accountant/centers',   labelKey: 'nav.centers',   icon: Building2 },
   { to: '/accountant/audit-log', labelKey: 'nav.auditLog',  icon: FileText },
   { to: '/accountant/messages',  labelKey: 'nav.messages',  icon: MessageSquare },
