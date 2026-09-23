@@ -96,6 +96,26 @@ describe('accountantApi', () => {
 
       expect(result.status).toBe('CANCELLED');
     });
+
+    it('payPayoutViaBravo POSTs the pay-bravo endpoint', async () => {
+      mock.onPost('/accountant/payouts/payout-1/pay-bravo').reply(200, {
+        data: { id: 'payout-1', status: 'COMPLETED', payoutMethod: 'BRAVO' },
+      });
+
+      const result = await accountantApi.payPayoutViaBravo('payout-1');
+
+      expect(result.status).toBe('COMPLETED');
+    });
+
+    it('checkPayoutBravoStatus POSTs the bravo-status endpoint', async () => {
+      mock.onPost('/accountant/payouts/payout-1/bravo-status').reply(200, {
+        data: { id: 'payout-1', status: 'PROCESSING' },
+      });
+
+      const result = await accountantApi.checkPayoutBravoStatus('payout-1');
+
+      expect(result.status).toBe('PROCESSING');
+    });
   });
 
   describe('receipt review', () => {

@@ -331,6 +331,8 @@ export interface RadiologistProfileData extends BaseProfile {
   title?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  /** Bravo wallet number payouts are credited to (8-15 digits). */
+  bravoWalletId?: string;
   nationalId?: string;
 }
 
@@ -374,6 +376,8 @@ export interface UpdateRadiologistProfilePayload {
   avatarUrl?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  /** Bravo wallet number payouts are credited to (8-15 digits). */
+  bravoWalletId?: string;
   certificate?: string;
   onboardingComplete?: boolean;
 }

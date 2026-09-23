@@ -75,7 +75,10 @@
     "bioPlaceholder": "Share your expertise, reporting interests, and turnaround strengths.",
     "signatureUrl": "Signature URL",
     "accountNumber": "Account Number",
-    "accountNumberPlaceholder": "Bank account number for receiving payments"
+    "accountNumberPlaceholder": "Bank account number for receiving payments",
+    "bravoWalletId": "Bravo Wallet Number",
+    "bravoWalletIdPlaceholder": "Wallet number your payouts are sent to",
+    "bravoWalletIdInvalid": "Enter an 8-15 digit Bravo wallet number"
   },
   "summary": {
     "title": "Profile Summary",

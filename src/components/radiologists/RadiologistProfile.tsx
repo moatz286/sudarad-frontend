@@ -8,6 +8,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CreditCard,
+  Wallet,
   FileBadge2,
   LoaderCircle,
   Mail,
@@ -116,6 +117,7 @@ const RadiologistProfile: React.FC = () => {
       avatarUrl: '',
       signatureUrl: '',
       accountNumber: '',
+      bravoWalletId: '',
     },
   });
 
@@ -147,6 +149,7 @@ const RadiologistProfile: React.FC = () => {
       avatarUrl: data.avatarUrl || '',
       signatureUrl: data.signatureUrl || '',
       accountNumber: data.accountNumber || '',
+      bravoWalletId: data.bravoWalletId || '',
     });
   }, [reset]);
 
@@ -189,6 +192,8 @@ const RadiologistProfile: React.FC = () => {
         specialInterests: parseCommaSeparated(data.specialInterestsInput || ''),
         bio: data.bio?.trim(),
         accountNumber: data.accountNumber?.trim(),
+        // Backend validates it as 8-15 digits, so an empty field is omitted rather than sent as ''
+        bravoWalletId: data.bravoWalletId?.trim() || undefined,
         // Only include URL fields when they have a value — backend validates them as URLs
         ...(avatarUrl ? { avatarUrl } : {}),
         ...(signatureUrl ? { signatureUrl } : {}),
@@ -570,6 +575,21 @@ const RadiologistProfile: React.FC = () => {
                   className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
                   placeholder={t('profile:form.accountNumberPlaceholder')}
                 />
+              </div>
+
+              <div className="md:col-span-2">
+                <label htmlFor="radiologist-bravo-wallet" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <Wallet size={14} />
+                  {t('profile:form.bravoWalletId')}
+                </label>
+                <input
+                  id="radiologist-bravo-wallet"
+                  inputMode="numeric"
+                  {...register('bravoWalletId', { pattern: { value: /^\d{8,15}$/, message: t('profile:form.bravoWalletIdInvalid') } })}
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
+                  placeholder={t('profile:form.bravoWalletIdPlaceholder')}
+                />
+                {errors.bravoWalletId && <p className="mt-1 text-xs text-rose-600">{errors.bravoWalletId.message}</p>}
               </div>
             </div>
           </form>

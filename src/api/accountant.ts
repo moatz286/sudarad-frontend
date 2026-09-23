@@ -26,10 +26,15 @@ export interface AccountantPayout {
   id: string;
   createdAt: string;
   amount: number;
-  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  /** PROCESSING = a Bravo wallet transfer is in flight or its outcome is unknown; settle it with checkPayoutBravoStatus. */
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
   referenceId?: string | null;
   paidAt?: string | null;
-  radiologist?: { user?: { firstName: string; lastName: string } };
+  payoutMethod?: 'MANUAL' | 'BRAVO' | null;
+  walletAccountId?: string | null;
+  gatewayTransactionId?: string | null;
+  lastResponseMessage?: string | null;
+  radiologist?: { bravoWalletId?: string | null; user?: { firstName: string; lastName: string } };
 }
 
 export interface AccountantDashboardStats {
@@ -108,6 +113,12 @@ export const accountantApi = {
     api.patch(`${BASE}/payouts/${id}/complete`, { notes }).then(r => r.data?.data ?? r.data),
   cancelPayout: (id: string): Promise<AccountantPayout> =>
     api.patch(`${BASE}/payouts/${id}/cancel`).then(r => r.data?.data ?? r.data),
+  /** Sends a PENDING payout to the radiologist's Bravo wallet (creditWallet). A 504/409 means the outcome is unknown — reconcile with checkPayoutBravoStatus, never pay again. */
+  payPayoutViaBravo: (id: string): Promise<AccountantPayout> =>
+    api.post(`${BASE}/payouts/${id}/pay-bravo`).then(r => r.data?.data ?? r.data),
+  /** Settles a PROCESSING Bravo payout from Bravo's checkStatus. */
+  checkPayoutBravoStatus: (id: string): Promise<AccountantPayout> =>
+    api.post(`${BASE}/payouts/${id}/bravo-status`).then(r => r.data?.data ?? r.data),
 
   // Centers
   listCenters: (): Promise<MedicalCenter[]> =>

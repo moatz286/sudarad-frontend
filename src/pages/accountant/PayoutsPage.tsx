@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, CheckCircle2, XCircle, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, CheckCircle2, XCircle, Filter, ChevronLeft, ChevronRight, Wallet, RefreshCw } from 'lucide-react';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantPayout } from '../../api/accountant';
 import type { Radiologist } from '../../types';
@@ -8,9 +8,11 @@ import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import Button from '../../components/common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
+import { getErrorMessage } from '../../lib/utils';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   'bg-amber-100 text-amber-700',
+  PROCESSING: 'bg-sky-100 text-sky-700',
   COMPLETED: 'bg-emerald-100 text-emerald-700',
   CANCELLED: 'bg-slate-100 text-slate-600',
 };
@@ -77,12 +79,56 @@ export default function PayoutsPage() {
     catch { toast.error('Failed'); }
   };
 
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const payViaBravo = async (p: AccountantPayout) => {
+    const wallet = p.radiologist?.bravoWalletId;
+    if (!wallet) { toast.error('This radiologist has no Bravo wallet number on file'); return; }
+    if (!window.confirm(`Send ${formatCurrency(p.amount)} to Bravo wallet ******${wallet.slice(-4)}? This moves real money from the settlement account.`)) return;
+    setBusyId(p.id);
+    try {
+      const res = await accountantApi.payPayoutViaBravo(p.id);
+      if (res.status === 'COMPLETED') toast.success('Paid to Bravo wallet');
+      else toast.info('Transfer submitted — check its status shortly');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Bravo transfer failed'));
+    } finally { setBusyId(null); load(); }
+  };
+
+  const checkBravo = async (id: string) => {
+    setBusyId(id);
+    try {
+      const res = await accountantApi.checkPayoutBravoStatus(id);
+      if (res.status === 'COMPLETED') toast.success('Transfer confirmed');
+      else if (res.status === 'PENDING') toast.warn('Bravo has no record of the transfer — the payout is pending again');
+      else toast.info('Still processing at Bravo — try again later');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Status check failed'));
+    } finally { setBusyId(null); load(); }
+  };
+
+  const actions = (p: AccountantPayout) => {
+    if (p.status === 'PENDING') return (
+      <div className="flex shrink-0 gap-1.5">
+        <Button variant="ghost" icon size="sm" onClick={() => payViaBravo(p)} disabled={busyId === p.id || !p.radiologist?.bravoWalletId}
+          title={p.radiologist?.bravoWalletId ? 'Pay via Bravo wallet' : 'No Bravo wallet on file'} className="rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50"><Wallet size={15} /></Button>
+        <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete (paid manually)" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
+        <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
+      </div>
+    );
+    if (p.status === 'PROCESSING') return (
+      <Button variant="ghost" icon size="sm" onClick={() => checkBravo(p.id)} disabled={busyId === p.id} title="Check Bravo status"
+        className="rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50"><RefreshCw size={15} className={busyId === p.id ? 'animate-spin' : ''} /></Button>
+    );
+    return null;
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Filter size={16} className="text-slate-400" />
-          {['', 'PENDING', 'COMPLETED', 'CANCELLED'].map(s => (
+          {['', 'PENDING', 'PROCESSING', 'COMPLETED', 'CANCELLED'].map(s => (
             <Button key={s} variant="ghost" size="xs" onClick={() => setFilter(s)}
               className={filter === s ? 'bg-emerald-600 text-white hover:bg-emerald-600' : 'bg-slate-100 border border-slate-200 text-slate-600 hover:border-emerald-300'}>
               {s || 'All'}
@@ -113,15 +159,13 @@ export default function PayoutsPage() {
                   <td className="px-4 py-3">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_BADGE[p.status]}`}>{p.status}</span>
                   </td>
-                  <td className="px-4 py-3 text-slate-500 font-mono text-xs">{p.referenceId ?? '—'}</td>
+                  <td className="px-4 py-3 text-slate-500 font-mono text-xs">
+                    {p.gatewayTransactionId ? <span title="Bravo transaction">Bravo: {p.gatewayTransactionId}</span> : (p.referenceId ?? '—')}
+                    {p.status !== 'COMPLETED' && p.lastResponseMessage && <p className="font-sans text-rose-600">{p.lastResponseMessage}</p>}
+                  </td>
                   <td className="px-4 py-3 text-slate-500">{p.paidAt ? format(new Date(p.paidAt), 'dd MMM yyyy', { locale: dateFnsLocale() }) : '—'}</td>
                   <td className="px-4 py-3">
-                    {p.status === 'PENDING' && (
-                      <div className="flex gap-1.5">
-                        <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
-                        <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
-                      </div>
-                    )}
+                    {actions(p)}
                   </td>
                 </tr>
               ))}
@@ -143,15 +187,12 @@ export default function PayoutsPage() {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-sm text-slate-700">{formatCurrency(p.amount)}</span>
-                  {p.status === 'PENDING' && (
-                    <div className="flex shrink-0 gap-1.5">
-                      <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
-                      <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
-                    </div>
-                  )}
+                  {actions(p)}
                 </div>
-                {(p.referenceId || p.paidAt) && (
+                {p.status !== 'COMPLETED' && p.lastResponseMessage && <p className="text-xs text-rose-600">{p.lastResponseMessage}</p>}
+                {(p.referenceId || p.gatewayTransactionId || p.paidAt) && (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    {p.gatewayTransactionId && <span className="font-mono">Bravo: {p.gatewayTransactionId}</span>}
                     {p.referenceId && <span className="font-mono">Ref: {p.referenceId}</span>}
                     {p.paidAt && <span>Paid: {format(new Date(p.paidAt), 'dd MMM yyyy', { locale: dateFnsLocale() })}</span>}
                   </div>

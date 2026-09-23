@@ -75,7 +75,10 @@
     "bioPlaceholder": "شارك خبرتك واهتماماتك في إعداد التقارير ونقاط قوتك في زمن الإنجاز.",
     "signatureUrl": "رابط التوقيع",
     "accountNumber": "رقم الحساب",
-    "accountNumberPlaceholder": "رقم الحساب البنكي لاستلام المدفوعات"
+    "accountNumberPlaceholder": "رقم الحساب البنكي لاستلام المدفوعات",
+    "bravoWalletId": "رقم محفظة برافو",
+    "bravoWalletIdPlaceholder": "رقم المحفظة التي تُحوَّل إليها مستحقاتك",
+    "bravoWalletIdInvalid": "أدخل رقم محفظة برافو من 8 إلى 15 رقمًا"
   },
   "summary": {
     "title": "ملخص الملف الشخصي",
