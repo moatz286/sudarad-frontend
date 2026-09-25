@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.sudarad.app",
+      "sha256_cert_fingerprints": [
+        "80:48:FD:1A:2A:26:9D:CC:80:7D:26:15:30:9D:50:01:0D:AA:9C:DF:84:32:6A:CE:06:6C:32:D8:FE:F2:2F:EA"
+      ]
+    }
+  }
+]
