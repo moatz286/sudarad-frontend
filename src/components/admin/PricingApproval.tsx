@@ -241,7 +241,7 @@ const PricingApproval: React.FC = () => {
                           <h3 className="font-semibold text-secondary-900">{request.center.name}</h3>
                         </div>
                         <div className="flex items-center gap-4 text-sm">
-                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg">
+                          <span className="px-2 py-1 bg-blue-100 text-blue-300 rounded-lg">
                             {modalities.includes(request.modality)
                               ? t(`admin:pricingApproval.modalities.${request.modality}`)
                               : request.modality}

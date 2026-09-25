@@ -53,8 +53,8 @@ export const EditStudyModal: React.FC<EditStudyModalProps> = ({
         className: 'rounded-2xl',
       }}
     >
-      <DialogTitle className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span className="text-xl font-semibold">Edit Study</span>
+      <DialogTitle className="flex items-center justify-between border-b border-gray-200 pb-3">
+        <span className="text-xl font-semibold text-gray-800">Edit Study</span>
         <IconButton onClick={onClose} size="small">
           <X size={20} />
         </IconButton>

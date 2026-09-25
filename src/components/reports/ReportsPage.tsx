@@ -390,7 +390,7 @@ const TemplatesTab: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-slate-900 truncate">{tpl.title}</span>
                   {tpl.isDefault && (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">{t('reports:templates.default')}</span>
+                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-300">{t('reports:templates.default')}</span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2 flex-wrap">
@@ -672,7 +672,7 @@ const ReportsPage: React.FC = () => {
               onClick={() => setShowFilters(v => !v)}
               className={`gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                 hasActiveFilters
-                  ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-50'
+                  ? 'border-blue-300 bg-blue-50 text-blue-300 hover:bg-blue-50'
                   : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -823,7 +823,7 @@ const ReportsPage: React.FC = () => {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {isApproved && (
-                        <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                        <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-300">
                           <CheckCircle2 size={11} />
                           {t('reports:list.card.approved')}
                         </span>

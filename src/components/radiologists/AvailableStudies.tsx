@@ -75,7 +75,7 @@ const AvailableStudies: React.FC = () => {
         className="card flex flex-col gap-4 p-5"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
+          <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-300">
             {study.modality}
           </span>
           {study.isUrgent && (

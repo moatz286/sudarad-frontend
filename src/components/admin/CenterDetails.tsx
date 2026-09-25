@@ -209,7 +209,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       case 'urgent':
         return 'bg-red-100 text-red-700';
       default:
-        return 'bg-blue-100 text-blue-700';
+        return 'bg-blue-100 text-blue-300';
     }
   };
 

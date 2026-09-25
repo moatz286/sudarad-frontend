@@ -95,7 +95,7 @@ const Collaboration: React.FC = () => {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="flex items-center gap-3 rounded-2xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-700"
+            className="flex items-center gap-3 rounded-2xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-300"
           >
             <Users size={16} className="shrink-0" />
             Consultation updated: {consultationUpdate.status ?? 'status changed'}

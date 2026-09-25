@@ -262,7 +262,7 @@ const RadiologistDashboard: React.FC = () => {
             <Button
               variant="link"
               onClick={() => navigate('/radiologist/my-studies')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 hover:text-blue-400"
             >
               {t('dashboard:radiologist.activeStudies.viewAll')}
             </Button>
@@ -370,7 +370,7 @@ const RadiologistDashboard: React.FC = () => {
                           <span className={cn(
                             'shrink-0 text-[11px] font-semibold rounded-full px-2.5 py-0.5',
                             accepted
-                              ? 'bg-blue-100 text-blue-700'
+                              ? 'bg-blue-100 text-blue-300'
                               : 'bg-orange-100 text-orange-700'
                           )}>
                             {accepted ? t('dashboard:radiologist.consultations.statusActive') : t('dashboard:radiologist.consultations.statusPending')}

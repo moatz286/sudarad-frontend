@@ -50,7 +50,7 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const { t } = useTranslation(['reports']);
   const map: Record<string, string> = {
     PENDING: 'bg-amber-100 text-amber-700',
-    ACCEPTED: 'bg-blue-100 text-blue-700',
+    ACCEPTED: 'bg-blue-100 text-blue-300',
     IN_PROGRESS: 'bg-indigo-100 text-indigo-700',
     COMPLETED: 'bg-green-100 text-green-700',
     REJECTED: 'bg-red-100 text-red-700',
@@ -458,7 +458,7 @@ const SOCard: React.FC<{
               variant="ghost"
               size="xs"
               onClick={() => setModal('respond')}
-              className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+              className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-300 hover:bg-blue-100"
             >
               <MessageSquarePlus size={13} /> {t('reports:secondOpinions.respond')}
             </Button>

@@ -705,7 +705,7 @@ const StudyUpload: React.FC = () => {
               {t('studies:upload.subtitle')}
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-700">
+          <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-300">
             <UploadCloud size={18} />
             <span className="text-sm font-medium">{t('studies:upload.batchUpload')}</span>
           </div>
@@ -721,7 +721,7 @@ const StudyUpload: React.FC = () => {
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
             <div className="flex items-center gap-3">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-              <p className="text-blue-700">{t('studies:upload.extractingMetadata')}</p>
+              <p className="text-blue-300">{t('studies:upload.extractingMetadata')}</p>
             </div>
           </div>
         )}
@@ -758,7 +758,7 @@ const StudyUpload: React.FC = () => {
                   type="button"
                   variant="link"
                   onClick={() => navigate('/center/study-requests/new')}
-                  className="gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+                  className="gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-400"
                 >
                   <Plus size={14} />
                   {t('studies:upload.newRequest')}
@@ -797,7 +797,7 @@ const StudyUpload: React.FC = () => {
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-secondary-900 group-hover:text-blue-700">{req.patientName}</p>
+                        <p className="font-semibold text-secondary-900 group-hover:text-blue-400">{req.patientName}</p>
                         <p className="text-sm text-secondary-500 mt-0.5">
                           {req.modality}{req.modalitySubtype ? ` · ${req.modalitySubtype}` : ''}
                           {req.patientAge ? ` · ${req.patientAge}y` : ''}
@@ -822,7 +822,7 @@ const StudyUpload: React.FC = () => {
         {linkedRequest && (
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+              <p className="flex items-center gap-2 text-blue-300 font-semibold text-sm">
                 <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
                 {t('studies:upload.studyRequestFor', { patientName: linkedRequest.patientName })}
               </p>
@@ -831,7 +831,7 @@ const StudyUpload: React.FC = () => {
                   type="button"
                   variant="link"
                   onClick={() => setLinkedRequest(null)}
-                  className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-2"
+                  className="text-xs text-blue-600 hover:text-blue-400 underline underline-offset-2"
                 >
                   {t('studies:upload.change')}
                 </Button>
@@ -872,7 +872,7 @@ const StudyUpload: React.FC = () => {
                     <p className="mt-2 text-sm text-secondary-500">
                       {t('studies:upload.chooseFilesHint')}
                     </p>
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-blue-300 shadow-sm">
                       <FolderOpen size={16} />
                       {t('studies:upload.browseFiles')}
                     </div>
@@ -958,7 +958,7 @@ const StudyUpload: React.FC = () => {
                       type="button"
                       variant="link"
                       onClick={() => extractAllMetadata(files)}
-                      className="text-sm text-blue-600 hover:text-blue-700"
+                      className="text-sm text-blue-600 hover:text-blue-400"
                     >
                       {t('studies:upload.reExtractMetadata')}
                     </Button>
@@ -1233,7 +1233,7 @@ const StudyUpload: React.FC = () => {
                   <p>✓ {t('studies:upload.autoFillStudyDescription')}</p>
                 </div>
                 <div className="mt-4 p-3 bg-blue-50 rounded-xl">
-                  <p className="text-xs text-blue-700">
+                  <p className="text-xs text-blue-300">
                     {t('studies:upload.autoFillHint')}
                   </p>
                 </div>

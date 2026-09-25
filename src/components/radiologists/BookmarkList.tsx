@@ -131,7 +131,7 @@ const BookmarkList: React.FC = () => {
                   <Calendar size={12} />
                   <span>{t('bookmarks.savedOn', { date: format(new Date(bookmark.createdAt), 'MMM dd, yyyy', { locale: dateFnsLocale() }) })}</span>
                 </div>
-                <Link to={`/radiologist/studies/${bookmark.studyId}`} className="text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                <Link to={`/radiologist/studies/${bookmark.studyId}`} className="text-blue-600 hover:text-blue-400 flex items-center gap-1">
                   {t('bookmarks.view')} <Eye size={14} />
                 </Link>
               </div>

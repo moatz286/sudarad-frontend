@@ -118,8 +118,25 @@
   --color-secondary-950: #020617;
 }
 
-/* Light-mode palette — applied when <html class="light"> */
-:root.light {
+/*
+  Light-mode palette — applied when <html class="light">, and *also*
+  scoped to `.MuiDialog-paper`.
+
+  Every MUI Dialog in the app renders on a plain white Paper (no MUI dark
+  theme is configured — see App.tsx's createTheme()), but the `@theme`
+  block above remaps slate/blue/secondary/etc. for the app's normally-dark
+  page background. A component that uses those utility classes inside a
+  Dialog — e.g. `text-slate-800` (meant to be near-black body text on a
+  light surface) — instead renders using the DARK-mode value of slate-800
+  (near-white), producing invisible or badly-inverted text purely because
+  of which surface it happens to be on, not anything about the component
+  itself. Re-applying this same light-mode variable set to
+  `.MuiDialog-paper` makes every dialog's existing (and future) slate,
+  secondary, etc. classes resolve correctly without having to hunt down
+  and patch each call site individually.
+*/
+:root.light,
+.MuiDialog-paper {
   --color-slate-50:  #f8fafc;
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
@@ -211,6 +228,19 @@
 /* Hardcoded component overrides for light mode */
 .light body {
   background-color: #f8fafc;
+  color: #1e293b;
+}
+
+/*
+  Baseline text color for MUI dialogs (see the `.MuiDialog-paper` variable
+  scoping above): without this, an element inside a dialog that sets no
+  color of its own (a bare <p>, a <DialogTitle><span>…) inherits the
+  global `body { color: #e5e7eb }` set below for the dark page — a light
+  gray that's just as illegible on the dialog's white Paper. Only `color`
+  is set here, not `background-color` — the Paper is already white by
+  MUI's own default, so there's nothing to correct there.
+*/
+.MuiDialog-paper {
   color: #1e293b;
 }
 

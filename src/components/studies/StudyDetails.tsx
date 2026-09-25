@@ -890,7 +890,7 @@ const StudyDetails: React.FC = () => {
       <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">{t('studies:details.caseSummary')}</p>
+            <p className="text-sm font-semibold text-blue-300">{t('studies:details.caseSummary')}</p>
             <p className="mt-1 text-secondary-700">
               {t('studies:details.caseSummaryText', {
                 patientName: study.patientName,
@@ -1456,7 +1456,7 @@ const StudyDetails: React.FC = () => {
                                           ? 'bg-secondary-100 text-secondary-500'
                                           : pendingAcceptance
                                           ? 'bg-orange-100 text-orange-700'
-                                          : 'bg-blue-100 text-blue-700'
+                                          : 'bg-blue-100 text-blue-300'
                                       )}>
                                         {c.isResolved ? t('studies:details.resolved') : pendingAcceptance ? t('studies:details.pending') : t('studies:details.active')}
                                       </span>
@@ -1528,7 +1528,7 @@ const StudyDetails: React.FC = () => {
                               'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold',
                               activeConsultation.isResolved
                                 ? 'bg-secondary-100 text-secondary-500'
-                                : 'bg-blue-100 text-blue-700'
+                                : 'bg-blue-100 text-blue-300'
                             )}>
                               {activeConsultation.isResolved ? t('studies:details.resolved') : t('studies:details.active')}
                             </span>

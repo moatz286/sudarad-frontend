@@ -428,7 +428,7 @@ const RadiologistManagement: React.FC = () => {
                       href={selectedRadiologist.certificate}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700"
+                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-400"
                     >
                       <FileText size={18} />
                       {t('admin:radiologistManagement.viewCertificate')}

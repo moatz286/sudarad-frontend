@@ -93,16 +93,16 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
     <Dialog open={open} onClose={handleClose} PaperProps={{ className: 'rounded-2xl p-1 w-full max-w-sm' }}>
       <DialogTitle className="flex items-center gap-2 pb-1">
         <Smartphone className="text-blue-600" size={22} />
-        <span className="text-lg font-semibold">{title}</span>
+        <span className="text-lg font-semibold text-gray-800">{title}</span>
       </DialogTitle>
 
       <DialogContent>
-        <p className="text-sm text-secondary-500 mb-4">{amountLabel}</p>
+        <p className="text-sm text-gray-500 mb-4">{amountLabel}</p>
 
         {step === 'account' && (
           <form id="payment-otp-account-form" onSubmit={handleRequestOtp} className="space-y-3">
             <div>
-              <label htmlFor="payment-account-id" className="block text-xs font-medium text-secondary-600 mb-1">
+              <label htmlFor="payment-account-id" className="block text-xs font-medium text-gray-600 mb-1">
                 Wallet / phone number
               </label>
               <input
@@ -114,21 +114,21 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
                 onChange={(e) => setAccountId(e.target.value.trim())}
                 placeholder="e.g. 0115979161"
                 autoFocus
-                className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+                className="w-full text-sm border border-gray-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
               />
             </div>
-            <p className="text-xs text-secondary-400">You'll receive a one-time code on this wallet to authorize the payment.</p>
+            <p className="text-xs text-gray-400">You'll receive a one-time code on this wallet to authorize the payment.</p>
           </form>
         )}
 
         {step === 'otp' && (
           <form id="payment-otp-confirm-form" onSubmit={handleConfirm} className="space-y-3">
-            <div className="flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
               <ShieldCheck size={16} />
               Code sent to {payment?.maskedAccountId ?? 'your wallet'}
             </div>
             <div>
-              <label htmlFor="payment-otp" className="block text-xs font-medium text-secondary-600 mb-1">
+              <label htmlFor="payment-otp" className="block text-xs font-medium text-gray-600 mb-1">
                 One-time code
               </label>
               <input
@@ -140,10 +140,10 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
                 onChange={(e) => setOtp(e.target.value.trim())}
                 placeholder="12345"
                 autoFocus
-                className="w-full text-sm border border-secondary-200 rounded-xl px-3 py-2.5 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+                className="w-full text-sm border border-gray-300 rounded-xl px-3 py-2.5 tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
               />
               {payment && payment.attemptsRemaining < 5 && (
-                <p className="text-xs text-amber-600 mt-1">{payment.attemptsRemaining} attempt(s) remaining.</p>
+                <p className="text-xs text-amber-800 mt-1">{payment.attemptsRemaining} attempt(s) remaining.</p>
               )}
             </div>
           </form>
@@ -152,8 +152,8 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
         {step === 'success' && (
           <div className="text-center py-4 space-y-2">
             <CheckCircle2 size={40} className="text-emerald-500 mx-auto" />
-            <p className="font-medium text-secondary-800">Payment successful</p>
-            {payment?.transactionId && <p className="text-xs text-secondary-400">Ref: {payment.transactionId}</p>}
+            <p className="font-medium text-gray-800">Payment successful</p>
+            {payment?.transactionId && <p className="text-xs text-gray-400">Ref: {payment.transactionId}</p>}
           </div>
         )}
 

@@ -25,7 +25,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   warning: 'bg-amber-600 hover:bg-amber-700 text-white',
   success: 'bg-emerald-600 hover:bg-emerald-700 text-white',
   info: 'bg-indigo-600 hover:bg-indigo-700 text-white',
-  link: 'text-blue-600 hover:text-blue-700 bg-transparent',
+  link: 'text-blue-600 hover:text-blue-400 bg-transparent',
 };
 
 // sm has no explicit font-size, matching the original (which never set one —

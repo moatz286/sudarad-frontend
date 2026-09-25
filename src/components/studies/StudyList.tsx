@@ -336,7 +336,7 @@ const StudyList: React.FC = () => {
       <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">{t('studies:list.queueOverview')}</p>
+            <p className="text-sm font-semibold text-blue-300">{t('studies:list.queueOverview')}</p>
             <p className="mt-1 text-secondary-700">
               {t('studies:list.matchedFilters', { count: meta.total })}
             </p>
@@ -507,7 +507,7 @@ const StudyList: React.FC = () => {
                             <Button
                               variant="link"
                               onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
-                              className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                              className="text-sm font-medium text-blue-600 hover:text-blue-400"
                             >
                               {t('studies:list.clearFilters')}
                             </Button>
@@ -581,7 +581,7 @@ const StudyList: React.FC = () => {
                       <Button
                         variant="link"
                         onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
-                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                        className="text-sm font-medium text-blue-600 hover:text-blue-400"
                       >
                         {t('studies:list.clearFilters')}
                       </Button>

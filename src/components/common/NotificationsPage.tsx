@@ -320,7 +320,7 @@ const NotificationsPage: React.FC = () => {
                     <Button
                       variant="link"
                       onClick={() => markAsRead(notification.id)}
-                      className="mt-3 text-xs text-blue-600 hover:text-blue-700"
+                      className="mt-3 text-xs text-blue-600 hover:text-blue-400"
                     >
                       {t('notifications:markAsRead')}
                     </Button>
