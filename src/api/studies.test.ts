@@ -449,38 +449,39 @@ describe('studies api', () => {
   });
 
   describe('release workflow', () => {
-    it('getPendingRelease sends default page/limit params and unwraps a double-enveloped page', async () => {
+    it('getPendingRelease sends default page/limit params and reads data + meta from the single-enveloped response', async () => {
+      // The backend's TransformInterceptor wraps the service's { data, meta }
+      // result as { data: [...], meta: {...} } — ONE level, not a double
+      // { data: { data, meta } } wrap. A prior bug had the service return a
+      // flat { data, total, page, limit } instead of { data, meta }, which
+      // the interceptor's generic passthrough silently reduced to just
+      // { data: [...] } (total/page/limit have no home in the envelope),
+      // crashing PendingReleaseList.tsx on an undefined `items`.
       mock.onGet('/studies/pending-release').reply((config) => {
         expect(config.params).toEqual({ page: 1, limit: 20 });
-        return [200, { data: { data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 } }];
+        return [200, { data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } }];
       });
 
       const result = await getPendingRelease();
 
-      expect(result).toEqual({ data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 });
+      expect(result).toEqual({ data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } });
     });
 
     it('getPendingRelease forwards custom page/limit', async () => {
       mock.onGet('/studies/pending-release').reply((config) => {
         expect(config.params).toEqual({ page: 3, limit: 5 });
-        return [200, { data: { data: [], total: 0, page: 3, limit: 5 } }];
+        return [200, { data: [], meta: { total: 0, page: 3, limit: 5, totalPages: 0 } }];
       });
 
       await getPendingRelease(3, 5);
     });
 
-    it('getPendingRelease over-unwraps a single-enveloped (non-double-wrapped) response', async () => {
-      // Edge case worth flagging: extractData unwraps ANY object that has a
-      // 'data' key, not just an outer axios envelope. If the backend ever
-      // returned the pagination object directly (one level, not
-      // double-wrapped as `{ data: { data, total, page, limit } }`),
-      // extractData would treat that object's own `data` array as the thing
-      // to unwrap and silently drop total/page/limit.
-      mock.onGet('/studies/pending-release').reply(200, { data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 });
+    it('getPendingRelease falls back to a derived meta when the backend omits it', async () => {
+      mock.onGet('/studies/pending-release').reply(200, { data: [{ studyId: 's1' }] });
 
       const result = await getPendingRelease();
 
-      expect(result).toEqual([{ studyId: 's1' }]);
+      expect(result).toEqual({ data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } });
     });
 
     it('getReleaseStatus GETs the release endpoint', async () => {

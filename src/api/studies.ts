@@ -243,9 +243,11 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
 };
 
 /** Studies in the caller's own center with a finalized report awaiting release to the patient. */
-export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; total: number; page: number; limit: number }> => {
+export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; meta: StudyListMeta }> => {
   const response = await api.get('/studies/pending-release', { params: { page, limit } });
-  return extractData(response);
+  const data = extractData<PendingReleaseItem[]>(response);
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page, limit, totalPages: 1 };
+  return { data, meta };
 };
 
 export const getReleaseStatus = async (studyId: string): Promise<ReleaseStatusInfo> => {

@@ -189,8 +189,8 @@ const Layout: React.FC = () => {
     if (!isCenterAdmin) return;
     const fetchPendingRelease = async () => {
       try {
-        const { total } = await getPendingRelease(1, 1);
-        setPendingReleaseCount(total);
+        const { meta } = await getPendingRelease(1, 1);
+        setPendingReleaseCount(meta.total);
       } catch {
         // silent — badge just stays at its last value
       }
