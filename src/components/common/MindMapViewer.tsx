@@ -15,10 +15,11 @@ const BG_GRADIENTS = [
 
 const DOT_COLORS = ['bg-blue-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400', 'bg-amber-400', 'bg-cyan-400'];
 
-/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. */
+/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. Tolerates malformed/legacy data (missing `children`) since `data` is stored as an unvalidated JSON blob server-side — a bad record must not crash the whole page. */
 const flattenNodes = (node: MindMapNode, path: string[] = []): { node: MindMapNode; path: string[]; depth: number }[] => {
-  const current = { node, path: [...path, node.id], depth: path.length };
-  return [current, ...node.children.flatMap(child => flattenNodes(child, [...path, node.id]))];
+  const children = Array.isArray(node.children) ? node.children : [];
+  const current = { node: { ...node, children }, path: [...path, node.id], depth: path.length };
+  return [current, ...children.flatMap(child => flattenNodes(child, [...path, node.id]))];
 };
 
 interface MindMapViewerProps {
