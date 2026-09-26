@@ -30,10 +30,12 @@ import {
   Shield,
   Key,
   Check,
+  DoorOpen,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { format } from 'date-fns';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
+import CenterRoom from '../centers/CenterRoom';
 import { toast } from 'react-toastify';
 import Button from '../common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
@@ -114,7 +116,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
   const [center, setCenter] = useState<MedicalCenter | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'pricing' | 'contracts' | 'studies'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'pricing' | 'contracts' | 'room' | 'studies'>('overview');
   const [verifying, setVerifying] = useState(false);
   const [agentKeyConfigured, setAgentKeyConfigured] = useState<boolean | null>(null);
   const [agentKeyInput, setAgentKeyInput] = useState('');
@@ -394,6 +396,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             { id: 'overview', label: t('admin:centerDetails.tabs.overview'), icon: Eye },
             { id: 'pricing', label: t('admin:centerDetails.tabs.pricing'), icon: DollarSign },
             { id: 'contracts', label: t('admin:centerDetails.tabs.contracts'), icon: Briefcase },
+            { id: 'room', label: t('admin:centerDetails.tabs.room'), icon: DoorOpen },
             { id: 'studies', label: t('admin:centerDetails.tabs.studies'), icon: FileText },
           ] as const).map((tab) => {
             const Icon = tab.icon;
@@ -694,6 +697,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
                 ))}
               </div>
             )}
+          </motion.div>
+        )}
+
+        {/* Room Tab */}
+        {activeTab === 'room' && center && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <CenterRoom centerId={center.id} canManage isLead={false} />
           </motion.div>
         )}
 

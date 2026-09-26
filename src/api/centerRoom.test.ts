@@ -1,0 +1,60 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
+import api from './axios';
+import { centerRoomApi } from './centerRoom';
+
+describe('centerRoomApi', () => {
+  let mock: MockAdapter;
+  beforeEach(() => { mock = new MockAdapter(api); });
+  afterEach(() => { mock.restore(); });
+
+  const radiologist = (id: string) => ({ id, user: { firstName: 'A', lastName: 'B', email: `${id}@x.com` } });
+
+  it('getRoom unwraps the { data } envelope and returns contracts + coverages', async () => {
+    mock.onGet('/centers/c1/room').reply(200, {
+      data: {
+        contracts: [{ id: 'ct1', centerId: 'c1', radiologistId: 'r1', startDate: '2026-01-01', endDate: '2027-01-01', isActive: true, terms: null, createdAt: '2026-01-01', radiologist: radiologist('r1') }],
+        coverages: [{ id: 'cv1', centerId: 'c1', radiologistId: 'r2', addedById: 'r1', isActive: true, startedAt: '2026-02-01', endedAt: null, createdAt: '2026-02-01', radiologist: radiologist('r2') }],
+      },
+    });
+    const room = await centerRoomApi.getRoom('c1');
+    expect(room.contracts).toHaveLength(1);
+    expect(room.coverages).toHaveLength(1);
+    expect(room.contracts[0].radiologist.user.email).toBe('r1@x.com');
+  });
+
+  it('addCoverage posts the radiologistId', async () => {
+    mock.onPost('/centers/c1/room/coverage').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ radiologistId: 'r2' });
+      return [201, { data: { id: 'cv1', radiologistId: 'r2' } }];
+    });
+    expect((await centerRoomApi.addCoverage('c1', 'r2')).id).toBe('cv1');
+  });
+
+  it('removeCoverage DELETEs the coverage by id', async () => {
+    mock.onDelete('/centers/c1/room/coverage/cv1').reply(200, { data: { id: 'cv1', isActive: false } });
+    expect((await centerRoomApi.removeCoverage('c1', 'cv1')).isActive).toBe(false);
+  });
+
+  it('setLead PATCHes the chosen radiologistId', async () => {
+    mock.onPatch('/centers/c1/room/lead').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ radiologistId: 'r1' });
+      return [200, { data: { id: 'c1', roomLeadRadiologistId: 'r1' } }];
+    });
+    expect((await centerRoomApi.setLead('c1', 'r1')).roomLeadRadiologistId).toBe('r1');
+  });
+
+  it('setQuota PATCHes a number or null to clear the cap', async () => {
+    mock.onPatch('/centers/c1/room/quota').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ quota: 5 });
+      return [200, { data: { id: 'c1', contractedDailyQuota: 5 } }];
+    });
+    expect((await centerRoomApi.setQuota('c1', 5)).contractedDailyQuota).toBe(5);
+
+    mock.onPatch('/centers/c1/room/quota').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ quota: null });
+      return [200, { data: { id: 'c1', contractedDailyQuota: null } }];
+    });
+    expect((await centerRoomApi.setQuota('c1', null)).contractedDailyQuota).toBeNull();
+  });
+});

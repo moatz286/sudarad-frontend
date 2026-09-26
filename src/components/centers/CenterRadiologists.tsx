@@ -15,7 +15,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { getMyCenter } from '../../api/centers';
+import { getMyCenter, createContract } from '../../api/centers';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
@@ -117,11 +117,6 @@ const CenterRadiologists: React.FC = () => {
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState('');
   const [inviteError, setInviteError] = useState('');
-  const [contractTerms, setContractTerms] = useState({
-    type: 'PER_CASE',
-    rate: 0,
-    duration: 12,
-  });
 
   const fetchRadiologists = useCallback(async () => {
     setLoading(true);
@@ -248,14 +243,11 @@ const CenterRadiologists: React.FC = () => {
   };
 
   const sendInvitation = async () => {
-    if (!selectedRadiologist) return;
+    if (!selectedRadiologist || !centerId) return;
     setInviteSending(true);
     setInviteError('');
     try {
-      await api.post(
-        `/centers/${centerId}/contracts/${selectedRadiologist.id}`,
-        contractTerms
-      );
+      await createContract(centerId, selectedRadiologist.id);
       setInviteSuccess(t('radiologists:inviteModal.successMessage', { name: selectedRadiologist.name }));
       setTimeout(() => {
         setShowInviteModal(false);
@@ -574,56 +566,8 @@ const CenterRadiologists: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="space-y-4">
-                    <div>
-                      <label htmlFor="contract-type" className="block text-sm font-medium mb-1">{t('radiologists:inviteModal.contractType')}</label>
-                      <select
-                        id="contract-type"
-                        value={contractTerms.type}
-                        onChange={(e) =>
-                          setContractTerms({ ...contractTerms, type: e.target.value })
-                        }
-                        className="w-full px-4 py-2 border rounded-xl"
-                      >
-                        <option value="PER_CASE">{t('radiologists:inviteModal.contractTypePerCase')}</option>
-                        <option value="CONTRACTED">{t('radiologists:inviteModal.contractTypeContracted')}</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="contract-rate" className="block text-sm font-medium mb-1">{t('radiologists:inviteModal.rate')}</label>
-                      <input
-                        id="contract-rate"
-                        type="number"
-                        value={contractTerms.rate}
-                        onChange={(e) =>
-                          setContractTerms({ ...contractTerms, rate: parseInt(e.target.value) })
-                        }
-                        className="w-full px-4 py-2 border rounded-xl"
-                        placeholder={t('radiologists:inviteModal.ratePlaceholder')}
-                        min={0}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="contract-duration" className="block text-sm font-medium mb-1">
-                        {t('radiologists:inviteModal.duration')}
-                      </label>
-                      <select
-                        id="contract-duration"
-                        value={contractTerms.duration}
-                        onChange={(e) =>
-                          setContractTerms({
-                            ...contractTerms,
-                            duration: parseInt(e.target.value),
-                          })
-                        }
-                        className="w-full px-4 py-2 border rounded-xl"
-                      >
-                        <option value={3}>{t('radiologists:inviteModal.durationMonths', { count: 3 })}</option>
-                        <option value={6}>{t('radiologists:inviteModal.durationMonths', { count: 6 })}</option>
-                        <option value={12}>{t('radiologists:inviteModal.durationMonths', { count: 12 })}</option>
-                        <option value={24}>{t('radiologists:inviteModal.durationMonths', { count: 24 })}</option>
-                      </select>
-                    </div>
+                  <div className="rounded-xl bg-secondary-50 border border-secondary-200 p-3 text-sm text-secondary-600">
+                    {t('radiologists:inviteModal.fixedTermNotice')}
                   </div>
 
                   <div className="flex justify-end gap-3 mt-6">

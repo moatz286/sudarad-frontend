@@ -48,6 +48,10 @@ export interface MedicalCenter {
   admin?: User;
   pricing?: CenterPricing[];
   contracts?: Contract[];
+  /** The center room's shared daily claim quota — null means uncapped. */
+  contractedDailyQuota?: number | null;
+  /** The center room's lead radiologist (Radiologist.id, not User.id) — null means unset. */
+  roomLeadRadiologistId?: string | null;
   _count?: {
     studies: number;
     contracts: number;
@@ -334,6 +338,17 @@ export interface RadiologistProfileData extends BaseProfile {
   /** Bravo wallet number payouts are credited to (8-15 digits). */
   bravoWalletId?: string;
   nationalId?: string;
+  /** Radiologist.id (not User.id) — needed to check against a center's roomLeadRadiologistId. */
+  id?: string;
+  /** The center this radiologist is under a permanent contract with, if any — used to show room-lead controls when applicable. */
+  contractedCenter?: {
+    center?: {
+      id: string;
+      name: string;
+      roomLeadRadiologistId?: string | null;
+      contractedDailyQuota?: number | null;
+    };
+  } | null;
 }
 
 export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;

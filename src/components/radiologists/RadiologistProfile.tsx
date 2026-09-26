@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import AccountDeletionSection from '../common/AccountDeletionSection';
+import CenterRoom from '../centers/CenterRoom';
 import {
   Award,
   BadgeCheck,
@@ -670,6 +671,16 @@ const RadiologistProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {profile?.id && profile.contractedCenter?.center?.roomLeadRadiologistId === profile.id && (
+        <CenterRoom
+          centerId={profile.contractedCenter.center.id}
+          canManage={false}
+          isLead
+          leadId={profile.contractedCenter.center.roomLeadRadiologistId}
+          quota={profile.contractedCenter.center.contractedDailyQuota ?? null}
+        />
+      )}
 
       <AccountDeletionSection />
     </motion.div>

@@ -71,6 +71,7 @@ import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
 import CenterRadiologists from './components/centers/CenterRadiologists';
+import CenterRoom from './components/centers/CenterRoom';
 import CenterPricing from './components/centers/CenterPricing';
 import NotificationsPage from './components/common/NotificationsPage';
 import EditStudy from './components/centers/EditStudy';
@@ -334,6 +335,7 @@ function App() {
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/billing" element={<CenterBilling />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
+              <Route path="/center/room" element={<CenterRoom />} />
               <Route path="/center/settings" element={<CenterSettings />} />
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
               <Route path="/center/study-requests" element={<StudyRequestList />} />

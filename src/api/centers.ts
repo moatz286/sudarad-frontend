@@ -1,6 +1,6 @@
 // src/api/centers.ts
 import api from './axios';
-import type { MedicalCenter, CenterPricing } from '../types';
+import type { MedicalCenter, CenterPricing, Contract } from '../types';
 
 /** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is (some endpoints respond with the bare resource). */
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
@@ -16,6 +16,12 @@ const extractData = <T,>(response: { data: { data?: T } | T }): T => {
 /** Fetches the medical center record owned by the currently logged-in center admin. */
 export const getMyCenter = async (): Promise<MedicalCenter> => {
   const response = await api.get('/centers/my-center');
+  return extractData<MedicalCenter>(response);
+};
+
+/** Fetches a medical center by id — SYSTEM_ADMIN can access any; a MEDICAL_CENTER_ADMIN only their own. */
+export const getCenterById = async (centerId: string): Promise<MedicalCenter> => {
+  const response = await api.get(`/centers/${centerId}`);
   return extractData<MedicalCenter>(response);
 };
 
@@ -47,4 +53,28 @@ export const getAgentKeyStatus = async (centerId: string): Promise<{ configured:
 export const setAgentKey = async (centerId: string, agentKey: string): Promise<{ configured: boolean }> => {
   const response = await api.put(`/centers/${centerId}/agent-key`, { agentKey });
   return extractData<{ configured: boolean }>(response);
+};
+
+/**
+ * Signs a radiologist to a 1-year contract with this center — the backend
+ * takes no body (a radiologist can hold at most one contract ever, start is
+ * now, end is exactly one year later; there's no configurable rate/type),
+ * so unlike an older ad-hoc caller of this same endpoint elsewhere, this
+ * client doesn't send one.
+ */
+export const createContract = async (centerId: string, radiologistId: string): Promise<Contract> => {
+  const response = await api.post(`/centers/${centerId}/contracts/${radiologistId}`);
+  return extractData<Contract>(response);
+};
+
+/** Lists a center's radiologist contracts (active and inactive). */
+export const getContracts = async (centerId: string): Promise<Contract[]> => {
+  const response = await api.get(`/centers/${centerId}/contracts`);
+  return extractData<Contract[]>(response);
+};
+
+/** Ends a contract, freeing the radiologist to sign elsewhere. */
+export const terminateContract = async (contractId: string): Promise<Contract> => {
+  const response = await api.patch(`/centers/contracts/${contractId}/terminate`);
+  return extractData<Contract>(response);
 };

@@ -1,0 +1,39 @@
+{
+  "title": "Room",
+  "subtitle": "The center's contracted and covering radiologist team, its lead, and the shared daily claim quota.",
+  "loadError": "Failed to load the room",
+  "searchError": "Failed to search radiologists",
+  "lead": {
+    "title": "Room Lead",
+    "none": "No lead set",
+    "pick": "Choose a lead…",
+    "badge": "Room lead",
+    "saved": "Room lead updated",
+    "saveError": "Failed to update the room lead"
+  },
+  "quota": {
+    "title": "Daily Claim Quota",
+    "uncapped": "No cap",
+    "perDay": "{{count}} per day",
+    "invalid": "Quota must be a positive whole number, or empty for no cap",
+    "saved": "Quota updated",
+    "saveError": "Failed to update the quota"
+  },
+  "members": {
+    "title": "Members ({{count}})",
+    "empty": "No room members yet — sign a contract from the Radiologists page to get started.",
+    "contracted": "Contracted",
+    "covering": "Covering",
+    "since": "since {{date}}"
+  },
+  "coverage": {
+    "add": "Add Coverage",
+    "searchPlaceholder": "Search by name or email…",
+    "noResults": "No matching radiologists",
+    "added": "Coverage added",
+    "addError": "Failed to add coverage",
+    "remove": "End coverage",
+    "removed": "Coverage ended",
+    "removeError": "Failed to end coverage"
+  }
+}

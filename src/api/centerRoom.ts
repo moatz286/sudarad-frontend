@@ -1,0 +1,68 @@
+/**
+ * Client for a center's "room" (backend `src/modules/center-room`): the
+ * center's contracted radiologist team plus any temporary covering members,
+ * a shared daily claim quota, and a lead radiologist who manages coverage.
+ * Room membership itself (the contracts) is managed via `centers.ts`'s
+ * contract endpoints, not here.
+ */
+import api from './axios';
+
+export interface RoomRadiologist {
+  id: string;
+  user: { firstName: string; lastName: string; email: string };
+}
+
+export interface RoomContract {
+  id: string;
+  centerId: string;
+  radiologistId: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  terms: string | null;
+  createdAt: string;
+  radiologist: RoomRadiologist;
+}
+
+export interface RoomCoverage {
+  id: string;
+  centerId: string;
+  radiologistId: string;
+  addedById: string;
+  isActive: boolean;
+  startedAt: string;
+  endedAt: string | null;
+  createdAt: string;
+  radiologist: RoomRadiologist;
+}
+
+export interface Room {
+  contracts: RoomContract[];
+  coverages: RoomCoverage[];
+}
+
+const unwrap = <T,>(r: { data: unknown }): T => {
+  const d = r.data as { data?: unknown };
+  return (d && typeof d === 'object' && 'data' in d ? d.data : r.data) as T;
+};
+
+export const centerRoomApi = {
+  getRoom: (centerId: string): Promise<Room> =>
+    api.get(`/centers/${centerId}/room`).then(unwrap<Room>),
+
+  /** Room-lead-only. Rejects a radiologist who's already a member. */
+  addCoverage: (centerId: string, radiologistId: string): Promise<RoomCoverage> =>
+    api.post(`/centers/${centerId}/room/coverage`, { radiologistId }).then(unwrap<RoomCoverage>),
+
+  /** Room-lead-only. */
+  removeCoverage: (centerId: string, coverageId: string): Promise<RoomCoverage> =>
+    api.delete(`/centers/${centerId}/room/coverage/${coverageId}`).then(unwrap<RoomCoverage>),
+
+  /** Center admin (own center) or SYSTEM_ADMIN only. The radiologist must already be an active room member. */
+  setLead: (centerId: string, radiologistId: string): Promise<{ id: string; roomLeadRadiologistId: string | null }> =>
+    api.patch(`/centers/${centerId}/room/lead`, { radiologistId }).then(unwrap),
+
+  /** Center admin (own center) or SYSTEM_ADMIN only. Pass null to remove the cap. */
+  setQuota: (centerId: string, quota: number | null): Promise<{ id: string; contractedDailyQuota: number | null }> =>
+    api.patch(`/centers/${centerId}/room/quota`, { quota }).then(unwrap),
+};

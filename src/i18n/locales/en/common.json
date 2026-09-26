@@ -62,6 +62,7 @@
     "billing": "Billing",
     "centerBilling": "Center Billing",
     "radiologistRates": "Radiologist Rates",
+    "room": "Room",
     "systemMonitor": "System Monitor",
     "auditLogs": "Audit Logs",
     "auditLog": "Audit Log",
