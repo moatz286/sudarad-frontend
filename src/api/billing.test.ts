@@ -47,6 +47,21 @@ describe('billingApi', () => {
     expect((await billingApi.adjustBalance('c1', 5000, 'Bank transfer 123')).amount).toBe(5000);
   });
 
+  it('listRates keeps policy alongside the rates array (not nested under a `data` key the interceptor would strip)', async () => {
+    // Regression: the backend used to return { policy, data: rows }, and the
+    // interceptor's generic `.data` unwrap silently dropped `policy` — the
+    // field is named `rates` specifically to avoid that collision.
+    mock.onGet('/billing/radiologist-rates').reply(200, {
+      data: {
+        policy: { study: { maxPercent: 23 } },
+        rates: [{ radiologistId: 'rad-1', studySharePercent: 14 }],
+      },
+    });
+    const res = await billingApi.listRates();
+    expect(res.policy.study.maxPercent).toBe(23);
+    expect(res.rates).toEqual([{ radiologistId: 'rad-1', studySharePercent: 14 }]);
+  });
+
   it('updateRates PATCHes the radiologist rates', async () => {
     mock.onPatch('/billing/radiologist-rates/rad-1').reply((config) => {
       expect(JSON.parse(config.data)).toEqual({ studySharePercent: 16, reason: 'Promotion' });

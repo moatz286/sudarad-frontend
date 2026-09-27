@@ -42,7 +42,7 @@ const RadiologistRates: React.FC = () => {
     setLoading(true);
     try {
       const res = await billingApi.listRates();
-      setRows(res.data);
+      setRows(res.rates);
       setPolicy(res.policy);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to load'));

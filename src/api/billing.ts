@@ -121,8 +121,8 @@ export const billingApi = {
     api.post(`/billing/centers/${centerId}/adjustments`, { amount, note }).then(unwrap<LedgerEntry>),
 
   // System admin: radiologist rates
-  listRates: (): Promise<{ policy: RatesPolicy; data: RadiologistRates[] }> =>
-    api.get('/billing/radiologist-rates').then(unwrap<{ policy: RatesPolicy; data: RadiologistRates[] }>),
+  listRates: (): Promise<{ policy: RatesPolicy; rates: RadiologistRates[] }> =>
+    api.get('/billing/radiologist-rates').then(unwrap<{ policy: RatesPolicy; rates: RadiologistRates[] }>),
   updateRates: (radiologistId: string, payload: UpdateRatesPayload): Promise<RadiologistRates> =>
     api.patch(`/billing/radiologist-rates/${radiologistId}`, payload).then(unwrap<RadiologistRates>),
   rateHistory: (radiologistId: string): Promise<RateChange[]> =>
