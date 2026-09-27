@@ -149,11 +149,22 @@
   --color-slate-900: #0f172a;
   --color-slate-950: #020617;
 
+  /*
+    blue-300/400 are the odd ones out here: everywhere else in this block,
+    light mode properly inverts dark mode's "light text for a dark surface"
+    shades into dark, saturated ones for a light surface (see red/green/amber
+    600-700 below) — but blue-300/400 were left as a straight copy of the
+    dark-mode value. ~85 components use them as heading/label text (e.g. the
+    Case Summary card's title on a bg-blue-50/100 tint), so in light mode
+    that text was rendering nearly illegible — pale cyan on a near-white
+    background. Reusing the 700/800 values here (dark, saturated) rather
+    than inventing new ones keeps the palette internally consistent.
+  */
   --color-blue-50:  #ebf8f9;
   --color-blue-100: #d3f0f3;
   --color-blue-200: #aee5ea;
-  --color-blue-300: #84d4db;
-  --color-blue-400: #59bcc5;
+  --color-blue-300: #196066;
+  --color-blue-400: #174a4f;
   --color-blue-500: #277e86;
   --color-blue-600: #1b7b83;
   --color-blue-700: #196066;
@@ -281,6 +292,40 @@
 
 .light .table-row:hover {
   background-color: #f8fafc;
+}
+
+/*
+  .badge-* (status pills: COMPLETED/PENDING/URGENT/etc across the whole app)
+  hardcode pastel text colors tuned for a dark surface — on light mode's
+  near-white cards that's pale text on a barely-tinted background, close to
+  illegible (confirmed by screenshot: COMPLETED/URGENT/tier pills all washed
+  out). Darkened to the same saturated shades the light-mode color scale
+  already uses elsewhere (e.g. emerald-700/amber-700/red-700 above) for
+  real contrast against a light background.
+*/
+.light .badge-success {
+  background-color: rgb(16 185 129 / 0.12);
+  color: #047857;
+}
+
+.light .badge-warning {
+  background-color: rgb(245 158 11 / 0.14);
+  color: #b45309;
+}
+
+.light .badge-error {
+  background-color: rgb(244 63 94 / 0.12);
+  color: #be123c;
+}
+
+.light .badge-info {
+  background-color: rgb(59 130 246 / 0.12);
+  color: #1d4ed8;
+}
+
+.light .badge-secondary {
+  background-color: rgb(100 116 139 / 0.14);
+  color: #475569;
 }
 
 /* Custom base styles */
