@@ -1,11 +1,15 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "io.sudarad.app",
       "sha256_cert_fingerprints": [
-        "80:48:FD:1A:2A:26:9D:CC:80:7D:26:15:30:9D:50:01:0D:AA:9C:DF:84:32:6A:CE:06:6C:32:D8:FE:F2:2F:EA"
+        "80:48:FD:1A:2A:26:9D:CC:80:7D:26:15:30:9D:50:01:0D:AA:9C:DF:84:32:6A:CE:06:6C:32:D8:FE:F2:2F:EA",
+        "56:BA:5E:BF:AE:61:84:EE:7C:E2:CF:33:DE:BF:23:9C:F4:8F:1E:8B:AB:1E:4D:7A:AA:91:1F:4D:5D:B7:A4:DC"
       ]
     }
   }
