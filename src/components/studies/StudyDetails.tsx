@@ -125,7 +125,7 @@ const StudyDetails: React.FC = () => {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
-  const [downloadingForDesktop, setDownloadingForDesktop] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [releaseStatus, setReleaseStatus] = useState<ReleaseStatusInfo | null>(null);
   const [releaseActionLoading, setReleaseActionLoading] = useState(false);
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
@@ -422,13 +422,13 @@ const StudyDetails: React.FC = () => {
 
   const handleDownloadForDesktop = async () => {
     if (!study?.id || !study.studyInstanceUID) return;
-    setDownloadingForDesktop(true);
+    setDownloadProgress(0);
     try {
-      await studiesApi.downloadStudyForDesktopViewer(study.id, study.studyInstanceUID);
+      await studiesApi.downloadStudyForDesktopViewer(study.id, study.studyInstanceUID, setDownloadProgress);
     } catch (err) {
       toast.error(getErrorMessage(err, t('studies:details.failedToDownloadForDesktop')));
     } finally {
-      setDownloadingForDesktop(false);
+      setDownloadProgress(null);
     }
   };
 
@@ -1012,12 +1012,22 @@ const StudyDetails: React.FC = () => {
               <Button
                 variant="secondary"
                 onClick={handleDownloadForDesktop}
-                disabled={downloadingForDesktop}
-                className="shrink-0 gap-1.5 text-sm"
+                disabled={downloadProgress !== null}
+                className="relative shrink-0 gap-1.5 overflow-hidden text-sm"
                 title={t('studies:details.downloadForDesktopHint')}
               >
-                <Download size={15} />
-                {downloadingForDesktop ? t('studies:details.downloading') : t('studies:details.downloadForDesktop')}
+                {downloadProgress !== null && (
+                  <span
+                    className="absolute inset-y-0 start-0 bg-blue-500/20 transition-[width] duration-200"
+                    style={{ width: `${downloadProgress}%` }}
+                  />
+                )}
+                <span className="relative flex items-center gap-1.5">
+                  <Download size={15} />
+                  {downloadProgress !== null
+                    ? t('studies:details.downloadingPercent', { percent: downloadProgress })
+                    : t('studies:details.downloadForDesktop')}
+                </span>
               </Button>
             </div>
             <OHIFViewer studyId={study.id} />

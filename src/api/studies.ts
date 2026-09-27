@@ -253,11 +253,35 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
 export const downloadStudyForDesktopViewer = async (
   studyId: string,
   studyInstanceUID: string,
+  onProgress?: (percent: number) => void,
 ): Promise<void> => {
+  // The download response streams a ZIP whose final size isn't known until
+  // it finishes, so it can't carry a real Content-Length for onDownloadProgress
+  // to compute a percentage against. download-info's estimate (first
+  // instance's size × instance count) stands in for that — close enough in
+  // practice since instances within one study are near-identical in size —
+  // and progress is capped below 100% until the request actually completes,
+  // since the estimate can run a little ahead or behind the real total.
+  let estimatedTotalBytes: number | null = null;
+  try {
+    const infoResponse = await api.get(`/dicom/${studyId}/download-info`);
+    estimatedTotalBytes = extractData<{ estimatedTotalBytes: number | null }>(infoResponse).estimatedTotalBytes;
+  } catch {
+    // No estimate — progress just won't be reported until completion.
+  }
+
   const response = await api.get(`/dicom/${studyId}/download`, {
     responseType: 'blob',
     timeout: 300000,
+    onDownloadProgress: estimatedTotalBytes
+      ? (event) => {
+          const percent = Math.min(99, Math.round((event.loaded / estimatedTotalBytes!) * 100));
+          onProgress?.(percent);
+        }
+      : undefined,
   });
+  onProgress?.(100);
+
   const url = URL.createObjectURL(response.data as Blob);
   const link = document.createElement('a');
   link.href = url;

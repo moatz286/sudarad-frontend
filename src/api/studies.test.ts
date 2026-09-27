@@ -450,6 +450,7 @@ describe('studies api', () => {
 
     it('downloadStudyForDesktopViewer fetches the ZIP as a blob and saves it via an anchor click', async () => {
       const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
+      mock.onGet('/dicom/s1/download-info').networkError();
       mock.onGet('/dicom/s1/download').reply((config) => {
         expect(config.responseType).toBe('blob');
         return [200, zipBlob];
@@ -466,6 +467,26 @@ describe('studies api', () => {
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
 
       clickSpy.mockRestore();
+      vi.unstubAllGlobals();
+    });
+
+    it('downloadStudyForDesktopViewer reports progress against the estimated total, capped at 99% until done', async () => {
+      const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
+      mock.onGet('/dicom/s1/download-info').reply(200, { data: { instanceCount: 2, estimatedTotalBytes: 1000 } });
+      mock.onGet('/dicom/s1/download').reply((config) => {
+        config.onDownloadProgress?.({ loaded: 990, total: undefined } as ProgressEvent);
+        return [200, zipBlob];
+      });
+      vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn().mockReturnValue('blob:mock-url'), revokeObjectURL: vi.fn() });
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      const onProgress = vi.fn();
+
+      await downloadStudyForDesktopViewer('s1', 'uid-1', onProgress);
+
+      expect(onProgress).toHaveBeenCalledWith(99);
+      expect(onProgress).toHaveBeenLastCalledWith(100);
+
+      vi.restoreAllMocks();
       vi.unstubAllGlobals();
     });
   });

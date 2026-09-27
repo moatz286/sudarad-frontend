@@ -103,7 +103,7 @@
     "dicomViewerHint": "View DICOM images directly in your browser. Use the fullscreen button to expand.",
     "downloadForDesktop": "Download for Desktop Viewer",
     "downloadForDesktopHint": "Downloads a ZIP of this study's DICOM files. Open the extracted folder in RadiAnt (or any DICOM viewer) via drag-and-drop or File > Open Folder.",
-    "downloading": "Downloading...",
+    "downloadingPercent": "Downloading... {{percent}}%",
     "failedToDownloadForDesktop": "Failed to download this study.",
     "registrarPreliminaryNotice": "Your report will be submitted as a preliminary report pending specialist approval. It will not be visible to the center until the specialist approves it.",
     "writeReport": "Write Report",

@@ -107,7 +107,7 @@
     "dicomViewerHint": "اعرض صور DICOM مباشرة في متصفحك. استخدم زر ملء الشاشة للتوسيع.",
     "downloadForDesktop": "تنزيل لعارض سطح المكتب",
     "downloadForDesktopHint": "ينزّل ملف ZIP يحتوي على ملفات DICOM لهذه الحالة. افتح المجلد المستخرج في RadiAnt (أو أي عارض DICOM) بالسحب والإفلات أو من File > Open Folder.",
-    "downloading": "جارٍ التنزيل...",
+    "downloadingPercent": "جارٍ التنزيل... {{percent}}%",
     "failedToDownloadForDesktop": "فشل تنزيل هذه الحالة.",
     "registrarPreliminaryNotice": "سيُرسل تقريرك كتقرير أولي بانتظار موافقة الأخصائي، ولن يكون مرئياً للمركز حتى تتم الموافقة عليه.",
     "writeReport": "كتابة التقرير",
