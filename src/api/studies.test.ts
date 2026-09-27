@@ -16,6 +16,7 @@ import {
   updateStudy,
   getStudyDicomToken,
   getViewerQrUrl,
+  downloadStudyForDesktopViewer,
   getPendingRelease,
   getReleaseStatus,
   captureConsent,
@@ -445,6 +446,27 @@ describe('studies api', () => {
       const result = await getViewerQrUrl('s1');
 
       expect(result).toBe('https://example.com/qr');
+    });
+
+    it('downloadStudyForDesktopViewer fetches the ZIP as a blob and saves it via an anchor click', async () => {
+      const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
+      mock.onGet('/dicom/s1/download').reply((config) => {
+        expect(config.responseType).toBe('blob');
+        return [200, zipBlob];
+      });
+      const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      await downloadStudyForDesktopViewer('s1', 'uid-1');
+
+      expect(createObjectURL).toHaveBeenCalled();
+      expect(clickSpy).toHaveBeenCalled();
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+
+      clickSpy.mockRestore();
+      vi.unstubAllGlobals();
     });
   });
 

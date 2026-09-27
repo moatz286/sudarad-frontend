@@ -242,6 +242,32 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   return data.url;
 };
 
+/**
+ * Downloads a study as a ZIP of raw .dcm files and saves it via the browser's
+ * normal download flow, for opening in a desktop viewer (e.g. RadiAnt) that
+ * has no WADO-RS support. There's no way to auto-launch the desktop app
+ * pointed at the saved file — browsers don't expose the download's local
+ * path to JS — so this is "download, then open manually" rather than a true
+ * one-click handoff.
+ */
+export const downloadStudyForDesktopViewer = async (
+  studyId: string,
+  studyInstanceUID: string,
+): Promise<void> => {
+  const response = await api.get(`/dicom/${studyId}/download`, {
+    responseType: 'blob',
+    timeout: 300000,
+  });
+  const url = URL.createObjectURL(response.data as Blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${studyInstanceUID}.zip`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+
 /** Studies in the caller's own center with a finalized report awaiting release to the patient. */
 export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; meta: StudyListMeta }> => {
   const response = await api.get('/studies/pending-release', { params: { page, limit } });

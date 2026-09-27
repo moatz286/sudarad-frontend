@@ -10,6 +10,7 @@ import {
   Ban,
   CheckCircle2,
   Clock3,
+  Download,
   Edit2,
   Eye,
   EyeOff,
@@ -124,6 +125,7 @@ const StudyDetails: React.FC = () => {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [downloadingForDesktop, setDownloadingForDesktop] = useState(false);
   const [releaseStatus, setReleaseStatus] = useState<ReleaseStatusInfo | null>(null);
   const [releaseActionLoading, setReleaseActionLoading] = useState(false);
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
@@ -415,6 +417,18 @@ const StudyDetails: React.FC = () => {
       toast.error(getErrorMessage(err, t('studies:details.failedToCancelStudy')));
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleDownloadForDesktop = async () => {
+    if (!study?.id || !study.studyInstanceUID) return;
+    setDownloadingForDesktop(true);
+    try {
+      await studiesApi.downloadStudyForDesktopViewer(study.id, study.studyInstanceUID);
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('studies:details.failedToDownloadForDesktop')));
+    } finally {
+      setDownloadingForDesktop(false);
     }
   };
 
@@ -988,11 +1002,23 @@ const StudyDetails: React.FC = () => {
 
           {/* DICOM Viewer */}
           <div className="card p-6">
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.dicomViewer')}</h2>
-              <p className="mt-1 text-sm text-secondary-500">
-                {t('studies:details.dicomViewerHint')}
-              </p>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.dicomViewer')}</h2>
+                <p className="mt-1 text-sm text-secondary-500">
+                  {t('studies:details.dicomViewerHint')}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={handleDownloadForDesktop}
+                disabled={downloadingForDesktop}
+                className="shrink-0 gap-1.5 text-sm"
+                title={t('studies:details.downloadForDesktopHint')}
+              >
+                <Download size={15} />
+                {downloadingForDesktop ? t('studies:details.downloading') : t('studies:details.downloadForDesktop')}
+              </Button>
             </div>
             <OHIFViewer studyId={study.id} />
           </div>
