@@ -1,16 +1,42 @@
 /** Body-region/procedure subtypes offered per top-level modality, used to populate the subtype dropdown when a center configures pricing or uploads/requests a study. Modalities not listed here (e.g. MG, US outside this map) have no subtype selection in the UI. */
 export const MODALITY_SUBTYPES: Record<string, string[]> = {
   CT: [
-    'CT Brain',
-    'CT Chest',
-    'CT Abdomen',
-    'CT Pelvis',
-    'CT Spine',
-    'CT Neck',
-    'CT Extremity',
-    'CT Cardiac',
-    'CT Angiography',
-    'CT Whole Body',
+    ...[
+      'CT Brain',
+      'CT PNS',
+      'CT Orbit and Facial Bones',
+      'CT Cervical Spine',
+      'CT Dorsal Spine',
+      'CT Lumbosacral Spine',
+      'CT Chest',
+      'HRCT Chest',
+      'CT Cardiac',
+      'CT Angiogram Cardiac',
+      'CT Angiogram Abdominal',
+      'CT Abdomen',
+      'CT KUB',
+      'CT Pelvis',
+    ].flatMap(s => [`${s} (Without Contrast)`, `${s} (With Contrast)`]),
+    // Paired-limb subtypes additionally get a Bilateral variant of each
+    // contrast state (unlike the midline/single-organ subtypes above).
+    ...[
+      'CT Shoulder',
+      'CT Arm',
+      'CT Forearm',
+      'CT Elbow',
+      'CT Wrist',
+      'CT Hand',
+      'CT Hip',
+      'CT Thigh',
+      'CT Knee',
+      'CT Leg',
+      'CT Ankle',
+      'CT Foot',
+      'CT Angiogram Upper Limb',
+      'CT Angiogram Lower Limb',
+    ]
+      .flatMap(s => [`${s} (Without Contrast)`, `${s} (With Contrast)`])
+      .flatMap(v => [v, `${v} - Bilateral`]),
   ],
   MRI: [
     'MRI Brain',
