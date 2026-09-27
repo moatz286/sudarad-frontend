@@ -489,6 +489,17 @@ describe('studies api', () => {
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
     });
+
+    it('downloadStudyForDesktopViewer rejects with a cancel error when the signal is aborted', async () => {
+      mock.onGet('/dicom/s1/download-info').reply(200, { data: { instanceCount: 1, estimatedTotalBytes: 1000 } });
+      mock.onGet('/dicom/s1/download').reply(200, new Blob(['zip']));
+      const controller = new AbortController();
+      controller.abort();
+
+      const promise = downloadStudyForDesktopViewer('s1', 'uid-1', undefined, controller.signal);
+
+      await expect(promise).rejects.toSatisfy((err: unknown) => axios.isCancel(err));
+    });
   });
 
   describe('release workflow', () => {
