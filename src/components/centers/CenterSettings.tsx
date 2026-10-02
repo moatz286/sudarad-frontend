@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
-import api, { getAccessToken } from '../../api/axios';
+import api, { ENV_API_URL } from '../../api/axios';
+import { createAgentCredentials } from '../../api/auth';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
@@ -61,6 +62,9 @@ const CenterSettings: React.FC = () => {
   const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
+  const [agentCreds, setAgentCreds] = useState<{ accessToken: string; refreshToken: string } | null>(null);
+  const [agentCredsLoading, setAgentCredsLoading] = useState(false);
+  const [agentCredsError, setAgentCredsError] = useState('');
   const [availableScans, setAvailableScans] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<NotificationSettings>({
     studyClaimed: true,
@@ -605,18 +609,41 @@ const CenterSettings: React.FC = () => {
 
       {/* DICOM Agent Tab */}
       {activeTab === 'agent' && (() => {
-        const token = getAccessToken() || '';
-        const maskedToken = token ? `${token.slice(0, 20)}${'•'.repeat(20)}${token.slice(-8)}` : '';
+        // The agent talks to the API root; ENV_API_URL ends in /api/v1.
+        const agentApiUrl = ENV_API_URL.replace(/\/api\/v\d+\/?$/, '');
+        const mask = (value: string) => `${value.slice(0, 14)}${'•'.repeat(16)}${value.slice(-6)}`;
+        const envBlock = (reveal: boolean) =>
+          [
+            `SUDARAD_API=${agentApiUrl}`,
+            `CENTER_TOKEN=${agentCreds ? (reveal ? agentCreds.accessToken : mask(agentCreds.accessToken)) : '<generate credentials above>'}`,
+            `CENTER_REFRESH_TOKEN=${agentCreds ? (reveal ? agentCreds.refreshToken : mask(agentCreds.refreshToken)) : '<generate credentials above>'}`,
+            ...(center?.id ? [`CENTER_ID=${center.id}`] : []),
+            'AE_TITLE=SUDARAD_AGENT',
+            'LISTEN_PORT=11112',
+          ].join('\n');
 
-        const copyToken = () => {
-          navigator.clipboard.writeText(token);
+        const generateCredentials = async () => {
+          setAgentCredsLoading(true);
+          setAgentCredsError('');
+          try {
+            setAgentCreds(await createAgentCredentials());
+            setTokenVisible(false);
+          } catch (err) {
+            setAgentCredsError(getErrorMessage(err, t('settings:agent.generateFailed')));
+          } finally {
+            setAgentCredsLoading(false);
+          }
+        };
+
+        const copyEnv = () => {
+          navigator.clipboard.writeText(envBlock(true));
           setTokenCopied(true);
           setTimeout(() => setTokenCopied(false), 2000);
         };
 
         return (
           <div className="space-y-5">
-            {/* Token card */}
+            {/* Credentials card */}
             <div className="card p-6">
               <div className="flex items-start gap-3 mb-5">
                 <div className="p-2 rounded-xl bg-blue-50 text-blue-600 flex-shrink-0">
@@ -624,43 +651,61 @@ const CenterSettings: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold text-secondary-900">{t('settings:agent.tokenTitle')}</h3>
-                  <p className="text-sm text-secondary-500 mt-0.5">
-                    {t('settings:agent.tokenDescBefore')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">.env</code> {t('settings:agent.tokenDescMiddle')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">CENTER_TOKEN</code>{t('settings:agent.tokenDescAfter')}
-                  </p>
+                  <p className="text-sm text-secondary-500 mt-0.5">{t('settings:agent.credentialsDesc')}</p>
                 </div>
               </div>
 
-              <div className="bg-secondary-50 border border-secondary-200 rounded-xl p-3 flex items-center gap-3">
-                <code className="flex-1 text-xs font-mono text-secondary-700 break-all leading-relaxed select-all">
-                  {tokenVisible ? token : maskedToken}
-                </code>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <Button
-                    variant="ghost"
-                    icon
-                    size="md"
-                    onClick={() => setTokenVisible(v => !v)}
-                    className="rounded-lg hover:bg-secondary-200 text-secondary-500"
-                    title={tokenVisible ? t('settings:agent.hideToken') : t('settings:agent.revealToken')}
-                  >
-                    {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={copyToken}
-                    className={cn(
-                      'gap-1.5 rounded-lg',
-                      tokenCopied
-                        ? 'bg-green-100 text-green-700 hover:bg-green-100'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    )}
-                  >
-                    {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
-                    {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copy')}
-                  </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={generateCredentials}
+                disabled={agentCredsLoading}
+                className="gap-2"
+              >
+                <Bot size={16} />
+                {agentCredsLoading
+                  ? t('settings:agent.generating')
+                  : agentCreds
+                    ? t('settings:agent.generateAgain')
+                    : t('settings:agent.generate')}
+              </Button>
+              {agentCredsError && (
+                <p role="alert" className="mt-3 text-sm text-red-600">{agentCredsError}</p>
+              )}
+
+              {agentCreds && (
+                <div className="mt-5 bg-secondary-50 border border-secondary-200 rounded-xl p-3 flex items-start gap-3">
+                  <pre className="flex-1 text-xs font-mono text-secondary-700 whitespace-pre-wrap break-all leading-relaxed select-all">
+                    {envBlock(tokenVisible)}
+                  </pre>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => setTokenVisible(v => !v)}
+                      className="rounded-lg hover:bg-secondary-200 text-secondary-500"
+                      title={tokenVisible ? t('settings:agent.hideToken') : t('settings:agent.revealToken')}
+                    >
+                      {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={copyEnv}
+                      className={cn(
+                        'gap-1.5 rounded-lg',
+                        tokenCopied
+                          ? 'bg-green-100 text-green-700 hover:bg-green-100'
+                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                      )}
+                    >
+                      {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
+                      {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copy')}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <p className="mt-3 text-xs text-secondary-400">
                 {t('settings:agent.tokenConfidentialityWarning')}
@@ -673,21 +718,11 @@ const CenterSettings: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.linuxPasteInto')} <code className="normal-case font-mono">/opt/sudarad-agent/.env</code></p>
-                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
-{`SUDARAD_API=https://api.sudarad.io
-CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
-AE_TITLE=SUDARAD_AGENT
-LISTEN_PORT=11112`}
-                  </pre>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">{envBlock(tokenVisible)}</pre>
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.windowsPasteInto')} <code className="normal-case font-mono">C:\Program Files\Sudarad Agent\.env</code></p>
-                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
-{`SUDARAD_API=https://api.sudarad.io
-CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
-AE_TITLE=SUDARAD_AGENT
-LISTEN_PORT=11112`}
-                  </pre>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">{envBlock(tokenVisible)}</pre>
                 </div>
               </div>
             </div>

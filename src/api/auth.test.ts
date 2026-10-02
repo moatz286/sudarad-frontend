@@ -11,6 +11,7 @@ import {
   getCurrentUser,
   forgotPassword,
   resetPassword,
+  createAgentCredentials,
 } from './auth';
 import type { AuthResponse, User, RegisterData } from '../types';
 
@@ -139,6 +140,25 @@ describe('auth api', () => {
       const result = await verifyEmail('verify-tok');
 
       expect(result).toEqual({ message: 'Email verified' });
+    });
+  });
+
+  describe('createAgentCredentials', () => {
+    it('POSTs /auth/agent-credentials and unwraps the token pair', async () => {
+      mock.onPost('/auth/agent-credentials').reply(201, {
+        success: true,
+        data: { accessToken: 'agent-access', refreshToken: 'agent-refresh' },
+      });
+
+      expect(await createAgentCredentials()).toEqual({
+        accessToken: 'agent-access',
+        refreshToken: 'agent-refresh',
+      });
+    });
+
+    it('rejects when the server refuses (e.g. not a center admin)', async () => {
+      mock.onPost('/auth/agent-credentials').reply(403, { message: 'Forbidden' });
+      await expect(createAgentCredentials()).rejects.toBeDefined();
     });
   });
 
