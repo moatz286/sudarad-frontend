@@ -77,6 +77,17 @@ const AdminLayout: React.FC = () => {
   const { isRtl } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Lock page scroll behind the mobile drawer so only the drawer's own nav scrolls.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -253,7 +264,7 @@ const AdminLayout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
         className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full flex-col overflow-hidden">
@@ -315,7 +326,7 @@ const AdminLayout: React.FC = () => {
           </div>
 
           {/* Nav */}
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           {/* Logout */}
           <div className="border-t border-slate-200 p-3">
@@ -342,7 +353,7 @@ const AdminLayout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
             className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden"
           >
             <div className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -364,7 +375,7 @@ const AdminLayout: React.FC = () => {
                   <X size={18} />
                 </Button>
               </div>
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <Button
                   variant="ghost"

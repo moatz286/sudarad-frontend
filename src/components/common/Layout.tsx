@@ -159,6 +159,16 @@ const Layout: React.FC = () => {
 
   // ✅ NEW: Poll unread notification count every 60s
   const previousUnreadCount = useRef<number | null>(null);
+  // Lock page scroll behind the mobile drawer so only the drawer's own nav scrolls.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     const fetchUnread = async () => {
       try {
@@ -367,7 +377,7 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
         className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
@@ -433,7 +443,7 @@ const Layout: React.FC = () => {
             </Button>
           </div>
 
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           <div className="shrink-0 border-t border-slate-200 p-3">
             <Button
@@ -460,7 +470,7 @@ const Layout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
             className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
@@ -512,7 +522,7 @@ const Layout: React.FC = () => {
                 </Button>
               </div>
 
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <Button
