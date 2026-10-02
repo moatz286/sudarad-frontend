@@ -244,7 +244,7 @@
     "errorSelectFiles": "Please select DICOM files before uploading.",
     "errorLoadPricing": "Unable to load pricing information. Please refresh and try again.",
     "pricingPendingApproval": "Pricing for {{subtype}} is pending approval. Please wait for admin approval.",
-    "pricingNotConfigured": "No pricing configured for {{subtype}}. Please contact your center administrator.",
+    "pricingNotConfigured": "No pricing is configured for {{subtype}}. You can still upload this study.",
     "extractingMetadata": "Extracting metadata from DICOM files...",
     "loadingPricing": "Loading pricing information...",
     "selectStudyRequest": "Select a Study Request",

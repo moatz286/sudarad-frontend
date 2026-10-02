@@ -16,6 +16,8 @@ export const MODALITY_SUBTYPES: Record<string, string[]> = {
       'CT Abdomen',
       'CT KUB',
       'CT Pelvis',
+      'CT CAP (Chest Abdomen Pelvis)',
+      'CT Temporal Bone',
     ].flatMap(s => [`${s} (Without Contrast)`, `${s} (With Contrast)`]),
     // Paired-limb subtypes additionally get a Bilateral variant of each
     // contrast state (unlike the midline/single-organ subtypes above).

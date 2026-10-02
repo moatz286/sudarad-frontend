@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-import axios from 'axios';
+import axios, { type AxiosProgressEvent } from 'axios';
 import api, { ensureFreshToken, setAccessToken } from './axios';
 import {
   initChunkedUpload,
@@ -474,7 +474,7 @@ describe('studies api', () => {
       const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
       mock.onGet('/dicom/s1/download-info').reply(200, { data: { instanceCount: 2, estimatedTotalBytes: 1000 } });
       mock.onGet('/dicom/s1/download').reply((config) => {
-        config.onDownloadProgress?.({ loaded: 990, total: undefined } as ProgressEvent);
+        config.onDownloadProgress?.({ loaded: 990, total: undefined } as unknown as AxiosProgressEvent);
         return [200, zipBlob];
       });
       vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn().mockReturnValue('blob:mock-url'), revokeObjectURL: vi.fn() });

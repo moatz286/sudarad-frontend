@@ -294,17 +294,11 @@ const StudyUpload: React.FC = () => {
       setSelectedModalityPrice(pricing.price);
       const approved = pricing.isApproved === true;
       setIsModalityApproved(approved);
-      if (!approved) {
-        setError(t('studies:upload.pricingPendingApproval', { subtype: watchedSubtype }));
-      } else {
-        setError('');
-      }
     } else {
       setSelectedModalityPrice(null);
       setIsModalityApproved(false);
-      setError(t('studies:upload.pricingNotConfigured', { subtype: watchedSubtype }));
     }
-  }, [watchedModality, watchedSubtype, pricingInfo, t]);
+  }, [watchedModality, watchedSubtype, pricingInfo]);
 
   // Watch form values to detect if fields have content
   const watchedValues = watch();
@@ -839,11 +833,11 @@ const StudyUpload: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
               <div>
-                <p className="text-xs text-secondary-400 mb-0.5">{t('studies:upload.clinicalData')}</p>
+                <p className="text-xs text-secondary-500 mb-0.5">{t('studies:upload.clinicalData')}</p>
                 <p className="whitespace-pre-line">{linkedRequest.clinicalData}</p>
               </div>
               <div>
-                <p className="text-xs text-secondary-400 mb-0.5">{t('studies:upload.clinicalQuestion')}</p>
+                <p className="text-xs text-secondary-500 mb-0.5">{t('studies:upload.clinicalQuestion')}</p>
                 <p className="whitespace-pre-line">{linkedRequest.clinicalQuestion}</p>
               </div>
             </div>
@@ -1132,6 +1126,11 @@ const StudyUpload: React.FC = () => {
                           <span className="ms-2 text-xs text-amber-600">⚠ {t('studies:upload.pendingApproval')}</span>
                         ) : null}
                       </div>
+                      {selectedModalityPrice === null && (
+                        <p className="mt-2 text-xs text-amber-600">
+                          {t('studies:upload.pricingNotConfigured', { subtype: watchedSubtype })}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -1260,9 +1259,8 @@ const StudyUpload: React.FC = () => {
             </Button>
             <Button variant="primary"
               type="submit"
-              disabled={!linkedRequest || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
+              disabled={!linkedRequest || files.length === 0 || extractingMetadata || loadingPricing}
               className="inline-flex items-center gap-2 disabled:opacity-50"
-              title={!isModalityApproved && watchedModality ? t('studies:upload.pricingNotApprovedTitle') : ""}
             >
               <UploadCloud size={18} />
               {t('studies:upload.startUpload')}

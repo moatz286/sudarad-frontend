@@ -60,9 +60,9 @@ export const centerRoomApi = {
 
   /** Center admin (own center) or SYSTEM_ADMIN only. The radiologist must already be an active room member. */
   setLead: (centerId: string, radiologistId: string): Promise<{ id: string; roomLeadRadiologistId: string | null }> =>
-    api.patch(`/centers/${centerId}/room/lead`, { radiologistId }).then(unwrap),
+    api.patch(`/centers/${centerId}/room/lead`, { radiologistId }).then(unwrap<{ id: string; roomLeadRadiologistId: string | null }>),
 
   /** Center admin (own center) or SYSTEM_ADMIN only. Pass null to remove the cap. */
   setQuota: (centerId: string, quota: number | null): Promise<{ id: string; contractedDailyQuota: number | null }> =>
-    api.patch(`/centers/${centerId}/room/quota`, { quota }).then(unwrap),
+    api.patch(`/centers/${centerId}/room/quota`, { quota }).then(unwrap<{ id: string; contractedDailyQuota: number | null }>),
 };

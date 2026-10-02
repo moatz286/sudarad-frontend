@@ -255,6 +255,54 @@
   color: #1e293b;
 }
 
+/*
+  MUI's default (light) theme gives TablePagination near-black text
+  (rgba(0,0,0,.87)), which vanishes on the dark cards the tables sit on.
+  Dark mode only — the light theme's MUI defaults already read fine.
+*/
+:root:not(.light) .MuiTablePagination-root,
+:root:not(.light) .MuiTablePagination-root .MuiTablePagination-selectLabel,
+:root:not(.light) .MuiTablePagination-root .MuiTablePagination-displayedRows,
+:root:not(.light) .MuiTablePagination-root .MuiSelect-select,
+:root:not(.light) .MuiTablePagination-root .MuiSelect-icon,
+:root:not(.light) .MuiTablePagination-root .MuiIconButton-root {
+  color: #cbd5e1;
+}
+
+:root:not(.light) .MuiTablePagination-root .MuiIconButton-root.Mui-disabled {
+  color: #475569;
+}
+
+/*
+  The dark theme remaps emerald/green/red 600-700 to light, text-friendly
+  tints, which turns every solid `bg-<color>-600 text-white` button
+  white-on-light. Pin those solid backgrounds back to the original deep
+  shades in dark mode (text-<color>-600 usages keep the light tint).
+*/
+:root:not(.light) .bg-emerald-600 { background-color: #059669; }
+:root:not(.light) .bg-green-600   { background-color: #16a34a; }
+:root:not(.light) .bg-amber-600   { background-color: #d97706; }
+:root:not(.light) .hover\:bg-amber-700:hover { background-color: #b45309; }
+:root:not(.light) .bg-red-600     { background-color: #dc2626; }
+:root:not(.light) .hover\:bg-emerald-700:hover { background-color: #047857; }
+:root:not(.light) .hover\:bg-green-700:hover   { background-color: #15803d; }
+:root:not(.light) .hover\:bg-red-700:hover     { background-color: #b91c1c; }
+
+/*
+  text-blue-600 remaps to #1b7b83, which is ~2.2:1 on the dark teal tint
+  (blue-50) its chips/breadcrumbs sit on. Lift it in the app shell only;
+  dialogs/popovers are portaled outside #root and keep their own palette.
+*/
+:root:not(.light) #root .text-blue-600 { color: #59bcc5; }
+
+/*
+  MUI helper text defaults to rgba(0,0,0,.6) — near-invisible under the
+  upload/profile form fields on dark cards. App shell only (#root), so
+  helper text inside white dialogs keeps its dark default; errors keep
+  MUI's red.
+*/
+:root:not(.light) #root .MuiFormHelperText-root:not(.Mui-error) { color: #94a3b8; }
+
 .light .card {
   background-color: #ffffff;
   border-color: #e2e8f0;

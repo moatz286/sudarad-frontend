@@ -252,7 +252,7 @@
     "errorSelectFiles": "يرجى اختيار ملفات DICOM قبل الرفع.",
     "errorLoadPricing": "تعذّر تحميل معلومات التسعير. يرجى إعادة التحميل والمحاولة مرة أخرى.",
     "pricingPendingApproval": "تسعير {{subtype}} بانتظار الموافقة. يرجى انتظار موافقة المسؤول.",
-    "pricingNotConfigured": "لا يوجد تسعير مُعدّ لـ {{subtype}}. يرجى التواصل مع مسؤول مركزك.",
+    "pricingNotConfigured": "لا يوجد تسعير مُعدّ لـ {{subtype}}. يمكنك مع ذلك رفع هذه الدراسة.",
     "extractingMetadata": "جارٍ استخراج البيانات الوصفية من ملفات DICOM...",
     "loadingPricing": "جارٍ تحميل معلومات التسعير...",
     "selectStudyRequest": "اختر طلب حالة",

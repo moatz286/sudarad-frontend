@@ -42,7 +42,7 @@ export const PeriodPicker: React.FC<{
                   : 'border-white/20 bg-white/10 text-white/80 hover:bg-white/20'
                 : selected
                   ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300',
+                  : 'border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-300',
             )}
           >
             {t(`period.options.${d}`)}
