@@ -281,6 +281,12 @@ export interface StudyRequest {
   clinicalData: string;
   clinicalQuestion: string;
   requestImageUrl?: string;
+  /** Amount on the payment receipt (SDG). */
+  price?: number | null;
+  /** Payment receipt image the price is taken from. Absent on requests created before receipts were required. */
+  receiptUrl?: string | null;
+  /** Date read off the receipt; always the day the request was created. */
+  receiptDate?: string | null;
   status: StudyRequestStatus;
   studyId?: string;
   study?: { id: string; status: string; createdAt: string } | null;

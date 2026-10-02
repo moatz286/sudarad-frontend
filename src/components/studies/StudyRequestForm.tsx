@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'lucide-react';
 import { cn, getErrorMessage } from '../../lib/utils';
-import { createStudyRequest } from '../../api/study-requests';
+import { createStudyRequest, scanReceipt, type ReceiptScan } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
 import type { PatientIdType } from '../../types';
@@ -13,9 +13,11 @@ const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
 /**
  * Form for a medical center to request a study be performed (as opposed to
- * uploading an already-acquired one), with an optional reference image and
- * patient-document attachment; submits as multipart form data via
- * `createStudyRequest`.
+ * uploading an already-acquired one). A payment receipt photo is required:
+ * it is OCR'd as soon as it is chosen, must be dated today, and the study
+ * price is the amount on it (pre-filled from the scan, confirmed by the
+ * user). An optional reference image and patient-document attachment can be
+ * added; submits as multipart form data via `createStudyRequest`.
  */
 const StudyRequestForm: React.FC = () => {
   const { t } = useTranslation(['studies', 'common']);
@@ -27,6 +29,7 @@ const StudyRequestForm: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const patientDocInputRef = useRef<HTMLInputElement>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
@@ -35,6 +38,12 @@ const StudyRequestForm: React.FC = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [patientDocFile, setPatientDocFile] = useState<File | null>(null);
   const [patientDocPreview, setPatientDocPreview] = useState<string | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const [receiptScan, setReceiptScan] = useState<ReceiptScan | null>(null);
+  const [receiptScanning, setReceiptScanning] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
+  const [amount, setAmount] = useState('');
 
   const [form, setForm] = useState({
     patientName: '',
@@ -71,6 +80,51 @@ const StudyRequestForm: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const clearReceipt = () => {
+    setReceiptFile(null);
+    setReceiptPreview(null);
+    setReceiptScan(null);
+    setReceiptError('');
+    setAmount('');
+    if (receiptInputRef.current) receiptInputRef.current.value = '';
+  };
+
+  // Reads the receipt as soon as it is chosen so a wrong or old receipt is
+  // caught immediately; the backend repeats the date check on submit.
+  const handleReceiptChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setReceiptScan(null);
+    setReceiptError('');
+    setAmount('');
+    if (!file.type.startsWith('image/')) {
+      setReceiptFile(null);
+      setReceiptPreview(null);
+      setReceiptError(t('studies:requestForm.receiptImageOnly'));
+      e.target.value = '';
+      return;
+    }
+    setReceiptFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setReceiptPreview(reader.result as string);
+    reader.readAsDataURL(file);
+
+    setReceiptScanning(true);
+    try {
+      const scan = await scanReceipt(file);
+      setReceiptScan(scan);
+      if (scan.suggestedAmount) setAmount(String(scan.suggestedAmount));
+    } catch (err) {
+      setReceiptError(getErrorMessage(err, t('studies:requestForm.receiptScanFailed')));
+    } finally {
+      setReceiptScanning(false);
+    }
+  };
+
+  const receiptDateOk = !!receiptScan?.todayMatch;
+  const amountValue = Number(amount);
+  const amountOk = Number.isFinite(amountValue) && amountValue > 0;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.patientName || !form.modality || !form.clinicalData || !form.clinicalQuestion) {
@@ -79,6 +133,18 @@ const StudyRequestForm: React.FC = () => {
     }
     if (form.patientIdType === 'GUARDIAN_ID' && !form.guardianRelationship.trim()) {
       setError(t('studies:requestForm.guardianRelationshipRequired'));
+      return;
+    }
+    if (!receiptFile) {
+      setError(t('studies:requestForm.errorReceiptRequired'));
+      return;
+    }
+    if (!receiptDateOk) {
+      setError(t('studies:requestForm.errorReceiptDate'));
+      return;
+    }
+    if (!amountOk) {
+      setError(t('studies:requestForm.errorReceiptAmount'));
       return;
     }
     setSaving(true);
@@ -97,7 +163,9 @@ const StudyRequestForm: React.FC = () => {
           clinicalData: form.clinicalData,
           clinicalQuestion: form.clinicalQuestion,
           notes: form.notes || undefined,
+          price: amountValue,
         },
+        receiptFile,
         imageFile ?? undefined,
         patientDocFile ?? undefined,
       );
@@ -354,6 +422,114 @@ const StudyRequestForm: React.FC = () => {
           )}
         </div>
 
+        {/* Payment receipt (required) */}
+        <div className="card p-6 space-y-4">
+          <div>
+            <h2 className="font-semibold text-secondary-800">
+              {t('studies:requestForm.receiptTitle')}{' '}
+              <span className="text-red-500">*</span>
+            </h2>
+            <p className="text-sm text-secondary-500 mt-1">
+              {t('studies:requestForm.receiptHint')}
+            </p>
+          </div>
+
+          <input
+            ref={receiptInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleReceiptChange}
+          />
+
+          {receiptFile ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-secondary-200 p-4 max-w-sm">
+              {receiptPreview && (
+                <img src={receiptPreview} alt={t('studies:requestForm.receiptTitle')} className="w-20 h-20 rounded-xl object-cover border border-secondary-200 shrink-0" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-secondary-800 truncate">{receiptFile.name}</p>
+                <p className="text-xs text-secondary-400 mt-0.5">{(receiptFile.size / 1024).toFixed(0)} KB</p>
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={clearReceipt}
+                  className="mt-2 text-xs text-red-500 hover:text-red-700 gap-1"
+                >
+                  <X size={12} /> {t('studies:requestForm.remove')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => receiptInputRef.current?.click()}
+              className="flex-col w-full max-w-sm h-36 border-2 border-dashed border-secondary-200 hover:border-blue-400 hover:bg-blue-50/30 gap-3"
+            >
+              <FileImage size={28} className="text-secondary-400" />
+              <span className="text-sm text-secondary-500">{t('studies:requestForm.receiptUpload')}</span>
+              <span className="text-xs text-secondary-400">{t('studies:requestForm.receiptImageMax')}</span>
+            </Button>
+          )}
+
+          {receiptScanning && (
+            <p role="status" className="flex items-center gap-2 text-sm text-secondary-500">
+              <LoaderCircle size={14} className="animate-spin" /> {t('studies:requestForm.receiptScanning')}
+            </p>
+          )}
+          {receiptError && (
+            <p role="alert" className="text-sm text-red-600">{receiptError}</p>
+          )}
+          {receiptScan && receiptDateOk && (
+            <p role="status" className="flex items-center gap-2 text-sm text-green-600">
+              <CheckCircle size={14} /> {t('studies:requestForm.receiptDateOk', { date: receiptScan.todayMatch })}
+            </p>
+          )}
+          {receiptScan && !receiptDateOk && (
+            <p role="alert" className="text-sm text-red-600">
+              {receiptScan.dates.length > 0
+                ? t('studies:requestForm.receiptDateOld', { dates: receiptScan.dates.join(', ') })
+                : t('studies:requestForm.receiptDateMissing')}
+            </p>
+          )}
+
+          {receiptScan && receiptDateOk && (
+            <div className="max-w-sm">
+              <label htmlFor="receipt-amount" className={labelCls}>
+                {t('studies:requestForm.receiptAmount')} <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="receipt-amount"
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                className={inputCls}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <p className="text-xs text-secondary-500 mt-1">{t('studies:requestForm.receiptAmountHint')}</p>
+              {receiptScan.amountCandidates.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <span className="text-xs text-secondary-500">{t('studies:requestForm.receiptAmountFound')}</span>
+                  {receiptScan.amountCandidates.map((c) => (
+                    <Button
+                      key={c}
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setAmount(String(c))}
+                      className="px-2 py-0.5 text-xs border border-secondary-200"
+                    >
+                      {c.toLocaleString()}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pb-6">
           <Button type="button" variant="ghost" onClick={() => navigate('/center/study-requests')} className="px-5 py-2.5 border border-secondary-200 text-secondary-700 text-sm hover:bg-secondary-50">
@@ -361,7 +537,7 @@ const StudyRequestForm: React.FC = () => {
           </Button>
           <Button variant="primary"
             type="submit"
-            disabled={saving}
+            disabled={saving || receiptScanning || !receiptFile || !receiptDateOk || !amountOk}
             className="flex items-center gap-2 disabled:opacity-50"
           >
             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
