@@ -12,7 +12,7 @@ import {
   Users,
   Shield,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';

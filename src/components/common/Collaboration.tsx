@@ -5,7 +5,7 @@ import { cn } from '../../lib/utils';
 import { dateFnsLocale } from '../../lib/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import { useCollaboration } from '../../hooks/useCollaboration';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import Button from '../common/Button';
 
 /**

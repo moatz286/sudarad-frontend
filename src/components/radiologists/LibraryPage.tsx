@@ -8,7 +8,7 @@ import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription,
 import { paymentsApi } from '../../api/payments';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';

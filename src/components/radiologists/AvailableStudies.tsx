@@ -12,7 +12,7 @@ import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import type { Study } from '../../types';
 import type { AvailableStudiesResponse } from '../../api/slots';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 
 /**
  * Marketplace of studies a radiologist can claim (contracted + public

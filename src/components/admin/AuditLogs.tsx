@@ -40,7 +40,7 @@ import {
   Person,
   Event,
 } from '@mui/icons-material';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import api from '../../api/axios';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';

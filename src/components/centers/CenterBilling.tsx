@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, Clock, Wallet } from 'lucide-react';
 import Button from '../common/Button';
 import PaymentOtpModal from '../common/PaymentOtpModal';

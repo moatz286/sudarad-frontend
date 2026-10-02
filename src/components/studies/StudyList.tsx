@@ -26,7 +26,7 @@ import {
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import type { Study } from '../../types';
 import * as studiesApi from '../../api/studies';

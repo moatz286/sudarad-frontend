@@ -15,7 +15,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import Button from '../common/Button';
 

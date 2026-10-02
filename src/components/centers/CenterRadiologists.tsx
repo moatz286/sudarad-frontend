@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { getMyCenter, createContract } from '../../api/centers';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import VerificationGuard from '../common/VerificationGuard';
 import Button from '../common/Button';

@@ -30,6 +30,7 @@ import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
 import type { PatientIdType } from '../../types';
+import { todayInAppZone } from '../../lib/dateTime';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -1017,7 +1018,7 @@ const StudyUpload: React.FC = () => {
                     helperText={errors.patientDob?.message || t('studies:upload.patientDobHelper')}
                     slotProps={{
                       inputLabel: { shrink: true },
-                      htmlInput: { max: new Date().toISOString().slice(0, 10) },
+                      htmlInput: { max: todayInAppZone() },
                     }}
                     sx={fieldSx}
                   />

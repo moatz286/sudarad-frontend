@@ -32,7 +32,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isToday, isYesterday } from '../../lib/dateTime';
 import type { Radiologist, ReleaseStatusInfo, Report, SpeechToTextState, Study } from '../../types';
 import axios from 'axios';
 import api from '../../api/axios';

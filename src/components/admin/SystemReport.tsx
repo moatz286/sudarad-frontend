@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getAppStats, getCentersReport, type AppStats, type CenterStat } from '../../api/admin';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { formatNumber, dateFnsLocale } from '../../lib/formatters';
 
 const StatCard: React.FC<{

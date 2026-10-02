@@ -5,7 +5,7 @@ import { accountantApi } from '../../api/accountant';
 import type { AccountantPayout } from '../../api/accountant';
 import type { Radiologist } from '../../types';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import Button from '../../components/common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 import { getErrorMessage } from '../../lib/utils';

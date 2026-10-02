@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle, Eye, Filter, ChevronLeft, ChevronRight } from 'l
 import { accountantApi } from '../../api/accountant';
 import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import Button from '../../components/common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 

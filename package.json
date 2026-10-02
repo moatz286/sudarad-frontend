@@ -14,6 +14,7 @@
     "generate:api-types": "openapi-typescript \"${OPENAPI_SPEC_URL:-https://sudarad-api-staging-157257014255.me-central1.run.app/api/docs-json}\" -o src/types/api-schema.generated.ts"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@date-io/date-fns": "^3.2.1",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",

@@ -17,7 +17,7 @@ import {
 // ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import { toast } from 'react-toastify';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import type { Notification } from '../../types';
 import Button from '../common/Button';

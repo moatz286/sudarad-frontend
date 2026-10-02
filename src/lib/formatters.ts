@@ -1,5 +1,6 @@
 import { arSA, enUS } from 'date-fns/locale';
 import i18n from '../i18n';
+import { APP_TIME_ZONE } from './dateTime';
 
 // The `-u-nu-latn` extension keeps digits as plain 0-9: 'ar-SD' alone makes
 // Intl render Eastern Arabic-Indic numerals (٠١٢٣...), which would be the
@@ -21,6 +22,7 @@ export const formatDate = (date: string | Date, language?: string): string =>
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    timeZone: APP_TIME_ZONE,
   });
 
 /** Formats a date with time, e.g. "Aug 28, 2026, 03:45 PM", localized to the given (or current) language. */
@@ -31,11 +33,15 @@ export const formatDateTime = (date: string | Date, language?: string): string =
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: APP_TIME_ZONE,
   });
 
 /** Formats a date in long form, e.g. "August 28, 2026", localized to the given (or current) language. */
 export const formatDateLong = (date: string | Date, language?: string): string =>
-  new Date(date).toLocaleDateString(localeFor(language), { dateStyle: 'long' });
+  new Date(date).toLocaleDateString(localeFor(language), {
+    dateStyle: 'long',
+    timeZone: APP_TIME_ZONE,
+  });
 
 // SDG has no widely-supported Intl currency symbol, so the literal "SDG"
 // prefix (already used everywhere in this app) is kept explicit rather than

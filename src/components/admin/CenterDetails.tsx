@@ -33,7 +33,7 @@ import {
   DoorOpen,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
 import CenterRoom from '../centers/CenterRoom';
 import { toast } from 'react-toastify';
