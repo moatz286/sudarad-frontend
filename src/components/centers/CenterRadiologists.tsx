@@ -95,7 +95,7 @@ interface RawRadiologist {
   perCaseRate?: number;
   hourlyRate?: number;
   user?: { firstName?: string; lastName?: string; email?: string };
-  contract?: { centerId?: string; isActive?: boolean; endDate?: string } | null;
+  contractedCenter?: { centerId?: string; isActive?: boolean; endDate?: string } | null;
 }
 
 /**
@@ -170,7 +170,7 @@ const CenterRadiologists: React.FC = () => {
 
       const availableData: AvailableRadiologist[] = Array.isArray(available)
         ? available
-            .filter((rad: RawRadiologist) => !hasRunningContract(rad.contract))
+            .filter((rad: RawRadiologist) => !hasRunningContract(rad.contractedCenter))
             .map((rad: RawRadiologist) => ({
             id: rad.id || '',
             name:

@@ -24,10 +24,10 @@ const contracts = [
   { id: 'k2', radiologistId: 'r2', isActive: false, startDate: past, endDate: future, radiologist: { id: 'r2', user: user('Ended') } },
 ];
 const search = [
-  { id: 'r1', workPreference: 'CONTRACTED', user: user('Active'), contract: { centerId: 'c1', isActive: true, endDate: future } },
-  { id: 'r2', workPreference: 'CONTRACTED', user: user('Ended'), contract: { centerId: 'c1', isActive: false, endDate: future } },
-  { id: 'r3', workPreference: 'CONTRACTED', user: user('Fresh'), contract: null },
-  { id: 'r4', workPreference: 'PER_CASE', user: user('PerCase'), contract: null },
+  { id: 'r1', workPreference: 'CONTRACTED', user: user('Active'), contractedCenter: { centerId: 'c1', isActive: true, endDate: future } },
+  { id: 'r2', workPreference: 'CONTRACTED', user: user('Ended'), contractedCenter: { centerId: 'c1', isActive: false, endDate: future } },
+  { id: 'r3', workPreference: 'CONTRACTED', user: user('Fresh'), contractedCenter: null },
+  { id: 'r4', workPreference: 'PER_CASE', user: user('PerCase'), contractedCenter: null },
 ];
 
 describe('CenterRadiologists', () => {
