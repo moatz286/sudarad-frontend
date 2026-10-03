@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn, getErrorMessage } from '../../lib/utils';
@@ -13,11 +13,13 @@ import {
   UserPlus,
   RefreshCw,
   AlertTriangle,
+  UserMinus,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { getMyCenter, createContract } from '../../api/centers';
+import { getMyCenter, createContract, terminateContract } from '../../api/centers';
 import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
+import { contractStatus, hasRunningContract, type ContractStatus } from '../../lib/contracts';
 import VerificationGuard from '../common/VerificationGuard';
 import Button from '../common/Button';
 
@@ -35,7 +37,7 @@ interface ContractedRadiologist {
   avgTurnaround: number;
   contractStart: string;
   contractEnd: string;
-  status: 'active' | 'expiring' | 'expired';
+  status: ContractStatus;
   avatar?: string;
 }
 
@@ -70,7 +72,7 @@ interface RawContract {
   contractStart?: string;
   endDate?: string;
   contractEnd?: string;
-  status?: 'active' | 'expiring' | 'expired';
+  isActive?: boolean;
   radiologist?: {
     id?: string;
     user?: { firstName?: string; lastName?: string; email?: string };
@@ -93,6 +95,7 @@ interface RawRadiologist {
   perCaseRate?: number;
   hourlyRate?: number;
   user?: { firstName?: string; lastName?: string; email?: string };
+  contract?: { centerId?: string; isActive?: boolean; endDate?: string } | null;
 }
 
 /**
@@ -103,6 +106,11 @@ interface RawRadiologist {
 const CenterRadiologists: React.FC = () => {
   const { t } = useTranslation(['radiologists', 'common']);
   const [centerId, setCenterId] = useState<string | null>(null);
+  // Resolved once; keeps refetching from re-resolving the center (and re-running the load effect).
+  const centerIdRef = useRef<string | null>(null);
+  const [terminating, setTerminating] = useState<ContractedRadiologist | null>(null);
+  const [terminateSending, setTerminateSending] = useState(false);
+  const [terminateError, setTerminateError] = useState('');
   const [contractedRadiologists, setContractedRadiologists] = useState<ContractedRadiologist[]>([]);
   const [availableRadiologists, setAvailableRadiologists] = useState<AvailableRadiologist[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,8 +130,11 @@ const CenterRadiologists: React.FC = () => {
     setLoading(true);
     setFetchError('');
     try {
-      const myCenterId = centerId ?? (await getMyCenter()).id;
-      if (!centerId) setCenterId(myCenterId);
+      if (!centerIdRef.current) {
+        centerIdRef.current = (await getMyCenter()).id;
+        setCenterId(centerIdRef.current);
+      }
+      const myCenterId = centerIdRef.current;
       const contractsRes = await api.get(`/centers/${myCenterId}/contracts`);
       const contracts = contractsRes.data?.data || contractsRes.data || [];
 
@@ -145,19 +156,22 @@ const CenterRadiologists: React.FC = () => {
             avgTurnaround: contract.avgTurnaround || 0,
             contractStart: contract.startDate || contract.contractStart || new Date().toISOString(),
             contractEnd: contract.endDate || contract.contractEnd || new Date().toISOString(),
-            status: contract.status || 'active',
+            status: contractStatus({ isActive: contract.isActive, endDate: contract.endDate || contract.contractEnd }),
           }))
+          .filter((c) => c.status !== 'terminated')
         : [];
 
       setContractedRadiologists(contractedData);
 
       const availableRes = await api.get('/radiologists/search', {
-        params: { isVerified: true, workPreference: 'PER_CASE' },
+        params: { isVerified: true },
       });
       const available = availableRes.data?.data || availableRes.data || [];
 
       const availableData: AvailableRadiologist[] = Array.isArray(available)
-        ? available.map((rad: RawRadiologist) => ({
+        ? available
+            .filter((rad: RawRadiologist) => !hasRunningContract(rad.contract))
+            .map((rad: RawRadiologist) => ({
             id: rad.id || '',
             name:
               rad.user?.firstName && rad.user?.lastName
@@ -181,7 +195,7 @@ const CenterRadiologists: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [centerId, t]);
+  }, [t]);
 
   useEffect(() => {
     fetchRadiologists();
@@ -192,6 +206,7 @@ const CenterRadiologists: React.FC = () => {
       case 'active':   return 'badge-success';
       case 'expiring': return 'badge-warning';
       case 'expired':  return 'badge-error';
+      case 'terminated': return 'badge-info';
       default:         return 'badge-info';
     }
   };
@@ -201,6 +216,7 @@ const CenterRadiologists: React.FC = () => {
       case 'active':   return t('radiologists:contracted.status.active');
       case 'expiring': return t('radiologists:contracted.status.expiring');
       case 'expired':  return t('radiologists:contracted.status.expired');
+      case 'terminated': return t('radiologists:contracted.status.terminated');
       default:         return status;
     }
   };
@@ -240,6 +256,22 @@ const CenterRadiologists: React.FC = () => {
     setInviteError('');
     setInviteSuccess('');
     setShowInviteModal(true);
+  };
+
+  const confirmTerminate = async () => {
+    if (!terminating) return;
+    setTerminateSending(true);
+    setTerminateError('');
+    try {
+      await terminateContract(terminating.id);
+      setTerminating(null);
+      await fetchRadiologists();
+    } catch (error) {
+      console.error('Failed to terminate contract:', error);
+      setTerminateError(getErrorMessage(error, t('radiologists:terminateModal.errorMessage')));
+    } finally {
+      setTerminateSending(false);
+    }
   };
 
   const sendInvitation = async () => {
@@ -446,6 +478,15 @@ const CenterRadiologists: React.FC = () => {
                       >
                         <Eye size={18} />
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTerminateError(''); setTerminating(rad); }}
+                        className="p-2 hover:bg-red-50 text-red-600 rounded-lg"
+                        title={t('radiologists:contracted.terminate')}
+                        aria-label={t('radiologists:contracted.terminate')}
+                      >
+                        <UserMinus size={18} />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -510,7 +551,7 @@ const CenterRadiologists: React.FC = () => {
                         <p className="font-semibold">
                           {rad.workPreference === 'PER_CASE'
                             ? t('radiologists:available.ratePerCase', { rate: rad.perCaseRate || rad.hourlyRate || 100 })
-                            : t('radiologists:available.ratePerHour', { rate: rad.perCaseRate || rad.hourlyRate || 100 })}
+                            : t('radiologists:available.rateContracted')}
                         </p>
                       </div>
                       <Button variant="primary"
@@ -588,6 +629,50 @@ const CenterRadiologists: React.FC = () => {
                         <UserPlus size={16} />
                       )}
                       {inviteSending ? t('radiologists:inviteModal.sending') : t('radiologists:inviteModal.sendInvitation')}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {terminating && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+              onClick={() => !terminateSending && setTerminating(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.9 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0.9 }}
+                role="dialog"
+                aria-label={t('radiologists:terminateModal.title')}
+                className="bg-slate-100 rounded-3xl max-w-md w-full"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="p-6">
+                  <h2 className="text-2xl font-bold text-secondary-900 mb-1">
+                    {t('radiologists:terminateModal.title')}
+                  </h2>
+                  <p className="text-secondary-600 mb-4">
+                    {t('radiologists:terminateModal.body', { name: terminating.name })}
+                  </p>
+                  {terminateError && (
+                    <div className="mb-4 bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 text-sm">
+                      {terminateError}
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-3 mt-6">
+                    <Button variant="secondary" onClick={() => setTerminating(null)} disabled={terminateSending}>
+                      {t('common:actions.cancel')}
+                    </Button>
+                    <Button variant="primary" onClick={confirmTerminate} disabled={terminateSending}>
+                      {terminateSending ? t('radiologists:terminateModal.ending') : t('radiologists:terminateModal.confirm')}
                     </Button>
                   </div>
                 </div>

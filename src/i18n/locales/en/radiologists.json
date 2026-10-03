@@ -25,8 +25,10 @@
     "status": {
       "active": "Active",
       "expiring": "Expiring Soon",
-      "expired": "Expired"
-    }
+      "expired": "Expired",
+      "terminated": "Ended"
+    },
+    "terminate": "End contract"
   },
   "available": {
     "emptyTitle": "No radiologists found matching your criteria",
@@ -39,7 +41,8 @@
     "rate": "Rate",
     "ratePerCase": "SDG {{rate}}/case",
     "ratePerHour": "SDG {{rate}}/hour",
-    "invite": "Invite"
+    "invite": "Invite",
+    "rateContracted": "Contracted"
   },
   "inviteModal": {
     "title": "Invite Radiologist",
@@ -107,5 +110,12 @@
       "Cardiac": "Cardiac",
       "Oncology": "Oncology"
     }
+  },
+  "terminateModal": {
+    "title": "End contract",
+    "body": "End the contract with {{name}}? They will leave the room and lose any room-lead role. You can contract them again later.",
+    "confirm": "End contract",
+    "ending": "Ending...",
+    "errorMessage": "Failed to end the contract. Please try again."
   }
 }
