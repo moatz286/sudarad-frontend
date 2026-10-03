@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
 import api, { ENV_API_URL } from '../../api/axios';
 import { createAgentCredentials } from '../../api/auth';
+import AgentCredentialFields from './AgentCredentialFields';
+import { maskSecret } from '../../lib/maskSecret';
+import type { AgentCredentialField } from './AgentCredentialFields';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
@@ -611,16 +614,21 @@ const CenterSettings: React.FC = () => {
       {activeTab === 'agent' && (() => {
         // The agent talks to the API root; ENV_API_URL ends in /api/v1.
         const agentApiUrl = ENV_API_URL.replace(/\/api\/v\d+\/?$/, '');
-        const mask = (value: string) => `${value.slice(0, 14)}${'•'.repeat(16)}${value.slice(-6)}`;
+        // One entry per .env line — each gets its own copy button, and the
+        // same list is joined into the paste-ready block below.
+        const placeholder = '<generate credentials above>';
+        const fields: AgentCredentialField[] = [
+          { key: 'SUDARAD_API', value: agentApiUrl },
+          { key: 'CENTER_TOKEN', value: agentCreds?.accessToken ?? placeholder, secret: !!agentCreds },
+          { key: 'CENTER_REFRESH_TOKEN', value: agentCreds?.refreshToken ?? placeholder, secret: !!agentCreds },
+          ...(center?.id ? [{ key: 'CENTER_ID', value: center.id }] : []),
+          { key: 'AE_TITLE', value: 'SUDARAD_AGENT' },
+          { key: 'LISTEN_PORT', value: '11112' },
+        ];
         const envBlock = (reveal: boolean) =>
-          [
-            `SUDARAD_API=${agentApiUrl}`,
-            `CENTER_TOKEN=${agentCreds ? (reveal ? agentCreds.accessToken : mask(agentCreds.accessToken)) : '<generate credentials above>'}`,
-            `CENTER_REFRESH_TOKEN=${agentCreds ? (reveal ? agentCreds.refreshToken : mask(agentCreds.refreshToken)) : '<generate credentials above>'}`,
-            ...(center?.id ? [`CENTER_ID=${center.id}`] : []),
-            'AE_TITLE=SUDARAD_AGENT',
-            'LISTEN_PORT=11112',
-          ].join('\n');
+          fields
+            .map((f) => `${f.key}=${f.secret && !reveal ? maskSecret(f.value) : f.value}`)
+            .join('\n');
 
         const generateCredentials = async () => {
           setAgentCredsLoading(true);
@@ -674,11 +682,9 @@ const CenterSettings: React.FC = () => {
               )}
 
               {agentCreds && (
-                <div className="mt-5 bg-secondary-50 border border-secondary-200 rounded-xl p-3 flex items-start gap-3">
-                  <pre className="flex-1 text-xs font-mono text-secondary-700 whitespace-pre-wrap break-all leading-relaxed select-all">
-                    {envBlock(tokenVisible)}
-                  </pre>
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="mt-5 space-y-3">
+                  <AgentCredentialFields fields={fields} visible={tokenVisible} />
+                  <div className="flex items-center justify-end gap-2">
                     <Button
                       variant="ghost"
                       icon
@@ -701,7 +707,7 @@ const CenterSettings: React.FC = () => {
                       )}
                     >
                       {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
-                      {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copy')}
+                      {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copyAll')}
                     </Button>
                   </div>
                 </div>
