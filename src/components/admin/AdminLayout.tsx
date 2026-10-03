@@ -35,6 +35,7 @@ import {
   Wallet,
   Percent,
 } from 'lucide-react';
+import { useLogout } from '../../hooks/useLogout';
 
 const navigationItems: { to: string; labelKey: string; icon: React.ElementType; page: AdminPage }[] = [
   { to: '/admin/dashboard',    labelKey: 'nav.overview',         icon: LayoutDashboard, page: 'dashboard'    },
@@ -88,7 +89,8 @@ const AdminLayout: React.FC = () => {
     };
   }, [mobileMenuOpen]);
 
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const handleLogout = useLogout();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -135,11 +137,6 @@ const AdminLayout: React.FC = () => {
     setPrevSupportPathname(location.pathname);
     if (location.pathname.startsWith('/admin/support')) setSupportOpen(true);
   }
-
-  const handleLogout = async () => {
-    logout();
-    navigate('/login');
-  };
 
   const handleProfileNavigation = () => {
     navigate('/profile');

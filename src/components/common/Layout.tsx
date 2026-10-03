@@ -46,6 +46,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import api from '../../api/axios';
 import { getPendingRelease } from '../../api/studies';
 import { playNotificationSound } from '../../lib/notificationSound';
+import { useLogout } from '../../hooks/useLogout';
 
 type NavigationItem = {
   to: string;
@@ -120,7 +121,8 @@ const Layout: React.FC = () => {
   // ✅ NEW: live unread notification count for the bell badge
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingReleaseCount, setPendingReleaseCount] = useState(0);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const handleLogout = useLogout();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -232,11 +234,6 @@ const Layout: React.FC = () => {
     const interval = setInterval(fetchOpenTickets, 60_000);
     return () => clearInterval(interval);
   }, [isCenterAdmin]);
-
-  const handleLogout = async () => {
-    logout();
-    navigate('/login');
-  };
 
   const handleProfileNavigation = () => navigate('/profile');
   const handleNotificationsNavigation = () => navigate('/notifications');

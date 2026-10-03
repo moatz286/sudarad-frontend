@@ -92,6 +92,7 @@ import SupportContacts from './components/admin/support/SupportContacts';
 import CenterTicketList from './components/centers/support/CenterTicketList';
 import NewTicketForm from './components/centers/support/NewTicketForm';
 import HelpCenterPage from './components/centers/support/HelpCenterPage';
+import { useLogout } from './hooks/useLogout';
 
 function PageTitleSync() {
   usePageTitle();
@@ -249,7 +250,7 @@ const LoadingScreen: React.FC = () => (
 
 const UnauthorizedPage: React.FC = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const handleLogout = useLogout();
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-slate-50">
       <div className="text-5xl select-none">🔒</div>
@@ -260,7 +261,7 @@ const UnauthorizedPage: React.FC = () => {
           className="border border-slate-200 text-sm text-slate-700 hover:bg-slate-100">
           Go back
         </Button>
-        <Button variant="ghost" onClick={() => { logout(); navigate('/login'); }}
+        <Button variant="ghost" onClick={handleLogout}
           className="bg-red-50 text-sm text-red-600 hover:bg-red-100">
           Log out
         </Button>
