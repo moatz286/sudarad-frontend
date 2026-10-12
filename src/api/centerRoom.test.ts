@@ -15,12 +15,24 @@ describe('centerRoomApi', () => {
       data: {
         contracts: [{ id: 'ct1', centerId: 'c1', radiologistId: 'r1', startDate: '2026-01-01', endDate: '2027-01-01', isActive: true, terms: null, createdAt: '2026-01-01', radiologist: radiologist('r1') }],
         coverages: [{ id: 'cv1', centerId: 'c1', radiologistId: 'r2', addedById: 'r1', isActive: true, startedAt: '2026-02-01', endedAt: null, createdAt: '2026-02-01', radiologist: radiologist('r2') }],
+        weekdayAssignments: [{ radiologistId: 'r1', weekdays: [1, 4] }],
       },
     });
     const room = await centerRoomApi.getRoom('c1');
     expect(room.contracts).toHaveLength(1);
     expect(room.coverages).toHaveLength(1);
     expect(room.contracts[0].radiologist.user.email).toBe('r1@x.com');
+    expect(room.weekdayAssignments).toEqual([{ radiologistId: 'r1', weekdays: [1, 4] }]);
+  });
+
+  it('getMyLeadRooms returns rooms led by the signed-in radiologist', async () => {
+    mock.onGet('/centers/my-room-leads').reply(200, {
+      data: [{ id: 'c1', name: 'Center One', roomLeadRadiologistId: 'r1', contractedDailyQuota: null }],
+    });
+
+    expect(await centerRoomApi.getMyLeadRooms()).toEqual([
+      { id: 'c1', name: 'Center One', roomLeadRadiologistId: 'r1', contractedDailyQuota: null },
+    ]);
   });
 
   it('addCoverage posts the radiologistId', async () => {
@@ -34,6 +46,18 @@ describe('centerRoomApi', () => {
   it('removeCoverage DELETEs the coverage by id', async () => {
     mock.onDelete('/centers/c1/room/coverage/cv1').reply(200, { data: { id: 'cv1', isActive: false } });
     expect((await centerRoomApi.removeCoverage('c1', 'cv1')).isActive).toBe(false);
+  });
+
+  it('setWeekdayAssignment PATCHes the selected weekdays', async () => {
+    mock.onPatch('/centers/c1/room/schedule/r2').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ weekdays: [1, 4] });
+      return [200, { data: { radiologistId: 'r2', weekdays: [1, 4] } }];
+    });
+
+    expect(await centerRoomApi.setWeekdayAssignment('c1', 'r2', [1, 4])).toEqual({
+      radiologistId: 'r2',
+      weekdays: [1, 4],
+    });
   });
 
   it('setLead PATCHes the chosen radiologistId', async () => {

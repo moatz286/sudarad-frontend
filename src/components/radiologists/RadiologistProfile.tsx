@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import AccountDeletionSection from '../common/AccountDeletionSection';
 import CenterRoom from '../centers/CenterRoom';
+import { centerRoomApi } from '../../api/centerRoom';
+import type { RoomLeadCenter } from '../../api/centerRoom';
 import {
   Award,
   BadgeCheck,
@@ -89,6 +91,7 @@ const RadiologistProfile: React.FC = () => {
   const { t } = useTranslation(['profile', 'common']);
   const { user } = useAuth();
   const [profile, setProfile] = useState<RadiologistProfileData | null>(null);
+  const [leadRooms, setLeadRooms] = useState<RoomLeadCenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -171,6 +174,18 @@ const RadiologistProfile: React.FC = () => {
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    if (!profile?.id) {
+      setLeadRooms([]);
+      return;
+    }
+    let active = true;
+    void centerRoomApi.getMyLeadRooms()
+      .then((rooms) => { if (active) setLeadRooms(rooms); })
+      .catch((fetchError) => console.error('Failed to fetch led rooms:', fetchError));
+    return () => { active = false; };
+  }, [profile?.id]);
 
   const onSubmit = async (data: UpdateRadiologistProfilePayload & { specialInterestsInput: string }) => {
     try {
@@ -672,15 +687,16 @@ const RadiologistProfile: React.FC = () => {
         </div>
       </div>
 
-      {profile?.id && profile.contractedCenter?.center?.roomLeadRadiologistId === profile.id && (
+      {leadRooms.map((center) => (
         <CenterRoom
-          centerId={profile.contractedCenter.center.id}
+          key={center.id}
+          centerId={center.id}
           canManage={false}
           isLead
-          leadId={profile.contractedCenter.center.roomLeadRadiologistId}
-          quota={profile.contractedCenter.center.contractedDailyQuota ?? null}
+          leadId={center.roomLeadRadiologistId}
+          quota={center.contractedDailyQuota}
         />
-      )}
+      ))}
 
       <AccountDeletionSection />
     </motion.div>

@@ -35,5 +35,19 @@
     "remove": "End coverage",
     "removed": "Coverage ended",
     "removeError": "Failed to end coverage"
+  },
+  "schedule": {
+    "title": "Assigned workdays",
+    "saved": "Workdays updated",
+    "saveError": "Failed to update workdays",
+    "days": {
+      "sunday": "Sun",
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat"
+    }
   }
 }

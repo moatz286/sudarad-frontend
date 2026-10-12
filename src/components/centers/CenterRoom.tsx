@@ -27,6 +27,8 @@ interface Member {
   coverageId?: string;
 }
 
+const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
 const memberName = (r: { user: { firstName: string; lastName: string } }) =>
   `${r.user.firstName} ${r.user.lastName}`.trim();
 
@@ -96,6 +98,8 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   const [searching, setSearching] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [weekdayDrafts, setWeekdayDrafts] = useState<Record<string, number[]>>({});
+  const [savingWeekdayId, setSavingWeekdayId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -112,6 +116,9 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       setCenterId(id);
       const r = await centerRoomApi.getRoom(id);
       setRoom(r);
+      setWeekdayDrafts(Object.fromEntries(
+        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.weekdays]),
+      ));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:loadError')));
     } finally {
@@ -210,6 +217,36 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       toast.error(getErrorMessage(err, t('centerRoom:coverage.removeError')));
     } finally {
       setRemovingId(null);
+    }
+  };
+
+  const toggleWeekday = (radiologistId: string, weekday: number, checked: boolean) => {
+    setWeekdayDrafts((current) => {
+      const selected = current[radiologistId] ?? [];
+      return {
+        ...current,
+        [radiologistId]: checked
+          ? [...selected, weekday].sort()
+          : selected.filter((day) => day !== weekday),
+      };
+    });
+  };
+
+  const saveWeekdays = async (radiologistId: string) => {
+    if (!centerId) return;
+    setSavingWeekdayId(radiologistId);
+    try {
+      const assignment = await centerRoomApi.setWeekdayAssignment(
+        centerId,
+        radiologistId,
+        weekdayDrafts[radiologistId] ?? [],
+      );
+      setWeekdayDrafts((current) => ({ ...current, [radiologistId]: assignment.weekdays }));
+      toast.success(t('centerRoom:schedule.saved'));
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('centerRoom:schedule.saveError')));
+    } finally {
+      setSavingWeekdayId(null);
     }
   };
 
@@ -320,42 +357,73 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
         ) : (
           <div className="space-y-2">
             {members.map((m) => (
-              <div key={`${m.kind}-${m.radiologistId}`} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 font-semibold text-slate-600">
-                    {m.name.charAt(0) || '?'}
+              <div key={`${m.kind}-${m.radiologistId}`} className="rounded-xl border border-slate-200 p-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-semibold text-slate-600">
+                      {m.name.charAt(0) || '?'}
+                    </div>
+                    <div>
+                      <p className="flex items-center gap-1.5 font-medium text-slate-800">
+                        {m.name}
+                        {m.radiologistId === leadId && (
+                          <span title={t('centerRoom:lead.badge') as string}><Crown size={14} className="text-amber-500" /></span>
+                        )}
+                      </p>
+                      <p className="text-xs text-slate-500">{m.email}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="flex items-center gap-1.5 font-medium text-slate-800">
-                      {m.name}
-                      {m.radiologistId === leadId && (
-                        <span title={t('centerRoom:lead.badge') as string}><Crown size={14} className="text-amber-500" /></span>
-                      )}
-                    </p>
-                    <p className="text-xs text-slate-500">{m.email}</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                      {m.kind === 'contract' ? <ShieldCheck size={12} /> : <Users size={12} />}
+                      {m.kind === 'contract' ? t('centerRoom:members.contracted') : t('centerRoom:members.covering')}
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      {t('centerRoom:members.since', { date: format(new Date(m.since), 'dd MMM yyyy', { locale: dateFnsLocale() }) })}
+                    </span>
+                    {isLead && m.kind === 'coverage' && m.coverageId && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-rose-600 hover:bg-rose-50"
+                        onClick={() => void removeCoverage(m.coverageId as string)}
+                        disabled={removingId === m.coverageId}
+                        title={t('centerRoom:coverage.remove') as string}
+                      >
+                        <UserMinus size={16} />
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
-                    {m.kind === 'contract' ? <ShieldCheck size={12} /> : <Users size={12} />}
-                    {m.kind === 'contract' ? t('centerRoom:members.contracted') : t('centerRoom:members.covering')}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {t('centerRoom:members.since', { date: format(new Date(m.since), 'dd MMM yyyy', { locale: dateFnsLocale() }) })}
-                  </span>
-                  {isLead && m.kind === 'coverage' && m.coverageId && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-600 hover:bg-rose-50"
-                      onClick={() => void removeCoverage(m.coverageId as string)}
-                      disabled={removingId === m.coverageId}
-                      title={t('centerRoom:coverage.remove') as string}
-                    >
-                      <UserMinus size={16} />
-                    </Button>
-                  )}
-                </div>
+                {isLead && (
+                  <div className="mt-3 border-t border-slate-100 pt-3">
+                    <p className="mb-2 text-xs font-semibold text-slate-600">{t('centerRoom:schedule.title')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {weekdays.map((day, weekday) => (
+                        <label key={day} className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={(weekdayDrafts[m.radiologistId] ?? []).includes(weekday)}
+                            onChange={(event) => toggleWeekday(m.radiologistId, weekday, event.target.checked)}
+                            aria-label={t(`centerRoom:schedule.days.${day}`)}
+                            className="accent-emerald-600"
+                          />
+                          {t(`centerRoom:schedule.days.${day}`)}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="mt-2 flex justify-end">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void saveWeekdays(m.radiologistId)}
+                        disabled={savingWeekdayId === m.radiologistId}
+                      >
+                        {t('common:actions.save')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -36,9 +36,22 @@ export interface RoomCoverage {
   radiologist: RoomRadiologist;
 }
 
+export interface RoomWeekdayAssignment {
+  radiologistId: string;
+  weekdays: number[];
+}
+
+export interface RoomLeadCenter {
+  id: string;
+  name: string;
+  roomLeadRadiologistId: string;
+  contractedDailyQuota: number | null;
+}
+
 export interface Room {
   contracts: RoomContract[];
   coverages: RoomCoverage[];
+  weekdayAssignments: RoomWeekdayAssignment[];
 }
 
 const unwrap = <T,>(r: { data: unknown }): T => {
@@ -50,6 +63,9 @@ export const centerRoomApi = {
   getRoom: (centerId: string): Promise<Room> =>
     api.get(`/centers/${centerId}/room`).then(unwrap<Room>),
 
+  getMyLeadRooms: (): Promise<RoomLeadCenter[]> =>
+    api.get('/centers/my-room-leads').then(unwrap<RoomLeadCenter[]>),
+
   /** Room-lead-only. Rejects a radiologist who's already a member. */
   addCoverage: (centerId: string, radiologistId: string): Promise<RoomCoverage> =>
     api.post(`/centers/${centerId}/room/coverage`, { radiologistId }).then(unwrap<RoomCoverage>),
@@ -57,6 +73,10 @@ export const centerRoomApi = {
   /** Room-lead-only. */
   removeCoverage: (centerId: string, coverageId: string): Promise<RoomCoverage> =>
     api.delete(`/centers/${centerId}/room/coverage/${coverageId}`).then(unwrap<RoomCoverage>),
+
+  /** Room-lead-only. Empty weekdays clears the member's recurring assignment. */
+  setWeekdayAssignment: (centerId: string, radiologistId: string, weekdays: number[]): Promise<RoomWeekdayAssignment> =>
+    api.patch(`/centers/${centerId}/room/schedule/${radiologistId}`, { weekdays }).then(unwrap<RoomWeekdayAssignment>),
 
   /** Center admin (own center) or SYSTEM_ADMIN only. The radiologist must already be an active room member. */
   setLead: (centerId: string, radiologistId: string): Promise<{ id: string; roomLeadRadiologistId: string | null }> =>
