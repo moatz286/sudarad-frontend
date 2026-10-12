@@ -375,7 +375,7 @@ const Layout: React.FC = () => {
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
         style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
-        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        className="fixed inset-s-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
           <div
@@ -419,7 +419,7 @@ const Layout: React.FC = () => {
                   {initials}
                 </div>
                 {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                  <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                  <span className="absolute bottom-0 inset-e-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                 )}
               </div>
               {!sidebarCollapsed && (
@@ -468,7 +468,7 @@ const Layout: React.FC = () => {
             exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
             style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
-            className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
+            className="fixed inset-s-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
@@ -505,7 +505,7 @@ const Layout: React.FC = () => {
                       {initials}
                     </div>
                     {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                      <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                      <span className="absolute bottom-0 inset-e-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                     )}
                   </div>
                   <div className="min-w-0">
