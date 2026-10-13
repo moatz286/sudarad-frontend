@@ -49,5 +49,23 @@
       "friday": "Fri",
       "saturday": "Sat"
     }
+  },
+  "radiologist": {
+    "title": "Room and contracts",
+    "subtitle": "Review center invitations and manage the rooms you lead.",
+    "invitationsTitle": "Contract invitations",
+    "invitationsDescription": "A contract starts only after you accept the invitation.",
+    "invitationsEmpty": "You have no pending contract invitations.",
+    "invitedOn": "Invited {{date}}",
+    "accept": "Accept",
+    "reject": "Reject",
+    "accepting": "Accepting…",
+    "rejecting": "Rejecting…",
+    "accepted": "Contract invitation accepted",
+    "rejected": "Contract invitation rejected",
+    "respondError": "Could not respond to the contract invitation",
+    "roomsTitle": "Rooms you lead",
+    "roomsEmpty": "You are not currently assigned as a room lead.",
+    "loadError": "Could not load room and contract information"
   }
 }

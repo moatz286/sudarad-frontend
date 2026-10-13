@@ -1,4 +1,4 @@
-export type ContractStatus = 'active' | 'expiring' | 'expired' | 'terminated';
+export type ContractStatus = 'active' | 'expiring' | 'expired' | 'terminated' | 'pending' | 'rejected';
 
 const EXPIRING_WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -6,6 +6,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 interface ContractDates {
   isActive?: boolean;
   endDate?: string | null;
+  status?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
 }
 
 /**
@@ -13,9 +14,11 @@ interface ContractDates {
  * center ended it; an active row past its end date has simply run out.
  */
 export function contractStatus(
-  { isActive, endDate }: ContractDates,
+  { isActive, endDate, status }: ContractDates,
   now: Date = new Date(),
 ): ContractStatus {
+  if (status === 'PENDING') return 'pending';
+  if (status === 'REJECTED') return 'rejected';
   if (isActive === false) return 'terminated';
   if (!endDate) return 'active';
   const remaining = new Date(endDate).getTime() - now.getTime();
@@ -31,5 +34,5 @@ export function hasRunningContract(
 ): boolean {
   if (!contract) return false;
   const status = contractStatus(contract, now);
-  return status === 'active' || status === 'expiring';
+  return status === 'active' || status === 'expiring' || status === 'pending';
 }

@@ -8,6 +8,9 @@ import {
   updateCenterPricing,
   getAgentKeyStatus,
   setAgentKey,
+  getMyContractInvitations,
+  acceptContractInvitation,
+  rejectContractInvitation,
 } from './centers';
 
 describe('centers api', () => {
@@ -118,6 +121,23 @@ describe('centers api', () => {
       const result = await setAgentKey('center-1', 'secret-key-123');
 
       expect(result).toEqual({ configured: true });
+    });
+  });
+
+  describe('contract invitations', () => {
+    it('lists the signed-in radiologist\'s pending invitations', async () => {
+      const invitations = [{ id: 'contract-1', status: 'PENDING' }];
+      mock.onGet('/centers/my-contract-invitations').reply(200, { data: invitations });
+
+      await expect(getMyContractInvitations()).resolves.toEqual(invitations);
+    });
+
+    it('accepts and rejects an invitation using its dedicated endpoint', async () => {
+      mock.onPatch('/centers/contracts/contract-1/accept').reply(200, { data: { id: 'contract-1', status: 'ACCEPTED' } });
+      mock.onPatch('/centers/contracts/contract-2/reject').reply(200, { data: { id: 'contract-2', status: 'REJECTED' } });
+
+      await expect(acceptContractInvitation('contract-1')).resolves.toMatchObject({ status: 'ACCEPTED' });
+      await expect(rejectContractInvitation('contract-2')).resolves.toMatchObject({ status: 'REJECTED' });
     });
   });
 });

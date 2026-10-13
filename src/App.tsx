@@ -48,6 +48,7 @@ import StudyDetails from './components/studies/StudyDetails';
 import PendingReleaseList from './components/studies/PendingReleaseList';
 
 import RadiologistDashboard from './components/radiologists/RadiologistDashboard';
+import RadiologistRoom from './components/radiologists/RadiologistRoom';
 import AvailableStudies from './components/radiologists/AvailableStudies';
 import RadiologistProfile from './components/radiologists/RadiologistProfile';
 
@@ -352,6 +353,7 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['RADIOLOGIST']} />}>
             <Route element={<Layout />}>
               <Route path="/radiologist/dashboard" element={<RadiologistDashboard />} />
+              <Route path="/radiologist/room" element={<RadiologistRoom />} />
               <Route path="/radiologist/available" element={<AvailableStudies />} />
               <Route path="/radiologist/my-studies" element={<StudyList />} />
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />

@@ -20,7 +20,8 @@
     "back": "Back",
     "next": "Next",
     "viewDetails": "View Details",
-    "skipForNow": "Skip for now"
+    "skipForNow": "Skip for now",
+    "retry": "Retry"
   },
   "language": {
     "label": "Language",

@@ -20,7 +20,8 @@
     "back": "رجوع",
     "next": "التالي",
     "viewDetails": "عرض التفاصيل",
-    "skipForNow": "تخطي الآن"
+    "skipForNow": "تخطي الآن",
+    "retry": "إعادة المحاولة"
   },
   "language": {
     "label": "اللغة",

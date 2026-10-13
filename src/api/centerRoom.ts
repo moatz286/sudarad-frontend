@@ -19,6 +19,7 @@ export interface RoomContract {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  status: 'ACCEPTED';
   terms: string | null;
   createdAt: string;
   radiologist: RoomRadiologist;

@@ -49,5 +49,23 @@
       "friday": "الجمعة",
       "saturday": "السبت"
     }
+  },
+  "radiologist": {
+    "title": "الغرف والعقود",
+    "subtitle": "راجع دعوات المراكز وأدر الغرف التي تقودها.",
+    "invitationsTitle": "دعوات العقود",
+    "invitationsDescription": "يبدأ العقد بعد قبولك للدعوة فقط.",
+    "invitationsEmpty": "لا توجد دعوات عقود معلقة.",
+    "invitedOn": "تاريخ الدعوة {{date}}",
+    "accept": "قبول",
+    "reject": "رفض",
+    "accepting": "جارٍ القبول…",
+    "rejecting": "جارٍ الرفض…",
+    "accepted": "تم قبول دعوة العقد",
+    "rejected": "تم رفض دعوة العقد",
+    "respondError": "تعذرت الاستجابة لدعوة العقد",
+    "roomsTitle": "الغرف التي تقودها",
+    "roomsEmpty": "لم يتم تعيينك قائدًا لغرفة حاليًا.",
+    "loadError": "تعذر تحميل معلومات الغرف والعقود"
   }
 }

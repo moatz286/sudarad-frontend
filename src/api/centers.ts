@@ -2,6 +2,11 @@
 import api from './axios';
 import type { MedicalCenter, CenterPricing, Contract } from '../types';
 
+export interface ContractInvitation extends Omit<Contract, 'center'> {
+  status: 'PENDING';
+  center: Pick<MedicalCenter, 'id' | 'name' | 'address' | 'city'>;
+}
+
 /** Unwraps the backend's `{ data: T }` envelope when present, otherwise returns the payload as-is (some endpoints respond with the bare resource). */
 const extractData = <T,>(response: { data: { data?: T } | T }): T => {
   const payload = response.data as { data?: T } | T;
@@ -56,11 +61,8 @@ export const setAgentKey = async (centerId: string, agentKey: string): Promise<{
 };
 
 /**
- * Signs a radiologist to a 1-year contract with this center — the backend
- * takes no body (a radiologist can hold at most one contract ever, start is
- * now, end is exactly one year later; there's no configurable rate/type),
- * so unlike an older ad-hoc caller of this same endpoint elsewhere, this
- * client doesn't send one.
+ * Sends a one-year contract invitation to a radiologist. The contract only
+ * becomes active, and its term starts, after the radiologist accepts.
  */
 export const createContract = async (centerId: string, radiologistId: string): Promise<Contract> => {
   const response = await api.post(`/centers/${centerId}/contracts/${radiologistId}`);
@@ -73,7 +75,25 @@ export const getContracts = async (centerId: string): Promise<Contract[]> => {
   return extractData<Contract[]>(response);
 };
 
-/** Ends a contract, freeing the radiologist to sign elsewhere. */
+/** Lists pending contract invitations addressed to the signed-in radiologist. */
+export const getMyContractInvitations = async (): Promise<ContractInvitation[]> => {
+  const response = await api.get('/centers/my-contract-invitations');
+  return extractData<ContractInvitation[]>(response);
+};
+
+/** Accepts a pending invitation; the one-year term begins on acceptance. */
+export const acceptContractInvitation = async (contractId: string): Promise<Contract> => {
+  const response = await api.patch(`/centers/contracts/${contractId}/accept`);
+  return extractData<Contract>(response);
+};
+
+/** Rejects a pending invitation addressed to the signed-in radiologist. */
+export const rejectContractInvitation = async (contractId: string): Promise<Contract> => {
+  const response = await api.patch(`/centers/contracts/${contractId}/reject`);
+  return extractData<Contract>(response);
+};
+
+/** Ends an accepted contract, freeing the radiologist to sign elsewhere. */
 export const terminateContract = async (contractId: string): Promise<Contract> => {
   const response = await api.patch(`/centers/contracts/${contractId}/terminate`);
   return extractData<Contract>(response);

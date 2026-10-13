@@ -71,6 +71,7 @@ const centerNavigationItems: NavigationItem[] = [
 
 const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard',      labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/room',           labelKey: 'nav.room',             icon: DoorOpen },
   { to: '/radiologist/available',      labelKey: 'nav.availableStudies', icon: Search },
   { to: '/radiologist/my-studies',     labelKey: 'nav.myStudies',        icon: Stethoscope },
   { to: '/radiologist/reports',        labelKey: 'nav.reports',          icon: FileText },

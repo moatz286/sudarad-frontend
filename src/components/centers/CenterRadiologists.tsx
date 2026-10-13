@@ -73,6 +73,7 @@ interface RawContract {
   endDate?: string;
   contractEnd?: string;
   isActive?: boolean;
+  status?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   radiologist?: {
     id?: string;
     user?: { firstName?: string; lastName?: string; email?: string };
@@ -156,7 +157,11 @@ const CenterRadiologists: React.FC = () => {
             avgTurnaround: contract.avgTurnaround || 0,
             contractStart: contract.startDate || contract.contractStart || new Date().toISOString(),
             contractEnd: contract.endDate || contract.contractEnd || new Date().toISOString(),
-            status: contractStatus({ isActive: contract.isActive, endDate: contract.endDate || contract.contractEnd }),
+            status: contractStatus({
+              isActive: contract.isActive,
+              endDate: contract.endDate || contract.contractEnd,
+              status: contract.status,
+            }),
           }))
           .filter((c) => c.status !== 'terminated')
         : [];
@@ -170,7 +175,14 @@ const CenterRadiologists: React.FC = () => {
 
       const availableData: AvailableRadiologist[] = Array.isArray(available)
         ? available
-            .filter((rad: RawRadiologist) => !hasRunningContract(rad.contractedCenter))
+            .filter((rad: RawRadiologist) =>
+              !hasRunningContract(rad.contractedCenter) &&
+              !contractedData.some(
+                (contract) =>
+                  contract.radiologistId === rad.id &&
+                  ['pending', 'active', 'expiring'].includes(contract.status),
+              ),
+            )
             .map((rad: RawRadiologist) => ({
             id: rad.id || '',
             name:
@@ -207,6 +219,8 @@ const CenterRadiologists: React.FC = () => {
       case 'expiring': return 'badge-warning';
       case 'expired':  return 'badge-error';
       case 'terminated': return 'badge-info';
+      case 'pending': return 'badge-warning';
+      case 'rejected': return 'badge-info';
       default:         return 'badge-info';
     }
   };
@@ -217,6 +231,8 @@ const CenterRadiologists: React.FC = () => {
       case 'expiring': return t('radiologists:contracted.status.expiring');
       case 'expired':  return t('radiologists:contracted.status.expired');
       case 'terminated': return t('radiologists:contracted.status.terminated');
+      case 'pending': return t('radiologists:contracted.status.pending');
+      case 'rejected': return t('radiologists:contracted.status.rejected');
       default:         return status;
     }
   };
@@ -478,6 +494,7 @@ const CenterRadiologists: React.FC = () => {
                       >
                         <Eye size={18} />
                       </button>
+                      {rad.status !== 'pending' && rad.status !== 'rejected' && (
                       <button
                         type="button"
                         onClick={() => { setTerminateError(''); setTerminating(rad); }}
@@ -487,6 +504,7 @@ const CenterRadiologists: React.FC = () => {
                       >
                         <UserMinus size={18} />
                       </button>
+                      )}
                     </div>
                   </div>
                 </div>

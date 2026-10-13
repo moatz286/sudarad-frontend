@@ -26,7 +26,9 @@
       "active": "Active",
       "expiring": "Expiring Soon",
       "expired": "Expired",
-      "terminated": "Ended"
+      "terminated": "Ended",
+      "pending": "Invitation pending",
+      "rejected": "Invitation declined"
     },
     "terminate": "End contract"
   },
@@ -49,7 +51,7 @@
     "descriptionPrefix": "Send contract invitation to",
     "successMessage": "Invitation sent to {{name}}",
     "errorMessage": "Failed to send invitation. Please try again.",
-    "fixedTermNotice": "This will start a fixed one-year contract for this radiologist — the rate is set separately under Radiologist Rates.",
+    "fixedTermNotice": "This sends a fixed one-year contract invitation. The term starts when the radiologist accepts; rates are set separately under Radiologist Rates.",
     "sending": "Sending...",
     "sendInvitation": "Send Invitation"
   },

@@ -88,7 +88,7 @@ export interface Contract {
   center?: MedicalCenter;
   radiologist?: Radiologist;
   radiologistName?: string;
-  status?: 'active' | 'expired' | 'pending';
+  status?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
 }
 
 export interface Radiologist {

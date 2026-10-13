@@ -20,6 +20,10 @@ describe('contractStatus', () => {
   it('treats a row with no dates as active', () => {
     expect(contractStatus({}, NOW)).toBe('active');
   });
+  it('keeps a pending invitation distinct from an inactive contract', () => {
+    expect(contractStatus({ isActive: false, status: 'PENDING' }, NOW)).toBe('pending');
+    expect(contractStatus({ isActive: false, status: 'REJECTED' }, NOW)).toBe('rejected');
+  });
 });
 
 describe('hasRunningContract', () => {
@@ -31,5 +35,8 @@ describe('hasRunningContract', () => {
   it('is true while active or expiring', () => {
     expect(hasRunningContract({ isActive: true, endDate: inDays(100) }, NOW)).toBe(true);
     expect(hasRunningContract({ isActive: true, endDate: inDays(5) }, NOW)).toBe(true);
+  });
+  it('treats a pending invitation as a running contract until the radiologist responds', () => {
+    expect(hasRunningContract({ isActive: false, status: 'PENDING' }, NOW)).toBe(true);
   });
 });
