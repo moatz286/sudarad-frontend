@@ -65,7 +65,7 @@ export const centerRoomApi = {
     api.get(`/centers/${centerId}/room`).then(unwrap<Room>),
 
   getMyLeadRooms: (): Promise<RoomLeadCenter[]> =>
-    api.get('/centers/my-room-leads').then(unwrap<RoomLeadCenter[]>),
+    api.get('/center-room/my-room-leads').then(unwrap<RoomLeadCenter[]>),
 
   /** Room-lead-only. Rejects a radiologist who's already a member. */
   addCoverage: (centerId: string, radiologistId: string): Promise<RoomCoverage> =>

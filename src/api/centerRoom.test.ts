@@ -26,7 +26,7 @@ describe('centerRoomApi', () => {
   });
 
   it('getMyLeadRooms returns rooms led by the signed-in radiologist', async () => {
-    mock.onGet('/centers/my-room-leads').reply(200, {
+    mock.onGet('/center-room/my-room-leads').reply(200, {
       data: [{ id: 'c1', name: 'Center One', roomLeadRadiologistId: 'r1', contractedDailyQuota: null }],
     });
 
