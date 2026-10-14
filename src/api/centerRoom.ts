@@ -49,6 +49,11 @@ export interface RoomLeadCenter {
   contractedDailyQuota: number | null;
 }
 
+export interface CoverageCandidate {
+  id: string;
+  user: { firstName: string; lastName: string; email: string };
+}
+
 export interface Room {
   contracts: RoomContract[];
   coverages: RoomCoverage[];
@@ -66,6 +71,9 @@ export const centerRoomApi = {
 
   getMyLeadRooms: (): Promise<RoomLeadCenter[]> =>
     api.get('/center-room/my-room-leads').then(unwrap<RoomLeadCenter[]>),
+
+  searchCoverageCandidates: (centerId: string, search: string): Promise<CoverageCandidate[]> =>
+    api.get('/center-room/coverage-candidates', { params: { centerId, search } }).then(unwrap<CoverageCandidate[]>),
 
   /** Room-lead-only. Rejects a radiologist who's already a member. */
   addCoverage: (centerId: string, radiologistId: string): Promise<RoomCoverage> =>

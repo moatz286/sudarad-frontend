@@ -35,6 +35,17 @@ describe('centerRoomApi', () => {
     ]);
   });
 
+  it('searchCoverageCandidates sends the room and term to the scoped endpoint', async () => {
+    mock.onGet('/center-room/coverage-candidates').reply((config) => {
+      expect(config.params).toEqual({ centerId: 'c1', search: 'Doc' });
+      return [200, { data: [{ id: 'r2', user: radiologist('r2').user }] }];
+    });
+
+    expect(await centerRoomApi.searchCoverageCandidates('c1', 'Doc')).toEqual([
+      { id: 'r2', user: radiologist('r2').user },
+    ]);
+  });
+
   it('addCoverage posts the radiologistId', async () => {
     mock.onPost('/centers/c1/room/coverage').reply((config) => {
       expect(JSON.parse(config.data)).toEqual({ radiologistId: 'r2' });

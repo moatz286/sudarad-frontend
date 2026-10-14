@@ -7,7 +7,6 @@ import Button from '../common/Button';
 import { centerRoomApi } from '../../api/centerRoom';
 import type { Room, RoomContract, RoomCoverage } from '../../api/centerRoom';
 import { getMyCenter, getCenterById } from '../../api/centers';
-import api from '../../api/axios';
 import { dateFnsLocale } from '../../lib/formatters';
 import { getErrorMessage } from '../../lib/utils';
 
@@ -167,13 +166,12 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
     if (!searchTerm.trim()) { setSearchResults([]); return; }
     setSearching(true);
     try {
-      const res = await api.get('/radiologists/search', { params: { isVerified: true, search: searchTerm } });
-      const raw = res.data?.data || res.data || [];
+      const raw = await centerRoomApi.searchCoverageCandidates(centerId!, searchTerm);
       const list: SearchResult[] = Array.isArray(raw)
-        ? raw.map((r: { id: string; user?: { firstName?: string; lastName?: string; email?: string }; name?: string; email?: string }) => ({
+        ? raw.map((r) => ({
             id: r.id,
-            name: r.user?.firstName && r.user?.lastName ? `${r.user.firstName} ${r.user.lastName}` : r.name || r.user?.email || '',
-            email: r.user?.email || r.email || '',
+            name: r.user.firstName && r.user.lastName ? `${r.user.firstName} ${r.user.lastName}` : r.user.email,
+            email: r.user.email,
           }))
         : [];
       setSearchResults(list.filter((r) => !members.some((m) => m.radiologistId === r.id)));
@@ -182,7 +180,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
     } finally {
       setSearching(false);
     }
-  }, [searchTerm, members, t]);
+  }, [centerId, searchTerm, members, t]);
 
   useEffect(() => {
     const handle = setTimeout(() => { void runSearch(); }, 350);
