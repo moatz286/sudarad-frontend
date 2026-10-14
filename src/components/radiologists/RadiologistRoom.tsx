@@ -9,7 +9,7 @@ import {
 } from '../../api/centers';
 import type { ContractInvitation } from '../../api/centers';
 import { centerRoomApi } from '../../api/centerRoom';
-import type { RoomLeadCenter } from '../../api/centerRoom';
+import type { CoverageInvitation, RoomLeadCenter } from '../../api/centerRoom';
 import { formatDate } from '../../lib/formatters';
 import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
@@ -18,6 +18,7 @@ import CenterRoom from '../centers/CenterRoom';
 const RadiologistRoom: React.FC = () => {
   const { t } = useTranslation(['centerRoom', 'common']);
   const [invitations, setInvitations] = useState<ContractInvitation[]>([]);
+  const [coverageInvitations, setCoverageInvitations] = useState<CoverageInvitation[]>([]);
   const [leadRooms, setLeadRooms] = useState<RoomLeadCenter[]>([]);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,11 +28,13 @@ const RadiologistRoom: React.FC = () => {
     setLoading(true);
     setLoadError('');
     try {
-      const [pending, rooms] = await Promise.all([
+      const [pending, coveragePending, rooms] = await Promise.all([
         getMyContractInvitations(),
+        centerRoomApi.getMyCoverageInvitations(),
         centerRoomApi.getMyLeadRooms(),
       ]);
       setInvitations(pending);
+      setCoverageInvitations(coveragePending);
       setLeadRooms(rooms);
     } catch (error) {
       const message = getErrorMessage(error, t('centerRoom:radiologist.loadError'));
@@ -57,6 +60,34 @@ const RadiologistRoom: React.FC = () => {
       setInvitations((current) => current.filter(({ id }) => id !== invitation.id));
       toast.success(
         t(accepted ? 'centerRoom:radiologist.accepted' : 'centerRoom:radiologist.rejected'),
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('centerRoom:radiologist.respondError')));
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
+  const respondToCoverage = async (
+    invitation: CoverageInvitation,
+    accepted: boolean,
+  ) => {
+    setRespondingId(invitation.id);
+    try {
+      if (accepted) {
+        await centerRoomApi.acceptCoverageInvitation(invitation.id);
+      } else {
+        await centerRoomApi.rejectCoverageInvitation(invitation.id);
+      }
+      setCoverageInvitations((current) =>
+        current.filter(({ id }) => id !== invitation.id),
+      );
+      toast.success(
+        t(
+          accepted
+            ? 'centerRoom:radiologist.coverageAccepted'
+            : 'centerRoom:radiologist.coverageRejected',
+        ),
       );
     } catch (error) {
       toast.error(getErrorMessage(error, t('centerRoom:radiologist.respondError')));
@@ -144,6 +175,75 @@ const RadiologistRoom: React.FC = () => {
             })}
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="coverage-invitations-title" className="space-y-4">
+        <div>
+          <h2 id="coverage-invitations-title" className="text-lg font-semibold text-slate-900">
+            {t('centerRoom:radiologist.coverageInvitationsTitle')}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {t('centerRoom:radiologist.coverageInvitationsDescription')}
+          </p>
+        </div>
+        {loading ? (
+          <div className="h-20 animate-pulse rounded-lg bg-slate-100" />
+        ) : !loadError && coverageInvitations.length === 0 ? (
+          <p className="border-y border-slate-200 py-5 text-sm text-slate-500">
+            {t('centerRoom:radiologist.coverageInvitationsEmpty')}
+          </p>
+        ) : !loadError ? (
+          <div className="divide-y divide-slate-200 border-y border-slate-200">
+            {coverageInvitations.map((invitation) => {
+              const responding = respondingId === invitation.id;
+              const leadName = [
+                invitation.addedBy.user.firstName,
+                invitation.addedBy.user.lastName,
+              ].filter(Boolean).join(' ');
+              return (
+                <article key={invitation.id} className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <Building2 size={19} className="mt-0.5 shrink-0 text-teal-700" />
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-900">{invitation.center.name}</h3>
+                      <p className="text-sm text-slate-600">
+                        {t('centerRoom:radiologist.coverageInvitedBy', { name: leadName })}
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {[invitation.center.city, invitation.center.address].filter(Boolean).join(', ')}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {t('centerRoom:radiologist.invitedOn', {
+                          date: formatDate(invitation.createdAt),
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void respondToCoverage(invitation, true)}
+                      disabled={respondingId !== null}
+                    >
+                      <Check size={16} />
+                      {responding ? t('centerRoom:radiologist.accepting') : t('centerRoom:radiologist.accept')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void respondToCoverage(invitation, false)}
+                      disabled={respondingId !== null}
+                    >
+                      <X size={16} />
+                      {responding ? t('centerRoom:radiologist.rejecting') : t('centerRoom:radiologist.reject')}
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       <section aria-labelledby="room-lead-title" className="space-y-4">

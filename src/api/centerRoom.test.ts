@@ -14,7 +14,7 @@ describe('centerRoomApi', () => {
     mock.onGet('/centers/c1/room').reply(200, {
       data: {
         contracts: [{ id: 'ct1', centerId: 'c1', radiologistId: 'r1', startDate: '2026-01-01', endDate: '2027-01-01', isActive: true, terms: null, createdAt: '2026-01-01', radiologist: radiologist('r1') }],
-        coverages: [{ id: 'cv1', centerId: 'c1', radiologistId: 'r2', addedById: 'r1', isActive: true, startedAt: '2026-02-01', endedAt: null, createdAt: '2026-02-01', radiologist: radiologist('r2') }],
+        coverages: [{ id: 'cv1', centerId: 'c1', radiologistId: 'r2', addedById: 'r1', status: 'ACCEPTED', isActive: true, startedAt: '2026-02-01', endedAt: null, createdAt: '2026-02-01', radiologist: radiologist('r2') }],
         weekdayAssignments: [{ radiologistId: 'r1', weekdays: [1, 4] }],
       },
     });
@@ -44,6 +44,30 @@ describe('centerRoomApi', () => {
     expect(await centerRoomApi.searchCoverageCandidates('c1', 'Doc')).toEqual([
       { id: 'r2', user: radiologist('r2').user },
     ]);
+  });
+
+  it('lists and responds to room coverage invitations', async () => {
+    mock.onGet('/center-room/my-coverage-invitations').reply(200, {
+      data: [{ id: 'cv1', status: 'PENDING' }],
+    });
+    mock.onPatch('/center-room/coverage/cv1/accept').reply(200, {
+      data: { id: 'cv1', status: 'ACCEPTED', isActive: true },
+    });
+    mock.onPatch('/center-room/coverage/cv2/reject').reply(200, {
+      data: { id: 'cv2', status: 'REJECTED', isActive: false },
+    });
+
+    await expect(centerRoomApi.getMyCoverageInvitations()).resolves.toMatchObject([
+      { id: 'cv1', status: 'PENDING' },
+    ]);
+    await expect(centerRoomApi.acceptCoverageInvitation('cv1')).resolves.toMatchObject({
+      status: 'ACCEPTED',
+      isActive: true,
+    });
+    await expect(centerRoomApi.rejectCoverageInvitation('cv2')).resolves.toMatchObject({
+      status: 'REJECTED',
+      isActive: false,
+    });
   });
 
   it('addCoverage posts the radiologistId', async () => {

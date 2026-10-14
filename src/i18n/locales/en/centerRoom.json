@@ -50,12 +50,18 @@
       "saturday": "Sat"
     }
   },
+  "coverageInvitationsTitle": "Room coverage invitations",
+  "coverageInvitationSent": "Coverage invitation sent",
   "radiologist": {
     "title": "Room and contracts",
     "subtitle": "Review center invitations and manage the rooms you lead.",
     "invitationsTitle": "Contract invitations",
     "invitationsDescription": "A contract starts only after you accept the invitation.",
     "invitationsEmpty": "You have no pending contract invitations.",
+    "coverageInvitationsTitle": "Room coverage invitations",
+    "coverageInvitationsDescription": "Temporary room access starts only after you accept the invitation.",
+    "coverageInvitationsEmpty": "You have no pending room coverage invitations.",
+    "coverageInvitedBy": "Invited by {{name}}",
     "invitedOn": "Invited {{date}}",
     "accept": "Accept",
     "reject": "Reject",
@@ -63,6 +69,8 @@
     "rejecting": "Rejecting…",
     "accepted": "Contract invitation accepted",
     "rejected": "Contract invitation rejected",
+    "coverageAccepted": "Room coverage invitation accepted",
+    "coverageRejected": "Room coverage invitation rejected",
     "respondError": "Could not respond to the contract invitation",
     "roomsTitle": "Rooms you lead",
     "roomsEmpty": "You are not currently assigned as a room lead.",

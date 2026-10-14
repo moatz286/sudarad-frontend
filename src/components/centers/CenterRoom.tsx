@@ -192,7 +192,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
     setAddingId(radiologistId);
     try {
       await centerRoomApi.addCoverage(centerId, radiologistId);
-      toast.success(t('centerRoom:coverage.added'));
+      toast.success(t('centerRoom:coverageInvitationSent'));
       setAddOpen(false);
       setSearchTerm('');
       setSearchResults([]);

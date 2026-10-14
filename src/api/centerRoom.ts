@@ -30,11 +30,19 @@ export interface RoomCoverage {
   centerId: string;
   radiologistId: string;
   addedById: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   isActive: boolean;
   startedAt: string;
   endedAt: string | null;
   createdAt: string;
   radiologist: RoomRadiologist;
+}
+
+export interface CoverageInvitation extends RoomCoverage {
+  center: { id: string; name: string; address: string; city: string | null };
+  addedBy: {
+    user: { firstName: string; lastName: string };
+  };
 }
 
 export interface RoomWeekdayAssignment {
@@ -74,6 +82,15 @@ export const centerRoomApi = {
 
   searchCoverageCandidates: (centerId: string, search: string): Promise<CoverageCandidate[]> =>
     api.get('/center-room/coverage-candidates', { params: { centerId, search } }).then(unwrap<CoverageCandidate[]>),
+
+  getMyCoverageInvitations: (): Promise<CoverageInvitation[]> =>
+    api.get('/center-room/my-coverage-invitations').then(unwrap<CoverageInvitation[]>),
+
+  acceptCoverageInvitation: (coverageId: string): Promise<RoomCoverage> =>
+    api.patch(`/center-room/coverage/${coverageId}/accept`).then(unwrap<RoomCoverage>),
+
+  rejectCoverageInvitation: (coverageId: string): Promise<RoomCoverage> =>
+    api.patch(`/center-room/coverage/${coverageId}/reject`).then(unwrap<RoomCoverage>),
 
   /** Room-lead-only. Rejects a radiologist who's already a member. */
   addCoverage: (centerId: string, radiologistId: string): Promise<RoomCoverage> =>
