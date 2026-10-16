@@ -537,7 +537,7 @@ const StudyRequestForm: React.FC = () => {
           </Button>
           <Button variant="primary"
             type="submit"
-            disabled={saving || receiptScanning || !receiptFile || !receiptDateOk || !amountOk}
+            disabled={saving || receiptScanning || !receiptFile || !amountOk}
             className="flex items-center gap-2 disabled:opacity-50"
           >
             {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
