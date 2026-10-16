@@ -139,10 +139,10 @@ const StudyRequestForm: React.FC = () => {
       setError(t('studies:requestForm.errorReceiptRequired'));
       return;
     }
-    if (!receiptDateOk) {
-      setError(t('studies:requestForm.errorReceiptDate'));
-      return;
-    }
+    // if (!receiptDateOk) {
+    //   setError(t('studies:requestForm.errorReceiptDate'));
+    //   return;
+    // }
     if (!amountOk) {
       setError(t('studies:requestForm.errorReceiptAmount'));
       return;
@@ -481,7 +481,7 @@ const StudyRequestForm: React.FC = () => {
           {receiptError && (
             <p role="alert" className="text-sm text-red-600">{receiptError}</p>
           )}
-          {receiptScan && receiptDateOk && (
+          {/* {receiptScan && receiptDateOk && (
             <p role="status" className="flex items-center gap-2 text-sm text-green-600">
               <CheckCircle size={14} /> {t('studies:requestForm.receiptDateOk', { date: receiptScan.todayMatch })}
             </p>
@@ -492,9 +492,9 @@ const StudyRequestForm: React.FC = () => {
                 ? t('studies:requestForm.receiptDateOld', { dates: receiptScan.dates.join(', ') })
                 : t('studies:requestForm.receiptDateMissing')}
             </p>
-          )}
+          )} */}
 
-          {receiptScan && receiptDateOk && (
+          {receiptScan &&  (
             <div className="max-w-sm">
               <label htmlFor="receipt-amount" className={labelCls}>
                 {t('studies:requestForm.receiptAmount')} <span className="text-red-500">*</span>
