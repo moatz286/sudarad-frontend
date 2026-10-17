@@ -159,9 +159,19 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setUploads((prev) => prev.filter((u) => u.id !== id));
   }, []);
 
-  const clearCompleted = useCallback(() => {
-    setUploads((prev) => prev.filter((u) => u.status !== 'done' && u.status !== 'error'));
-  }, []);
+  const uploadsRef = useRef(uploads);
+uploadsRef.current = uploads;
+
+const clearCompleted = useCallback(() => {
+  // Failed items also need their saved record removed, or they resurrect on reload.
+  uploadsRef.current
+    .filter((u) => u.status === 'error')
+    .forEach((u) => {
+      recordsRef.current.delete(u.id);
+      deleteUploadRecord(u.id).catch(() => {});
+    });
+  setUploads((prev) => prev.filter((u) => u.status !== 'done' && u.status !== 'error'));
+}, []);
 
   const hasPendingUploads = uploads.some(
     (u) => u.status === 'queued' || u.status === 'uploading' || u.status === 'processing'
