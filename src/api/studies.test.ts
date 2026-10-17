@@ -15,6 +15,7 @@ import {
   cancelStudy,
   updateStudy,
   getStudyDicomToken,
+  getWeasisLaunchLink,
   getViewerQrUrl,
   downloadStudyForDesktopViewer,
   getPendingRelease,
@@ -432,12 +433,30 @@ describe('studies api', () => {
   describe('viewer/DICOM token endpoints', () => {
     it('getStudyDicomToken GETs the token endpoint and unwraps it', async () => {
       mock.onGet('/dicom/token/study/s1').reply(200, {
-        data: { accessToken: 'tok', studyInstanceUID: '1.2.3', viewerUrl: 'v', configUrl: 'c', iframeViewerUrl: 'iv', viewerToken: 'vt' },
+        data: { studyInstanceUID: '1.2.3', viewerUrl: 'v', configUrl: 'c', iframeViewerUrl: 'iv', viewerToken: 'vt' },
       });
 
       const result = await getStudyDicomToken('s1');
 
-      expect(result).toMatchObject({ accessToken: 'tok', viewerToken: 'vt' });
+      expect(result).toMatchObject({ viewerToken: 'vt' });
+      expect(result).not.toHaveProperty('accessToken');
+    });
+
+    it('requests a one-time Weasis launch link by Study Instance UID', async () => {
+      mock.onGet('/dicom/weasis/launch-link').reply((config) => {
+        expect(config.params).toEqual({ studyInstanceUid: '1.2.3' });
+        return [200, {
+          data: {
+            launchUrl: 'weasis://?%24dicom%3Aget',
+            expiresAt: '2026-10-14T12:00:00.000Z',
+          },
+        }];
+      });
+
+      await expect(getWeasisLaunchLink('1.2.3')).resolves.toEqual({
+        launchUrl: 'weasis://?%24dicom%3Aget',
+        expiresAt: '2026-10-14T12:00:00.000Z',
+      });
     });
 
     it('getViewerQrUrl GETs the viewer-qr endpoint and returns the .url field', async () => {

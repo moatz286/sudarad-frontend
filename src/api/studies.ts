@@ -220,7 +220,6 @@ export const updateStudy = async (studyId: string, data: Partial<Study>): Promis
 
 /** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. `iframeViewerUrl`/`viewerToken` are for the embedded-iframe (postMessage) auth path; `viewerUrl`/`configUrl` are the self-contained, token-in-URL variant for contexts with no postMessage channel back to us (opening in a new tab, QR-code scans). */
 export const getStudyDicomToken = async (studyId: string): Promise<{
-  accessToken: string;
   studyInstanceUID: string;
   viewerUrl: string;
   configUrl: string;
@@ -233,6 +232,21 @@ export const getStudyDicomToken = async (studyId: string): Promise<{
 }> => {
   const response = await api.get(`/dicom/token/study/${studyId}`);
   return extractData(response);
+};
+
+export interface WeasisLaunchLink {
+  launchUrl: string;
+  expiresAt: string;
+}
+
+/** Requests a one-time native Weasis launch URI for an authorized study. */
+export const getWeasisLaunchLink = async (
+  studyInstanceUID: string,
+): Promise<WeasisLaunchLink> => {
+  const response = await api.get('/dicom/weasis/launch-link', {
+    params: { studyInstanceUid: studyInstanceUID },
+  });
+  return extractData<WeasisLaunchLink>(response);
 };
 
 /** Fetches a URL (encoded as a QR code by the caller) that opens the study's viewer on another device — used to hand off viewing to e.g. a tablet at bedside. */

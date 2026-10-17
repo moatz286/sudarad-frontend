@@ -121,7 +121,7 @@ const StudyRequestForm: React.FC = () => {
     }
   };
 
-  const receiptDateOk = !!receiptScan?.todayMatch;
+  // const receiptDateOk = !!receiptScan?.todayMatch;
   const amountValue = Number(amount);
   const amountOk = Number.isFinite(amountValue) && amountValue > 0;
 

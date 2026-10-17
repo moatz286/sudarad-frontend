@@ -46,6 +46,7 @@ import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { OHIFViewer } from '../common/OHIFViewer';
+import WeasisViewerButton from './WeasisViewerButton';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import ReportPreviewModal from './ReportPreviewModal';
 import {
@@ -1021,6 +1022,9 @@ const StudyDetails: React.FC = () => {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
+                {study.studyInstanceUID && (
+                  <WeasisViewerButton studyInstanceUID={study.studyInstanceUID} />
+                )}
                 <Button
                   variant="secondary"
                   onClick={handleDownloadForDesktop}
