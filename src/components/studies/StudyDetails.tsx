@@ -237,8 +237,10 @@ const StudyDetails: React.FC = () => {
     recognition.lang = 'en-US';
 
     // The transcript is final text + the current interim guess. It must NOT be
-    // rebuilt by concatenating every `event.results[i]` (that repeated the
-    // phrase over and over, with no spaces, on Android).
+    // rebuilt by concatenating every `event.results[i]`: on Android Chrome each
+    // interim update arrives as a *new* result entry (a longer version of the
+    // same phrase), so concatenating them repeats the phrase over and over
+    // with no spaces ("therethere isthere is only...").
     const publish = () => {
       const text = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`.trim();
       setSpeechState((prev) => ({ ...prev, supported: true, transcript: text }));
