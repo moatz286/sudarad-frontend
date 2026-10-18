@@ -70,6 +70,8 @@ declare global {
 }
 
 interface BrowserSpeechRecognitionEvent {
+  /** Lowest index in `results` that changed in this event. */
+  resultIndex: number;
   results: {
     [key: number]: {
       [key: number]: { transcript: string };
@@ -162,6 +164,17 @@ const StudyDetails: React.FC = () => {
   const [studyConsultUrl, setStudyConsultUrl] = useState<string | undefined>();
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  // Dictation bookkeeping (see the speech effect below).
+  /** True from Start until the user presses Stop — engines also end on their own after silence. */
+  const wantListeningRef = useRef(false);
+  /** Text the engine has committed (isFinal). */
+  const finalTranscriptRef = useRef('');
+  /** The in-progress guess; replaced (never appended) on every update. */
+  const interimTranscriptRef = useRef('');
+  /** Whether the current recognition session produced any result yet. */
+  const gotResultRef = useRef(false);
+  /** Consecutive sessions that ended without any speech (stops the auto-restart loop). */
+  const idleRestartsRef = useRef(0);
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isRegistrar = user?.role === 'REGISTRAR';
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
@@ -214,33 +227,98 @@ const StudyDetails: React.FC = () => {
     }
 
     const recognition = new SpeechRecognitionConstructor();
-    recognition.continuous = true;
+    // Android Chrome's continuous mode is unreliable: every interim update shows
+    // up as a separate result entry and finals can repeat. So on Android we run
+    // one utterance per session (a single result entry) and restart ourselves in
+    // `onend` — see the auto-restart below. Desktop keeps true continuous mode.
+    const isAndroid = /android/i.test(navigator.userAgent);
+    recognition.continuous = !isAndroid;
     recognition.interimResults = true;
     recognition.lang = 'en-US';
 
-    recognition.onstart = () =>
+    // The transcript is final text + the current interim guess. It must NOT be
+    // rebuilt by concatenating every `event.results[i]` (that repeated the
+    // phrase over and over, with no spaces, on Android).
+    const publish = () => {
+      const text = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`.trim();
+      setSpeechState((prev) => ({ ...prev, supported: true, transcript: text }));
+    };
+
+    // Keep any unfinished interim text if the engine stops before finalizing it.
+    const commitInterim = () => {
+      if (!interimTranscriptRef.current) return;
+      finalTranscriptRef.current = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`.trim();
+      interimTranscriptRef.current = '';
+      publish();
+    };
+
+    recognition.onstart = () => {
+      gotResultRef.current = false;
       setSpeechState((prev) => ({ ...prev, supported: true, listening: true, error: undefined }));
-    recognition.onend = () =>
+    };
+
+    recognition.onend = () => {
+      commitInterim();
+
+      // Several silent sessions in a row → the user walked away; stop instead
+      // of looping (and beeping on Android) forever.
+      idleRestartsRef.current = gotResultRef.current ? 0 : idleRestartsRef.current + 1;
+      if (idleRestartsRef.current >= 3) wantListeningRef.current = false;
+
+      // Browsers end a session by themselves after a pause; keep dictating
+      // unless the user pressed Stop (or an error cleared the flag).
+      if (wantListeningRef.current) {
+        setTimeout(() => {
+          if (!wantListeningRef.current) return;
+          try {
+            recognition.start();
+          } catch {
+            wantListeningRef.current = false;
+            setSpeechState((prev) => ({ ...prev, supported: true, listening: false }));
+          }
+        }, isAndroid ? 300 : 150);
+        return;
+      }
       setSpeechState((prev) => ({ ...prev, supported: true, listening: false }));
-    recognition.onerror = (event) =>
+    };
+
+    recognition.onerror = (event) => {
+      // Silence and restarts are routine — onend handles them.
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
+      wantListeningRef.current = false;
       setSpeechState((prev) => ({
         ...prev,
         supported: true,
         listening: false,
         error: event.error || t('studies:details.speechFailed'),
       }));
+    };
+
     recognition.onresult = (event) => {
-      let transcript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
+      gotResultRef.current = true;
+      idleRestartsRef.current = 0;
+      // Only look at what changed: finals are committed once, and the last
+      // non-final entry is the current interim guess (replaced, not appended).
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const text = result[0].transcript.trim();
+        if (result.isFinal) {
+          if (text) finalTranscriptRef.current = `${finalTranscriptRef.current} ${text}`.trim();
+          interim = '';
+        } else {
+          interim = text;
+        }
       }
-      setSpeechState((prev) => ({ ...prev, supported: true, transcript: transcript.trim() }));
+      interimTranscriptRef.current = interim;
+      publish();
     };
 
     speechRecognitionRef.current = recognition;
     setSpeechState((prev) => ({ ...prev, supported: true, error: undefined }));
 
     return () => {
+      wantListeningRef.current = false;
       recognition.stop();
       speechRecognitionRef.current = null;
     };
@@ -515,11 +593,19 @@ const StudyDetails: React.FC = () => {
   };
 
   const handleToggleSpeech = () => {
-    if (!speechRecognitionRef.current || !speechState.supported) return;
+    const recognition = speechRecognitionRef.current;
+    if (!recognition || !speechState.supported) return;
     if (speechState.listening) {
-      speechRecognitionRef.current.stop();
+      wantListeningRef.current = false;
+      recognition.stop();
     } else {
-      speechRecognitionRef.current.start();
+      wantListeningRef.current = true;
+      idleRestartsRef.current = 0;
+      try {
+        recognition.start();
+      } catch {
+        /* already running */
+      }
     }
   };
 
@@ -534,6 +620,8 @@ const StudyDetails: React.FC = () => {
   };
 
   const handleClearTranscript = () => {
+    finalTranscriptRef.current = '';
+    interimTranscriptRef.current = '';
     setSpeechState((prev) => ({
       ...prev,
       transcript: '',
@@ -1034,7 +1122,7 @@ const StudyDetails: React.FC = () => {
                 >
                   {downloadProgress !== null && (
                     <span
-                      className="absolute inset-y-0 start-0 bg-blue-500/20 transition-[width] duration-200"
+                      className="absolute inset-y-0 inset-s-0 bg-blue-500/20 transition-[width] duration-200"
                       style={{ width: `${downloadProgress}%` }}
                     />
                   )}

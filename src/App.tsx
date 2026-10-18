@@ -120,7 +120,7 @@ function FCMTokenSync() {
   if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-80 flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
       <Button
@@ -197,7 +197,7 @@ function EmailVerificationBanner() {
   return (
     <div
       ref={bannerRef}
-      className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
+      className="sticky top-0 z-70 flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
     >
       <span>📧</span>
       <span className="flex-1">{t('emailVerification.message')}</span>
