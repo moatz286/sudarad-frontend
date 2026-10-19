@@ -53,7 +53,8 @@
     "failedToDelete": "Failed to delete study. Please try again.",
     "failedToUpdate": "Failed to update study. Please try again.",
     "studyPayment": "Study Payment",
-    "payAmountLabel": "Pay the platform commission (SDG {{price}}) for study {{uid}}."
+    "payAmountLabel": "Pay the platform commission (SDG {{price}}) for study {{uid}}.",
+    "shareColumn": "Your share"
   },
   "details": {
     "back": "Back",
@@ -233,7 +234,8 @@
     "cancelConfirmText": "The study will be marked as cancelled but kept for audit — unlike Delete, this does not remove any files, reports, or history. This cannot be undone.",
     "cancelReasonLabel": "Cancellation reason",
     "cancelReasonPlaceholder": "Why is this study being cancelled?",
-    "failedToCancelStudy": "Failed to cancel study."
+    "failedToCancelStudy": "Failed to cancel study.",
+    "yourShare": "Your share"
   },
   "upload": {
     "backToStudies": "Back to studies",
@@ -449,7 +451,8 @@
     "emptyTitle": "No Available Studies",
     "emptySubtitle": "Check back later for new studies to claim.",
     "contractedSection": "Contracted Center Studies",
-    "publicSection": "Public Marketplace"
+    "publicSection": "Public Marketplace",
+    "yourShare": "Your share"
   },
   "pendingRelease": {
     "title": "Pending Release",

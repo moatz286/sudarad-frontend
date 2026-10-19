@@ -57,7 +57,8 @@
     "failedToDelete": "فشل حذف الحالة. يرجى المحاولة مرة أخرى.",
     "failedToUpdate": "فشل تحديث الحالة. يرجى المحاولة مرة أخرى.",
     "studyPayment": "دفع تكلفة الحالة",
-    "payAmountLabel": "ادفع عمولة المنصة ({{price}} جنيه سوداني) مقابل الحالة {{uid}}."
+    "payAmountLabel": "ادفع عمولة المنصة ({{price}} جنيه سوداني) مقابل الحالة {{uid}}.",
+    "shareColumn": "حصتك"
   },
   "details": {
     "back": "رجوع",
@@ -241,7 +242,8 @@
     "cancelConfirmText": "سيتم وضع علامة \"ملغاة\" على الحالة مع الاحتفاظ بها للتدقيق — على عكس الحذف، لن يتم حذف أي ملفات أو تقارير أو سجل. لا يمكن التراجع عن هذا الإجراء.",
     "cancelReasonLabel": "سبب الإلغاء",
     "cancelReasonPlaceholder": "لماذا يتم إلغاء هذه الحالة؟",
-    "failedToCancelStudy": "فشل إلغاء الحالة."
+    "failedToCancelStudy": "فشل إلغاء الحالة.",
+    "yourShare": "حصتك"
   },
   "upload": {
     "backToStudies": "العودة إلى الحالات",
@@ -469,7 +471,8 @@
     "emptyTitle": "لا توجد حالات متاحة",
     "emptySubtitle": "تحقق لاحقًا من وجود حالات جديدة يمكن استلامها.",
     "contractedSection": "حالات المراكز المتعاقدة",
-    "publicSection": "السوق العام"
+    "publicSection": "السوق العام",
+    "yourShare": "حصتك"
   },
   "pendingRelease": {
     "title": "بانتظار الإتاحة",

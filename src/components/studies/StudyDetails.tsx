@@ -177,6 +177,8 @@ const StudyDetails: React.FC = () => {
   const idleRestartsRef = useRef(0);
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isRegistrar = user?.role === 'REGISTRAR';
+  /** Radiologists and registrars never see the study's total price — only their own share of it. */
+  const seesShareOnly = isRadiologist || isRegistrar;
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
 
   // Join the selected consultation's socket room (or nothing if none selected)
@@ -828,6 +830,11 @@ const StudyDetails: React.FC = () => {
   };
 
 
+  // The backend computes the caller's share (it knows the discount and the
+  // radiologist/registrar revenue-share percentage) and sends it as `myShare`.
+  // Until it does, share-only roles see no amount — never fall back to `study.price`.
+  const myShare = study.myShare;
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       {/* Header */}
@@ -1414,10 +1421,19 @@ const StudyDetails: React.FC = () => {
                 <p className="text-sm text-[#cbd5e1]">{t('studies:details.center')}</p>
                 <p className="mt-1 font-medium text-white">{study.center.name}</p>
               </div>
-              <div>
-                <p className="text-sm text-[#cbd5e1]">{t('studies:details.price')}</p>
-                <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
-              </div>
+              {seesShareOnly ? (
+                myShare != null && (
+                  <div>
+                    <p className="text-sm text-[#cbd5e1]">{t('studies:details.yourShare', 'Your share')}</p>
+                    <p className="mt-1 text-2xl font-bold text-white">SDG {myShare}</p>
+                  </div>
+                )
+              ) : (
+                <div>
+                  <p className="text-sm text-[#cbd5e1]">{t('studies:details.price')}</p>
+                  <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
+                </div>
+              )}
               <div>
                 <p className="text-sm text-[#cbd5e1]">{t('studies:details.reports')}</p>
                 <p className="mt-1 font-medium text-white">{reports.length}</p>

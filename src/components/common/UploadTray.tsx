@@ -90,11 +90,6 @@ const UploadTray: React.FC = () => {
       )
     : 0;
 
-  // Keep the latest clearCompleted in a ref so the auto-dismiss timer isn't
-  // reset on every render if the context recreates the function.
-  const clearCompletedRef = useRef(clearCompleted);
-  clearCompletedRef.current = clearCompleted;
-
   // 1) Publish the tray's height so the Layout can reserve space for it.
   useEffect(() => {
     const root = document.documentElement;
@@ -115,24 +110,29 @@ const UploadTray: React.FC = () => {
   }, [visible]);
 
   // 2) Pop open when a *new* failure appears so errors aren't missed.
-  const previousErrorCount = useRef(0);
-  useEffect(() => {
-    if (errorCount > previousErrorCount.current) setMinimized(false);
-    previousErrorCount.current = errorCount;
-  }, [errorCount]);
+  // (React's "adjust state while rendering" pattern — no effect, no extra render pass.)
+  const [seenErrorCount, setSeenErrorCount] = useState(0);
+  if (errorCount !== seenErrorCount) {
+    setSeenErrorCount(errorCount);
+    if (errorCount > seenErrorCount) setMinimized(false);
+  }
 
   // 3) Everything succeeded → clear the tray automatically after a short delay.
   useEffect(() => {
     if (isPending || errorCount > 0 || doneCount === 0) return;
-    const timer = setTimeout(() => clearCompletedRef.current(), AUTO_DISMISS_MS);
+    // `clearCompleted` is a stable callback (useCallback with no deps in
+    // UploadContext), so listing it here doesn't restart the timer.
+    const timer = setTimeout(clearCompleted, AUTO_DISMISS_MS);
     return () => clearTimeout(timer);
-  }, [isPending, errorCount, doneCount]);
+  }, [isPending, errorCount, doneCount, clearCompleted]);
 
   // 4) Whenever the tray empties (auto-clear, trash button, dismissing items),
   //    go back to compact so the *next* upload doesn't reappear fully open.
-  useEffect(() => {
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (!visible) setMinimized(true);
-  }, [visible]);
+  }
 
   return (
     <AnimatePresence>

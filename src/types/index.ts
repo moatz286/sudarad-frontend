@@ -153,7 +153,10 @@ export interface Study {
   isTumorCase: boolean;
   isUrgent: boolean;
   status: StudyStatus;
+  /** What the center is billed. The API omits it for RADIOLOGIST and REGISTRAR callers — use `myShare` there. */
   price: number;
+  /** The caller's own share in SDG. Sent only to RADIOLOGIST (null for REGISTRAR until the registrar-share rule exists). */
+  myShare?: number | null;
   dicomPath: string;
   deadline: string;
   createdAt: string;

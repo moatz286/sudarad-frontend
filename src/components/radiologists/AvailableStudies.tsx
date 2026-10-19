@@ -65,6 +65,9 @@ const AvailableStudies: React.FC = () => {
 
   const renderStudyCard = (study: Study) => {
     const isClaiming = claiming === study.id;
+    // Radiologists only see their own share of a study (computed by the backend
+    // as `myShare`), never its total price. No share yet → show no amount.
+    const myShare = study.myShare;
     const cardError = claimErrors[study.id];
 
     return (
@@ -98,10 +101,12 @@ const AvailableStudies: React.FC = () => {
             <Clock size={14} className="shrink-0" />
             <span>{t('studies:list.deadlineColumn')}: {format(new Date(study.deadline), 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Banknote size={14} className="shrink-0" />
-            <span>SDG {study.price}</span>
-          </div>
+          {myShare != null && (
+            <div className="flex items-center gap-2">
+              <Banknote size={14} className="shrink-0" />
+              <span>{t('studies:available.yourShare', 'Your share')}: SDG {myShare}</span>
+            </div>
+          )}
         </div>
 
         {cardError && (

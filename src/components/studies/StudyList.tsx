@@ -64,6 +64,14 @@ const inputSx = {
 const platformCommission = (study: { price?: number | null; priceDiscount?: number | null }) =>
   (Math.round((study.price ?? 0) * (1 - (study.priceDiscount ?? 0) / 100) * 23) / 100).toFixed(2);
 
+/** Radiologists and registrars never see a study's total price — only their own
+ *  share of it, which the backend computes and sends as `myShare`. If it is
+ *  missing we show a dash rather than falling back to the total. */
+const studyAmount = (study: Study, shareOnly: boolean) => {
+  if (!shareOnly) return `SDG ${study.price}`;
+  return study.myShare != null ? `SDG ${study.myShare}` : '—';
+};
+
 const SEARCH_DEBOUNCE_MS = 400;
 
 const StudyList: React.FC = () => {
@@ -253,6 +261,7 @@ const StudyList: React.FC = () => {
   // possible anyway (see StudyFilters.search on the API client).
   const paginatedStudies = studies;
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+  const seesShareOnly = user?.role === 'RADIOLOGIST' || user?.role === 'REGISTRAR';
   
 
   const handleEditClick = (study: Study) => {
@@ -436,7 +445,9 @@ const StudyList: React.FC = () => {
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.modalityColumn')}</th>
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.statusColumn')}</th>
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.deadlineColumn')}</th>
-                    <th className="table-header px-4 py-3 text-start">{t('studies:list.priceColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">
+                      {seesShareOnly ? t('studies:list.shareColumn', 'Your share') : t('studies:list.priceColumn')}
+                    </th>
                     <th className="table-header px-4 py-3 text-end">{t('studies:list.actionsColumn')}</th>
                   </tr>
                 </thead>
@@ -470,7 +481,7 @@ const StudyList: React.FC = () => {
                             {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
                           </p>
                         </td>
-                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
+                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">{studyAmount(study, seesShareOnly)}</td>
                         <td className="px-4 py-4 text-end">
                           <Button
                             variant="ghost"
@@ -539,7 +550,7 @@ const StudyList: React.FC = () => {
                         <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
                           {study.modality}
                         </span>
-                        <span className="text-sm font-medium text-secondary-900">SDG {study.price}</span>
+                        <span className="text-sm font-medium text-secondary-900">{studyAmount(study, seesShareOnly)}</span>
                       </div>
                       <Button
                         variant="ghost"
