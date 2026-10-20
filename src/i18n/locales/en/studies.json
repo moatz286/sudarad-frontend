@@ -235,7 +235,11 @@
     "cancelReasonLabel": "Cancellation reason",
     "cancelReasonPlaceholder": "Why is this study being cancelled?",
     "failedToCancelStudy": "Failed to cancel study.",
-    "yourShare": "Your share"
+    "yourShare": "Your share",
+    "weasisOpening": "Weasis should be opening. If your browser asks, allow it to open Weasis.",
+    "weasisNotOpenedTitle": "Weasis didn't open",
+    "weasisTryAgain": "Try again",
+    "weasisOpenManually": "Open Weasis manually"
   },
   "upload": {
     "backToStudies": "Back to studies",
