@@ -16,8 +16,12 @@ export type WeasisLaunchStatus =
   /** The backend refused or failed. */
   | 'error';
 
-/** How long to wait for a sign of the hand-off before suggesting Weasis may be missing. */
-export const HANDOFF_WAIT_MS = 3000;
+/**
+ * How long to wait for a sign of the hand-off before suggesting Weasis may be
+ * missing. Weasis is a Java app and can take several seconds to appear, so this
+ * is generous; a slow start must not look like a failure.
+ */
+export const HANDOFF_WAIT_MS = 8000;
 
 /**
  * Hands a `weasis://` URI to the operating system by clicking a throwaway
@@ -72,8 +76,6 @@ export interface UseWeasisLauncherResult {
   status: WeasisLaunchStatus;
   /** Set when `status === 'error'`. */
   error: string | null;
-  /** Set when nothing visibly happened and the link is still valid: lets the UI offer a plain click, which browsers always allow to open a protocol handler. */
-  manualLaunchUrl: string | null;
   /** True while a request or hand-off is in flight. */
   isBusy: boolean;
   launch: () => Promise<void>;
@@ -93,7 +95,6 @@ export function useWeasisLauncher(
 ): UseWeasisLauncherResult {
   const [status, setStatus] = useState<WeasisLaunchStatus>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [manualLaunchUrl, setManualLaunchUrl] = useState<string | null>(null);
 
   const busyRef = useRef(false);
   const stopWatching = useRef<(() => void) | null>(null);
@@ -112,7 +113,6 @@ export function useWeasisLauncher(
     busyRef.current = true;
     stopWatching.current?.();
     setError(null);
-    setManualLaunchUrl(null);
     setStatus('requesting');
 
     try {
@@ -132,11 +132,7 @@ export function useWeasisLauncher(
         },
         () => {
           busyRef.current = false;
-          if (!mounted.current) return;
-          if (new Date(received.expiresAt).getTime() > Date.now()) {
-            setManualLaunchUrl(received.launchUrl);
-          }
-          setStatus('not-opened');
+          if (mounted.current) setStatus('not-opened');
         },
       );
       openProtocolUri(received.launchUrl);
@@ -158,7 +154,6 @@ export function useWeasisLauncher(
   return {
     status,
     error,
-    manualLaunchUrl,
     isBusy: status === 'requesting' || status === 'launching',
     launch,
     reset,

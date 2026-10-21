@@ -92,24 +92,24 @@ describe('useWeasisLauncher', () => {
     delete (document as unknown as Record<string, unknown>).visibilityState;
   });
 
-  it('suggests Weasis may be missing when nothing happens, keeping a manual link', async () => {
+  it('suggests Weasis may be missing only after a generous wait', async () => {
     const { result } = setup();
     await act(async () => {
       await result.current.launch();
     });
     act(() => {
-      vi.advanceTimersByTime(HANDOFF_WAIT_MS);
+      vi.advanceTimersByTime(HANDOFF_WAIT_MS - 1);
+    });
+    // Weasis is a slow-starting Java app: still "launching", not a failure.
+    expect(result.current.status).toBe('launching');
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     expect(result.current.status).toBe('not-opened');
-    expect(result.current.manualLaunchUrl).toBe(LINK);
     expect(result.current.isBusy).toBe(false);
   });
 
-  it('does not offer the manual link once it has expired', async () => {
-    getWeasisLaunchLink.mockResolvedValue({
-      launchUrl: LINK,
-      expiresAt: new Date(Date.now() + 1000).toISOString(),
-    });
+  it('never exposes the single-use link for reuse', async () => {
     const { result } = setup();
     await act(async () => {
       await result.current.launch();
@@ -117,8 +117,8 @@ describe('useWeasisLauncher', () => {
     act(() => {
       vi.advanceTimersByTime(HANDOFF_WAIT_MS);
     });
-    expect(result.current.status).toBe('not-opened');
-    expect(result.current.manualLaunchUrl).toBeNull();
+    expect(result.current).not.toHaveProperty('manualLaunchUrl');
+    expect(result.current).not.toHaveProperty('launchUrl');
   });
 
   it('shows the API error message and opens nothing when the request fails', async () => {
@@ -177,7 +177,16 @@ describe('useWeasisLauncher', () => {
     expect(clicked).toHaveLength(1);
   });
 
-  it('can be retried after the fallback appears', async () => {
+  it('retries with a FRESH link after the fallback appears (links are single-use)', async () => {
+    getWeasisLaunchLink
+      .mockResolvedValueOnce({
+        launchUrl: 'weasis://?first',
+        expiresAt: inAnHour(),
+      })
+      .mockResolvedValueOnce({
+        launchUrl: 'weasis://?second',
+        expiresAt: inAnHour(),
+      });
     const { result } = setup();
     await act(async () => {
       await result.current.launch();
@@ -191,8 +200,8 @@ describe('useWeasisLauncher', () => {
       await result.current.launch();
     });
     expect(getWeasisLaunchLink).toHaveBeenCalledTimes(2);
+    expect(clicked).toEqual(['weasis://?first', 'weasis://?second']);
     expect(result.current.status).toBe('launching');
-    expect(result.current.manualLaunchUrl).toBeNull();
   });
 
   it('stops watching when unmounted (no updates after unmount)', async () => {

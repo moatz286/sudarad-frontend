@@ -13,14 +13,14 @@ const INSTALL_URL = 'https://weasis.org/en/getting-started/';
 /**
  * "Open in Weasis": requests a launch link for the study from the API and
  * hands it to the locally installed Weasis via the `weasis://` protocol.
- * If nothing visibly happens, shows install/retry help plus a manual link
- * (a real user click is always allowed to open a protocol handler).
+ * If nothing visibly happens, shows install help and "Try again", which asks
+ * for a fresh link — launch links are single-use, so one is never reused.
  */
 const WeasisViewerButton: React.FC<WeasisViewerButtonProps> = ({
   studyInstanceUID,
 }) => {
   const { t } = useTranslation(['studies', 'common']);
-  const { status, error, manualLaunchUrl, isBusy, launch } = useWeasisLauncher(
+  const { status, error, isBusy, launch } = useWeasisLauncher(
     studyInstanceUID,
     t('studies:details.weasisLaunchFailed'),
   );
@@ -70,14 +70,6 @@ const WeasisViewerButton: React.FC<WeasisViewerButtonProps> = ({
             >
               {t('studies:details.installWeasis')}
             </a>
-            {manualLaunchUrl && (
-              <a
-                href={manualLaunchUrl}
-                className="font-medium text-blue-700 underline"
-              >
-                {t('studies:details.weasisOpenManually')}
-              </a>
-            )}
             <button
               type="button"
               onClick={() => void launch()}

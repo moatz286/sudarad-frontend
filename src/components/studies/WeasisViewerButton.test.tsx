@@ -70,7 +70,7 @@ describe('WeasisViewerButton', () => {
     expect(screen.queryByText("Weasis didn't open")).not.toBeInTheDocument();
   });
 
-  it('shows install help, a manual link and retry when nothing opens', async () => {
+  it('shows install help and retry when nothing opens — and no reusable link', async () => {
     render(<WeasisViewerButton studyInstanceUID="1.2.3" />);
     await clickOpen();
     act(() => {
@@ -84,8 +84,9 @@ describe('WeasisViewerButton', () => {
       screen.getByRole('link', { name: 'Install Weasis' }),
     ).toHaveAttribute('href', 'https://weasis.org/en/getting-started/');
     expect(
-      screen.getByRole('link', { name: 'Open Weasis manually' }),
-    ).toHaveAttribute('href', LINK);
+      screen.queryByRole('link', { name: 'Open Weasis manually' }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector(`a[href="${LINK}"]`)).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Try again' }),
     ).toBeInTheDocument();
