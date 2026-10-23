@@ -16,11 +16,23 @@ import {
   getAllUploadRecords,
 } from '../lib/uploadQueueDb';
 import { buildChunkPlan } from '../lib/chunkPlan';
+import { createLimiter } from '../lib/concurrency';
 
 // Only used to size the `totalChunks` estimate `initChunkedUpload` wants up
 // front — matches the server's own default. The server's returned
 // `chunkSize` (not this constant) drives the actual slicing below.
 const INIT_CHUNK_SIZE_ESTIMATE = 1 * 1024 * 1024;
+
+/**
+ * Chunk requests in flight at once, across ALL queued uploads. A CT study is
+ * hundreds of small files and every file costs at least one request, so
+ * sending them strictly one after another made the upload latency-bound (each
+ * request's round trip + server time, hundreds of times in a row). The backend
+ * already accepts chunks in any order.
+ */
+const MAX_CONCURRENT_CHUNKS = 6;
+/** The resume point is saved at most this often; a crash then re-sends a few chunks, which is harmless (chunk writes are idempotent). */
+const PERSIST_INTERVAL_MS = 1000;
 
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -28,6 +40,9 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Mirrors IndexedDB in memory so the hot chunk-upload loop below doesn't
   // need a DB round-trip per chunk just to read back its own record.
   const recordsRef = useRef<Map<string, PersistedUpload>>(new Map());
+  // One limiter per provider (not module-level) so a stuck request in one
+  // provider instance can never starve another.
+  const chunkLimiter = useRef(createLimiter(MAX_CONCURRENT_CHUNKS));
 
   const updateItem = useCallback((id: string, patch: Partial<UploadItem>) => {
     setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
@@ -69,17 +84,65 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       const plan = buildChunkPlan(record.files, chunkSize);
-      for (let i = record.completedChunks; i < plan.length; i++) {
-        const { fileIndex, chunkIndex, totalChunksForFile } = plan[i];
+      const total = plan.length;
+
+      // Chunks finish out of order, but the persisted resume point must be a
+      // CONTIGUOUS prefix ("everything before this index is uploaded"), so it
+      // advances only across an unbroken run of completed chunks.
+      const done = new Uint8Array(total).fill(1, 0, record.completedChunks);
+      let doneCount = record.completedChunks;
+      let prefix = record.completedChunks;
+      let nextIndex = record.completedChunks;
+      let failure: unknown = null;
+      let lastPersistAt = 0;
+      let persistChain: Promise<void> = Promise.resolve();
+
+      const persistPrefix = (force: boolean) => {
+        if (prefix === record.completedChunks) return;
+        if (!force && Date.now() - lastPersistAt < PERSIST_INTERVAL_MS) return;
+        lastPersistAt = Date.now();
+        record.completedChunks = prefix;
+        const saved = prefix;
+        // Serialized so an older value can never overwrite a newer one.
+        persistChain = persistChain
+          .then(() => updateUploadRecord(id, { completedChunks: saved }))
+          .catch(() => {
+            /* best-effort: a missed save only means re-sending a few chunks on resume */
+          });
+      };
+
+      const sendChunk = async (index: number) => {
+        const { fileIndex, chunkIndex, totalChunksForFile } = plan[index];
         const file = record.files[fileIndex];
         const blob = file.slice(chunkIndex * chunkSize, Math.min((chunkIndex + 1) * chunkSize, file.size));
-
         await uploadChunk(uploadId, chunkIndex, file.name, totalChunksForFile, blob);
+      };
 
-        record.completedChunks = i + 1;
-        await updateUploadRecord(id, { completedChunks: record.completedChunks });
-        updateItem(id, { progress: Math.min(Math.round((record.completedChunks / plan.length) * 98), 98) });
-      }
+      const worker = async () => {
+        while (failure === null) {
+          const index = nextIndex++;
+          if (index >= total) return;
+          try {
+            await chunkLimiter.current(() => sendChunk(index));
+          } catch (err) {
+            failure ??= err; // stop every worker from taking more chunks
+            return;
+          }
+          done[index] = 1;
+          doneCount++;
+          while (prefix < total && done[prefix]) prefix++;
+          updateItem(id, { progress: Math.min(Math.round((doneCount / total) * 98), 98) });
+          persistPrefix(false);
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(MAX_CONCURRENT_CHUNKS, total - record.completedChunks) }, worker),
+      );
+      // Save the resume point even on failure, so "retry" continues from it.
+      persistPrefix(true);
+      await persistChain;
+      if (failure !== null) throw failure;
 
       const study = await completeChunkedUpload(uploadId);
       recordsRef.current.delete(id);
