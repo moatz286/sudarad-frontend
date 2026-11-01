@@ -58,6 +58,8 @@ export const createStudyRequest = async (
     clinicalQuestion: string;
     notes?: string;
     price: number;
+    /** Id of an open study in the same center that this scan follows up (e.g. same exam repeated with contrast). */
+    followUpOfStudyId?: string | null;
   },
   receiptFile: File,
   imageFile?: File,

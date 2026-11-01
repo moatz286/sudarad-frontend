@@ -1109,6 +1109,43 @@ const StudyDetails: React.FC = () => {
             </div>
           </div>
 
+          {/* Linked scans */}
+          {((study.linkedTo) || (study.linkedStudies && study.linkedStudies.length > 0)) && (
+            <div className="card p-6 space-y-3">
+              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.linkedScans')}</h2>
+              <p className="text-sm text-secondary-500">{t('studies:details.linkedScansHint')}</p>
+              {study.linkedTo && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
+                  <p className="font-medium text-amber-800">{t('studies:details.mainStudy')}</p>
+                  <p className="mt-0.5 text-amber-700">
+                    {study.linkedTo.modality}
+                    {study.linkedTo.modalitySubtype ? ` / ${study.linkedTo.modalitySubtype}` : ''}
+                    {study.linkedTo.description ? ` · ${study.linkedTo.description}` : ''}
+                  </p>
+                </div>
+              )}
+              {study.linkedStudies && study.linkedStudies.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-secondary-400">{t('studies:details.followUpScans')}</p>
+                  {study.linkedStudies.map((linked) => (
+                    <div key={linked.id} className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-sm">
+                      <span className="text-blue-800">
+                        {linked.modality}
+                        {linked.modalitySubtype ? ` / ${linked.modalitySubtype}` : ''}
+                        {linked.description ? ` · ${linked.description}` : ''}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        linked.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                        linked.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' :
+                        'bg-secondary-100 text-secondary-600'
+                      }`}>{linked.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* DICOM Viewer */}
           <div className="card p-6">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

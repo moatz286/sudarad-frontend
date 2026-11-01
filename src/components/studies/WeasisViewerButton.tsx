@@ -1,84 +1,94 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ExternalLink, MonitorPlay } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useWeasisLauncher } from '../../hooks/useWeasisLauncher';
+import { toast } from 'react-toastify';
+import { getWeasisLaunchLink } from '../../api/studies';
+import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
 
 interface WeasisViewerButtonProps {
   studyInstanceUID: string;
 }
 
-const INSTALL_URL = 'https://weasis.org/en/getting-started/';
-
-/**
- * "Open in Weasis": requests a launch link for the study from the API and
- * hands it to the locally installed Weasis via the `weasis://` protocol.
- * If nothing visibly happens, shows install help and "Try again", which asks
- * for a fresh link — launch links are single-use, so one is never reused.
- */
 const WeasisViewerButton: React.FC<WeasisViewerButtonProps> = ({
   studyInstanceUID,
 }) => {
   const { t } = useTranslation(['studies', 'common']);
-  const { status, error, isBusy, launch } = useWeasisLauncher(
-    studyInstanceUID,
-    t('studies:details.weasisLaunchFailed'),
-  );
+  const [loading, setLoading] = useState(false);
+  const [showFallback, setShowFallback] = useState(false);
+  const [launchError, setLaunchError] = useState('');
+
+  const launch = async () => {
+    if (loading) return;
+    setLoading(true);
+    setShowFallback(false);
+    setLaunchError('');
+
+    // Open a same-origin blank tab within the click gesture so browsers don't
+    // block the native protocol navigation after the authenticated API call.
+    const launchWindow = window.open('about:blank', '_blank');
+    if (!launchWindow) {
+      setLoading(false);
+      setShowFallback(true);
+      const message = t('studies:details.weasisPopupBlocked');
+      setLaunchError(message);
+      toast.error(message);
+      return;
+    }
+
+    try {
+      const { launchUrl } = await getWeasisLaunchLink(studyInstanceUID);
+      if (!launchUrl.startsWith('weasis://?')) {
+        throw new Error('The server returned an invalid Weasis launch link');
+      }
+      launchWindow.opener = null;
+      launchWindow.location.replace(launchUrl);
+      setShowFallback(true);
+    } catch (error) {
+      launchWindow.close();
+      const message = getErrorMessage(
+        error,
+        t('studies:details.weasisLaunchFailed'),
+      );
+      setLaunchError(message);
+      toast.error(message);
+      setShowFallback(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
         variant="secondary"
         onClick={() => void launch()}
-        loading={isBusy}
+        loading={loading}
         aria-label={t('studies:details.openInWeasis')}
       >
         <MonitorPlay size={16} />
-        {isBusy
+        {loading
           ? t('studies:details.openingWeasis')
           : t('studies:details.openInWeasis')}
         <ExternalLink size={14} />
       </Button>
-
-      {status === 'error' && error && (
+      {launchError && (
         <p role="alert" className="max-w-xs text-xs text-rose-700">
-          {error}
+          {launchError}
         </p>
       )}
-
-      {status === 'opened' && (
+      {showFallback && (
         <p role="status" className="max-w-xs text-xs text-secondary-500">
-          {t('studies:details.weasisOpening')}
+          {t('studies:details.weasisFallback')}{' '}
+          <a
+            href="https://weasis.org/en/getting-started/"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-blue-600 underline"
+          >
+            {t('studies:details.installWeasis')}
+          </a>
         </p>
-      )}
-
-      {status === 'not-opened' && (
-        <div
-          role="alert"
-          className="max-w-xs space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
-        >
-          <p className="font-semibold">
-            {t('studies:details.weasisNotOpenedTitle')}
-          </p>
-          <p>{t('studies:details.weasisFallback')}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <a
-              href={INSTALL_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-blue-700 underline"
-            >
-              {t('studies:details.installWeasis')}
-            </a>
-            <button
-              type="button"
-              onClick={() => void launch()}
-              className="font-medium text-blue-700 underline"
-            >
-              {t('studies:details.weasisTryAgain')}
-            </button>
-          </div>
-        </div>
       )}
     </div>
   );

@@ -82,6 +82,8 @@ export interface TeachingFavorite {
   studyId: string;
   radiologistId: string;
   notes?: string;
+  releasedToLibrary: boolean;
+  releasedAt?: string | null;
   createdAt: string;
   study: TeachingCaseStudy;
   radiologist?: { user: { firstName: string; lastName: string } };
@@ -130,6 +132,14 @@ export const libraryApi = {
   /** Updates the notes on one of the caller's own teaching favorites. */
   updateFavorite: (id: string, notes: string) =>
     api.patch<TeachingFavorite>(`/teaching-library/favorites/${id}`, { notes })
+      .then(r => extract<TeachingFavorite>(r.data)),
+
+  /**
+   * Releases a bookmark into the public teaching library, or takes it back to
+   * private. true = visible to everyone; false = private to this radiologist.
+   */
+  setFavoriteReleased: (id: string, released: boolean) =>
+    api.patch<TeachingFavorite>(`/teaching-library/favorites/${id}/release`, { released })
       .then(r => extract<TeachingFavorite>(r.data)),
 
   /** Removes one of the caller's own teaching favorites by its favorite id. */

@@ -346,3 +346,32 @@ export const revokeRelease = async (studyId: string, reason: string): Promise<Re
   return extractData(response);
 };
 
+
+/** Summary of an open study a follow-up scan can be attached to. */
+export interface FollowUpCandidate {
+  id: string;
+  studyInstanceUID: string;
+  modality: string;
+  modalitySubtype?: string;
+  description?: string;
+  status: string;
+  createdAt: string;
+}
+
+/**
+ * Lists the center's open studies for a given patient that a new scan could
+ * follow up (e.g. the same exam repeated with contrast). Pass the chosen
+ * study's id as `followUpOfStudyId` when creating the study request.
+ */
+export const getFollowUpCandidates = async (
+  patientId: string,
+): Promise<FollowUpCandidate[]> => {
+  const res = await api.get<{ data?: FollowUpCandidate[] } | FollowUpCandidate[]>(
+    '/studies/follow-up-candidates',
+    { params: { patientId } },
+  );
+  const body = res.data;
+  if (body && typeof body === 'object' && 'data' in body && Array.isArray(body.data))
+    return body.data;
+  return Array.isArray(body) ? body : [];
+};

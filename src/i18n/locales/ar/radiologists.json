@@ -77,7 +77,12 @@
     "notePlaceholder": "أضف ملاحظة حول هذه الحالة...",
     "cancel": "إلغاء",
     "saveNote": "حفظ",
-    "saving": "جارٍ الحفظ..."
+    "saving": "جارٍ الحفظ...",
+    "releasedToLibrary": "في المكتبة",
+    "private": "خاص",
+    "clickToRelease": "نشر في مكتبة التعليم",
+    "clickToMakePrivate": "إزالة من مكتبة التعليم",
+    "releaseError": "تعذّر التحديث، حاول مرة أخرى."
   },
   "onboarding": {
     "welcomeTitle": "!مرحبًا دكتور",

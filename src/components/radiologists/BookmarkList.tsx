@@ -9,10 +9,14 @@ import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import { Link } from 'react-router-dom';
 import Button from '../common/Button';
+import BookmarkReleaseToggle from './BookmarkReleaseToggle';
+import type { TeachingFavorite } from '../../api/library';
 
 interface Bookmark {
   id: string;
   studyId: string;
+  releasedToLibrary: boolean;
+  releasedAt?: string | null;
   study: {
     id: string;
     studyInstanceUID: string;
@@ -60,6 +64,16 @@ const BookmarkList: React.FC = () => {
   const startEditingNotes = (bookmark: Bookmark) => {
     setEditingId(bookmark.id);
     setEditingNotes(bookmark.notes ?? '');
+  };
+
+  const handleReleaseUpdated = (bookmarkId: string, updated: { releasedToLibrary: boolean; releasedAt?: string | null }) => {
+    setBookmarks((prev) =>
+      prev.map((b) =>
+        b.id === bookmarkId
+          ? { ...b, releasedToLibrary: updated.releasedToLibrary, releasedAt: updated.releasedAt }
+          : b,
+      ),
+    );
   };
 
   const saveNotes = async () => {
@@ -123,8 +137,12 @@ const BookmarkList: React.FC = () => {
               </div>
 
               {bookmark.notes && (
-                <p className="text-sm text-secondary-600 bg-secondary-50 p-3 rounded-xl mb-4">{bookmark.notes}</p>
+                <p className="text-sm text-secondary-600 bg-secondary-50 p-3 rounded-xl mb-3">{bookmark.notes}</p>
               )}
+              <BookmarkReleaseToggle
+                favorite={bookmark as unknown as TeachingFavorite}
+                onUpdated={(updated) => handleReleaseUpdated(bookmark.id, updated)}
+              />
 
               <div className="flex items-center justify-between text-xs text-secondary-400">
                 <div className="flex items-center gap-1">

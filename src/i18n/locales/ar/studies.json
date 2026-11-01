@@ -243,10 +243,7 @@
     "cancelReasonLabel": "سبب الإلغاء",
     "cancelReasonPlaceholder": "لماذا يتم إلغاء هذه الحالة؟",
     "failedToCancelStudy": "فشل إلغاء الحالة.",
-    "yourShare": "حصتك",
-    "weasisOpening": "من المفترض أن يفتح Weasis الآن. إذا طلب المتصفح إذنًا، اسمح بفتح Weasis.",
-    "weasisNotOpenedTitle": "لم يفتح Weasis",
-    "weasisTryAgain": "إعادة المحاولة"
+    "yourShare": "حصتك"
   },
   "upload": {
     "backToStudies": "العودة إلى الحالات",

@@ -7,6 +7,7 @@ import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest, scanReceipt, type ReceiptScan } from '../../api/study-requests';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
+import FollowUpPicker from './FollowUpPicker';
 import type { PatientIdType } from '../../types';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
@@ -51,6 +52,7 @@ const StudyRequestForm: React.FC = () => {
     patientAge: '',
     patientGender: '',
     patientIdType: 'NATIONAL_ID' as PatientIdType,
+    followUpOfStudyId: null as string | null,
     guardianRelationship: '',
     modality: '',
     modalitySubtype: '',
@@ -154,6 +156,7 @@ const StudyRequestForm: React.FC = () => {
         {
           patientName: form.patientName,
           patientId: form.patientId || undefined,
+          followUpOfStudyId: form.followUpOfStudyId ?? undefined,
           patientAge: form.patientAge ? parseInt(form.patientAge) : undefined,
           patientGender: form.patientGender || undefined,
           patientIdType: form.patientIdType,
@@ -259,6 +262,16 @@ const StudyRequestForm: React.FC = () => {
                 />
               </div>
             )}
+          </div>
+          {/* Follow-up picker: only shown when a patient id is entered */}
+          {form.patientId.trim().length >= 3 && (
+            <FollowUpPicker
+              patientId={form.patientId}
+              value={form.followUpOfStudyId}
+              onChange={(id) => setForm((f) => ({ ...f, followUpOfStudyId: id }))}
+            />
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="request-modality" className={labelCls}>{t('studies:requestForm.modality')} <span className="text-red-500">*</span></label>
               <select id="request-modality" className={inputCls} value={form.modality} onChange={e => setForm(f => ({ ...f, modality: e.target.value, modalitySubtype: '' }))}>

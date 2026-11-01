@@ -171,6 +171,10 @@ export interface Study {
   viewerMetadata?: DicomViewerMetadata;
   cancelledAt?: string | null;
   cancelledById?: string | null;
+  /** Main study this is a follow-up of (e.g. the same exam repeated with contrast). */
+  linkedTo?: { id: string; modality: string; modalitySubtype?: string; status: string; description?: string; createdAt: string } | null;
+  /** Follow-up scans that come with this study (same radiologist, same deadline). */
+  linkedStudies?: Array<{ id: string; modality: string; modalitySubtype?: string; status: string; description?: string; createdAt: string }>;
   cancelReason?: string | null;
 }
 

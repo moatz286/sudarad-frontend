@@ -73,7 +73,12 @@
     "notePlaceholder": "Add a note about this case...",
     "cancel": "Cancel",
     "saveNote": "Save",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "releasedToLibrary": "In library",
+    "private": "Private",
+    "clickToRelease": "Publish to teaching library",
+    "clickToMakePrivate": "Remove from teaching library",
+    "releaseError": "Could not update. Please try again."
   },
   "onboarding": {
     "welcomeTitle": "Welcome, Doctor!",
