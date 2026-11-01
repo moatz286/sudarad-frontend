@@ -57,7 +57,8 @@ const ReportIssueModal: React.FC = () => {
         onClick={handleOpen}
         title="Report a problem"
         aria-label="Report a problem"
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 p-0 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 hover:scale-110"
+        style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}
+        className="fixed right-6 z-40 w-12 h-12 p-0 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 hover:scale-110"
       >
         <MessageSquareWarning size={20} />
       </Button>

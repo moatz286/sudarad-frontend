@@ -545,12 +545,12 @@ const Layout: React.FC = () => {
         by default and would require a custom config — replaced with arbitrary values.
       */}
       <main
-        // Space for the floating UploadTray (it publishes its height here), so
-        // submit buttons at the bottom of a page can always scroll above it.
-        style={{ paddingBottom: 'var(--upload-tray-h, 0px)' }}
+        // Reserve extra mobile space for the floating UploadTray so it never
+        // covers the last row of page content, including the safe-area inset.
+        style={{ paddingBottom: 'calc(var(--upload-tray-h, 0px) + env(safe-area-inset-bottom, 0px) + 1rem)' }}
         className={cn(
           'min-h-screen transition-all duration-300',
-          sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
+          sidebarCollapsed ? 'lg:ms-[88px]' : 'lg:ms-[280px]'
         )}
       >
         <header

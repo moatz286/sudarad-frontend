@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import UploadTray from './UploadTray';
 import type { UploadItem } from '../../hooks/useUpload';
+import ReportIssueModal from './ReportIssueModal';
 
 const upload = vi.hoisted(() => ({
   value: {
@@ -130,5 +131,18 @@ describe('UploadTray', () => {
     setUploads([item({ id: 'u2', fileName: 'mr-knee.zip' })]);
     rerender(<UploadTray />);
     expect(screen.queryByText('mr-knee.zip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the floating report button above the upload tray on mobile', () => {
+    render(<ReportIssueModal />);
+    const button = screen.getByLabelText('Report a problem');
+    expect(button).toHaveStyle({ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' });
+  });
+
+  it('places the tray above the page content using a mobile-safe bottom offset', () => {
+    setUploads([item()]);
+    const { container } = render(<UploadTray />);
+    const tray = container.querySelector('.fixed');
+    expect(tray).toHaveStyle({ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' });
   });
 });

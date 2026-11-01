@@ -143,9 +143,9 @@ const UploadTray: React.FC = () => {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
           className={cn(
-            'fixed z-40 rounded-2xl bg-slate-100 shadow-2xl border border-slate-200 overflow-hidden',
+            'fixed z-30 rounded-2xl bg-slate-100 shadow-2xl border border-slate-200 overflow-hidden',
             'transition-[width] duration-200',
             'inset-e-4 sm:inset-e-20 md:inset-e-24 lg:inset-e-28',
             minimized ? 'w-60' : 'w-[min(20rem,calc(100vw-2rem))]'
