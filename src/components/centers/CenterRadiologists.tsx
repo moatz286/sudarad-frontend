@@ -96,7 +96,12 @@ interface RawRadiologist {
   perCaseRate?: number;
   hourlyRate?: number;
   user?: { firstName?: string; lastName?: string; email?: string };
-  contractedCenter?: { centerId?: string; isActive?: boolean; endDate?: string } | null;
+  contractedCenter?: {
+    centerId?: string;
+    isActive?: boolean;
+    endDate?: string;
+    status?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  } | null;
 }
 
 /**

@@ -28,6 +28,7 @@ const search = [
   { id: 'r2', workPreference: 'CONTRACTED', user: user('Ended'), contractedCenter: { centerId: 'c1', isActive: false, endDate: future } },
   { id: 'r3', workPreference: 'CONTRACTED', user: user('Fresh'), contractedCenter: null },
   { id: 'r4', workPreference: 'PER_CASE', user: user('PerCase'), contractedCenter: null },
+  { id: 'r5', workPreference: 'CONTRACTED', user: user('Pending'), contractedCenter: { centerId: 'other-center', isActive: false, status: 'PENDING', endDate: future } },
 ];
 
 describe('CenterRadiologists', () => {
@@ -56,6 +57,7 @@ describe('CenterRadiologists', () => {
     expect(await screen.findByText('Fresh Test')).toBeInTheDocument();
     expect(screen.getByText('PerCase Test')).toBeInTheDocument();
     expect(screen.getByText('Ended Test')).toBeInTheDocument(); // ended contract: can be invited again
+    expect(screen.queryByText('Pending Test')).toBeNull();
     expect(screen.queryByText('Active Test')).toBeNull();
     expect(createContract).not.toHaveBeenCalled();
   });

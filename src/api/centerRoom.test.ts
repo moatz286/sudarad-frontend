@@ -13,16 +13,18 @@ describe('centerRoomApi', () => {
   it('getRoom unwraps the { data } envelope and returns contracts + coverages', async () => {
     mock.onGet('/centers/c1/room').reply(200, {
       data: {
+        roomLeadRadiologistId: 'r1',
         contracts: [{ id: 'ct1', centerId: 'c1', radiologistId: 'r1', startDate: '2026-01-01', endDate: '2027-01-01', isActive: true, terms: null, createdAt: '2026-01-01', radiologist: radiologist('r1') }],
         coverages: [{ id: 'cv1', centerId: 'c1', radiologistId: 'r2', addedById: 'r1', status: 'ACCEPTED', isActive: true, startedAt: '2026-02-01', endedAt: null, createdAt: '2026-02-01', radiologist: radiologist('r2') }],
-        weekdayAssignments: [{ radiologistId: 'r1', weekdays: [1, 4] }],
+        weekdayAssignments: [{ radiologistId: 'r1', weekdays: [1, 4], durationHours: 12 }],
       },
     });
     const room = await centerRoomApi.getRoom('c1');
     expect(room.contracts).toHaveLength(1);
     expect(room.coverages).toHaveLength(1);
+    expect(room.roomLeadRadiologistId).toBe('r1');
     expect(room.contracts[0].radiologist.user.email).toBe('r1@x.com');
-    expect(room.weekdayAssignments).toEqual([{ radiologistId: 'r1', weekdays: [1, 4] }]);
+    expect(room.weekdayAssignments).toEqual([{ radiologistId: 'r1', weekdays: [1, 4], durationHours: 12 }]);
   });
 
   it('getMyLeadRooms returns rooms led by the signed-in radiologist', async () => {
@@ -83,15 +85,16 @@ describe('centerRoomApi', () => {
     expect((await centerRoomApi.removeCoverage('c1', 'cv1')).isActive).toBe(false);
   });
 
-  it('setWeekdayAssignment PATCHes the selected weekdays', async () => {
+  it('setWeekdayAssignment PATCHes the selected weekdays and duration', async () => {
     mock.onPatch('/centers/c1/room/schedule/r2').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ weekdays: [1, 4] });
-      return [200, { data: { radiologistId: 'r2', weekdays: [1, 4] } }];
+      expect(JSON.parse(config.data)).toEqual({ weekdays: [1, 4], durationHours: 12 });
+      return [200, { data: { radiologistId: 'r2', weekdays: [1, 4], durationHours: 12 } }];
     });
 
-    expect(await centerRoomApi.setWeekdayAssignment('c1', 'r2', [1, 4])).toEqual({
+    expect(await centerRoomApi.setWeekdayAssignment('c1', 'r2', [1, 4], 12)).toEqual({
       radiologistId: 'r2',
       weekdays: [1, 4],
+      durationHours: 12,
     });
   });
 

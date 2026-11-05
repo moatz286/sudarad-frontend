@@ -38,6 +38,8 @@
   },
   "schedule": {
     "title": "Assigned workdays",
+    "hoursPerDay": "Hours per workday",
+    "hours": "{{count}} hours",
     "saved": "Workdays updated",
     "saveError": "Failed to update workdays",
     "days": {

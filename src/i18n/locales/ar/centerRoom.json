@@ -38,6 +38,9 @@
   },
   "schedule": {
     "title": "أيام العمل المعيّنة",
+    "hoursPerDay": "ساعات العمل في اليوم",
+    "hours_one": "{{count}} ساعة",
+    "hours_other": "{{count}} ساعات",
     "saved": "تم تحديث أيام العمل",
     "saveError": "تعذر تحديث أيام العمل",
     "days": {

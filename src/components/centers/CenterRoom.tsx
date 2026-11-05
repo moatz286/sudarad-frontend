@@ -98,6 +98,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   const [addingId, setAddingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [weekdayDrafts, setWeekdayDrafts] = useState<Record<string, number[]>>({});
+  const [durationDrafts, setDurationDrafts] = useState<Record<string, 8 | 12>>({});
   const [savingWeekdayId, setSavingWeekdayId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -117,6 +118,9 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       setRoom(r);
       setWeekdayDrafts(Object.fromEntries(
         (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.weekdays]),
+      ));
+      setDurationDrafts(Object.fromEntries(
+        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.durationHours ?? 8]),
       ));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:loadError')));
@@ -238,8 +242,10 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
         centerId,
         radiologistId,
         weekdayDrafts[radiologistId] ?? [],
+        durationDrafts[radiologistId] ?? 8,
       );
       setWeekdayDrafts((current) => ({ ...current, [radiologistId]: assignment.weekdays }));
+      setDurationDrafts((current) => ({ ...current, [radiologistId]: assignment.durationHours }));
       toast.success(t('centerRoom:schedule.saved'));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:schedule.saveError')));
@@ -410,6 +416,31 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                         </label>
                       ))}
                     </div>
+                    <fieldset className="mt-3">
+                      <legend className="mb-2 text-xs font-semibold text-slate-600">
+                        {t('centerRoom:schedule.hoursPerDay')}
+                      </legend>
+                      <div className="inline-flex overflow-hidden rounded-md border border-slate-300">
+                        {([8, 12] as const).map((hours) => (
+                          <button
+                            key={hours}
+                            type="button"
+                            aria-pressed={(durationDrafts[m.radiologistId] ?? 8) === hours}
+                            onClick={() => setDurationDrafts((current) => ({
+                              ...current,
+                              [m.radiologistId]: hours,
+                            }))}
+                            className={`px-3 py-1.5 text-sm ${
+                              (durationDrafts[m.radiologistId] ?? 8) === hours
+                                ? 'bg-emerald-700 text-white'
+                                : 'bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {t('centerRoom:schedule.hours', { count: hours })}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
                     <div className="mt-2 flex justify-end">
                       <Button
                         variant="secondary"
