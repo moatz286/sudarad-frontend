@@ -8,11 +8,11 @@ import { createStudyRequest, scanReceipt, type ReceiptScan } from '../../api/stu
 import { recognizeText, romanizeText } from '../../api/ocr';
 import { isArabicText, parseIdDocument, scanQrFromImage } from '../../lib/idOcr';
 import CameraCaptureModal from '../common/CameraCaptureModal';
-import { shouldUseWebcamDialog } from '../../lib/camera';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
 import FollowUpPicker from './FollowUpPicker';
 import type { PatientIdType } from '../../types';
+import { shouldUseWebcamDialog } from '../../lib/camera';
 
 const MODALITIES = Object.keys(MODALITY_SUBTYPES);
 
@@ -187,12 +187,14 @@ const StudyRequestForm: React.FC = () => {
     if (file) applyPatientDocFile(file);
   };
 
-  // Camera button: a live webcam dialog on desktop (browsers ignore the
-  // `capture` attribute there and just open the file picker); the native
-  // camera via `capture` on phones/tablets.
+  // Camera button: opens the live webcam modal on desktop, 
+  // and the native device camera via `capture` on mobile/tablets.
   const openCamera = (target: 'id' | 'receipt') => {
-    if (shouldUseWebcamDialog()) setCameraTarget(target);
-    else (target === 'id' ? patientDocCameraRef : receiptCameraRef).current?.click();
+    if (shouldUseWebcamDialog()) {
+      setCameraTarget(target);
+    } else {
+      (target === 'id' ? patientDocCameraRef : receiptCameraRef).current?.click();
+    }
   };
 
   const clearReceipt = () => {
@@ -667,18 +669,7 @@ const StudyRequestForm: React.FC = () => {
           {receiptError && (
             <p role="alert" className="text-sm text-red-600">{receiptError}</p>
           )}
-          {/* {receiptScan && receiptDateOk && (
-            <p role="status" className="flex items-center gap-2 text-sm text-green-600">
-              <CheckCircle size={14} /> {t('studies:requestForm.receiptDateOk', { date: receiptScan.todayMatch })}
-            </p>
-          )}
-          {receiptScan && !receiptDateOk && (
-            <p role="alert" className="text-sm text-red-600">
-              {receiptScan.dates.length > 0
-                ? t('studies:requestForm.receiptDateOld', { dates: receiptScan.dates.join(', ') })
-                : t('studies:requestForm.receiptDateMissing')}
-            </p>
-          )} */}
+          
 
           {receiptScan &&  (
             <div className="max-w-sm">
