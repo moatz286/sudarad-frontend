@@ -93,7 +93,10 @@
     "impressionPlaceholder": "نص الانطباع القياسي...",
     "markDefault": "تعيين كقالب افتراضي",
     "saveChanges": "حفظ التعديلات",
-    "createTemplate": "إنشاء القالب"
+    "createTemplate": "إنشاء القالب",
+    "uploadFile": "رفع من ملف",
+    "uploadHint": "املأ القالب من ملف PDF أو DOCX أو TXT",
+    "uploadFailed": "تعذّرت قراءة ملف القالب."
   },
   "secondOpinionModal": {
     "title": "طلب رأي ثانٍ",

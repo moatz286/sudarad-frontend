@@ -26,20 +26,26 @@ const FollowUpPicker: React.FC<FollowUpPickerProps> = ({
   const { t } = useTranslation(['studies', 'common']);
   const [candidates, setCandidates] = useState<FollowUpCandidate[]>([]);
   const [loading, setLoading] = useState(false);
-  const [queriedPatientId, setQueriedPatientId] = useState('');
 
+  // Re-query whenever the (trimmed) patient id changes. The effect must not
+  // set state that is also one of its own dependencies: that re-runs the
+  // effect, whose cleanup then marks the in-flight request as cancelled and
+  // leaves `loading` stuck on forever.
+  const trimmedPatientId = patientId.trim();
   useEffect(() => {
-    const trimmed = patientId.trim();
-    if (trimmed.length < 3 || trimmed === queriedPatientId) return;
-    setQueriedPatientId(trimmed);
-    setLoading(true);
+    if (trimmedPatientId.length < 3) {
+      setCandidates([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
-    getFollowUpCandidates(trimmed)
+    setLoading(true);
+    getFollowUpCandidates(trimmedPatientId)
       .then((result) => { if (!cancelled) setCandidates(result); })
       .catch(() => { if (!cancelled) setCandidates([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [patientId, queriedPatientId]);
+  }, [trimmedPatientId]);
 
   // Clear stale selection when the patient id changes.
   const [prevPatientId, setPrevPatientId] = useState(patientId);

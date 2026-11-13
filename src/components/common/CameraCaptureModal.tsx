@@ -1,0 +1,128 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Camera, LoaderCircle, X } from 'lucide-react';
+import Button from './Button';
+
+interface CameraCaptureModalProps {
+  /** Receives the captured photo as a JPEG file. */
+  onCapture: (file: File) => void;
+  onClose: () => void;
+  /** Base name for the produced file, e.g. "id" → "id-1731500000000.jpg". */
+  fileNamePrefix?: string;
+}
+
+/** Live webcam preview with a capture button, for taking a photo of an ID / receipt from a desktop browser. */
+const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onClose, fileNamePrefix = 'photo' }) => {
+  const { t } = useTranslation(['studies']);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          // play() can reject (autoplay policy) or be absent (test DOM); the
+          // preview still shows the first frame, so ignore either way.
+          const playing = video.play?.();
+          if (playing) void playing.catch(() => undefined);
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const name = err instanceof DOMException ? err.name : '';
+        setError(
+          name === 'NotAllowedError' || name === 'SecurityError'
+            ? t('studies:requestForm.cameraDenied')
+            : t('studies:requestForm.cameraUnavailable'),
+        );
+      });
+    return () => {
+      cancelled = true;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const capture = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setError(t('studies:requestForm.cameraUnavailable'));
+          return;
+        }
+        onCapture(new File([blob], `${fileNamePrefix}-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+      },
+      'image/jpeg',
+      0.92,
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('studies:requestForm.cameraTitle')}>
+      <div className="relative w-full max-w-2xl rounded-2xl bg-slate-900 p-4 shadow-2xl">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-white">{t('studies:requestForm.cameraTitle')}</h2>
+          <button type="button" onClick={onClose} aria-label={t('studies:requestForm.cameraCancel')} className="rounded-lg p-1 text-slate-300 hover:text-white">
+            <X size={18} />
+          </button>
+        </div>
+
+        {error ? (
+          <p role="alert" className="rounded-xl bg-red-950/60 p-4 text-sm text-red-200">{error}</p>
+        ) : (
+          <div className="relative overflow-hidden rounded-xl bg-black">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              onLoadedData={() => setReady(true)}
+              className="max-h-[60vh] w-full object-contain"
+            />
+            {!ready && (
+              <div className="absolute inset-0 flex items-center justify-center text-slate-300">
+                <LoaderCircle className="animate-spin" size={24} />
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4 flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>{t('studies:requestForm.cameraCancel')}</Button>
+          {!error && (
+            <Button type="button" onClick={capture} disabled={!ready} className="gap-2">
+              <Camera size={16} />
+              {t('studies:requestForm.cameraCapture')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CameraCaptureModal;

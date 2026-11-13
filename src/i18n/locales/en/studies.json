@@ -447,7 +447,12 @@
     "ocrNothingFound": "Couldn't read any details from this photo. Please fill the fields manually.",
     "ocrFailed": "Couldn't read the document. Please fill the fields manually.",
     "ocrImageOnly": "Auto-fill works with a photo (JPG/PNG) of the ID or passport.",
-    "ocrVerify": "Auto-filled from the document — please verify."
+    "ocrVerify": "Auto-filled from the document — please verify.",
+    "cameraTitle": "Take a photo",
+    "cameraCapture": "Capture",
+    "cameraCancel": "Cancel",
+    "cameraDenied": "Camera access was blocked. Allow camera permission for this site in your browser, or upload a file instead.",
+    "cameraUnavailable": "No camera could be opened. Upload a file instead."
   },
   "available": {
     "title": "Available Studies",
@@ -481,5 +486,9 @@
     "someFailed_one": "{{count}} study could not be released.",
     "someFailed_other": "{{count}} studies could not be released.",
     "bulkReleaseFailed": "Failed to release selected studies."
+  },
+  "request": {
+    "followUpLabel": "Follow-up of an earlier study?",
+    "followUpHint": "This patient has earlier open studies at your center. Link this scan to one of them if it is a follow-up."
   }
 }

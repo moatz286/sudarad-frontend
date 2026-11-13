@@ -7,6 +7,8 @@ import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest, scanReceipt, type ReceiptScan } from '../../api/study-requests';
 import { recognizeText, romanizeText } from '../../api/ocr';
 import { isArabicText, parseIdDocument, scanQrFromImage } from '../../lib/idOcr';
+import CameraCaptureModal from '../common/CameraCaptureModal';
+import { shouldUseWebcamDialog } from '../../lib/camera';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
 import FollowUpPicker from './FollowUpPicker';
@@ -41,6 +43,8 @@ const StudyRequestForm: React.FC = () => {
   const [saving, setSaving] = useState(false);
   // ID-document OCR: which form fields were auto-filled (shown with a "please
   // verify" hint until the user edits them) and the scan's status line.
+  // Which photo the in-browser webcam dialog is capturing (desktop only).
+  const [cameraTarget, setCameraTarget] = useState<'id' | 'receipt' | null>(null);
   const [docScanning, setDocScanning] = useState(false);
   const [docScanMessage, setDocScanMessage] = useState('');
   const [docScanError, setDocScanError] = useState('');
@@ -161,11 +165,7 @@ const StudyRequestForm: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handlePatientDocChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // Reset so choosing/taking the same photo again still fires onChange.
-    e.target.value = '';
-    if (!file) return;
+  const applyPatientDocFile = (file: File) => {
     setPatientDocFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setPatientDocPreview(reader.result as string);
@@ -180,6 +180,21 @@ const StudyRequestForm: React.FC = () => {
     }
   };
 
+  const handlePatientDocChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset so choosing/taking the same photo again still fires onChange.
+    e.target.value = '';
+    if (file) applyPatientDocFile(file);
+  };
+
+  // Camera button: a live webcam dialog on desktop (browsers ignore the
+  // `capture` attribute there and just open the file picker); the native
+  // camera via `capture` on phones/tablets.
+  const openCamera = (target: 'id' | 'receipt') => {
+    if (shouldUseWebcamDialog()) setCameraTarget(target);
+    else (target === 'id' ? patientDocCameraRef : receiptCameraRef).current?.click();
+  };
+
   const clearReceipt = () => {
     setReceiptFile(null);
     setReceiptPreview(null);
@@ -192,9 +207,7 @@ const StudyRequestForm: React.FC = () => {
 
   // Reads the receipt as soon as it is chosen so a wrong or old receipt is
   // caught immediately; the backend repeats the date check on submit.
-  const handleReceiptChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const applyReceiptFile = async (file: File) => {
     setReceiptScan(null);
     setReceiptError('');
     setAmount('');
@@ -202,7 +215,6 @@ const StudyRequestForm: React.FC = () => {
       setReceiptFile(null);
       setReceiptPreview(null);
       setReceiptError(t('studies:requestForm.receiptImageOnly'));
-      e.target.value = '';
       return;
     }
     setReceiptFile(file);
@@ -220,6 +232,12 @@ const StudyRequestForm: React.FC = () => {
     } finally {
       setReceiptScanning(false);
     }
+  };
+
+  const handleReceiptChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void applyReceiptFile(file);
   };
 
   // const receiptDateOk = !!receiptScan?.todayMatch;
@@ -506,7 +524,7 @@ const StudyRequestForm: React.FC = () => {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => patientDocCameraRef.current?.click()}
+                onClick={() => openCamera('id')}
                 className="w-full max-w-sm gap-2 border border-secondary-200"
               >
                 <Camera size={16} className="text-secondary-500" />
@@ -632,7 +650,7 @@ const StudyRequestForm: React.FC = () => {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => receiptCameraRef.current?.click()}
+                onClick={() => openCamera('receipt')}
                 className="w-full max-w-sm gap-2 border border-secondary-200"
               >
                 <Camera size={16} className="text-secondary-500" />
@@ -713,6 +731,18 @@ const StudyRequestForm: React.FC = () => {
           </Button>
         </div>
       </form>
+      {cameraTarget && (
+        <CameraCaptureModal
+          fileNamePrefix={cameraTarget === 'id' ? 'patient-id' : 'receipt'}
+          onClose={() => setCameraTarget(null)}
+          onCapture={(file) => {
+            const target = cameraTarget;
+            setCameraTarget(null);
+            if (target === 'id') applyPatientDocFile(file);
+            else void applyReceiptFile(file);
+          }}
+        />
+      )}
     </motion.div>
   );
 };

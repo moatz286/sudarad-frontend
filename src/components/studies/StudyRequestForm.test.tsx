@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n';
 import StudyRequestForm from './StudyRequestForm';
 
@@ -96,5 +96,59 @@ describe('StudyRequestForm ID document auto-fill', () => {
 
     expect(recognizeText).not.toHaveBeenCalled();
     expect(await screen.findByText(/works with a photo/i)).toBeInTheDocument();
+  });
+});
+
+describe('StudyRequestForm camera button', () => {
+  const stopTrack = vi.fn();
+
+  beforeAll(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    // @ts-expect-error test cleanup
+    delete navigator.mediaDevices;
+  });
+
+  const stubDesktopCamera = (getUserMedia: () => Promise<unknown>) => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  };
+
+  it('opens a live webcam dialog on desktop instead of the file picker, and stops the stream on close', async () => {
+    stubDesktopCamera(() => Promise.resolve({ getTracks: () => [{ stop: stopTrack }] }));
+    renderForm();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /take photo with camera/i })[0]);
+    expect(await screen.findByRole('dialog', { name: 'Take a photo' })).toBeInTheDocument();
+
+    const dialogCancel = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Cancel' });
+    fireEvent.click(dialogCancel[dialogCancel.length - 1]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(stopTrack).toHaveBeenCalled();
+  });
+
+  it('explains a blocked camera permission', async () => {
+    stubDesktopCamera(() => Promise.reject(new DOMException('denied', 'NotAllowedError')));
+    renderForm();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /take photo with camera/i })[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/camera access was blocked/i);
+  });
+
+  it('uses the native camera input on touch devices', async () => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn() }, configurable: true });
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const { container } = renderForm();
+    const cameraInput = container.querySelector('input[capture]') as HTMLInputElement;
+    const click = vi.spyOn(cameraInput, 'click');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /take photo with camera/i })[0]);
+    expect(click).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

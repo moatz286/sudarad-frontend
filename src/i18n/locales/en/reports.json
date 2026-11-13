@@ -89,7 +89,10 @@
     "impressionPlaceholder": "Standard impression text...",
     "markDefault": "Mark as default template",
     "saveChanges": "Save Changes",
-    "createTemplate": "Create Template"
+    "createTemplate": "Create Template",
+    "uploadFile": "Upload from file",
+    "uploadHint": "Fill the template from a PDF, DOCX or TXT file",
+    "uploadFailed": "Could not read the template file."
   },
   "secondOpinionModal": {
     "title": "Request Second Opinion",
