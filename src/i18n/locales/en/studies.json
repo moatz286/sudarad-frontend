@@ -235,7 +235,10 @@
     "cancelReasonLabel": "Cancellation reason",
     "cancelReasonPlaceholder": "Why is this study being cancelled?",
     "failedToCancelStudy": "Failed to cancel study.",
-    "yourShare": "Your share"
+    "yourShare": "Your share",
+    "uploadTemplate": "Upload template",
+    "uploadTemplateHint": "Upload a PDF, DOCX or TXT file to use its text as a report template",
+    "templateUploadFailed": "Could not read the template file."
   },
   "upload": {
     "backToStudies": "Back to studies",
@@ -430,6 +433,7 @@
     "errorReceiptRequired": "A payment receipt photo is required.",
     "errorReceiptDate": "The receipt must be dated today.",
     "errorReceiptAmount": "Enter the amount paid shown on the receipt.",
+    "takePhoto": "Take photo with camera",
     "uploadNationalId": "Upload National ID / Patient ID",
     "imageOrPdfMax": "Image or PDF — max 10 MB",
     "referralDocument": "Referral / Prescription Document",
@@ -437,7 +441,13 @@
     "clickToUploadDocument": "Click to upload document",
     "cancel": "Cancel",
     "submitting": "Submitting…",
-    "submitRequest": "Submit Request"
+    "submitRequest": "Submit Request",
+    "ocrScanning": "Reading the document…",
+    "ocrFilled": "Filled {{count}} field(s) from the document. Please check them.",
+    "ocrNothingFound": "Couldn't read any details from this photo. Please fill the fields manually.",
+    "ocrFailed": "Couldn't read the document. Please fill the fields manually.",
+    "ocrImageOnly": "Auto-fill works with a photo (JPG/PNG) of the ID or passport.",
+    "ocrVerify": "Auto-filled from the document — please verify."
   },
   "available": {
     "title": "Available Studies",

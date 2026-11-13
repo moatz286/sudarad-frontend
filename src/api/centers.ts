@@ -98,3 +98,31 @@ export const terminateContract = async (contractId: string): Promise<Contract> =
   const response = await api.patch(`/centers/contracts/${contractId}/terminate`);
   return extractData<Contract>(response);
 };
+
+export interface CenterReportTemplate {
+  hasTemplate: boolean;
+  fileName: string | null;
+  mimeType: string | null;
+  /** Text extracted from a PDF/DOCX template (null for image templates). */
+  text: string | null;
+}
+
+/** Fetches info about the center's uploaded report template / letterhead. */
+export const getMyReportTemplate = async (): Promise<CenterReportTemplate> => {
+  const response = await api.get('/centers/my/report-template');
+  return extractData<CenterReportTemplate>(response);
+};
+
+/** Uploads the center's report template (PNG/JPG letterhead image, PDF or DOCX), replacing any existing one. */
+export const uploadMyReportTemplate = async (file: File): Promise<CenterReportTemplate> => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await api.post('/centers/my/report-template', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return extractData<CenterReportTemplate>(response);
+};
+
+export const deleteMyReportTemplate = async (): Promise<void> => {
+  await api.delete('/centers/my/report-template');
+};

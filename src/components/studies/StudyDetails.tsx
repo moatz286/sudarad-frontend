@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  LoaderCircle,
   MessageSquare,
   Mic,
   MicOff,
@@ -25,6 +26,7 @@ import {
   Star,
   Stethoscope,
   Trash2,
+  Upload,
   Users,
   X,
   XCircle,
@@ -38,7 +40,7 @@ import axios from 'axios';
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
-import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
+import { getConsultUrl, listMyTemplates, createMyTemplate, extractTemplateText, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { dateFnsLocale } from '../../lib/formatters';
@@ -125,6 +127,9 @@ const StudyDetails: React.FC = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
+  const templateFileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingTemplate, setUploadingTemplate] = useState(false);
+  const [templateUploadError, setTemplateUploadError] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -575,6 +580,29 @@ const StudyDetails: React.FC = () => {
       fetchStudyDetails();
     } catch (err) {
       console.error('Failed to start study:', err);
+    }
+  };
+
+  // Upload a PDF/DOCX/TXT report template: the server extracts its text, which
+  // becomes a saved template (so it shows up in "My templates") and pre-fills
+  // the report body.
+  const handleTemplateFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !study) return;
+    setUploadingTemplate(true);
+    setTemplateUploadError('');
+    try {
+      const { text } = await extractTemplateText(file);
+      const title = file.name.replace(/\.[^.]+$/, '') || file.name;
+      const created = await createMyTemplate({ title, modality: study.modality, content: text });
+      setSavedTemplates((prev) => [created, ...prev]);
+      setSelectedTemplateId(`saved:${created.id}`);
+      setReportContent(text);
+    } catch (err) {
+      setTemplateUploadError(getErrorMessage(err, t('studies:details.templateUploadFailed')));
+    } finally {
+      setUploadingTemplate(false);
     }
   };
 
@@ -1240,6 +1268,27 @@ const StudyDetails: React.FC = () => {
                       ))}
                     </optgroup>
                   </select>
+                  <input
+                    ref={templateFileInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                    className="hidden"
+                    onChange={handleTemplateFileUpload}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => templateFileInputRef.current?.click()}
+                    disabled={uploadingTemplate}
+                    title={t('studies:details.uploadTemplateHint')}
+                    className="gap-1 border border-secondary-200 whitespace-nowrap"
+                  >
+                    {uploadingTemplate ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span className="text-sm">{t('studies:details.uploadTemplate')}</span>
+                  </Button>
+                  {templateUploadError && (
+                    <span role="alert" className="text-xs text-red-600">{templateUploadError}</span>
+                  )}
                 </div>
               </div>
 
@@ -2095,6 +2144,27 @@ const StudyDetails: React.FC = () => {
                     ))}
                   </optgroup>
                 </select>
+                  <input
+                    ref={templateFileInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                    className="hidden"
+                    onChange={handleTemplateFileUpload}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => templateFileInputRef.current?.click()}
+                    disabled={uploadingTemplate}
+                    title={t('studies:details.uploadTemplateHint')}
+                    className="gap-1 border border-secondary-200 whitespace-nowrap"
+                  >
+                    {uploadingTemplate ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span className="text-sm">{t('studies:details.uploadTemplate')}</span>
+                  </Button>
+                  {templateUploadError && (
+                    <span role="alert" className="text-xs text-red-600">{templateUploadError}</span>
+                  )}
 
                 {selectedTemplate && (
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

@@ -9,7 +9,8 @@
     "notifications": "الإشعارات",
     "preferences": "التفضيلات",
     "agent": "وكيل DICOM",
-    "release": "إتاحة المريض"
+    "release": "إتاحة المريض",
+    "reportTemplate": "قالب التقرير"
   },
   "release": {
     "autoReleaseTitle": "الإتاحة التلقائية عند الاعتماد",
@@ -177,5 +178,18 @@
       "Bone Density (DEXA)": "قياس كثافة العظام (DEXA)",
       "Oncology Imaging": "تصوير الأورام"
     }
+  },
+  "reportTemplate": {
+    "title": "قالب التقرير / الترويسة",
+    "description": "ارفع القالب الذي يحتوي على شعار مركزك أو ترويسته. يُستخدم كترويسة لملفات PDF لتقارير مرضاك.",
+    "none": "لم يتم رفع أي قالب بعد.",
+    "upload": "رفع قالب",
+    "replace": "استبدال القالب",
+    "remove": "إزالة القالب",
+    "extractedText": "النص المستخرج من القالب",
+    "formats": "الصيغ المقبولة: PNG أو JPG أو PDF أو DOCX، حتى 10 ميغابايت.",
+    "loadError": "تعذّر تحميل قالب التقرير",
+    "uploadError": "تعذّر رفع القالب",
+    "removeError": "تعذّرت إزالة القالب"
   }
 }

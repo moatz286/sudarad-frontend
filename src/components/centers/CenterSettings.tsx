@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send, FileText } from 'lucide-react';
 import api, { ENV_API_URL } from '../../api/axios';
 import { createAgentCredentials } from '../../api/auth';
 import AgentCredentialFields from './AgentCredentialFields';
@@ -10,6 +10,7 @@ import type { AgentCredentialField } from './AgentCredentialFields';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
+import CenterReportTemplateUpload from './CenterReportTemplateUpload';
 
 const ALL_SCAN_TYPES = [
   'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
@@ -61,7 +62,7 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release' | 'reportTemplate'>('general');
   const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
@@ -248,6 +249,7 @@ const CenterSettings: React.FC = () => {
             { id: 'preferences', labelKey: 'settings:tabs.preferences', icon: Settings },
             { id: 'agent', labelKey: 'settings:tabs.agent', icon: Bot },
             { id: 'release', labelKey: 'settings:tabs.release', icon: Send },
+            { id: 'reportTemplate', labelKey: 'settings:tabs.reportTemplate', icon: FileText },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -575,6 +577,8 @@ const CenterSettings: React.FC = () => {
       )}
 
       {/* Patient Release Policy Tab */}
+      {activeTab === 'reportTemplate' && <CenterReportTemplateUpload />}
+
       {activeTab === 'release' && (
         <div className="card p-6">
           <div className="flex items-center justify-between py-3 border-b border-secondary-100">

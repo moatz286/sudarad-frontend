@@ -2,9 +2,11 @@ import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Upload, X, FileImage, LoaderCircle, CheckCircle, Camera } from 'lucide-react';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { createStudyRequest, scanReceipt, type ReceiptScan } from '../../api/study-requests';
+import { recognizeText, romanizeText } from '../../api/ocr';
+import { isArabicText, parseIdDocument, scanQrFromImage } from '../../lib/idOcr';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
 import FollowUpPicker from './FollowUpPicker';
@@ -31,8 +33,18 @@ const StudyRequestForm: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const patientDocInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
+  // Camera inputs: `capture` opens the device camera directly on phones/tablets
+  // (desktop browsers fall back to a normal file picker).
+  const patientDocCameraRef = useRef<HTMLInputElement>(null);
+  const receiptCameraRef = useRef<HTMLInputElement>(null);
 
   const [saving, setSaving] = useState(false);
+  // ID-document OCR: which form fields were auto-filled (shown with a "please
+  // verify" hint until the user edits them) and the scan's status line.
+  const [docScanning, setDocScanning] = useState(false);
+  const [docScanMessage, setDocScanMessage] = useState('');
+  const [docScanError, setDocScanError] = useState('');
+  const [ocrFilled, setOcrFilled] = useState<Partial<Record<string, boolean>>>({});
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -61,8 +73,84 @@ const StudyRequestForm: React.FC = () => {
     notes: '',
   });
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  // Latest form values for async callbacks (the OCR scan resolves seconds
+  // after it starts, by which time the user may have typed something).
+  const formRef = useRef(form);
+  formRef.current = form;
+
+  const clearOcrHint = (k: string) => setOcrFilled(prev => (prev[k] ? { ...prev, [k]: false } : prev));
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    clearOcrHint(k);
     setForm(f => ({ ...f, [k]: e.target.value }));
+  };
+
+  const ocrHint = (k: string) =>
+    ocrFilled[k] ? <p className="mt-1 text-xs text-amber-600">{t('studies:requestForm.ocrVerify')}</p> : null;
+
+  // Reads the ID/passport photo (QR code + Cloud Vision OCR) and pre-fills the
+  // patient fields that are still empty. Best-effort: a failure never blocks
+  // the form, and every filled value stays editable.
+  const scanPatientDoc = async (file: File) => {
+    setDocScanning(true);
+    setDocScanError('');
+    setDocScanMessage('');
+    setOcrFilled({});
+    try {
+      const [qrValue, rawText] = await Promise.all([scanQrFromImage(file), recognizeText(file)]);
+      const parsed = parseIdDocument(rawText, qrValue);
+
+      // National ID cards print the name in Arabic only — romanize it for
+      // the Latin-script Patient Name field (falls back to the Arabic text).
+      let name = parsed.name;
+      if (name && isArabicText(name)) {
+        try {
+          name = await romanizeText(name);
+        } catch {
+          /* keep the Arabic name */
+        }
+      }
+
+      const current = formRef.current;
+      const patch: Partial<typeof form> = {};
+      const filled: Record<string, boolean> = {};
+      if (parsed.patientId && !current.patientId.trim()) {
+        patch.patientId = parsed.patientId;
+        filled.patientId = true;
+      }
+      if (name && !current.patientName.trim()) {
+        patch.patientName = name;
+        filled.patientName = true;
+      }
+      if (parsed.age !== null && !current.patientAge.trim()) {
+        patch.patientAge = String(parsed.age);
+        filled.patientAge = true;
+      }
+      if (parsed.gender && !current.patientGender) {
+        patch.patientGender = parsed.gender;
+        filled.patientGender = true;
+      }
+      // Never override a Guardian ID choice, and only switch the type when
+      // the document clearly is a passport / national ID.
+      if (parsed.idType && current.patientIdType !== 'GUARDIAN_ID' && parsed.idType !== current.patientIdType) {
+        patch.patientIdType = parsed.idType;
+        filled.patientIdType = true;
+      }
+
+      const count = Object.keys(filled).length;
+      if (count > 0) {
+        setForm(f => ({ ...f, ...patch }));
+        setOcrFilled(filled);
+        setDocScanMessage(t('studies:requestForm.ocrFilled', { count }));
+      } else {
+        setDocScanMessage(t('studies:requestForm.ocrNothingFound'));
+      }
+    } catch (err) {
+      setDocScanError(getErrorMessage(err, t('studies:requestForm.ocrFailed')));
+    } finally {
+      setDocScanning(false);
+    }
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -75,11 +163,21 @@ const StudyRequestForm: React.FC = () => {
 
   const handlePatientDocChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset so choosing/taking the same photo again still fires onChange.
+    e.target.value = '';
     if (!file) return;
     setPatientDocFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setPatientDocPreview(reader.result as string);
     reader.readAsDataURL(file);
+
+    setDocScanError('');
+    setDocScanMessage('');
+    if (file.type.startsWith('image/')) {
+      void scanPatientDoc(file);
+    } else {
+      setDocScanMessage(t('studies:requestForm.ocrImageOnly'));
+    }
   };
 
   const clearReceipt = () => {
@@ -89,6 +187,7 @@ const StudyRequestForm: React.FC = () => {
     setReceiptError('');
     setAmount('');
     if (receiptInputRef.current) receiptInputRef.current.value = '';
+    if (receiptCameraRef.current) receiptCameraRef.current.value = '';
   };
 
   // Reads the receipt as soon as it is chosen so a wrong or old receipt is
@@ -221,14 +320,17 @@ const StudyRequestForm: React.FC = () => {
             <div>
               <label htmlFor="request-patient-name" className={labelCls}>{t('studies:requestForm.patientName')} <span className="text-red-500">*</span></label>
               <input id="request-patient-name" className={inputCls} value={form.patientName} onChange={set('patientName')} placeholder={t('studies:requestForm.patientNamePlaceholder')} />
+              {ocrHint('patientName')}
             </div>
             <div>
               <label htmlFor="request-patient-id" className={labelCls}>{t('studies:requestForm.patientId')}</label>
               <input id="request-patient-id" className={inputCls} value={form.patientId} onChange={set('patientId')} placeholder={t('studies:requestForm.patientIdPlaceholder')} />
+              {ocrHint('patientId')}
             </div>
             <div>
               <label htmlFor="request-patient-age" className={labelCls}>{t('studies:requestForm.age')}</label>
               <input id="request-patient-age" type="number" min={0} max={150} className={inputCls} value={form.patientAge} onChange={set('patientAge')} placeholder={t('studies:requestForm.agePlaceholder')} />
+              {ocrHint('patientAge')}
             </div>
             <div>
               <label htmlFor="request-patient-gender" className={labelCls}>{t('studies:requestForm.gender')}</label>
@@ -236,6 +338,7 @@ const StudyRequestForm: React.FC = () => {
                 <option value="">{t('studies:requestForm.selectGender')}</option>
                 {GENDERS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
               </select>
+              {ocrHint('patientGender')}
             </div>
             <div>
               <label htmlFor="request-patient-id-type" className={labelCls}>{t('studies:requestForm.patientIdType')}</label>
@@ -243,12 +346,13 @@ const StudyRequestForm: React.FC = () => {
                 id="request-patient-id-type"
                 className={inputCls}
                 value={form.patientIdType}
-                onChange={(e) => setForm(f => ({ ...f, patientIdType: e.target.value as PatientIdType }))}
+                onChange={(e) => { clearOcrHint('patientIdType'); setForm(f => ({ ...f, patientIdType: e.target.value as PatientIdType })); }}
               >
                 <option value="NATIONAL_ID">{t('studies:requestForm.idTypeNationalId')}</option>
                 <option value="PASSPORT">{t('studies:requestForm.idTypePassport')}</option>
                 <option value="GUARDIAN_ID">{t('studies:requestForm.idTypeGuardianId')}</option>
               </select>
+              {ocrHint('patientIdType')}
             </div>
             {form.patientIdType === 'GUARDIAN_ID' && (
               <div>
@@ -337,10 +441,29 @@ const StudyRequestForm: React.FC = () => {
               {t('studies:requestForm.patientIdDocumentHint')}
             </p>
           </div>
+          {docScanning && (
+            <p role="status" className="flex items-center gap-2 text-sm text-secondary-500">
+              <LoaderCircle size={14} className="animate-spin" /> {t('studies:requestForm.ocrScanning')}
+            </p>
+          )}
+          {!docScanning && docScanMessage && (
+            <p role="status" className="flex items-center gap-2 text-sm text-secondary-600">
+              <CheckCircle size={14} className="text-green-600" /> {docScanMessage}
+            </p>
+          )}
+          {docScanError && <p role="alert" className="text-sm text-red-600">{docScanError}</p>}
           <input
             ref={patientDocInputRef}
             type="file"
             accept="image/*,.pdf"
+            className="hidden"
+            onChange={handlePatientDocChange}
+          />
+          <input
+            ref={patientDocCameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
             className="hidden"
             onChange={handlePatientDocChange}
           />
@@ -368,6 +491,7 @@ const StudyRequestForm: React.FC = () => {
               </div>
             </div>
           ) : (
+            <div className="space-y-2">
             <Button
               type="button"
               variant="ghost"
@@ -378,6 +502,17 @@ const StudyRequestForm: React.FC = () => {
               <span className="text-sm text-secondary-500">{t('studies:requestForm.uploadNationalId')}</span>
               <span className="text-xs text-secondary-400">{t('studies:requestForm.imageOrPdfMax')}</span>
             </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => patientDocCameraRef.current?.click()}
+                className="w-full max-w-sm gap-2 border border-secondary-200"
+              >
+                <Camera size={16} className="text-secondary-500" />
+                <span className="text-sm text-secondary-600">{t('studies:requestForm.takePhoto')}</span>
+              </Button>
+            </div>
           )}
         </div>
 
@@ -454,6 +589,14 @@ const StudyRequestForm: React.FC = () => {
             className="hidden"
             onChange={handleReceiptChange}
           />
+          <input
+            ref={receiptCameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleReceiptChange}
+          />
 
           {receiptFile ? (
             <div className="flex items-start gap-3 rounded-2xl border border-secondary-200 p-4 max-w-sm">
@@ -474,6 +617,7 @@ const StudyRequestForm: React.FC = () => {
               </div>
             </div>
           ) : (
+            <div className="space-y-2">
             <Button
               type="button"
               variant="ghost"
@@ -484,6 +628,17 @@ const StudyRequestForm: React.FC = () => {
               <span className="text-sm text-secondary-500">{t('studies:requestForm.receiptUpload')}</span>
               <span className="text-xs text-secondary-400">{t('studies:requestForm.receiptImageMax')}</span>
             </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => receiptCameraRef.current?.click()}
+                className="w-full max-w-sm gap-2 border border-secondary-200"
+              >
+                <Camera size={16} className="text-secondary-500" />
+                <span className="text-sm text-secondary-600">{t('studies:requestForm.takePhoto')}</span>
+              </Button>
+            </div>
           )}
 
           {receiptScanning && (

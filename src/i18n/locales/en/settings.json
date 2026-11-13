@@ -9,7 +9,8 @@
     "notifications": "Notifications",
     "preferences": "Preferences",
     "agent": "DICOM Agent",
-    "release": "Patient Release"
+    "release": "Patient Release",
+    "reportTemplate": "Report template"
   },
   "release": {
     "autoReleaseTitle": "Auto-release on finalize",
@@ -177,5 +178,18 @@
       "Bone Density (DEXA)": "Bone Density (DEXA)",
       "Oncology Imaging": "Oncology Imaging"
     }
+  },
+  "reportTemplate": {
+    "title": "Report template / letterhead",
+    "description": "Upload the template that contains your center's logo or letterhead. It is used as the header of your patients' report PDFs.",
+    "none": "No template uploaded yet.",
+    "upload": "Upload template",
+    "replace": "Replace template",
+    "remove": "Remove template",
+    "extractedText": "Text extracted from the template",
+    "formats": "Accepted: PNG, JPG, PDF or DOCX, up to 10 MB.",
+    "loadError": "Failed to load the report template",
+    "uploadError": "Failed to upload the template",
+    "removeError": "Failed to remove the template"
   }
 }

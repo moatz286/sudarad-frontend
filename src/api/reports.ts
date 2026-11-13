@@ -276,3 +276,13 @@ export const updateMyTemplate = async (id: string, data: Partial<SavedTemplatePa
 export const deleteMyTemplate = async (id: string): Promise<void> => {
   await api.delete(`/report-templates/${id}`);
 };
+
+/** Uploads a PDF/DOCX/TXT file and returns the plain text extracted from it (nothing is stored server-side) so it can pre-fill a report template. */
+export const extractTemplateText = async (file: File): Promise<{ text: string; fileName: string }> => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await api.post('/report-templates/extract-text', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return unwrapData<{ text: string; fileName: string }>(response);
+};
