@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, LoaderCircle, X } from 'lucide-react';
+import { Camera, LoaderCircle, SwitchCamera, X } from 'lucide-react';
 import Button from './Button';
 
 interface CameraCaptureModalProps {
@@ -11,18 +11,34 @@ interface CameraCaptureModalProps {
   fileNamePrefix?: string;
 }
 
-/** Live webcam preview with a capture button, for taking a photo of an ID / receipt from a desktop browser. */
+/** Live webcam preview with a capture button and camera switcher, for taking photos from front/back cameras. */
 const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onClose, fileNamePrefix = 'photo' }) => {
   const { t } = useTranslation(['studies']);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('environment');
 
-  useEffect(() => {
+  const startCamera = useCallback((mode: 'user' | 'environment') => {
+    // Stop any existing active streams before starting a new one
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setReady(false);
+    setError('');
+
     let cancelled = false;
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .getUserMedia({
+        video: {
+          facingMode: { ideal: mode },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      })
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
@@ -32,8 +48,6 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
         const video = videoRef.current;
         if (video) {
           video.srcObject = stream;
-          // play() can reject (autoplay policy) or be absent (test DOM); the
-          // preview still shows the first frame, so ignore either way.
           const playing = video.play?.();
           if (playing) void playing.catch(() => undefined);
         }
@@ -47,12 +61,20 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
             : t('studies:requestForm.cameraUnavailable'),
         );
       });
+
     return () => {
       cancelled = true;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    const cleanup = startCamera(facingMode);
+    return () => {
+      cleanup();
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
-  }, [t]);
+  }, [facingMode, startCamera]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,6 +83,10 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const toggleCamera = () => {
+    setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
+  };
 
   const capture = () => {
     const video = videoRef.current;
@@ -111,14 +137,24 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
           </div>
         )}
 
-        <div className="mt-4 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>{t('studies:requestForm.cameraCancel')}</Button>
+        <div className="mt-4 flex items-center justify-between">
+          {/* Switch camera button */}
           {!error && (
-            <Button type="button" onClick={capture} disabled={!ready} className="gap-2">
-              <Camera size={16} />
-              {t('studies:requestForm.cameraCapture')}
+            <Button type="button" variant="ghost" onClick={toggleCamera} className="gap-2 text-slate-200 border border-slate-700 hover:bg-slate-800">
+              <SwitchCamera size={16} />
+              {facingMode === 'environment' ? 'Front Camera' : 'Back Camera'}
             </Button>
           )}
+
+          <div className="flex items-center gap-2 ml-auto">
+            <Button type="button" variant="ghost" onClick={onClose} className="text-slate-300">{t('studies:requestForm.cameraCancel')}</Button>
+            {!error && (
+              <Button type="button" onClick={capture} disabled={!ready} className="gap-2">
+                <Camera size={16} />
+                {t('studies:requestForm.cameraCapture')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
