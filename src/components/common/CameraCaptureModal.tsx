@@ -122,7 +122,22 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
     );
   };
 
-  const activeCamLabel = videoDevices[currentDeviceIndex]?.label || `Camera ${currentDeviceIndex + 1}`;
+  // Clean up raw hardware strings into user-friendly camera names
+  const getFriendlyCamName = (device: MediaDeviceInfo, index: number) => {
+    const label = device.label.toLowerCase();
+    if (label.includes('5m') || label.includes('back') || label.includes('rear') || label.includes('environment')) {
+      return 'Back Camera';
+    }
+    if (label.includes('front') || label.includes('user') || label.includes('webcam')) {
+      return 'Front Camera';
+    }
+    // Fallback: if label contains technical vendor codes, use generic numbering or simplified name
+    return `Camera ${index + 1}`;
+  };
+
+  const activeCamLabel = videoDevices[currentDeviceIndex] 
+    ? getFriendlyCamName(videoDevices[currentDeviceIndex], currentDeviceIndex) 
+    : 'Switch Camera';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('studies:requestForm.cameraTitle')}>
@@ -158,7 +173,7 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
           {!error && videoDevices.length > 1 && (
             <Button type="button" variant="ghost" onClick={toggleCamera} className="gap-2 text-slate-200 border border-slate-700 hover:bg-slate-800">
               <SwitchCamera size={16} />
-              Switch ({activeCamLabel})
+              Switch to {activeCamLabel}
             </Button>
           )}
 
