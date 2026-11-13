@@ -18,10 +18,12 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
-  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('environment');
+  
+  // Store available video devices and the current device index
+  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+  const [currentDeviceIndex, setCurrentDeviceIndex] = useState<number>(0);
 
-  const startCamera = useCallback((mode: 'user' | 'environment') => {
-    // Stop any existing active streams before starting a new one
+  const startCamera = useCallback((deviceId?: string) => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -30,16 +32,16 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
     setError('');
 
     let cancelled = false;
+    const constraints: MediaStreamConstraints = {
+      video: deviceId 
+        ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false,
+    };
+
     navigator.mediaDevices
-      .getUserMedia({
-        video: {
-          facingMode: { ideal: mode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-        audio: false,
-      })
-      .then((stream) => {
+      .getUserMedia(constraints)
+      .then(async (stream) => {
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
           return;
@@ -50,6 +52,15 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
           video.srcObject = stream;
           const playing = video.play?.();
           if (playing) void playing.catch(() => undefined);
+        }
+
+        // Fetch available devices once stream is permitted so we get full labels/IDs
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const cams = devices.filter((d) => d.kind === 'videoinput');
+          setVideoDevices(cams);
+        } catch {
+          /* ignore enumeration errors */
         }
       })
       .catch((err: unknown) => {
@@ -68,13 +79,13 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
   }, [t]);
 
   useEffect(() => {
-    const cleanup = startCamera(facingMode);
+    const cleanup = startCamera();
     return () => {
       cleanup();
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
-  }, [facingMode, startCamera]);
+  }, [startCamera]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,7 +96,10 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
   }, [onClose]);
 
   const toggleCamera = () => {
-    setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
+    if (videoDevices.length <= 1) return;
+    const nextIndex = (currentDeviceIndex + 1) % videoDevices.length;
+    setCurrentDeviceIndex(nextIndex);
+    startCamera(videoDevices[nextIndex].deviceId);
   };
 
   const capture = () => {
@@ -107,6 +121,8 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
       0.92,
     );
   };
+
+  const activeCamLabel = videoDevices[currentDeviceIndex]?.label || `Camera ${currentDeviceIndex + 1}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('studies:requestForm.cameraTitle')}>
@@ -138,11 +154,11 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ onCapture, onCl
         )}
 
         <div className="mt-4 flex items-center justify-between">
-          {/* Switch camera button */}
-          {!error && (
+          {/* Switch camera button (only shows if multiple cameras are detected) */}
+          {!error && videoDevices.length > 1 && (
             <Button type="button" variant="ghost" onClick={toggleCamera} className="gap-2 text-slate-200 border border-slate-700 hover:bg-slate-800">
               <SwitchCamera size={16} />
-              {facingMode === 'environment' ? 'Front Camera' : 'Back Camera'}
+              Switch ({activeCamLabel})
             </Button>
           )}
 
