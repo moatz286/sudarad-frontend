@@ -327,4 +327,73 @@ describe('UploadProvider', () => {
     expect(result.current.uploads).toHaveLength(0);
     await expect(getAllUploadRecords()).resolves.toEqual([]);
   });
+  it('uploads at most 3 studies at once and keeps the rest queued until a slot frees', async () => {
+    let seq = 0;
+    vi.mocked(studiesApi.initChunkedUpload).mockImplementation(async () => ({ uploadId: `srv-${++seq}`, chunkSize: CHUNK_SIZE }));
+    vi.mocked(studiesApi.uploadChunk).mockImplementation(() => new Promise(() => {})); // never resolves
+
+    const { result } = renderUpload();
+
+    act(() => {
+      for (let i = 0; i < 5; i++) {
+        result.current.enqueueStudyUpload(`Patient ${i} — CT`, {
+          files: [fileA],
+          fileNames: ['a.dcm'],
+          studyInstanceUID: `1.2.${i}`,
+          metadata: { modality: 'CT' },
+        });
+      }
+    });
+
+    await waitFor(() => expect(studiesApi.initChunkedUpload).toHaveBeenCalledTimes(3));
+    // Give any (wrongly) eager 4th/5th upload a chance to start.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(studiesApi.initChunkedUpload).toHaveBeenCalledTimes(3);
+    expect(result.current.uploads.filter((u) => u.status === 'uploading')).toHaveLength(3);
+    expect(result.current.uploads.filter((u) => u.status === 'queued')).toHaveLength(2);
+  });
+
+  it('removes a finished upload from the tray on its own', async () => {
+    vi.mocked(studiesApi.initChunkedUpload).mockResolvedValue({ uploadId: 'srv-1', chunkSize: CHUNK_SIZE });
+    vi.mocked(studiesApi.uploadChunk).mockResolvedValue({ progress: 0 });
+    vi.mocked(studiesApi.completeChunkedUpload).mockResolvedValue({ id: 'study-1' } as unknown as Study);
+
+    const { result } = renderUpload();
+
+    act(() => {
+      result.current.enqueueStudyUpload('Patient X — CT (1 file)', {
+        files: [fileA],
+        fileNames: ['a.dcm'],
+        studyInstanceUID: '1.2.3',
+        metadata: { modality: 'CT' },
+      });
+    });
+
+    await waitFor(() => expect(result.current.uploads[0]?.status).toBe('done'), { timeout: 3000 });
+    await waitFor(() => expect(result.current.uploads).toHaveLength(0), { timeout: 6000 });
+  }, 12000);
+
+  it('shows the server message, not the generic axios text, when an upload fails', async () => {
+    vi.mocked(studiesApi.initChunkedUpload).mockResolvedValue({ uploadId: 'srv-1', chunkSize: CHUNK_SIZE });
+    vi.mocked(studiesApi.uploadChunk).mockResolvedValue({ progress: 0 });
+    const err = Object.assign(new Error('Request failed with status code 400'), {
+      isAxiosError: true,
+      response: { status: 400, data: { message: 'Study request already has a study uploaded' } },
+    });
+    vi.mocked(studiesApi.completeChunkedUpload).mockRejectedValue(err);
+
+    const { result } = renderUpload();
+
+    act(() => {
+      result.current.enqueueStudyUpload('Patient X — CT (1 file)', {
+        files: [fileA],
+        fileNames: ['a.dcm'],
+        studyInstanceUID: '1.2.3',
+        metadata: { modality: 'CT' },
+      });
+    });
+
+    await waitFor(() => expect(result.current.uploads[0]?.status).toBe('error'));
+    expect(result.current.uploads[0].error).toBe('Study request already has a study uploaded');
+  });
 });

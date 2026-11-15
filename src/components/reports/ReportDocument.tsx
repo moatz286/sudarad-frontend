@@ -96,7 +96,10 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
     ? (report.status === 'FINAL' ? t('reports:document.statusFinal') : report.status === 'AMENDED' ? t('reports:document.statusAmended') : t('reports:document.statusDraft'))
     : t('reports:document.statusPreview');
   const isFinal = report?.status === 'FINAL';
-  const doctorPrefix = radiologist.title ? `${radiologist.title} ` : `${t('reports:document.doctorTitle')} `;
+  // `title` is the professional title (e.g. "Consultant Radiologist"), shown on
+  // its own line under the name — not a name prefix. The prefix is always "Dr.".
+  const doctorPrefix = `${t('reports:document.doctorTitle')} `;
+  const professionalTitle = radiologist.title?.trim() || undefined;
 
   const contactQrValue = consultUrl || (
     (radiologist.email || radiologist.phone)
@@ -105,7 +108,9 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
           `FN:${doctorPrefix}${radiologist.firstName} ${radiologist.lastName}`,
           radiologist.email ? `EMAIL:${radiologist.email}` : '',
           radiologist.phone ? `TEL:${radiologist.phone}` : '',
-          radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
+          professionalTitle
+            ? `TITLE:${professionalTitle}`
+            : radiologist.specialization?.length ? `TITLE:${radiologist.specialization[0]}` : '',
           'END:VCARD',
         ].filter(Boolean).join('\n')
       : undefined
@@ -369,10 +374,16 @@ const ReportDocument: React.FC<ReportDocumentProps> = ({
                   {t('reports:document.license', { number: radiologist.licenseNumber })}
                 </div>
               )}
-              {radiologist.specialization && radiologist.specialization.length > 0 && (
+              {professionalTitle ? (
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  {radiologist.specialization.join(', ')}
+                  {professionalTitle}
                 </div>
+              ) : (
+                radiologist.specialization && radiologist.specialization.length > 0 && (
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    {radiologist.specialization.join(', ')}
+                  </div>
+                )
               )}
             </div>
             <div style={{ textAlign: 'right', fontSize: '11px', color: '#64748b' }}>

@@ -5,6 +5,7 @@
 // needed to survive a reload mid-upload.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
 import { UploadContext, type StudyUploadInput, type UploadItem } from '../hooks/useUpload';
 import { initChunkedUpload, uploadChunk, completeChunkedUpload } from '../api/studies';
 import { ensureFreshToken } from '../api/axios';
@@ -33,6 +34,26 @@ const INIT_CHUNK_SIZE_ESTIMATE = 1 * 1024 * 1024;
 const MAX_CONCURRENT_CHUNKS = 6;
 /** The resume point is saved at most this often; a crash then re-sends a few chunks, which is harmless (chunk writes are idempotent). */
 const PERSIST_INTERVAL_MS = 1000;
+/**
+ * Studies uploading at once. Every study used to start the moment it was
+ * queued, so a batch of 10+ meant dozens of init/complete calls and hundreds
+ * of chunk workers fighting over the same connections — the older uploads
+ * then timed out ("Network Error"). The rest now wait as "Queued" and start
+ * as soon as a slot frees up.
+ */
+const MAX_CONCURRENT_STUDIES = 3;
+/** How long a finished upload stays in the tray before it removes itself. */
+const DONE_LINGER_MS = 4000;
+
+/** Prefers the server's own message (e.g. "Study request already has a study uploaded") over axios' generic "Request failed with status code 400". */
+const describeUploadError = (err: unknown): string => {
+  if (axios.isAxiosError(err)) {
+    const serverMessage = err.response?.data?.message;
+    if (typeof serverMessage === 'string' && serverMessage) return serverMessage;
+    if (Array.isArray(serverMessage) && serverMessage.length) return serverMessage.join(', ');
+  }
+  return err instanceof Error ? err.message : 'Upload failed';
+};
 
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -43,6 +64,8 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // One limiter per provider (not module-level) so a stuck request in one
   // provider instance can never starve another.
   const chunkLimiter = useRef(createLimiter(MAX_CONCURRENT_CHUNKS));
+  // Caps how many whole studies upload at once; the rest stay "queued".
+  const studyLimiter = useRef(createLimiter(MAX_CONCURRENT_STUDIES));
 
   const updateItem = useCallback((id: string, patch: Partial<UploadItem>) => {
     setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
@@ -52,9 +75,10 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const record = recordsRef.current.get(id);
     if (!record) return;
 
-    updateItem(id, { status: 'uploading', error: undefined });
+    updateItem(id, { status: 'queued', error: undefined });
 
-    (async () => {
+    studyLimiter.current(async () => {
+      updateItem(id, { status: 'uploading' });
       await ensureFreshToken();
 
       let { uploadId, chunkSize } = record;
@@ -150,11 +174,16 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       updateItem(id, { status: 'processing', progress: 100 });
       setTimeout(() => {
         updateItem(id, { status: 'done', studyId: study.id });
+        // Finished cases leave the tray on their own — the tray should only
+        // ever show what is still uploading or needs attention (failed).
+        setTimeout(() => {
+          setUploads((prev) => prev.filter((u) => !(u.id === id && u.status === 'done')));
+        }, DONE_LINGER_MS);
       }, 1500);
-    })().catch((err) => {
+    }).catch((err) => {
       updateItem(id, {
         status: 'error',
-        error: err instanceof Error ? err.message : 'Upload failed',
+        error: describeUploadError(err),
       });
     });
   }, [updateItem]);
@@ -173,7 +202,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             progress: r.chunkSize
               ? Math.min(Math.round((r.completedChunks / buildChunkPlan(r.files, r.chunkSize).length) * 98), 98)
               : 0,
-            status: 'uploading' as const,
+            status: 'queued' as const,
           })),
         ]);
         records.forEach((r) => {
