@@ -13,6 +13,20 @@ interface ConsultationParty {
   user?: { id?: string; email?: string; firstName?: string; lastName?: string };
 }
 
+/** The case a consultation is about, as the API returns it to a radiologist: patient identity masked, no price. */
+export interface ConsultationStudy {
+  id: string;
+  modality?: string;
+  modalitySubtype?: string | null;
+  description?: string | null;
+  isUrgent?: boolean;
+  isTumorCase?: boolean;
+  patientAge?: number | null;
+  patientGender?: string | null;
+  createdAt?: string;
+  center?: { id?: string; name?: string } | null;
+}
+
 export interface Consultation {
   id: string;
   studyId: string;
@@ -23,7 +37,8 @@ export interface Consultation {
   isResolved: boolean;
   consultationRating?: number | null;
   resolvedAt?: string;
-  chatMessages?: { text: string; sentAt: string; userId: string }[];
+  chatMessages?: { text: string; sentAt: string; userId: string; radiologistId?: string }[];
+  study?: ConsultationStudy;
   createdAt: string;
   [key: string]: unknown;
 }
@@ -33,6 +48,10 @@ const extract = <T>(res: { data: unknown }): T => {
   const d = res.data;
   return (d && typeof d === 'object' && 'data' in d ? (d as { data: T }).data : d) as T;
 };
+
+/** Full details of one consultation (masked study + both parties). 403 unless the caller is a party to it. */
+export const getConsultation = (consultationId: string): Promise<Consultation> =>
+  api.get(`/collaboration/consultations/${consultationId}`).then(extract<Consultation>);
 
 export const getStudyConsultations = (studyId: string): Promise<Consultation[]> =>
   api.get(`/collaboration/consultations/study/${studyId}`).then(extract<Consultation[]>);

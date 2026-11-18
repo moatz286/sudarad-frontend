@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import {
   Bell,
@@ -9,18 +10,19 @@ import {
   DollarSign,
   FileText,
   UserPlus,
+  MessageSquare,
   Trash2,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-// ✅ FIX: Removed unused imports: MessageSquare, CheckCircle2, X
 import { toast } from 'react-toastify';
 import api from '../../api/axios';
 import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import type { Notification } from '../../types';
 import Button from '../common/Button';
+import { getNotificationPath } from '../../lib/notificationRoute';
 
 // Deleting is fired one id per request (no bulk endpoint) — chunking keeps
 // concurrent requests well under the backend's 100-req/60s rate limit, which
@@ -36,6 +38,7 @@ const PAGE_SIZE = 20;
  */
 const NotificationsPage: React.FC = () => {
   const { t, i18n } = useTranslation(['notifications', 'common']);
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -101,6 +104,15 @@ const NotificationsPage: React.FC = () => {
     } catch (error) {
       console.error('Failed to mark as read:', error);
     }
+  };
+
+  // Clicking a notification that has a destination (consultations) opens it and
+  // marks it read; the destination page also clears its own unread notifications.
+  const openNotification = (notification: Notification) => {
+    const path = getNotificationPath(notification);
+    if (!path) return;
+    if (!notification.isRead) void markAsRead(notification.id);
+    navigate(path);
   };
 
   const markAllAsRead = async () => {
@@ -177,6 +189,10 @@ const NotificationsPage: React.FC = () => {
         return <AlertTriangle className="text-amber-500" size={20} />;
       case 'PAYMENT':
         return <DollarSign className="text-green-500" size={20} />;
+      case 'CONSULTATION_REQUEST':
+      case 'CONSULTATION_RESPONSE':
+      case 'CONSULTATION_MESSAGE':
+        return <MessageSquare className="text-blue-500" size={20} />;
       default:
         return <Bell className="text-secondary-500" size={20} />;
     }
@@ -270,19 +286,36 @@ const NotificationsPage: React.FC = () => {
             <p className="text-secondary-500">{t('notifications:emptyTitle')}</p>
           </div>
         ) : (
-          notifications.map((notification) => (
+          notifications.map((notification) => {
+            const path = getNotificationPath(notification);
+            return (
             <div
               key={notification.id}
               className={cn(
                 'card p-5 transition-all hover:shadow-md',
-                !notification.isRead ? 'border-s-4 border-s-blue-500' : ''
+                !notification.isRead ? 'border-s-4 border-s-blue-500' : '',
+                path ? 'cursor-pointer' : ''
               )}
+              {...(path
+                ? {
+                    role: 'link',
+                    tabIndex: 0,
+                    onClick: () => openNotification(notification),
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openNotification(notification);
+                      }
+                    },
+                  }
+                : {})}
             >
               <div className="flex items-start gap-4">
                 <input
                   type="checkbox"
                   checked={selectedIds.has(notification.id)}
                   onChange={() => toggleSelect(notification.id)}
+                  onClick={(e) => e.stopPropagation()}
                   className="mt-3 shrink-0"
                   aria-label={t('notifications:selectOne')}
                 />
@@ -308,7 +341,10 @@ const NotificationsPage: React.FC = () => {
                         variant="ghost"
                         icon
                         size="xs"
-                        onClick={() => requestDelete([notification.id])}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          requestDelete([notification.id]);
+                        }}
                         className="rounded-lg hover:bg-red-50 text-red-500"
                         title={t('notifications:deleteTitle')}
                       >
@@ -319,16 +355,25 @@ const NotificationsPage: React.FC = () => {
                   {!notification.isRead && (
                     <Button
                       variant="link"
-                      onClick={() => markAsRead(notification.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        markAsRead(notification.id);
+                      }}
                       className="mt-3 text-xs text-blue-600 hover:text-blue-400"
                     >
                       {t('notifications:markAsRead')}
                     </Button>
                   )}
+                  {path && (
+                    <span className="mt-3 ms-3 inline-block text-xs font-medium text-blue-600">
+                      {t('notifications:openConsultation')} →
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 

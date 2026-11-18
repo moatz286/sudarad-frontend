@@ -26,6 +26,7 @@ import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
 import DoctorConsultInbox from './DoctorConsultInbox';
 import type { Consultation } from '../../api/collaboration';
+import { consultationRoute } from '../../lib/notificationRoute';
 import Button from '../common/Button';
 import { formatDate, formatDateTime, formatCurrency } from '../../lib/formatters';
 
@@ -399,7 +400,7 @@ const RadiologistDashboard: React.FC = () => {
                             <Button
                               variant="ghost"
                               size="xs"
-                              onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
+                              onClick={() => navigate(consultationRoute(c.id))}
                               className="gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                             >
                               <MessageSquare size={13} />
@@ -409,7 +410,7 @@ const RadiologistDashboard: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
+                            onClick={() => navigate(`${consultationRoute(c.id)}#case`)}
                             className="rounded-lg border border-secondary-200 hover:border-secondary-300 text-secondary-600"
                           >
                             {t('dashboard:radiologist.consultations.viewStudy')}

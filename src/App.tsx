@@ -49,6 +49,7 @@ import PendingReleaseList from './components/studies/PendingReleaseList';
 
 import RadiologistDashboard from './components/radiologists/RadiologistDashboard';
 import RadiologistRoom from './components/radiologists/RadiologistRoom';
+import ConsultationPage from './components/radiologists/ConsultationPage';
 import AvailableStudies from './components/radiologists/AvailableStudies';
 import RadiologistProfile from './components/radiologists/RadiologistProfile';
 
@@ -357,6 +358,7 @@ function App() {
               <Route path="/radiologist/available" element={<AvailableStudies />} />
               <Route path="/radiologist/my-studies" element={<StudyList />} />
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
+              <Route path="/radiologist/consultations/:id" element={<ConsultationPage />} />
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
               <Route path="/radiologist/second-opinions" element={<SecondOpinionsPage />} />
