@@ -176,6 +176,10 @@ export interface Study {
   /** Follow-up scans that come with this study (same radiologist, same deadline). */
   linkedStudies?: Array<{ id: string; modality: string; modalitySubtype?: string; status: string; description?: string; createdAt: string }>;
   cancelReason?: string | null;
+  /** Room-shift escalation: OWNER = reserved for the radiologist on shift, ROOM = open to the room's members only, null = ordinary pool. */
+  shiftStage?: 'OWNER' | 'ROOM' | null;
+  /** End of the current shift window (the next escalation step happens then). */
+  shiftDeadlineAt?: string | null;
 }
 
 export interface ReleaseStatusInfo {

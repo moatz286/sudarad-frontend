@@ -88,6 +88,14 @@ const AvailableStudies: React.FC = () => {
           )}
         </div>
 
+        {study.shiftStage && study.shiftDeadlineAt && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {t(study.shiftStage === 'OWNER' ? 'studies:available.shiftReserved' : 'studies:available.shiftRoomOnly', {
+              time: format(new Date(study.shiftDeadlineAt), 'MMM d, HH:mm', { locale: dateFnsLocale() }),
+            })}
+          </p>
+        )}
+
         <div>
           <p className="font-semibold text-secondary-900">{study.patientName}</p>
           <p className="mt-0.5 text-xs text-secondary-500">{t('studies:list.patientIdPrefix', { id: study.patientId })}</p>
