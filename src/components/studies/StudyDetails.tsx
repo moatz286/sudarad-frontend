@@ -36,6 +36,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { format, isToday, isYesterday } from '../../lib/dateTime';
 import type { Radiologist, ReleaseStatusInfo, Report, SpeechToTextState, Study } from '../../types';
+import { formatDictation, type DictationLang } from '../../utils/dictationCommands';
 import axios from 'axios';
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
@@ -107,7 +108,7 @@ interface BrowserSpeechRecognition {
  * finished report.
  */
 const StudyDetails: React.FC = () => {
-  const { t } = useTranslation(['studies', 'common']);
+  const { t, i18n } = useTranslation(['studies', 'common']);
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -160,6 +161,17 @@ const StudyDetails: React.FC = () => {
     listening: false,
     transcript: '',
   });
+  // Dictation language follows the UI language by default; the radiologist can
+  // switch it (e.g. Arabic UI but English medical terms) with the EN/عربي toggle.
+  const [dictationLang, setDictationLang] = useState<DictationLang>(() =>
+    i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US',
+  );
+  // `speechState.transcript` is the raw engine text; voice commands ("full
+  // stop", "new line") are applied here, on the way out.
+  const dictationText = useMemo(
+    () => formatDictation(speechState.transcript, dictationLang),
+    [speechState.transcript, dictationLang],
+  );
 
   const [bookmarkId, setBookmarkId] = useState<string | null>(null);
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
@@ -169,6 +181,8 @@ const StudyDetails: React.FC = () => {
   const [studyConsultUrl, setStudyConsultUrl] = useState<string | undefined>();
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  /** Language the recognition instance should use (read when it is created). */
+  const dictationLangRef = useRef<DictationLang>(dictationLang);
   // Dictation bookkeeping (see the speech effect below).
   /** True from Start until the user presses Stop — engines also end on their own after silence. */
   const wantListeningRef = useRef(false);
@@ -241,7 +255,7 @@ const StudyDetails: React.FC = () => {
     const isAndroid = /android/i.test(navigator.userAgent);
     recognition.continuous = !isAndroid;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    recognition.lang = dictationLangRef.current;
 
     // The transcript is final text + the current interim guess. It must NOT be
     // rebuilt by concatenating every `event.results[i]`: on Android Chrome each
@@ -332,7 +346,7 @@ const StudyDetails: React.FC = () => {
       speechRecognitionRef.current = null;
     };
     // Runs once on mount to set up the recognition instance — intentionally
-    // not re-run on language change.
+    // not re-run on language change (see handleChangeDictationLang).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -641,8 +655,20 @@ const StudyDetails: React.FC = () => {
     }
   };
 
+  const handleChangeDictationLang = (lang: DictationLang) => {
+    if (lang === dictationLang) return;
+    setDictationLang(lang);
+    dictationLangRef.current = lang;
+    const recognition = speechRecognitionRef.current;
+    if (!recognition) return;
+    recognition.lang = lang;
+    // A running session keeps its old language: stop it and let `onend`'s
+    // auto-restart (wantListeningRef stays true) pick the new language up.
+    if (speechState.listening) recognition.stop();
+  };
+
   const appendTranscript = (target: 'content' | 'impression') => {
-    const text = speechState.transcript.trim();
+    const text = dictationText.trim();
     if (!text) return;
     if (target === 'content') {
       setReportContent((prev) => `${prev}${prev ? '\n\n' : ''}${text}`.trim());
@@ -1329,17 +1355,52 @@ const StudyDetails: React.FC = () => {
                       <Trash2 size={16} />
                       {t('studies:details.clear')}
                     </Button>
+                    <div
+                      role="group"
+                      aria-label={t('studies:details.dictationLanguage')}
+                      className="inline-flex gap-1"
+                    >
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={dictationLang === 'en-US' ? 'primary' : 'secondary'}
+                        aria-pressed={dictationLang === 'en-US'}
+                        onClick={() => handleChangeDictationLang('en-US')}
+                        disabled={!speechState.supported}
+                      >
+                        EN
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={dictationLang === 'ar-SA' ? 'primary' : 'secondary'}
+                        aria-pressed={dictationLang === 'ar-SA'}
+                        onClick={() => handleChangeDictationLang('ar-SA')}
+                        disabled={!speechState.supported}
+                      >
+                        عربي
+                      </Button>
+                    </div>
                   </div>
                 </div>
+
+                <p className="mt-2 text-xs text-secondary-500">
+                  {dictationLang === 'ar-SA'
+                    ? t('studies:details.dictationCommandsHintAr')
+                    : t('studies:details.dictationCommandsHintEn')}
+                </p>
 
                 {speechState.error && (
                   <p className="mt-3 text-xs text-red-600">{speechState.error}</p>
                 )}
 
-                {speechState.transcript && (
+                {dictationText && (
                   <div className="mt-3 space-y-3">
-                    <div className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
-                      {speechState.transcript}
+                    <div
+                      dir="auto"
+                      className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap"
+                    >
+                      {dictationText}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary"
