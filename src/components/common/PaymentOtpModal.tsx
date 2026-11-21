@@ -18,6 +18,8 @@ interface PaymentOtpModalProps {
   askAccount?: boolean;
   /** Centers only: saves a wallet number to the profile. Used once, when none is saved yet. */
   onSaveWallet?: (accountId: string) => Promise<void>;
+  /** With onSaveWallet: proves the saved wallet is theirs by OTP before the first payment. */
+  onInitiateVerification?: () => Promise<Payment>;
   /** Called once the payment reaches COMPLETED. */
   onSuccess: (payment: Payment) => void;
 }
@@ -27,7 +29,7 @@ type Step = 'account' | 'otp' | 'success';
 /** Bravo mobile-wallet OTP debit flow: enter wallet number -> request OTP -> enter
  *  OTP -> confirm. Generic across study/second-opinion/subscription payments —
  *  callers only supply how to initiate and what to do on success. */
-const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title, amountLabel, onInitiate, onSuccess, askAccount = true, onSaveWallet }) => {
+const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title, amountLabel, onInitiate, onSuccess, askAccount = true, onSaveWallet, onInitiateVerification }) => {
   const [step, setStep] = useState<Step>('account');
   const [accountId, setAccountId] = useState('');
   const [otp, setOtp] = useState('');
@@ -37,6 +39,8 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
 
   // Centers: no wallet prompt unless the profile has none saved yet.
   const [needsWallet, setNeedsWallet] = useState(false);
+  // 'verify' = the OTP step proves wallet ownership (1 SDG, refunded); 'pay' = the real payment.
+  const [mode, setMode] = useState<'pay' | 'verify'>('pay');
   const [starting, setStarting] = useState(false);
   const autoStarted = useRef(false);
   const showAccountForm = step === 'account' && (askAccount || needsWallet);
@@ -63,6 +67,25 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
     }
   };
 
+  const startVerification = async () => {
+    if (!onInitiateVerification) return;
+    setLoading(true);
+    setStarting(true);
+    setError('');
+    try {
+      const p = await onInitiateVerification();
+      setPayment(p);
+      setMode('verify');
+      setNeedsWallet(false);
+      setStep('otp');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not send the verification code. Please try again.'));
+    } finally {
+      setLoading(false);
+      setStarting(false);
+    }
+  };
+
   useEffect(() => {
     if (open && !askAccount && !autoStarted.current) {
       autoStarted.current = true;
@@ -73,6 +96,7 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
 
   const reset = () => {
     autoStarted.current = false;
+    setMode('pay');
     setNeedsWallet(false);
     setStep('account');
     setAccountId('');
@@ -104,7 +128,11 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
         return;
       }
       setLoading(false);
-      await startPayment();
+      if (onInitiateVerification) {
+        await startVerification();
+      } else {
+        await startPayment();
+      }
       return;
     }
     await startPayment(accountId);
@@ -120,7 +148,16 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
     setError('');
     try {
       const confirmed = await paymentsApi.confirmPayment(payment.id, otp);
-      if (confirmed.status === 'COMPLETED') {
+      if (confirmed.status === 'COMPLETED' && mode === 'verify') {
+        // Wallet proven — now start the real payment (a second code).
+        setOtp('');
+        setPayment(null);
+        setMode('pay');
+        setStep('account');
+        setLoading(false);
+        await startPayment();
+        return;
+      } else if (confirmed.status === 'COMPLETED') {
         setPayment(confirmed);
         setStep('success');
         onSuccess(confirmed);
@@ -179,6 +216,11 @@ const PaymentOtpModal: React.FC<PaymentOtpModalProps> = ({ open, onClose, title,
               <ShieldCheck size={16} />
               Code sent to {payment?.maskedAccountId ?? 'your wallet'}
             </div>
+            {mode === 'verify' && (
+              <p className="text-xs text-gray-500">
+                Confirming this code proves the wallet is yours. 1 SDG is charged and refunded straight away.
+              </p>
+            )}
             <div>
               <label htmlFor="payment-otp" className="block text-xs font-medium text-gray-600 mb-1">
                 One-time code

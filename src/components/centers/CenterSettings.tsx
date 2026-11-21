@@ -10,6 +10,8 @@ import type { AgentCredentialField } from './AgentCredentialFields';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { initiateWalletVerification } from '../../api/payments';
 import CenterReportTemplateUpload from './CenterReportTemplateUpload';
 
 const ALL_SCAN_TYPES = [
@@ -33,6 +35,7 @@ interface CenterData {
   longitude?: number | null;
   phone: string;
   walletAccountId?: string | null;
+  walletVerifiedAt?: string | null;
   email: string;
   website?: string;
   licenseNumber: string;
@@ -65,6 +68,9 @@ const CenterSettings: React.FC = () => {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release' | 'reportTemplate'>('general');
   const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
+  const [verifyWalletOpen, setVerifyWalletOpen] = useState(false);
+  // What the server holds — the typed value may differ until saved.
+  const [savedWallet, setSavedWallet] = useState('');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
   const [agentCreds, setAgentCreds] = useState<{ accessToken: string; refreshToken: string } | null>(null);
@@ -89,6 +95,7 @@ const CenterSettings: React.FC = () => {
       const response = await api.get('/centers/my-center');
       const data = response.data?.data || response.data;
       setCenter(data);
+      setSavedWallet(data?.walletAccountId ?? '');
       if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
       if (data?.releasePolicy) setReleasePolicy(data.releasePolicy);
 
@@ -143,7 +150,10 @@ const CenterSettings: React.FC = () => {
       if (center.bankName !== undefined) updateData.bankName = center.bankName;
       if (center.iban !== undefined) updateData.iban = center.iban;
 
-      await api.patch(`/centers/${center.id}`, updateData);
+      const { data: saved } = await api.patch(`/centers/${center.id}`, updateData);
+      const savedData = saved?.data ?? saved;
+      setSavedWallet(savedData?.walletAccountId ?? center.walletAccountId ?? '');
+      setCenter((prev) => (prev ? { ...prev, walletVerifiedAt: savedData?.walletVerifiedAt ?? null } : prev));
       setSuccess(t('settings:general.saveSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -322,6 +332,20 @@ const CenterSettings: React.FC = () => {
                   className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                   placeholder={t('settings:general.walletPlaceholder')}
                 />
+                {(center.walletAccountId ?? '').trim() !== '' && (
+                  (center.walletAccountId ?? '') !== savedWallet ? (
+                    <p className="mt-1 text-xs text-secondary-500">{t('settings:general.walletSaveFirst')}</p>
+                  ) : center.walletVerifiedAt ? (
+                    <p className="mt-1 text-xs font-medium text-emerald-700">✓ {t('settings:general.walletVerified')}</p>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-3">
+                      <span className="text-xs font-medium text-amber-700">{t('settings:general.walletNotVerified')}</span>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setVerifyWalletOpen(true)}>
+                        {t('settings:general.walletVerifyButton')}
+                      </Button>
+                    </div>
+                  )
+                )}
               </FormField>
 
               {/* City */}
@@ -830,6 +854,16 @@ const CenterSettings: React.FC = () => {
           </div>
         </div>
       )}
+
+      <PaymentOtpModal
+        open={verifyWalletOpen}
+        onClose={() => setVerifyWalletOpen(false)}
+        title={t('settings:general.walletVerifyTitle')}
+        amountLabel={t('settings:general.walletVerifyBody')}
+        askAccount={false}
+        onInitiate={() => initiateWalletVerification()}
+        onSuccess={() => setCenter((prev) => (prev ? { ...prev, walletVerifiedAt: new Date().toISOString() } : prev))}
+      />
     </motion.div>
   );
 };

@@ -37,7 +37,7 @@ import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
 import PaymentOtpModal from '../common/PaymentOtpModal';
-import { paymentsApi, saveCenterWallet } from '../../api/payments';
+import { paymentsApi, saveCenterWallet, initiateWalletVerification } from '../../api/payments';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 
@@ -724,6 +724,7 @@ const StudyList: React.FC = () => {
           amountLabel={t('studies:list.payAmountLabel', { price: platformCommission(selectedStudyForAction), uid: selectedStudyForAction.studyInstanceUID })}
           askAccount={false}
           onSaveWallet={saveCenterWallet}
+          onInitiateVerification={initiateWalletVerification}
           onInitiate={() => paymentsApi.initiateStudyPayment(selectedStudyForAction.id)}
           onSuccess={() => setPaymentModalOpen(false)}
         />

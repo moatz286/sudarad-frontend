@@ -63,7 +63,13 @@
     "saveError": "Failed to save settings",
     "walletLabel": "Bravo Wallet Number",
     "walletHint": "This wallet is debited for every payment you make to the platform (studies, second opinions, balance top-ups). You are never asked for it again.",
-    "walletPlaceholder": "e.g. 0115979161"
+    "walletPlaceholder": "e.g. 0115979161",
+    "walletVerified": "Verified",
+    "walletNotVerified": "Not verified yet",
+    "walletVerifyButton": "Verify wallet",
+    "walletSaveFirst": "Save your changes, then verify this wallet with a one-time code.",
+    "walletVerifyTitle": "Verify your wallet",
+    "walletVerifyBody": "Bravo sends a one-time code to this wallet. Confirming it proves the wallet is yours — 1 SDG is charged and refunded straight away."
   },
   "services": {
     "title": "Available Scan Types",

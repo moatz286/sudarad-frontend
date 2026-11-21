@@ -39,6 +39,10 @@ export const saveCenterWallet = (walletAccountId: string) => api.patch('/centers
 /** Saves the radiologist's Bravo wallet on their profile; subscriptions are paid from it (and payouts credited to it). */
 export const saveRadiologistWallet = (bravoWalletId: string) => api.patch('/radiologists/my-profile', { bravoWalletId }).then(() => undefined);
 
+/** Starts proof of wallet ownership: Bravo sends a code to the wallet saved on the profile for a 1 SDG charge that is refunded as soon as the code is confirmed. */
+export const initiateWalletVerification = () =>
+  api.post<{ data: Payment }>('/payments/wallet/verify/initiate').then((r) => extract<Payment>(r.data));
+
 export const paymentsApi = {
   /** Starts a payment to unlock a study's report. The center's saved wallet is debited — no wallet number is sent. */
   initiateStudyPayment: (studyId: string) =>

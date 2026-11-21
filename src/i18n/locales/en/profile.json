@@ -78,7 +78,13 @@
     "accountNumberPlaceholder": "Bank account number for receiving payments",
     "bravoWalletId": "Bravo Wallet Number",
     "bravoWalletIdPlaceholder": "Wallet number your payouts are sent to",
-    "bravoWalletIdInvalid": "Enter an 8-15 digit Bravo wallet number"
+    "bravoWalletIdInvalid": "Enter an 8-15 digit Bravo wallet number",
+    "walletVerified": "Verified",
+    "walletNotVerified": "Not verified yet",
+    "walletVerifyButton": "Verify wallet",
+    "walletSaveFirst": "Save your changes, then verify this wallet with a one-time code.",
+    "walletVerifyTitle": "Verify your wallet",
+    "walletVerifyBody": "Bravo sends a one-time code to this wallet. Confirming it proves the wallet is yours — 1 SDG is charged and refunded straight away."
   },
   "summary": {
     "title": "Profile Summary",

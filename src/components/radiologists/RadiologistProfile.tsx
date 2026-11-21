@@ -28,6 +28,8 @@ import * as radiologistsApi from '../../api/radiologists';
 import { getErrorMessage } from '../../lib/utils';
 import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../../types';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { initiateWalletVerification } from '../../api/payments';
 
 const specializationOptions = [
   'NEURORADIOLOGY',
@@ -97,6 +99,7 @@ const RadiologistProfile: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  const [verifyWalletOpen, setVerifyWalletOpen] = useState(false);
 
   const {
     register,
@@ -606,9 +609,34 @@ const RadiologistProfile: React.FC = () => {
                   placeholder={t('profile:form.bravoWalletIdPlaceholder')}
                 />
                 {errors.bravoWalletId && <p className="mt-1 text-xs text-rose-600">{errors.bravoWalletId.message}</p>}
+                {(() => {
+                  const typed = (watch('bravoWalletId') || '').trim();
+                  const saved = profile?.bravoWalletId || '';
+                  if (!typed) return null;
+                  if (typed !== saved) return <p className="mt-1 text-xs text-slate-500">{t('profile:form.walletSaveFirst')}</p>;
+                  return profile?.bravoWalletVerifiedAt ? (
+                    <p className="mt-1 text-xs font-medium text-emerald-700">✓ {t('profile:form.walletVerified')}</p>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-3">
+                      <span className="text-xs font-medium text-amber-700">{t('profile:form.walletNotVerified')}</span>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setVerifyWalletOpen(true)}>
+                        {t('profile:form.walletVerifyButton')}
+                      </Button>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </form>
+          <PaymentOtpModal
+            open={verifyWalletOpen}
+            onClose={() => setVerifyWalletOpen(false)}
+            title={t('profile:form.walletVerifyTitle')}
+            amountLabel={t('profile:form.walletVerifyBody')}
+            askAccount={false}
+            onInitiate={() => initiateWalletVerification()}
+            onSuccess={() => setProfile((prev) => (prev ? { ...prev, bravoWalletVerifiedAt: new Date().toISOString() } : prev))}
+          />
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="card p-6">

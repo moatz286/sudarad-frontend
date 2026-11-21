@@ -354,6 +354,8 @@ export interface RadiologistProfileData extends BaseProfile {
   accountNumber?: string;
   /** Bravo wallet number payouts are credited to (8-15 digits). */
   bravoWalletId?: string;
+  /** Set once the wallet owner confirmed a Bravo OTP; cleared whenever bravoWalletId changes. */
+  bravoWalletVerifiedAt?: string | null;
   nationalId?: string;
   /** Radiologist.id (not User.id) — needed to check against a center's roomLeadRadiologistId. */
   id?: string;

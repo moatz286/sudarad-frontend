@@ -7,7 +7,7 @@ import Button from '../common/Button';
 import PaymentOtpModal from '../common/PaymentOtpModal';
 import { billingApi, BILLING_PERIOD_OPTIONS } from '../../api/billing';
 import type { BillingAccount, BillingPeriodDays, LedgerEntry, PageMeta } from '../../api/billing';
-import { paymentsApi, saveCenterWallet } from '../../api/payments';
+import { paymentsApi, saveCenterWallet, initiateWalletVerification } from '../../api/payments';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 import { getErrorMessage, cn } from '../../lib/utils';
 
@@ -263,6 +263,7 @@ const CenterBilling: React.FC = () => {
           amountLabel={t('billing:center.topUpLabel', { amount: formatCurrency(topUpValue) })}
           askAccount={false}
           onSaveWallet={saveCenterWallet}
+          onInitiateVerification={initiateWalletVerification}
           onInitiate={() => paymentsApi.initiateCenterTopup(topUpValue)}
           onSuccess={() => {
             toast.success(t('billing:center.topUpSuccess'));

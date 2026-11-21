@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
 import { formatDate } from '../../lib/formatters';
 import PaymentOtpModal from '../common/PaymentOtpModal';
-import { paymentsApi, saveCenterWallet } from '../../api/payments';
+import { paymentsApi, saveCenterWallet, initiateWalletVerification } from '../../api/payments';
 import {
   getAvailableSecondOpinions,
   getMySecondOpinions,
@@ -551,6 +551,7 @@ const SOCard: React.FC<{
           amountLabel={t('reports:secondOpinions.payModal.amountLabel', { price: so.price })}
           askAccount={false}
           onSaveWallet={saveCenterWallet}
+          onInitiateVerification={initiateWalletVerification}
           onInitiate={() => paymentsApi.initiateSecondOpinionPayment(so.id)}
           onSuccess={() => { setModal(null); onAction(); }}
         />

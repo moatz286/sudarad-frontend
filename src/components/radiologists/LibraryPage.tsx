@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle, Trophy, X } from 'lucide-react';
 import { libraryApi } from '../../api/library';
 import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite } from '../../api/library';
-import { paymentsApi, saveRadiologistWallet } from '../../api/payments';
+import { paymentsApi, saveRadiologistWallet, initiateWalletVerification } from '../../api/payments';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
 import { format } from '../../lib/dateTime';
@@ -631,6 +631,7 @@ const LibraryPage: React.FC = () => {
           amountLabel={paymentPlan === 'MONTHLY' ? t('library.subscription.payMonthly') : t('library.subscription.payYearly')}
           askAccount={false}
           onSaveWallet={saveRadiologistWallet}
+          onInitiateVerification={initiateWalletVerification}
           onInitiate={() => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan)}
           onSuccess={handlePaymentSuccess}
         />
