@@ -37,7 +37,7 @@ import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
 import PaymentOtpModal from '../common/PaymentOtpModal';
-import { paymentsApi } from '../../api/payments';
+import { paymentsApi, saveCenterWallet } from '../../api/payments';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 
@@ -59,10 +59,10 @@ const inputSx = {
  * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
  * for studies requiring payment before the report can be viewed.
  */
-/** What the center owes the platform for a case: 23% of its price after any
- *  discount (mirrors the backend's studyCenterCharge). */
-const platformCommission = (study: { price?: number | null; priceDiscount?: number | null }) =>
-  (Math.round((study.price ?? 0) * (1 - (study.priceDiscount ?? 0) / 100) * 23) / 100).toFixed(2);
+/** What the center owes the platform for a case: 23% of its full price
+ *  (mirrors the backend's studyCenterCharge — a radiologist cancelling never discounts it). */
+const platformCommission = (study: { price?: number | null }) =>
+  (Math.round((study.price ?? 0) * 23) / 100).toFixed(2);
 
 /** Radiologists and registrars never see a study's total price — only their own
  *  share of it, which the backend computes and sends as `myShare`. If it is
@@ -722,7 +722,9 @@ const StudyList: React.FC = () => {
           onClose={() => setPaymentModalOpen(false)}
           title={t('studies:list.studyPayment')}
           amountLabel={t('studies:list.payAmountLabel', { price: platformCommission(selectedStudyForAction), uid: selectedStudyForAction.studyInstanceUID })}
-          onInitiate={(accountId) => paymentsApi.initiateStudyPayment(selectedStudyForAction.id, accountId)}
+          askAccount={false}
+          onSaveWallet={saveCenterWallet}
+          onInitiate={() => paymentsApi.initiateStudyPayment(selectedStudyForAction.id)}
           onSuccess={() => setPaymentModalOpen(false)}
         />
       )}

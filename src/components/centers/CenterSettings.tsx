@@ -32,6 +32,7 @@ interface CenterData {
   latitude?: number | null;
   longitude?: number | null;
   phone: string;
+  walletAccountId?: string | null;
   email: string;
   website?: string;
   licenseNumber: string;
@@ -132,6 +133,9 @@ const CenterSettings: React.FC = () => {
         longitude: center.longitude ?? undefined,
       };
 
+      if (center.walletAccountId && center.walletAccountId.trim() !== '') {
+        updateData.walletAccountId = center.walletAccountId.trim();
+      }
       if (center.website && center.website.trim() !== '') {
         updateData.website = center.website;
       }
@@ -305,6 +309,19 @@ const CenterSettings: React.FC = () => {
                     placeholder={t('settings:general.phonePlaceholder')}
                   />
                 </div>
+              </FormField>
+
+              {/* Bravo wallet — saved once, used for every payment to the platform */}
+              <FormField id="center-wallet" label={t('settings:general.walletLabel')} hint={t('settings:general.walletHint')}>
+                <input
+                  id="center-wallet"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={center.walletAccountId ?? ''}
+                  onChange={(e) => setCenter({ ...center, walletAccountId: e.target.value.trim() })}
+                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                  placeholder={t('settings:general.walletPlaceholder')}
+                />
               </FormField>
 
               {/* City */}

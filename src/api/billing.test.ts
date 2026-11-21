@@ -70,11 +70,11 @@ describe('billingApi', () => {
     expect((await billingApi.updateRates('rad-1', { studySharePercent: 16, reason: 'Promotion' })).studySharePercent).toBe(16);
   });
 
-  it('initiateCenterTopup posts the amount and wallet', async () => {
+  it('initiateCenterTopup posts only the amount (the saved wallet is used)', async () => {
     mock.onPost('/payments/center-topup/initiate').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ amount: 2300, accountId: '71001002' });
+      expect(JSON.parse(config.data)).toEqual({ amount: 2300 });
       return [201, { data: { id: 'pay-1', purpose: 'CENTER_TOPUP' } }];
     });
-    expect((await paymentsApi.initiateCenterTopup(2300, '71001002')).purpose).toBe('CENTER_TOPUP');
+    expect((await paymentsApi.initiateCenterTopup(2300)).purpose).toBe('CENTER_TOPUP');
   });
 });

@@ -33,27 +33,33 @@ export interface Payment {
 const extract = <T,>(payload: unknown): T =>
   (payload && typeof payload === 'object' && 'data' in payload ? (payload as { data: T }).data : payload) as T;
 
+/** Saves the center's Bravo wallet number on its profile; every center payment then uses it. */
+export const saveCenterWallet = (walletAccountId: string) => api.patch('/centers/my', { walletAccountId }).then(() => undefined);
+
+/** Saves the radiologist's Bravo wallet on their profile; subscriptions are paid from it (and payouts credited to it). */
+export const saveRadiologistWallet = (bravoWalletId: string) => api.patch('/radiologists/my-profile', { bravoWalletId }).then(() => undefined);
+
 export const paymentsApi = {
-  /** Starts a payment to unlock a study's report; `accountId` is the payer's mobile-money account. */
-  initiateStudyPayment: (studyId: string, accountId: string) =>
-    api.post<{ data: Payment }>('/payments/study/initiate', { studyId, accountId }).then((r) => extract<Payment>(r.data)),
+  /** Starts a payment to unlock a study's report. The center's saved wallet is debited — no wallet number is sent. */
+  initiateStudyPayment: (studyId: string) =>
+    api.post<{ data: Payment }>('/payments/study/initiate', { studyId }).then((r) => extract<Payment>(r.data)),
 
   /** Starts a payment to cover a requested second opinion's fee. */
-  initiateSecondOpinionPayment: (secondOpinionId: string, accountId: string) =>
+  initiateSecondOpinionPayment: (secondOpinionId: string) =>
     api
-      .post<{ data: Payment }>('/payments/second-opinion/initiate', { secondOpinionId, accountId })
+      .post<{ data: Payment }>('/payments/second-opinion/initiate', { secondOpinionId })
       .then((r) => extract<Payment>(r.data)),
 
   /** Tops up the center's billing balance (centers with an approved payment period only). */
-  initiateCenterTopup: (amount: number, accountId: string) =>
+  initiateCenterTopup: (amount: number) =>
     api
-      .post<{ data: Payment }>('/payments/center-topup/initiate', { amount, accountId })
+      .post<{ data: Payment }>('/payments/center-topup/initiate', { amount })
       .then((r) => extract<Payment>(r.data)),
 
   /** Starts a payment for a teaching-library subscription plan. This is the only way to grant a subscription — there is no free-subscribe path. */
-  initiateLibrarySubscriptionPayment: (plan: 'MONTHLY' | 'YEARLY', accountId: string) =>
+  initiateLibrarySubscriptionPayment: (plan: 'MONTHLY' | 'YEARLY') =>
     api
-      .post<{ data: Payment }>('/payments/library-subscription/initiate', { plan, accountId })
+      .post<{ data: Payment }>('/payments/library-subscription/initiate', { plan })
       .then((r) => extract<Payment>(r.data)),
 
   /** Completes a payment by submitting the OTP the provider sent to the payer's account. Attempts are rate-limited server-side (see `attemptsRemaining` on the returned `Payment`). */
