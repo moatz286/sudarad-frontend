@@ -77,7 +77,8 @@
     "agentHealth": "Agent Health",
     "alerts": "Alerts",
     "knowledgeBase": "Knowledge Base",
-    "contacts": "Contacts"
+    "contacts": "Contacts",
+    "appointments": "Appointments"
   },
   "layout": {
     "role": {
@@ -205,5 +206,35 @@
   },
   "reportPrivacy": {
     "notice": "Don't write patient data in the report. Cases are identified by a reference number only — never type the patient's name, ID number, phone number or any other identifying detail in the findings or impression. Refer to \"the patient\" instead."
+  },
+  "appointments": {
+    "title": "Appointment requests",
+    "loading": "Loading…",
+    "empty": "No requests here.",
+    "loadFailed": "Couldn't load appointment requests.",
+    "actionFailed": "Couldn't save your answer. Someone may have answered already — refresh and try again.",
+    "confirm": "Confirm",
+    "decline": "Decline",
+    "exactTime": "Exact time",
+    "notePlaceholder": "Note for the patient (optional)",
+    "confirmedFor": "Confirmed for",
+    "filter": {
+      "PENDING": "Waiting",
+      "CONFIRMED": "Confirmed",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "status": {
+      "PENDING": "Waiting",
+      "CONFIRMED": "Confirmed",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled"
+    },
+    "window": {
+      "MORNING": "Morning",
+      "AFTERNOON": "Afternoon",
+      "EVENING": "Evening"
+    }
   }
 }

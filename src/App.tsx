@@ -32,6 +32,7 @@ import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
 import CentersMapPage from './pages/CentersMapPage';
+import CenterAppointments from './components/centers/CenterAppointments';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import AccountantLayout from './components/accountant/AccountantLayout';
 import AccountantDashboard from './pages/accountant/AccountantDashboard';
@@ -341,6 +342,7 @@ function App() {
               <Route path="/center/reports/:reportId" element={<ReportDetails />} />
               <Route path="/center/pending-release" element={<PendingReleaseList />} />
               <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
+              <Route path="/center/appointments" element={<CenterAppointments />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
               <Route path="/center/billing" element={<CenterBilling />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
