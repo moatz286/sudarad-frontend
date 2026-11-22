@@ -35,23 +35,23 @@ describe('MindMapViewer', () => {
     expect(screen.getAllByText('Root').length).toBeGreaterThan(0);
   });
 
-  it('lists the real cases pinned to the current node, with their note and report', () => {
+  it('lists the real cases pinned to the current node, with the curator\'s teaching summary', () => {
     const data: MindMapNode = { id: 'root', label: 'Brain', children: [{ id: 'gbm', label: 'GBM', children: [] }] };
     const cases: MindMapCase[] = [
       {
-        id: 'c1', nodeId: 'root', note: 'Look at the ring enhancement', createdAt: '2026-11-22',
-        study: { id: 's1', studyInstanceUID: '1.2.3', modality: 'MR', description: 'Brain with contrast', reports: [{ id: 'r1', content: 'Ring-enhancing lesion.', impression: 'Likely GBM' }] },
+        id: 'c1', nodeId: 'root', note: 'Look at the ring enhancement and the surrounding edema', createdAt: '2026-11-22',
+        study: { id: 's1', studyInstanceUID: '1.2.3', modality: 'MR', description: 'Brain with contrast' },
       },
       {
         id: 'c2', nodeId: 'gbm', note: null, createdAt: '2026-11-22',
-        study: { id: 's2', studyInstanceUID: '4.5.6', modality: 'CT', description: 'Other node case', reports: [] },
+        study: { id: 's2', studyInstanceUID: '4.5.6', modality: 'CT', description: 'Other node case' },
       },
     ];
     render(<MindMapViewer data={data} cases={cases} />);
 
     const list = screen.getByTestId('node-cases');
-    expect(list.textContent).toContain('Likely GBM');
-    expect(list.textContent).toContain('Look at the ring enhancement');
+    expect(list.textContent).toContain('Look at the ring enhancement and the surrounding edema');
+    expect(list.textContent).toContain('Brain with contrast');
     // The case pinned to a different node is not shown on this slide.
     expect(list.textContent).not.toContain('Other node case');
   });

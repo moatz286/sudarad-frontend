@@ -52,7 +52,7 @@ export interface LibraryMindMap {
   createdAt: string;
 }
 
-/** A real completed case pinned to one node of a mind map. Studies never carry patient identity fields. */
+/** A real completed case pinned to one node of a mind map. Readers get the curator's teaching summary (`note`) — never the report text — and the study carries no patient identity fields. */
 export interface MindMapCaseStudy {
   id: string;
   studyInstanceUID: string;
@@ -62,19 +62,20 @@ export interface MindMapCaseStudy {
   isTumorCase?: boolean;
   completedAt?: string | null;
   center?: { name: string } | null;
-  reports: { id: string; content?: string | null; impression?: string | null }[];
 }
 
 export interface MindMapCase {
   id: string;
   nodeId: string;
+  /** The curator's teaching summary shown to readers. */
   note: string | null;
   createdAt: string;
   study: MindMapCaseStudy;
 }
 
-/** One hit of the curator's keyword search over completed studies and their final reports. */
+/** One hit of the curator's keyword search. Includes the report text so the curator can write a summary — curators only, never sent to readers. */
 export interface AdminSearchStudy extends MindMapCaseStudy {
+  reports: { id: string; content?: string | null; impression?: string | null }[];
   mindMapCases: { id: string; mindMapId: string; nodeId: string }[];
 }
 
@@ -197,7 +198,7 @@ export const libraryApi = {
   getMindMapCases: (mindMapId: string, nodeId?: string) =>
     api.get<MindMapCase[]>(`/teaching-library/mind-maps/${mindMapId}/cases`, { params: nodeId ? { nodeId } : {} })
       .then(r => extract<MindMapCase[]>(r.data)),
-  linkMindMapCase: (mindMapId: string, body: { nodeId: string; studyId: string; note?: string }) =>
+  linkMindMapCase: (mindMapId: string, body: { nodeId: string; studyId: string; note: string }) =>
     api.post(`/teaching-library/mind-maps/${mindMapId}/cases`, body).then(r => r.data),
   unlinkMindMapCase: (mindMapId: string, caseId: string) =>
     api.delete(`/teaching-library/mind-maps/${mindMapId}/cases/${caseId}`).then(r => r.data),

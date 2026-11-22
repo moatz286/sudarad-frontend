@@ -6,7 +6,7 @@ import { libraryApi } from '../../api/library';
 import type { AdminSearchStudy, MindMapCase } from '../../api/library';
 import type { MindMapNode } from '../common/MindMapBuilder';
 import Button from '../common/Button';
-import { useConfirm } from '../common/ConfirmDialog';
+import { Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { getErrorMessage } from '../../lib/utils';
 
 /** Every node of the tree as { id, label } with its depth, for the node picker. */
@@ -29,9 +29,11 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
   const [results, setResults] = useState<AdminSearchStudy[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [cases, setCases] = useState<MindMapCase[]>([]);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const { confirm, confirmDialog } = useConfirm();
-  const toggleExpanded = (id: string) => setExpanded(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  // The case being pinned, and the teaching summary the curator is writing for it.
+  const [pinTarget, setPinTarget] = useState<AdminSearchStudy | null>(null);
+  const [summary, setSummary] = useState('');
+  const [pinning, setPinning] = useState(false);
+  const MIN_SUMMARY = 10;
 
   const loadCases = useCallback(async () => {
     try { setCases(await libraryApi.getMindMapCases(mindMapId)); } catch { setCases([]); }
@@ -49,24 +51,22 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
     finally { setSearching(false); }
   };
 
-  const pin = async (studyId: string) => {
-    // Readers see the report text exactly as the radiologist wrote it, and
-    // radiologists sometimes type the patient's name into it — so make the
-    // curator confirm they checked.
-    const ok = await confirm({
-      title: t('admin:libraryManagement.cases.confirmPin.title'),
-      message: t('admin:libraryManagement.cases.confirmPin.body'),
-      confirmLabel: t('admin:libraryManagement.cases.confirmPin.action'),
-      tone: 'primary',
-    });
-    if (!ok) return;
+  const openPin = (r: AdminSearchStudy) => { setSummary(''); setPinTarget(r); };
+
+  const submitPin = async () => {
+    if (!pinTarget || summary.trim().length < MIN_SUMMARY) return;
+    setPinning(true);
     try {
-      await libraryApi.linkMindMapCase(mindMapId, { nodeId, studyId });
+      await libraryApi.linkMindMapCase(mindMapId, { nodeId, studyId: pinTarget.id, note: summary.trim() });
       toast.success(t('admin:libraryManagement.cases.pinned'));
+      const studyId = pinTarget.id;
+      setPinTarget(null);
       await loadCases();
       setResults(prev => prev && prev.map(r => (r.id === studyId ? { ...r, mindMapCases: [...r.mindMapCases, { id: 'new', mindMapId, nodeId }] } : r)));
     } catch (err) {
       toast.error(getErrorMessage(err, t('admin:libraryManagement.cases.pinFailed')));
+    } finally {
+      setPinning(false);
     }
   };
 
@@ -79,7 +79,6 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
 
   return (
     <div className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
-      {confirmDialog}
       <div role="note" className="flex gap-2 items-start rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-600">
         <ShieldAlert size={16} className="mt-0.5 shrink-0" />
         <p>{t('admin:libraryManagement.cases.privacyWarning')}</p>
@@ -116,19 +115,8 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
                   <p className="font-medium text-slate-800">{[r.modality, r.modalitySubtype].filter(Boolean).join(' · ')}{r.center?.name ? ` — ${r.center.name}` : ''}</p>
                   {r.description && <p className="text-slate-600">{excerpt(r.description, 100)}</p>}
                   <p className="text-slate-500 mt-1">{excerpt(r.reports[0]?.impression || r.reports[0]?.content)}</p>
-                  {(r.reports[0]?.content || r.reports[0]?.impression) && (
-                    <button type="button" onClick={() => toggleExpanded(r.id)} aria-expanded={expanded.has(r.id)}
-                      className="mt-1 text-blue-500 hover:underline">
-                      {expanded.has(r.id) ? t('admin:libraryManagement.cases.hideReport') : t('admin:libraryManagement.cases.readReport')}
-                    </button>
-                  )}
-                  {expanded.has(r.id) && (
-                    <div data-testid="full-report" className="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 p-2 text-slate-700">
-                      {[r.reports[0]?.impression && `${t('admin:libraryManagement.cases.impression')}: ${r.reports[0].impression}`, r.reports[0]?.content].filter(Boolean).join('\n\n')}
-                    </div>
-                  )}
                 </div>
-                <Button type="button" variant="secondary" size="sm" disabled={already} onClick={() => pin(r.id)}>
+                <Button type="button" variant="secondary" size="sm" disabled={already} onClick={() => openPin(r)}>
                   <Pin size={13} /> {already ? t('admin:libraryManagement.cases.alreadyPinned') : t('admin:libraryManagement.cases.pin')}
                 </Button>
               </li>
@@ -148,6 +136,25 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
           ))}
         </ul>
       </div>
+
+      <Dialog open={!!pinTarget} onClose={() => !pinning && setPinTarget(null)} fullWidth maxWidth="sm" PaperProps={{ className: 'rounded-2xl p-1' }}>
+        <DialogTitle className="text-lg font-semibold text-gray-800">{t('admin:libraryManagement.cases.pinDialog.title')}</DialogTitle>
+        <DialogContent className="space-y-3">
+          <p className="text-xs text-gray-500">{t('admin:libraryManagement.cases.pinDialog.referenceHint')}</p>
+          <div data-testid="full-report" className="max-h-40 overflow-y-auto whitespace-pre-line rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+            {[pinTarget?.reports[0]?.impression && `${t('admin:libraryManagement.cases.impression')}: ${pinTarget.reports[0].impression}`, pinTarget?.reports[0]?.content].filter(Boolean).join('\n\n')}
+          </div>
+          <label htmlFor="mm-case-summary" className="block text-sm font-medium text-gray-800">{t('admin:libraryManagement.cases.pinDialog.summaryLabel')}</label>
+          <textarea id="mm-case-summary" value={summary} onChange={e => setSummary(e.target.value)} rows={4} maxLength={2000}
+            placeholder={t('admin:libraryManagement.cases.pinDialog.summaryPlaceholder')}
+            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          <p className="text-xs text-gray-500">{t('admin:libraryManagement.cases.pinDialog.summaryHint', { min: MIN_SUMMARY })}</p>
+        </DialogContent>
+        <DialogActions className="gap-2 px-6 pb-4">
+          <Button type="button" variant="secondary" disabled={pinning} onClick={() => setPinTarget(null)}>{t('common:actions.cancel')}</Button>
+          <Button type="button" variant="primary" disabled={pinning || summary.trim().length < MIN_SUMMARY} onClick={() => void submitPin()}>{t('admin:libraryManagement.cases.pinDialog.action')}</Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };

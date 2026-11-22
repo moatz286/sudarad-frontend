@@ -28,24 +28,53 @@ describe('MindMapCasesPanel', () => {
     vi.mocked(libraryApi.linkMindMapCase).mockResolvedValue({});
   });
 
-  it('searches by a word and pins the chosen case to the selected node', async () => {
-    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
-
-    fireEvent.change(screen.getByLabelText(/pin to node|تثبيت على العقدة|admin:libraryManagement.cases.nodeLabel/i), { target: { value: 'gbm' } });
+  const searchAndOpenPin = async () => {
+    fireEvent.change(screen.getByLabelText(/nodeLabel/), { target: { value: 'gbm' } });
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
-    fireEvent.click(screen.getByRole('button', { name: /search/i }));
-
+    fireEvent.click(screen.getByRole('button', { name: /cases\.search$/ }));
     await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
     expect(await screen.findByText(/Likely GBM/)).toBeTruthy();
-
     fireEvent.click(screen.getByRole('button', { name: /cases\.pin$/ }));
-    // Pinning asks first — readers see the report text exactly as written.
-    expect(await screen.findByText(/confirmPin\.body/)).toBeTruthy();
+    await screen.findByLabelText(/summaryLabel/);
+  };
+
+  it('Pin opens a dialog with the report for reference and pins only once a real summary is written', async () => {
+    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
+    await searchAndOpenPin();
+
+    // The report is shown to the curator for reference, not sent anywhere.
+    expect(screen.getByTestId('full-report').textContent).toContain('Ring-enhancing lesion');
+    const pinBtn = screen.getByRole('button', { name: /pinDialog\.action/ });
+    expect((pinBtn as HTMLButtonElement).disabled).toBe(true);
     expect(libraryApi.linkMindMapCase).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /confirmPin\.action/ }));
+
+    fireEvent.change(screen.getByLabelText(/summaryLabel/), { target: { value: 'too short' } });
+    expect((pinBtn as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText(/summaryLabel/), { target: { value: 'Ring-enhancing frontal lesion with edema — typical GBM.' } });
+    expect((pinBtn as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(pinBtn);
     await waitFor(() =>
-      expect(libraryApi.linkMindMapCase).toHaveBeenCalledWith('mm-1', { nodeId: 'gbm', studyId: 'study-1' }),
+      expect(libraryApi.linkMindMapCase).toHaveBeenCalledWith('mm-1', {
+        nodeId: 'gbm',
+        studyId: 'study-1',
+        note: 'Ring-enhancing frontal lesion with edema — typical GBM.',
+      }),
     );
+  });
+
+  it('Cancel in the pin dialog pins nothing', async () => {
+    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
+    await searchAndOpenPin();
+    fireEvent.change(screen.getByLabelText(/summaryLabel/), { target: { value: 'A perfectly good summary text.' } });
+    fireEvent.click(screen.getByRole('button', { name: /actions\.cancel/ }));
+    await waitFor(() => expect(screen.queryByLabelText(/summaryLabel/)).toBeNull());
+    expect(libraryApi.linkMindMapCase).not.toHaveBeenCalled();
+  });
+
+  it('warns curators that readers see only the summary, never the report', () => {
+    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
+    expect(screen.getByRole('note').textContent).toMatch(/privacyWarning/);
   });
 
   it('is not a <form> itself and a search never submits the surrounding modal form', async () => {
@@ -63,26 +92,5 @@ describe('MindMapCasesPanel', () => {
     await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
     fireEvent.click(screen.getByRole('button', { name: /search/i }));
     expect(outerSubmit).not.toHaveBeenCalled();
-  });
-
-  it('warns curators about patient names in report text, and lets them read the full report before pinning', async () => {
-    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
-    expect(screen.getByRole('note').textContent).toMatch(/privacyWarning/);
-
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
-    fireEvent.click(screen.getByRole('button', { name: /search/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /cases\.readReport/ }));
-    expect(screen.getByTestId('full-report').textContent).toContain('Ring-enhancing lesion');
-    expect(screen.getByTestId('full-report').textContent).toContain('Likely GBM');
-  });
-
-  it('Cancel on the pin confirmation pins nothing', async () => {
-    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
-    fireEvent.click(screen.getByRole('button', { name: /search/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /cases\.pin$/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /actions.cancel/ }));
-    await waitFor(() => expect(screen.queryByText(/confirmPin\.body/)).toBeNull());
-    expect(libraryApi.linkMindMapCase).not.toHaveBeenCalled();
   });
 });

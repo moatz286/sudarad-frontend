@@ -136,13 +136,14 @@
       "unpinFailed": "Could not remove the case",
       "searchFailed": "Search failed",
       "pinnedHeading": "Pinned cases ({{count}})",
-      "privacyWarning": "Readers see a pinned case's report exactly as it was written. Radiologists sometimes type the patient's name or ID into the report text, so read the full report (\"Read full report\") before pinning.",
-      "readReport": "Read full report",
-      "hideReport": "Hide report",
+      "privacyWarning": "Readers never see the report itself — only the teaching summary you write when you pin a case. Open each case, read its report for reference, and write the summary without the patient's name, ID or other identifying details.",
       "impression": "Impression",
-      "confirmPin": {
-        "title": "Pin this case?",
-        "body": "Readers of this mind map will see the report text exactly as written. Pin it only if you have read it and it contains no patient name, ID or other identifying detail.",
+      "pinDialog": {
+        "title": "Pin case with a teaching summary",
+        "referenceHint": "Report (for your reference only — readers will NOT see this):",
+        "summaryLabel": "Teaching summary shown to readers",
+        "summaryPlaceholder": "What to notice, the key findings and the teaching point…",
+        "summaryHint": "At least {{min}} characters. Do not include the patient's name, ID or other identifying details.",
         "action": "Pin case"
       }
     }
