@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import LocationPicker from './LocationPicker';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send, FileText } from 'lucide-react';
@@ -364,51 +365,18 @@ const CenterSettings: React.FC = () => {
                 </div>
               </FormField>
 
-              {/* Street Address */}
-              <FormField id="center-address" label={t('settings:general.addressLabel')} hint={t('settings:general.addressHint')}>
-                <div className="relative">
-                  <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 text-secondary-400" size={16} />
-                  <input
-                    id="center-address"
-                    value={center.address}
-                    onChange={(e) => setCenter({ ...center, address: e.target.value })}
-                    className="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
-                    placeholder={t('settings:general.addressPlaceholder')}
-                  />
-                </div>
-              </FormField>
-
-              {/* Coordinates */}
-              <FormField
-                id="center-latitude"
-                label={t('settings:general.latitudeLabel')}
-                hint={t('settings:general.latitudeHint')}
-              >
-                <input
-                  id="center-latitude"
-                  type="number"
-                  step="any"
-                  value={center.latitude ?? ''}
-                  onChange={(e) => setCenter({ ...center, latitude: e.target.value ? parseFloat(e.target.value) : null })}
-                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
-                  placeholder={t('settings:general.latitudePlaceholder')}
-                />
-              </FormField>
-              <FormField
-                id="center-longitude"
-                label={t('settings:general.longitudeLabel')}
-                hint={t('settings:general.longitudeHint')}
-              >
-                <input
-                  id="center-longitude"
-                  type="number"
-                  step="any"
-                  value={center.longitude ?? ''}
-                  onChange={(e) => setCenter({ ...center, longitude: e.target.value ? parseFloat(e.target.value) : null })}
-                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm font-mono"
-                  placeholder={t('settings:general.longitudePlaceholder')}
-                />
-              </FormField>
+              {/* Address, GPS and map pin */}
+              <LocationPicker
+                value={{ address: center.address, latitude: center.latitude ?? null, longitude: center.longitude ?? null }}
+                inputClassName="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                onChange={(next, resolved) => setCenter((c) => (c ? {
+                  ...c,
+                  address: next.address,
+                  latitude: next.latitude,
+                  longitude: next.longitude,
+                  city: resolved?.city && SUDAN_CITIES.includes(resolved.city) ? resolved.city : c.city,
+                } : c))}
+              />
 
               {/* Email */}
               <FormField id="center-email" label={t('settings:general.emailLabel')} hint={t('settings:general.emailHint')}>

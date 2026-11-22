@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import LocationPicker from './LocationPicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Phone, Globe, FileText, ChevronRight, CheckCircle2, X, Scan } from 'lucide-react';
@@ -42,6 +43,7 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriodDays | null>(null);
   const [form, setForm] = useState({
     city: '',
+    address: '',
     latitude: '',
     longitude: '',
     phone: '',
@@ -60,6 +62,7 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
     try {
       await api.patch('/centers/my', {
         city: form.city || undefined,
+        address: form.address || undefined,
         latitude: form.latitude ? parseFloat(form.latitude) : undefined,
         longitude: form.longitude ? parseFloat(form.longitude) : undefined,
         phone: form.phone || undefined,
@@ -114,15 +117,18 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
           {SUDAN_CITIES.map(c => <option key={c} value={c} className="text-black">{t(`settings:onboarding.cities.${c}`)}</option>)}
         </select>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="onboarding-latitude" className={labelCls}>{t('settings:onboarding.latitudeLabel')}</label>
-          <input id="onboarding-latitude" type="number" step="any" dir="ltr" value={form.latitude} onChange={set('latitude')} className={inputCls} placeholder="e.g. 15.5007" />
-        </div>
-        <div>
-          <label htmlFor="onboarding-longitude" className={labelCls}>{t('settings:onboarding.longitudeLabel')}</label>
-          <input id="onboarding-longitude" type="number" step="any" dir="ltr" value={form.longitude} onChange={set('longitude')} className={inputCls} placeholder="e.g. 32.5599" />
-        </div>
+      <div className="bg-white rounded-2xl p-4 text-secondary-900">
+        <LocationPicker
+          value={{ address: form.address, latitude: form.latitude ? parseFloat(form.latitude) : null, longitude: form.longitude ? parseFloat(form.longitude) : null }}
+          inputClassName="w-full ps-9 pe-4 py-2.5 border border-secondary-200 rounded-xl outline-none text-sm text-secondary-900"
+          onChange={(next, resolved) => setForm(f => ({
+            ...f,
+            address: next.address,
+            latitude: next.latitude != null ? String(next.latitude) : '',
+            longitude: next.longitude != null ? String(next.longitude) : '',
+            city: resolved?.city && SUDAN_CITIES.includes(resolved.city) ? resolved.city : f.city,
+          }))}
+        />
       </div>
       <div className="flex gap-3 pt-2">
         <Button variant="ghost" onClick={() => setStep(0)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">{t('common:actions.back')}</Button>

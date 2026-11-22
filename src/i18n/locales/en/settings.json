@@ -200,5 +200,13 @@
     "loadError": "Failed to load the report template",
     "uploadError": "Failed to upload the template",
     "removeError": "Failed to remove the template"
+  },
+  "location": {
+    "useMyLocation": "Use my current location",
+    "mapHint": "Search an address, use your GPS, or click / drag the pin on the map to set the exact location.",
+    "gpsUnsupported": "This browser does not support GPS.",
+    "gpsDenied": "Location permission was denied. Allow it in your browser settings, or search / click on the map.",
+    "gpsFailed": "Could not get your location. Try again or pick it on the map.",
+    "lookupFailed": "Could not look up that address. The coordinates were still saved."
   }
 }
