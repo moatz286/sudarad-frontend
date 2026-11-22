@@ -48,6 +48,8 @@ import StudyDetails from './components/studies/StudyDetails';
 import PendingReleaseList from './components/studies/PendingReleaseList';
 
 import RadiologistDashboard from './components/radiologists/RadiologistDashboard';
+import RadiologistRoom from './components/radiologists/RadiologistRoom';
+import ConsultationPage from './components/radiologists/ConsultationPage';
 import AvailableStudies from './components/radiologists/AvailableStudies';
 import RadiologistProfile from './components/radiologists/RadiologistProfile';
 
@@ -62,12 +64,16 @@ import SystemReport from './components/admin/SystemReport';
 import CenterDetails from './components/admin/CenterDetails';
 import SystemAdminProfile from './components/admin/SystemAdminProfile';
 import LibraryManagement from './components/admin/LibraryManagement';
+import CenterBillingAdmin from './components/admin/CenterBillingAdmin';
+import RadiologistRates from './components/admin/RadiologistRates';
+import CenterBilling from './components/centers/CenterBilling';
 import ReportsPage from './components/reports/ReportsPage';
 import ReportDetails from './components/reports/ReportDetails';
 import SecondOpinionsPage from './components/reports/SecondOpinionsPage';
 import BookmarkList from './components/radiologists/BookmarkList';
 import CenterSettings from './components/centers/CenterSettings';
 import CenterRadiologists from './components/centers/CenterRadiologists';
+import CenterRoom from './components/centers/CenterRoom';
 import CenterPricing from './components/centers/CenterPricing';
 import NotificationsPage from './components/common/NotificationsPage';
 import EditStudy from './components/centers/EditStudy';
@@ -88,6 +94,7 @@ import SupportContacts from './components/admin/support/SupportContacts';
 import CenterTicketList from './components/centers/support/CenterTicketList';
 import NewTicketForm from './components/centers/support/NewTicketForm';
 import HelpCenterPage from './components/centers/support/HelpCenterPage';
+import { useLogout } from './hooks/useLogout';
 
 function PageTitleSync() {
   usePageTitle();
@@ -114,7 +121,7 @@ function FCMTokenSync() {
   if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-80 flex items-center gap-3 bg-slate-100 border border-slate-200 shadow-lg rounded-2xl px-5 py-3 text-sm text-slate-700 max-w-sm w-full">
       <span className="text-xl">🔔</span>
       <span className="flex-1">Enable notifications to stay updated on your studies.</span>
       <Button
@@ -191,7 +198,7 @@ function EmailVerificationBanner() {
   return (
     <div
       ref={bannerRef}
-      className="sticky top-0 z-[70] flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
+      className="sticky top-0 z-70 flex items-center gap-3 bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-sm text-amber-800"
     >
       <span>📧</span>
       <span className="flex-1">{t('emailVerification.message')}</span>
@@ -245,7 +252,7 @@ const LoadingScreen: React.FC = () => (
 
 const UnauthorizedPage: React.FC = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const handleLogout = useLogout();
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-slate-50">
       <div className="text-5xl select-none">🔒</div>
@@ -256,7 +263,7 @@ const UnauthorizedPage: React.FC = () => {
           className="border border-slate-200 text-sm text-slate-700 hover:bg-slate-100">
           Go back
         </Button>
-        <Button variant="ghost" onClick={() => { logout(); navigate('/login'); }}
+        <Button variant="ghost" onClick={handleLogout}
           className="bg-red-50 text-sm text-red-600 hover:bg-red-100">
           Log out
         </Button>
@@ -278,7 +285,13 @@ const RootRedirect: React.FC = () => {
   }
 
   // Safely get the role redirect path
-  const redirectPath = user?.role ? roleRedirects[user.role] : null;
+  // A library manager is a SYSTEM_ADMIN sub-role confined to the teaching library.
+  const redirectPath =
+    user?.role === 'SYSTEM_ADMIN' && user.adminRole === 'LIBRARY_MANAGER'
+      ? '/admin/library'
+      : user?.role
+        ? roleRedirects[user.role]
+        : null;
   
   if (!redirectPath) {
     return <Navigate to="/login" replace />;
@@ -329,7 +342,9 @@ function App() {
               <Route path="/center/pending-release" element={<PendingReleaseList />} />
               <Route path="/center/second-opinions" element={<SecondOpinionsPage />} />
               <Route path="/center/pricing" element={<CenterPricing />} />
+              <Route path="/center/billing" element={<CenterBilling />} />
               <Route path="/center/radiologists" element={<CenterRadiologists />} />
+              <Route path="/center/room" element={<CenterRoom />} />
               <Route path="/center/settings" element={<CenterSettings />} />
               <Route path="/center/studies/:id/edit" element={<EditStudy />} />
               <Route path="/center/study-requests" element={<StudyRequestList />} />
@@ -345,9 +360,11 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['RADIOLOGIST']} />}>
             <Route element={<Layout />}>
               <Route path="/radiologist/dashboard" element={<RadiologistDashboard />} />
+              <Route path="/radiologist/room" element={<RadiologistRoom />} />
               <Route path="/radiologist/available" element={<AvailableStudies />} />
               <Route path="/radiologist/my-studies" element={<StudyList />} />
               <Route path="/radiologist/studies/:id" element={<StudyDetails />} />
+              <Route path="/radiologist/consultations/:id" element={<ConsultationPage />} />
               <Route path="/radiologist/reports" element={<ReportsPage />} />
               <Route path="/radiologist/reports/:reportId" element={<ReportDetails />} />
               <Route path="/radiologist/second-opinions" element={<SecondOpinionsPage />} />
@@ -377,6 +394,8 @@ function App() {
               <Route path="/admin/centers/:id" element={<CenterDetails />} />
               <Route path="/admin/radiologists" element={<RadiologistManagement />} />
               <Route path="/admin/pricing" element={<PricingApproval />} />
+              <Route path="/admin/billing" element={<CenterBillingAdmin />} />
+              <Route path="/admin/radiologist-rates" element={<RadiologistRates />} />
               <Route path="/admin/library" element={<LibraryManagement />} />
               <Route path="/admin/monitor" element={<SystemMonitor />} />
               <Route path="/admin/report" element={<SystemReport />} />
@@ -414,6 +433,7 @@ function App() {
               <Route path="/accountant/dashboard" element={<AccountantDashboard />} />
               <Route path="/accountant/receipts"  element={<ReceiptsPage />} />
               <Route path="/accountant/payouts"   element={<PayoutsPage />} />
+              <Route path="/accountant/billing"   element={<CenterBillingAdmin />} />
               <Route path="/accountant/centers"   element={<CentersPageAccountant />} />
               <Route path="/accountant/audit-log" element={<AuditLogPage />} />
               <Route path="/accountant/messages"  element={<MessagesPage />} />

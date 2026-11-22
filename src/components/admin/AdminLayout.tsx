@@ -32,7 +32,10 @@ import {
   Ticket,
   AlertTriangle,
   Phone,
+  Wallet,
+  Percent,
 } from 'lucide-react';
+import { useLogout } from '../../hooks/useLogout';
 
 const navigationItems: { to: string; labelKey: string; icon: React.ElementType; page: AdminPage }[] = [
   { to: '/admin/dashboard',    labelKey: 'nav.overview',         icon: LayoutDashboard, page: 'dashboard'    },
@@ -40,6 +43,8 @@ const navigationItems: { to: string; labelKey: string; icon: React.ElementType; 
   { to: '/admin/centers',      labelKey: 'nav.medicalCenters',   icon: Building2,       page: 'centers'      },
   { to: '/admin/radiologists', labelKey: 'nav.radiologists',     icon: Stethoscope,     page: 'radiologists' },
   { to: '/admin/pricing',      labelKey: 'nav.pricingApproval',  icon: DollarSign,      page: 'pricing'      },
+  { to: '/admin/billing',      labelKey: 'nav.centerBilling',    icon: Wallet,          page: 'billing'      },
+  { to: '/admin/radiologist-rates', labelKey: 'nav.radiologistRates', icon: Percent,    page: 'rates'        },
   { to: '/admin/library',      labelKey: 'nav.teachingLibrary',  icon: BookOpen,        page: 'library'      },
   { to: '/admin/monitor',      labelKey: 'nav.systemMonitor',    icon: Activity,        page: 'monitor'      },
   { to: '/admin/report',       labelKey: 'nav.systemReport',     icon: BarChart3,       page: 'report'       },
@@ -73,7 +78,19 @@ const AdminLayout: React.FC = () => {
   const { isRtl } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, logout } = useAuth();
+
+  // Lock page scroll behind the mobile drawer so only the drawer's own nav scrolls.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
+  const { user } = useAuth();
+  const handleLogout = useLogout();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -90,6 +107,16 @@ const AdminLayout: React.FC = () => {
   const adminRole = user?.adminRole ?? null;
   const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, user?.role, adminRole));
   const canSeeSupport = canAccessPage('support', user?.role, adminRole);
+
+  // Typing a URL for a page the role can't use (e.g. /admin/users as a library
+  // manager) lands on the first page it can, instead of a screen of 403s.
+  useEffect(() => {
+    const here = navigationItems.find((item) => matchesRoute(location.pathname, item.to));
+    if (here && !canAccessPage(here.page, user?.role, adminRole) && visibleNavItems[0]) {
+      navigate(visibleNavItems[0].to, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, user?.role, adminRole]);
   const portalLabel = t(user?.role === 'SUPPORT_AGENT' ? 'layout.role.supportAgent' : 'layout.role.systemAdmin');
 
   const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/admin/support'));
@@ -120,11 +147,6 @@ const AdminLayout: React.FC = () => {
     setPrevSupportPathname(location.pathname);
     if (location.pathname.startsWith('/admin/support')) setSupportOpen(true);
   }
-
-  const handleLogout = async () => {
-    logout();
-    navigate('/login');
-  };
 
   const handleProfileNavigation = () => {
     navigate('/profile');
@@ -249,7 +271,7 @@ const AdminLayout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
         className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full flex-col overflow-hidden">
@@ -311,7 +333,7 @@ const AdminLayout: React.FC = () => {
           </div>
 
           {/* Nav */}
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           {/* Logout */}
           <div className="border-t border-slate-200 p-3">
@@ -338,7 +360,7 @@ const AdminLayout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
             className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden"
           >
             <div className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -360,7 +382,7 @@ const AdminLayout: React.FC = () => {
                   <X size={18} />
                 </Button>
               </div>
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <Button
                   variant="ghost"

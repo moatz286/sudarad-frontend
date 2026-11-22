@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import {
   LayoutDashboard, Receipt, Banknote, Building2, FileText, MessageSquare,
   LogOut, Menu, X, ChevronLeft, ChevronRight, Bell,
+  Wallet,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
@@ -16,6 +17,7 @@ const NAV = [
   { to: '/accountant/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/accountant/receipts',  labelKey: 'nav.receipts',  icon: Receipt },
   { to: '/accountant/payouts',   labelKey: 'nav.payouts',   icon: Banknote },
+  { to: '/accountant/billing',   labelKey: 'nav.centerBilling', icon: Wallet },
   { to: '/accountant/centers',   labelKey: 'nav.centers',   icon: Building2 },
   { to: '/accountant/audit-log', labelKey: 'nav.auditLog',  icon: FileText },
   { to: '/accountant/messages',  labelKey: 'nav.messages',  icon: MessageSquare },
@@ -79,7 +81,7 @@ const SidebarContent = ({
     </div>
 
     {/* Nav */}
-    <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-1">
+    <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
       {NAV.map(({ to, labelKey, icon: Icon }) => (
         <NavLink
           key={to}
@@ -128,6 +130,17 @@ export default function AccountantLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Lock page scroll behind the mobile drawer so only the drawer's own nav scrolls.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
+
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase();
 
   const handleLogout = async () => { await logout(); navigate('/login'); };
@@ -147,7 +160,7 @@ export default function AccountantLayout() {
       {/* Desktop sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 80 : 260 }}
-        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
         className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <SidebarContent {...sidebarProps} />
@@ -160,7 +173,7 @@ export default function AccountantLayout() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" onClick={() => setMobileOpen(false)} />
             <motion.aside initial={{ x: isRtl ? 280 : -280 }} animate={{ x: 0 }} exit={{ x: isRtl ? 280 : -280 }}
-              style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
+              style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
               className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden">
               <SidebarContent mobile {...sidebarProps} />
             </motion.aside>

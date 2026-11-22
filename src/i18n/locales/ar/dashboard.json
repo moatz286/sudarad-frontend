@@ -31,7 +31,10 @@
       "doctorShare": "حصة الطبيب ({{percent}}%)",
       "totalPaidOut": "إجمالي المدفوعات",
       "pendingPayouts": "المدفوعات المعلقة",
-      "completedStudies": "الحالات المكتملة"
+      "completedStudies": "الحالات المكتملة",
+      "librarySubscriptions": "اشتراكات المكتبة ({{count}}) · 100% للمنصة",
+      "secondOpinionFees": "رسوم الرأي الثاني ({{count}}) · 100% للمنصة",
+      "totalPlatformIncome": "إجمالي دخل المنصة"
     },
     "receiptStats": {
       "total": "إجمالي الإيصالات",

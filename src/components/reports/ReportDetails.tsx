@@ -94,6 +94,7 @@ const ReportDetails: React.FC = () => {
     lastName: rad?.user?.lastName ?? claimRad?.user?.lastName ?? user?.lastName ?? '',
     licenseNumber: rad?.licenseNumber ?? claimRad?.licenseNumber,
     specialization: rad?.specialization ?? claimRad?.specialization,
+    title: rad?.title ?? claimRad?.title,
     signatureUrl: rad?.signatureUrl ?? claimRad?.signatureUrl,
     email: claimRad?.user?.email ?? rad?.user?.email,
     phone: claimRad?.phone ?? rad?.phone,

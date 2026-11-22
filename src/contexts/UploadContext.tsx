@@ -5,6 +5,7 @@
 // needed to survive a reload mid-upload.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
 import { UploadContext, type StudyUploadInput, type UploadItem } from '../hooks/useUpload';
 import { initChunkedUpload, uploadChunk, completeChunkedUpload } from '../api/studies';
 import { ensureFreshToken } from '../api/axios';
@@ -16,11 +17,43 @@ import {
   getAllUploadRecords,
 } from '../lib/uploadQueueDb';
 import { buildChunkPlan } from '../lib/chunkPlan';
+import { createLimiter } from '../lib/concurrency';
 
 // Only used to size the `totalChunks` estimate `initChunkedUpload` wants up
 // front — matches the server's own default. The server's returned
 // `chunkSize` (not this constant) drives the actual slicing below.
 const INIT_CHUNK_SIZE_ESTIMATE = 1 * 1024 * 1024;
+
+/**
+ * Chunk requests in flight at once, across ALL queued uploads. A CT study is
+ * hundreds of small files and every file costs at least one request, so
+ * sending them strictly one after another made the upload latency-bound (each
+ * request's round trip + server time, hundreds of times in a row). The backend
+ * already accepts chunks in any order.
+ */
+const MAX_CONCURRENT_CHUNKS = 6;
+/** The resume point is saved at most this often; a crash then re-sends a few chunks, which is harmless (chunk writes are idempotent). */
+const PERSIST_INTERVAL_MS = 1000;
+/**
+ * Studies uploading at once. Every study used to start the moment it was
+ * queued, so a batch of 10+ meant dozens of init/complete calls and hundreds
+ * of chunk workers fighting over the same connections — the older uploads
+ * then timed out ("Network Error"). The rest now wait as "Queued" and start
+ * as soon as a slot frees up.
+ */
+const MAX_CONCURRENT_STUDIES = 3;
+/** How long a finished upload stays in the tray before it removes itself. */
+const DONE_LINGER_MS = 4000;
+
+/** Prefers the server's own message (e.g. "Study request already has a study uploaded") over axios' generic "Request failed with status code 400". */
+const describeUploadError = (err: unknown): string => {
+  if (axios.isAxiosError(err)) {
+    const serverMessage = err.response?.data?.message;
+    if (typeof serverMessage === 'string' && serverMessage) return serverMessage;
+    if (Array.isArray(serverMessage) && serverMessage.length) return serverMessage.join(', ');
+  }
+  return err instanceof Error ? err.message : 'Upload failed';
+};
 
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -28,6 +61,11 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Mirrors IndexedDB in memory so the hot chunk-upload loop below doesn't
   // need a DB round-trip per chunk just to read back its own record.
   const recordsRef = useRef<Map<string, PersistedUpload>>(new Map());
+  // One limiter per provider (not module-level) so a stuck request in one
+  // provider instance can never starve another.
+  const chunkLimiter = useRef(createLimiter(MAX_CONCURRENT_CHUNKS));
+  // Caps how many whole studies upload at once; the rest stay "queued".
+  const studyLimiter = useRef(createLimiter(MAX_CONCURRENT_STUDIES));
 
   const updateItem = useCallback((id: string, patch: Partial<UploadItem>) => {
     setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
@@ -37,9 +75,10 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const record = recordsRef.current.get(id);
     if (!record) return;
 
-    updateItem(id, { status: 'uploading', error: undefined });
+    updateItem(id, { status: 'queued', error: undefined });
 
-    (async () => {
+    studyLimiter.current(async () => {
+      updateItem(id, { status: 'uploading' });
       await ensureFreshToken();
 
       let { uploadId, chunkSize } = record;
@@ -69,17 +108,65 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       const plan = buildChunkPlan(record.files, chunkSize);
-      for (let i = record.completedChunks; i < plan.length; i++) {
-        const { fileIndex, chunkIndex, totalChunksForFile } = plan[i];
+      const total = plan.length;
+
+      // Chunks finish out of order, but the persisted resume point must be a
+      // CONTIGUOUS prefix ("everything before this index is uploaded"), so it
+      // advances only across an unbroken run of completed chunks.
+      const done = new Uint8Array(total).fill(1, 0, record.completedChunks);
+      let doneCount = record.completedChunks;
+      let prefix = record.completedChunks;
+      let nextIndex = record.completedChunks;
+      let failure: unknown = null;
+      let lastPersistAt = 0;
+      let persistChain: Promise<void> = Promise.resolve();
+
+      const persistPrefix = (force: boolean) => {
+        if (prefix === record.completedChunks) return;
+        if (!force && Date.now() - lastPersistAt < PERSIST_INTERVAL_MS) return;
+        lastPersistAt = Date.now();
+        record.completedChunks = prefix;
+        const saved = prefix;
+        // Serialized so an older value can never overwrite a newer one.
+        persistChain = persistChain
+          .then(() => updateUploadRecord(id, { completedChunks: saved }))
+          .catch(() => {
+            /* best-effort: a missed save only means re-sending a few chunks on resume */
+          });
+      };
+
+      const sendChunk = async (index: number) => {
+        const { fileIndex, chunkIndex, totalChunksForFile } = plan[index];
         const file = record.files[fileIndex];
         const blob = file.slice(chunkIndex * chunkSize, Math.min((chunkIndex + 1) * chunkSize, file.size));
-
         await uploadChunk(uploadId, chunkIndex, file.name, totalChunksForFile, blob);
+      };
 
-        record.completedChunks = i + 1;
-        await updateUploadRecord(id, { completedChunks: record.completedChunks });
-        updateItem(id, { progress: Math.min(Math.round((record.completedChunks / plan.length) * 98), 98) });
-      }
+      const worker = async () => {
+        while (failure === null) {
+          const index = nextIndex++;
+          if (index >= total) return;
+          try {
+            await chunkLimiter.current(() => sendChunk(index));
+          } catch (err) {
+            failure ??= err; // stop every worker from taking more chunks
+            return;
+          }
+          done[index] = 1;
+          doneCount++;
+          while (prefix < total && done[prefix]) prefix++;
+          updateItem(id, { progress: Math.min(Math.round((doneCount / total) * 98), 98) });
+          persistPrefix(false);
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(MAX_CONCURRENT_CHUNKS, total - record.completedChunks) }, worker),
+      );
+      // Save the resume point even on failure, so "retry" continues from it.
+      persistPrefix(true);
+      await persistChain;
+      if (failure !== null) throw failure;
 
       const study = await completeChunkedUpload(uploadId);
       recordsRef.current.delete(id);
@@ -87,11 +174,16 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       updateItem(id, { status: 'processing', progress: 100 });
       setTimeout(() => {
         updateItem(id, { status: 'done', studyId: study.id });
+        // Finished cases leave the tray on their own — the tray should only
+        // ever show what is still uploading or needs attention (failed).
+        setTimeout(() => {
+          setUploads((prev) => prev.filter((u) => !(u.id === id && u.status === 'done')));
+        }, DONE_LINGER_MS);
       }, 1500);
-    })().catch((err) => {
+    }).catch((err) => {
       updateItem(id, {
         status: 'error',
-        error: err instanceof Error ? err.message : 'Upload failed',
+        error: describeUploadError(err),
       });
     });
   }, [updateItem]);
@@ -110,7 +202,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             progress: r.chunkSize
               ? Math.min(Math.round((r.completedChunks / buildChunkPlan(r.files, r.chunkSize).length) * 98), 98)
               : 0,
-            status: 'uploading' as const,
+            status: 'queued' as const,
           })),
         ]);
         records.forEach((r) => {
@@ -159,9 +251,19 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setUploads((prev) => prev.filter((u) => u.id !== id));
   }, []);
 
-  const clearCompleted = useCallback(() => {
-    setUploads((prev) => prev.filter((u) => u.status !== 'done' && u.status !== 'error'));
-  }, []);
+  const uploadsRef = useRef(uploads);
+uploadsRef.current = uploads;
+
+const clearCompleted = useCallback(() => {
+  // Failed items also need their saved record removed, or they resurrect on reload.
+  uploadsRef.current
+    .filter((u) => u.status === 'error')
+    .forEach((u) => {
+      recordsRef.current.delete(u.id);
+      deleteUploadRecord(u.id).catch(() => {});
+    });
+  setUploads((prev) => prev.filter((u) => u.status !== 'done' && u.status !== 'error'));
+}, []);
 
   const hasPendingUploads = uploads.some(
     (u) => u.status === 'queued' || u.status === 'uploading' || u.status === 'processing'

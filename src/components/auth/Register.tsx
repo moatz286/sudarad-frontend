@@ -322,7 +322,7 @@ const Register: React.FC = () => {
               ))}
             </div>
 
-            <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700">
+            <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-300">
               {formData.role === 'RADIOLOGIST'
                 ? t('auth:register.roleInfo.radiologist')
                 : formData.role === 'REGISTRAR'
@@ -743,7 +743,7 @@ const Register: React.FC = () => {
 
           <p className="text-center text-secondary-500 text-sm mt-6">
             {t('auth:register.alreadyHaveAccount')}{' '}
-            <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
+            <Link to="/login" className="text-blue-600 hover:text-blue-400 font-medium">
               {t('auth:register.signIn')}
             </Link>
           </p>

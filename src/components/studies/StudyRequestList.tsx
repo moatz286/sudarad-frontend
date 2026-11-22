@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { Plus, RefreshCw, FileText, UploadCloud, XCircle, Eye, Trash2, LoaderCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatDate } from '../../lib/formatters';
@@ -66,8 +67,15 @@ const StudyRequestList: React.FC = () => {
   // wider result set could otherwise land past the end of a narrower one.
   useEffect(() => { setPage(0); }, [filter]);
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleCancel = async (id: string) => {
-    if (!confirm(t('studies:requestList.confirmCancel'))) return;
+    const ok = await confirm({
+      title: t('common:confirm.cancelRequest.title'),
+      message: t('studies:requestList.confirmCancel'),
+      confirmLabel: t('common:confirm.cancelRequest.action'),
+    });
+    if (!ok) return;
     setCancelling(id);
     try {
       await cancelStudyRequest(id);
@@ -84,6 +92,7 @@ const StudyRequestList: React.FC = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+      {confirmDialog}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

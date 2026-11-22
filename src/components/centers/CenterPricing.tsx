@@ -212,7 +212,7 @@ const CenterPricing: React.FC = () => {
                                                             icon
                                                             size="xs"
                                                             onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
-                                                            className="text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                                                            className="text-blue-600 hover:text-blue-400 hover:bg-transparent"
                                                         >
                                                             <Edit2 size={18} />
                                                         </Button>
@@ -258,7 +258,7 @@ const CenterPricing: React.FC = () => {
                                                         icon
                                                         size="xs"
                                                         onClick={() => { setEditingId(item.id); setEditPrice(item.price); }}
-                                                        className="shrink-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                                                        className="shrink-0 text-blue-600 hover:text-blue-400 hover:bg-transparent"
                                                     >
                                                         <Edit2 size={18} />
                                                     </Button>

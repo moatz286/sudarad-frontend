@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantAuditEntry } from '../../api/accountant';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import { Filter, ChevronLeft, ChevronRight } from 'lucide-react';
 import Button from '../../components/common/Button';

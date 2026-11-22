@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Send, ChevronDown, ChevronUp, User, Clock, Paperclip, FileText, LoaderCircle } from 'lucide-react';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from '../../lib/dateTime';
+import { formatDistanceToNow } from 'date-fns';
 import { cn } from '../../lib/utils';
 import { dateFnsLocale } from '../../lib/formatters';
 import api from '../../api/axios';

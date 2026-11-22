@@ -25,7 +25,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   warning: 'bg-amber-600 hover:bg-amber-700 text-white',
   success: 'bg-emerald-600 hover:bg-emerald-700 text-white',
   info: 'bg-indigo-600 hover:bg-indigo-700 text-white',
-  link: 'text-blue-600 hover:text-blue-700 bg-transparent',
+  link: 'text-blue-600 hover:text-blue-400 bg-transparent',
 };
 
 // sm has no explicit font-size, matching the original (which never set one —
@@ -69,9 +69,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'sm', icon = false, loading = false, disabled, className, children, ...rest }, ref) => {
     const sizeClasses = variant === 'link' ? LINK_SIZE_CLASSES[size] : icon ? ICON_SIZE_CLASSES[size] : SIZE_CLASSES[size];
     // primary/secondary keep .btn-primary/.btn-secondary's own `transition-property:
-    // all` (e.g. their hover box-shadow animates too) — don't narrow it to
-    // transition-colors like the other variants, which have no such CSS class.
-    const transitionClass = variant === 'primary' || variant === 'secondary' ? '' : 'transition-colors';
+    // all` (e.g. their hover box-shadow animates too). The rest get `transition-all`
+    // too now rather than `transition-colors` — narrower would leave the new
+    // active:scale/brightness press feedback below snapping instead of easing.
+    const transitionClass = variant === 'primary' || variant === 'secondary' ? '' : 'transition-all duration-150';
     return (
       <button
         ref={ref}
@@ -81,7 +82,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           VARIANT_CLASSES[variant],
           sizeClasses,
           transitionClass,
+          // Pressed + keyboard-focus feedback, uniform across every variant —
+          // previously nothing acknowledged a click beyond the (already-visible)
+          // hover state, which read as unresponsive, especially on touch.
           'inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed',
+          'active:scale-[0.97] active:brightness-95 disabled:active:scale-100',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50',
           className,
         )}
         {...rest}

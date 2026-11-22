@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle, Trophy, X } from 'lucide-react';
 import { libraryApi } from '../../api/library';
-import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite } from '../../api/library';
-import { paymentsApi } from '../../api/payments';
+import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite, MindMapCase } from '../../api/library';
+import { paymentsApi, saveRadiologistWallet, initiateWalletVerification } from '../../api/payments';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import MindMapViewer from '../common/MindMapViewer';
 import type { MindMapNode } from '../common/MindMapBuilder';
@@ -48,7 +48,7 @@ const SubscriptionBanner: React.FC<{ sub: LibrarySubscription | null; onSubscrib
           variant="ghost"
           disabled={subscribing}
           onClick={() => onSubscribe('MONTHLY')}
-          className="bg-slate-100 text-blue-700 font-semibold text-sm hover:bg-blue-50 disabled:opacity-60"
+          className="bg-slate-100 text-blue-300 font-semibold text-sm hover:bg-blue-50 disabled:opacity-60"
         >
           {t('library.subscription.monthly')}
         </Button>
@@ -80,7 +80,7 @@ const PostCard: React.FC<{ post: LibraryPost }> = ({ post }) => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               {post.isPinned && (
-                <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">{t('library.posts.pinned')}</span>
+                <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-300 rounded-full font-medium">{t('library.posts.pinned')}</span>
               )}
               {post.category && (
                 <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-600 rounded-full">{post.category}</span>
@@ -294,13 +294,13 @@ const QuizQuestionView: React.FC<{
 }> = ({ question, index, total, selectedOptionId, onSelect, onNext }) => {
   const { t } = useTranslation('teaching');
   const answered = selectedOptionId !== null;
-  const difficultyClass = DIFFICULTY_CLASSES[question.difficulty] ?? 'bg-slate-100 text-slate-500';
+  const difficultyClass = DIFFICULTY_CLASSES[question.difficulty] ?? 'bg-gray-100 text-gray-500';
 
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs text-slate-400">{t('library.questions.progress', { current: index + 1, total })}</p>
-        <div className="h-1 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+        <p className="text-xs text-gray-400">{t('library.questions.progress', { current: index + 1, total })}</p>
+        <div className="h-1 bg-gray-200 rounded-full overflow-hidden mt-1.5">
           <div
             className="h-full bg-blue-500 transition-all"
             style={{ width: `${total === 0 ? 0 : (index / total) * 100}%` }}
@@ -312,14 +312,14 @@ const QuizQuestionView: React.FC<{
         <div className="flex flex-col gap-1 shrink-0">
           <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${difficultyClass}`}>{question.difficulty}</span>
           {question.tags.map(tag => (
-            <span key={tag} className="px-2 py-0.5 text-xs bg-slate-100 text-slate-500 rounded-full text-center">{tag}</span>
+            <span key={tag} className="px-2 py-0.5 text-xs bg-gray-100 text-gray-500 rounded-full text-center">{tag}</span>
           ))}
         </div>
         <div className="flex-1 min-w-0">
           {question.imageUrl && (
             <img src={question.imageUrl} alt="question" className="rounded-xl mb-3 max-h-48 object-cover w-full" />
           )}
-          <p className="font-medium text-slate-800 leading-snug">{question.question}</p>
+          <p className="font-medium text-gray-800 leading-snug">{question.question}</p>
         </div>
       </div>
 
@@ -335,12 +335,16 @@ const QuizQuestionView: React.FC<{
               onClick={() => onSelect(opt.id)}
               className={`w-full justify-start text-start py-3 border text-sm ${
                 !answered
-                  ? 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
+                  ? 'border-gray-200 text-gray-700 hover:border-sky-400 hover:bg-gray-50'
                   : optCorrect
                   ? 'border-green-400 bg-green-50 text-green-800 hover:bg-green-50'
+                  // text-red-700 is bright (app-wide dark-mode remap) and
+                  // unreadable on this white dialog's pale-red tint;
+                  // red-800 isn't remapped so it falls back to Tailwind's
+                  // real dark red, same as the (working) green-800 above.
                   : isSelected && !optCorrect
-                  ? 'border-red-400 bg-red-50 text-red-700 hover:bg-red-50'
-                  : 'border-slate-100 text-slate-400 hover:bg-transparent'
+                  ? 'border-red-400 bg-red-50 text-red-800 hover:bg-red-50'
+                  : 'border-gray-100 text-gray-400 hover:bg-transparent'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -357,7 +361,7 @@ const QuizQuestionView: React.FC<{
       </div>
 
       {answered && question.explanation && (
-        <div className="rounded-xl px-4 py-3 text-sm bg-slate-100 text-slate-600 leading-relaxed">
+        <div className="rounded-xl px-4 py-3 text-sm bg-gray-100 text-gray-600 leading-relaxed">
           {question.explanation}
         </div>
       )}
@@ -402,8 +406,8 @@ const QuizSessionModal: React.FC<{ topic: QuestionTopic; onClose: () => void }> 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ className: 'rounded-2xl' }}>
       <DialogTitle className="flex items-center justify-between gap-3 pb-1">
-        <span className="font-semibold truncate">{topic.category}</span>
-        <Button variant="ghost" icon size="sm" onClick={onClose} className="shrink-0">
+        <span className="font-semibold truncate text-gray-800">{topic.category}</span>
+        <Button variant="ghost" icon size="sm" onClick={onClose} className="shrink-0 text-gray-500 hover:bg-gray-100">
           <X size={18} />
         </Button>
       </DialogTitle>
@@ -411,8 +415,8 @@ const QuizSessionModal: React.FC<{ topic: QuestionTopic; onClose: () => void }> 
         {finished ? (
           <div className="text-center py-6">
             <Trophy size={48} className="mx-auto text-amber-500 mb-3" />
-            <p className="text-3xl font-extrabold text-slate-800">{correctCount} / {total}</p>
-            <p className="text-sm text-slate-500 mt-1">{t('library.questions.percentCorrect', { percent: pct })}</p>
+            <p className="text-3xl font-extrabold text-gray-800">{correctCount} / {total}</p>
+            <p className="text-sm text-gray-500 mt-1">{t('library.questions.percentCorrect', { percent: pct })}</p>
             <div className="flex items-center justify-center gap-3 mt-6">
               <Button variant="secondary" onClick={handleRetry}>{t('library.questions.retryTopic')}</Button>
               <Button variant="primary" onClick={onClose}>{t('library.questions.backToTopics')}</Button>
@@ -438,6 +442,15 @@ const QuizSessionModal: React.FC<{ topic: QuestionTopic; onClose: () => void }> 
 const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = ({ mindmap, isPremium }) => {
   const { t } = useTranslation('teaching');
   const [open, setOpen] = useState(false);
+  const [cases, setCases] = useState<MindMapCase[]>([]);
+
+  // Real cases a curator pinned to this map's nodes — loaded when it is opened.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    libraryApi.getMindMapCases(mindmap.id).then(c => { if (!cancelled) setCases(c); }).catch(() => { if (!cancelled) setCases([]); });
+    return () => { cancelled = true; };
+  }, [open, mindmap.id]);
 
   if (mindmap.isPremium && !isPremium) {
     return (
@@ -477,6 +490,7 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
         <MindMapViewer
           data={mindmap.data as unknown as MindMapNode}
           title={mindmap.title}
+          cases={cases}
           onClose={() => setOpen(false)}
         />
       )}
@@ -625,7 +639,10 @@ const LibraryPage: React.FC = () => {
           onClose={() => setPaymentPlan(null)}
           title={paymentPlan === 'MONTHLY' ? t('library.subscription.monthlySubscriptionTitle') : t('library.subscription.yearlySubscriptionTitle')}
           amountLabel={paymentPlan === 'MONTHLY' ? t('library.subscription.payMonthly') : t('library.subscription.payYearly')}
-          onInitiate={(accountId) => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan, accountId)}
+          askAccount={false}
+          onSaveWallet={saveRadiologistWallet}
+          onInitiateVerification={initiateWalletVerification}
+          onInitiate={() => paymentsApi.initiateLibrarySubscriptionPayment(paymentPlan)}
           onSuccess={handlePaymentSuccess}
         />
       )}

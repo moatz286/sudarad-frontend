@@ -69,11 +69,16 @@ export const useCollaboration = ({
     if (!consultationId) return;
     api.get(`/collaboration/consultations/${consultationId}/messages`)
       .then(res => {
-        const raw: { text: string; sentAt: string; senderId: string }[] = res.data ?? [];
+        // The backend stores each message as { text, sentAt, radiologistId, userId }
+        // (live broadcasts instead use senderId / senderUserId), so map both
+        // spellings — otherwise no history message can be attributed to anyone.
+        const raw: { text: string; sentAt: string; radiologistId?: string; userId?: string; senderId?: string }[] =
+          Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
         const history: CollaborationMessage[] = raw.map((m) => ({
           consultationId,
           message: { text: m.text, sentAt: m.sentAt },
-          senderId: m.senderId,
+          senderId: m.radiologistId ?? m.senderId ?? '',
+          senderUserId: m.userId,
         }));
         setMessages(history);
       })

@@ -13,13 +13,17 @@ export type AdminPage =
   | 'monitor'
   | 'report'
   | 'audit'
-  | 'support';
+  | 'support'
+  | 'billing'
+  | 'rates';
 
 /** Allow-list of admin pages each sub-admin role can access; `SUPER_ADMIN` gets everything a full `SYSTEM_ADMIN` gets. */
 const ROLE_PAGES: Record<string, AdminPage[]> = {
-  SUPER_ADMIN:     ['dashboard', 'users', 'centers', 'radiologists', 'pricing', 'library', 'monitor', 'report', 'audit', 'support'],
+  SUPER_ADMIN:     ['dashboard', 'users', 'centers', 'radiologists', 'pricing', 'library', 'monitor', 'report', 'audit', 'support', 'billing', 'rates'],
   RAD_MANAGER:     ['dashboard', 'users', 'centers', 'radiologists'],
-  LIBRARY_MANAGER: ['dashboard', 'library'],
+  // Library only: the backend refuses a LIBRARY_MANAGER everything outside the
+  // teaching library (RolesGuard admin scope), so the dashboard's stats would 403.
+  LIBRARY_MANAGER: ['library'],
   REPORTS_VIEWER:  ['dashboard', 'report', 'audit'],
 };
 

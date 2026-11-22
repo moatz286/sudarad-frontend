@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, Send, AlertCircle, User, Mail, MessageSquare, Stethoscope, Paperclip, FileText, X, LoaderCircle, ImageIcon } from 'lucide-react';
 import { cn, getErrorMessage } from '../lib/utils';
 import { dateFnsLocale } from '../lib/formatters';
-import { format } from 'date-fns';
+import { format } from '../lib/dateTime';
 import Button from '../components/common/Button';
 
 // Public axios instance — no auth interceptor, no token injection.

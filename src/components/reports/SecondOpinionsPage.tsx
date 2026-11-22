@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
+import ReportPrivacyNotice from '../common/ReportPrivacyNotice';
 import {
   AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
@@ -10,7 +12,7 @@ import { getErrorMessage } from '../../lib/utils';
 import Button from '../common/Button';
 import { formatDate } from '../../lib/formatters';
 import PaymentOtpModal from '../common/PaymentOtpModal';
-import { paymentsApi } from '../../api/payments';
+import { paymentsApi, saveCenterWallet, initiateWalletVerification } from '../../api/payments';
 import {
   getAvailableSecondOpinions,
   getMySecondOpinions,
@@ -50,7 +52,7 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const { t } = useTranslation(['reports']);
   const map: Record<string, string> = {
     PENDING: 'bg-amber-100 text-amber-700',
-    ACCEPTED: 'bg-blue-100 text-blue-700',
+    ACCEPTED: 'bg-blue-100 text-blue-300',
     IN_PROGRESS: 'bg-indigo-100 text-indigo-700',
     COMPLETED: 'bg-green-100 text-green-700',
     REJECTED: 'bg-red-100 text-red-700',
@@ -181,9 +183,18 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) { setError(t('reports:secondOpinions.submitModal.contentRequired')); return; }
+    const ok = await confirm({
+      title: t('common:confirm.submitSecondOpinion.title'),
+      message: t('common:confirm.submitSecondOpinion.body'),
+      confirmLabel: t('common:confirm.submitSecondOpinion.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     setSubmitting(true);
     setError('');
     try {
@@ -204,6 +215,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      {confirmDialog}
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -223,6 +235,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <ReportPrivacyNotice />
           <div>
             <label htmlFor="so-report-content" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.contentLabel')} <span className="text-red-500">*</span></label>
             <textarea
@@ -396,8 +409,15 @@ const SOCard: React.FC<{
     finally { setActing(false); }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleCancel = async () => {
-    if (!confirm(t('reports:secondOpinions.cancelConfirm'))) return;
+    const ok = await confirm({
+      title: t('common:confirm.cancelSecondOpinion.title'),
+      message: t('reports:secondOpinions.cancelConfirm'),
+      confirmLabel: t('common:confirm.cancelSecondOpinion.action'),
+    });
+    if (!ok) return;
     setActing(true);
     try {
       await cancelSecondOpinion(so.id);
@@ -411,6 +431,7 @@ const SOCard: React.FC<{
 
   return (
     <>
+      {confirmDialog}
       <div className="card min-w-0 p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -458,7 +479,7 @@ const SOCard: React.FC<{
               variant="ghost"
               size="xs"
               onClick={() => setModal('respond')}
-              className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+              className="gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-300 hover:bg-blue-100"
             >
               <MessageSquarePlus size={13} /> {t('reports:secondOpinions.respond')}
             </Button>
@@ -549,7 +570,10 @@ const SOCard: React.FC<{
           onClose={() => setModal(null)}
           title={t('reports:secondOpinions.payModal.title')}
           amountLabel={t('reports:secondOpinions.payModal.amountLabel', { price: so.price })}
-          onInitiate={(accountId) => paymentsApi.initiateSecondOpinionPayment(so.id, accountId)}
+          askAccount={false}
+          onSaveWallet={saveCenterWallet}
+          onInitiateVerification={initiateWalletVerification}
+          onInitiate={() => paymentsApi.initiateSecondOpinionPayment(so.id)}
           onSuccess={() => { setModal(null); onAction(); }}
         />
       )}

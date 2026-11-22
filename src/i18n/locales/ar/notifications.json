@@ -36,5 +36,6 @@
   "deleteFailedCount_two": "تعذّر حذف تنبيهين.",
   "deleteFailedCount_few": "تعذّر حذف {{count}} تنبيهات.",
   "deleteFailedCount_many": "تعذّر حذف {{count}} تنبيهًا.",
-  "deleteFailedCount_other": "تعذّر حذف {{count}} تنبيه."
+  "deleteFailedCount_other": "تعذّر حذف {{count}} تنبيه.",
+  "openConsultation": "فتح الاستشارة"
 }

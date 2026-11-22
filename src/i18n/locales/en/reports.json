@@ -89,7 +89,10 @@
     "impressionPlaceholder": "Standard impression text...",
     "markDefault": "Mark as default template",
     "saveChanges": "Save Changes",
-    "createTemplate": "Create Template"
+    "createTemplate": "Create Template",
+    "uploadFile": "Upload from file",
+    "uploadHint": "Fill the template from a PDF, DOCX or TXT file",
+    "uploadFailed": "Could not read the template file."
   },
   "secondOpinionModal": {
     "title": "Request Second Opinion",
@@ -144,6 +147,7 @@
     "noFindings": "No findings recorded.",
     "impression": "Impression",
     "noImpression": "No impression recorded.",
+    "getTheApp": "Get the Sudarad app",
     "scanToView": "Scan to View Images",
     "loadingViewerQr": "Loading viewer QR…",
     "scanToContact": "Scan to contact radiologist",

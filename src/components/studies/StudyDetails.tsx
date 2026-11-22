@@ -10,10 +10,12 @@ import {
   Ban,
   CheckCircle2,
   Clock3,
+  Download,
   Edit2,
   Eye,
   EyeOff,
   FileText,
+  LoaderCircle,
   MessageSquare,
   Mic,
   MicOff,
@@ -24,6 +26,7 @@ import {
   Star,
   Stethoscope,
   Trash2,
+  Upload,
   Users,
   X,
   XCircle,
@@ -31,12 +34,14 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isToday, isYesterday } from '../../lib/dateTime';
 import type { Radiologist, ReleaseStatusInfo, Report, SpeechToTextState, Study } from '../../types';
+import { formatDictation, type DictationLang } from '../../utils/dictationCommands';
+import axios from 'axios';
 import api from '../../api/axios';
 import * as studiesApi from '../../api/studies';
 import * as reportsApi from '../../api/reports';
-import { getConsultUrl, listMyTemplates, createRegistrarReport, type SavedTemplate } from '../../api/reports';
+import { getConsultUrl, listMyTemplates, createMyTemplate, extractTemplateText, createRegistrarReport, type SavedTemplate } from '../../api/reports';
 import { useAuth } from '../../hooks/useAuth';
 import { cn, getErrorMessage } from '../../lib/utils';
 import { dateFnsLocale } from '../../lib/formatters';
@@ -44,6 +49,7 @@ import { getTemplatesForModality } from '../../lib/reportTemplates';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import { deleteStudy } from '../../api/studies';
 import { OHIFViewer } from '../common/OHIFViewer';
+import WeasisViewerButton from './WeasisViewerButton';
 import { useCollaboration } from '../../hooks/useCollaboration';
 import ReportPreviewModal from './ReportPreviewModal';
 import {
@@ -56,6 +62,7 @@ import {
 } from '../../api/collaboration';
 import type { Consultation } from '../../api/collaboration';
 import Button from '../common/Button';
+import ReportPrivacyNotice from '../common/ReportPrivacyNotice';
 import ConsentBadge from '../common/ConsentBadge';
 import { useConsentConfirmGate } from '../../hooks/useConsentConfirmGate';
 
@@ -67,6 +74,8 @@ declare global {
 }
 
 interface BrowserSpeechRecognitionEvent {
+  /** Lowest index in `results` that changed in this event. */
+  resultIndex: number;
   results: {
     [key: number]: {
       [key: number]: { transcript: string };
@@ -100,7 +109,7 @@ interface BrowserSpeechRecognition {
  * finished report.
  */
 const StudyDetails: React.FC = () => {
-  const { t } = useTranslation(['studies', 'common']);
+  const { t, i18n } = useTranslation(['studies', 'common']);
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -120,10 +129,15 @@ const StudyDetails: React.FC = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
+  const templateFileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingTemplate, setUploadingTemplate] = useState(false);
+  const [templateUploadError, setTemplateUploadError] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const downloadAbortRef = useRef<AbortController | null>(null);
   const [releaseStatus, setReleaseStatus] = useState<ReleaseStatusInfo | null>(null);
   const [releaseActionLoading, setReleaseActionLoading] = useState(false);
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
@@ -148,6 +162,17 @@ const StudyDetails: React.FC = () => {
     listening: false,
     transcript: '',
   });
+  // Dictation language follows the UI language by default; the radiologist can
+  // switch it (e.g. Arabic UI but English medical terms) with the EN/عربي toggle.
+  const [dictationLang, setDictationLang] = useState<DictationLang>(() =>
+    i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US',
+  );
+  // `speechState.transcript` is the raw engine text; voice commands ("full
+  // stop", "new line") are applied here, on the way out.
+  const dictationText = useMemo(
+    () => formatDictation(speechState.transcript, dictationLang),
+    [speechState.transcript, dictationLang],
+  );
 
   const [bookmarkId, setBookmarkId] = useState<string | null>(null);
   const [showBookmarkModal, setShowBookmarkModal] = useState(false);
@@ -157,8 +182,23 @@ const StudyDetails: React.FC = () => {
   const [studyConsultUrl, setStudyConsultUrl] = useState<string | undefined>();
 
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  /** Language the recognition instance should use (read when it is created). */
+  const dictationLangRef = useRef<DictationLang>(dictationLang);
+  // Dictation bookkeeping (see the speech effect below).
+  /** True from Start until the user presses Stop — engines also end on their own after silence. */
+  const wantListeningRef = useRef(false);
+  /** Text the engine has committed (isFinal). */
+  const finalTranscriptRef = useRef('');
+  /** The in-progress guess; replaced (never appended) on every update. */
+  const interimTranscriptRef = useRef('');
+  /** Whether the current recognition session produced any result yet. */
+  const gotResultRef = useRef(false);
+  /** Consecutive sessions that ended without any speech (stops the auto-restart loop). */
+  const idleRestartsRef = useRef(0);
   const isRadiologist = user?.role === 'RADIOLOGIST';
   const isRegistrar = user?.role === 'REGISTRAR';
+  /** Radiologists and registrars never see the study's total price — only their own share of it. */
+  const seesShareOnly = isRadiologist || isRegistrar;
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
 
   // Join the selected consultation's socket room (or nothing if none selected)
@@ -209,38 +249,105 @@ const StudyDetails: React.FC = () => {
     }
 
     const recognition = new SpeechRecognitionConstructor();
-    recognition.continuous = true;
+    // Android Chrome's continuous mode is unreliable: every interim update shows
+    // up as a separate result entry and finals can repeat. So on Android we run
+    // one utterance per session (a single result entry) and restart ourselves in
+    // `onend` — see the auto-restart below. Desktop keeps true continuous mode.
+    const isAndroid = /android/i.test(navigator.userAgent);
+    recognition.continuous = !isAndroid;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    recognition.lang = dictationLangRef.current;
 
-    recognition.onstart = () =>
+    // The transcript is final text + the current interim guess. It must NOT be
+    // rebuilt by concatenating every `event.results[i]`: on Android Chrome each
+    // interim update arrives as a *new* result entry (a longer version of the
+    // same phrase), so concatenating them repeats the phrase over and over
+    // with no spaces ("therethere isthere is only...").
+    const publish = () => {
+      const text = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`.trim();
+      setSpeechState((prev) => ({ ...prev, supported: true, transcript: text }));
+    };
+
+    // Keep any unfinished interim text if the engine stops before finalizing it.
+    const commitInterim = () => {
+      if (!interimTranscriptRef.current) return;
+      finalTranscriptRef.current = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`.trim();
+      interimTranscriptRef.current = '';
+      publish();
+    };
+
+    recognition.onstart = () => {
+      gotResultRef.current = false;
       setSpeechState((prev) => ({ ...prev, supported: true, listening: true, error: undefined }));
-    recognition.onend = () =>
+    };
+
+    recognition.onend = () => {
+      commitInterim();
+
+      // Several silent sessions in a row → the user walked away; stop instead
+      // of looping (and beeping on Android) forever.
+      idleRestartsRef.current = gotResultRef.current ? 0 : idleRestartsRef.current + 1;
+      if (idleRestartsRef.current >= 3) wantListeningRef.current = false;
+
+      // Browsers end a session by themselves after a pause; keep dictating
+      // unless the user pressed Stop (or an error cleared the flag).
+      if (wantListeningRef.current) {
+        setTimeout(() => {
+          if (!wantListeningRef.current) return;
+          try {
+            recognition.start();
+          } catch {
+            wantListeningRef.current = false;
+            setSpeechState((prev) => ({ ...prev, supported: true, listening: false }));
+          }
+        }, isAndroid ? 300 : 150);
+        return;
+      }
       setSpeechState((prev) => ({ ...prev, supported: true, listening: false }));
-    recognition.onerror = (event) =>
+    };
+
+    recognition.onerror = (event) => {
+      // Silence and restarts are routine — onend handles them.
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
+      wantListeningRef.current = false;
       setSpeechState((prev) => ({
         ...prev,
         supported: true,
         listening: false,
         error: event.error || t('studies:details.speechFailed'),
       }));
+    };
+
     recognition.onresult = (event) => {
-      let transcript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
+      gotResultRef.current = true;
+      idleRestartsRef.current = 0;
+      // Only look at what changed: finals are committed once, and the last
+      // non-final entry is the current interim guess (replaced, not appended).
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const text = result[0].transcript.trim();
+        if (result.isFinal) {
+          if (text) finalTranscriptRef.current = `${finalTranscriptRef.current} ${text}`.trim();
+          interim = '';
+        } else {
+          interim = text;
+        }
       }
-      setSpeechState((prev) => ({ ...prev, supported: true, transcript: transcript.trim() }));
+      interimTranscriptRef.current = interim;
+      publish();
     };
 
     speechRecognitionRef.current = recognition;
     setSpeechState((prev) => ({ ...prev, supported: true, error: undefined }));
 
     return () => {
+      wantListeningRef.current = false;
       recognition.stop();
       speechRecognitionRef.current = null;
     };
     // Runs once on mount to set up the recognition instance — intentionally
-    // not re-run on language change.
+    // not re-run on language change (see handleChangeDictationLang).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -418,6 +525,27 @@ const StudyDetails: React.FC = () => {
     }
   };
 
+  const handleDownloadForDesktop = async () => {
+    if (!study?.id || !study.studyInstanceUID) return;
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
+    setDownloadProgress(0);
+    try {
+      await studiesApi.downloadStudyForDesktopViewer(study.id, study.studyInstanceUID, setDownloadProgress, controller.signal);
+    } catch (err) {
+      if (!axios.isCancel(err)) {
+        toast.error(getErrorMessage(err, t('studies:details.failedToDownloadForDesktop')));
+      }
+    } finally {
+      downloadAbortRef.current = null;
+      setDownloadProgress(null);
+    }
+  };
+
+  const handleCancelDownload = () => {
+    downloadAbortRef.current?.abort();
+  };
+
   const handleRelease = async () => {
     if (!study?.id) return;
     setReleaseActionLoading(true);
@@ -470,6 +598,29 @@ const StudyDetails: React.FC = () => {
     }
   };
 
+  // Upload a PDF/DOCX/TXT report template: the server extracts its text, which
+  // becomes a saved template (so it shows up in "My templates") and pre-fills
+  // the report body.
+  const handleTemplateFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !study) return;
+    setUploadingTemplate(true);
+    setTemplateUploadError('');
+    try {
+      const { text } = await extractTemplateText(file);
+      const title = file.name.replace(/\.[^.]+$/, '') || file.name;
+      const created = await createMyTemplate({ title, modality: study.modality, content: text });
+      setSavedTemplates((prev) => [created, ...prev]);
+      setSelectedTemplateId(`saved:${created.id}`);
+      setReportContent(text);
+    } catch (err) {
+      setTemplateUploadError(getErrorMessage(err, t('studies:details.templateUploadFailed')));
+    } finally {
+      setUploadingTemplate(false);
+    }
+  };
+
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
     if (templateId.startsWith('saved:')) {
@@ -489,16 +640,36 @@ const StudyDetails: React.FC = () => {
   };
 
   const handleToggleSpeech = () => {
-    if (!speechRecognitionRef.current || !speechState.supported) return;
+    const recognition = speechRecognitionRef.current;
+    if (!recognition || !speechState.supported) return;
     if (speechState.listening) {
-      speechRecognitionRef.current.stop();
+      wantListeningRef.current = false;
+      recognition.stop();
     } else {
-      speechRecognitionRef.current.start();
+      wantListeningRef.current = true;
+      idleRestartsRef.current = 0;
+      try {
+        recognition.start();
+      } catch {
+        /* already running */
+      }
     }
   };
 
+  const handleChangeDictationLang = (lang: DictationLang) => {
+    if (lang === dictationLang) return;
+    setDictationLang(lang);
+    dictationLangRef.current = lang;
+    const recognition = speechRecognitionRef.current;
+    if (!recognition) return;
+    recognition.lang = lang;
+    // A running session keeps its old language: stop it and let `onend`'s
+    // auto-restart (wantListeningRef stays true) pick the new language up.
+    if (speechState.listening) recognition.stop();
+  };
+
   const appendTranscript = (target: 'content' | 'impression') => {
-    const text = speechState.transcript.trim();
+    const text = dictationText.trim();
     if (!text) return;
     if (target === 'content') {
       setReportContent((prev) => `${prev}${prev ? '\n\n' : ''}${text}`.trim());
@@ -508,6 +679,8 @@ const StudyDetails: React.FC = () => {
   };
 
   const handleClearTranscript = () => {
+    finalTranscriptRef.current = '';
+    interimTranscriptRef.current = '';
     setSpeechState((prev) => ({
       ...prev,
       transcript: '',
@@ -712,6 +885,11 @@ const StudyDetails: React.FC = () => {
   };
 
 
+  // The backend computes the caller's share (it knows the discount and the
+  // radiologist/registrar revenue-share percentage) and sends it as `myShare`.
+  // Until it does, share-only roles see no amount — never fall back to `study.price`.
+  const myShare = study.myShare;
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       {/* Header */}
@@ -890,7 +1068,7 @@ const StudyDetails: React.FC = () => {
       <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">{t('studies:details.caseSummary')}</p>
+            <p className="text-sm font-semibold text-blue-300">{t('studies:details.caseSummary')}</p>
             <p className="mt-1 text-secondary-700">
               {t('studies:details.caseSummaryText', {
                 patientName: study.patientName,
@@ -942,6 +1120,22 @@ const StudyDetails: React.FC = () => {
                 <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientId')}</p>
                 <p className="mt-2 text-sm text-secondary-900">{study.patientId}</p>
               </div>
+              {study.patientIdType && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.patientIdType')}</p>
+                  <p className="mt-2 text-sm text-secondary-900">
+                    {study.patientIdType === 'NATIONAL_ID' && t('studies:details.idTypeNationalId')}
+                    {study.patientIdType === 'PASSPORT' && t('studies:details.idTypePassport')}
+                    {study.patientIdType === 'GUARDIAN_ID' && t('studies:details.idTypeGuardianId')}
+                  </p>
+                </div>
+              )}
+              {study.patientIdType === 'GUARDIAN_ID' && study.guardianRelationship && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.guardianRelationship')}</p>
+                  <p className="mt-2 text-sm text-secondary-900">{study.guardianRelationship}</p>
+                </div>
+              )}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-secondary-500">{t('studies:details.ageGender')}</p>
                 <p className="mt-2 text-sm text-secondary-900">
@@ -970,13 +1164,90 @@ const StudyDetails: React.FC = () => {
             </div>
           </div>
 
+          {/* Linked scans */}
+          {((study.linkedTo) || (study.linkedStudies && study.linkedStudies.length > 0)) && (
+            <div className="card p-6 space-y-3">
+              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.linkedScans')}</h2>
+              <p className="text-sm text-secondary-500">{t('studies:details.linkedScansHint')}</p>
+              {study.linkedTo && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
+                  <p className="font-medium text-amber-800">{t('studies:details.mainStudy')}</p>
+                  <p className="mt-0.5 text-amber-700">
+                    {study.linkedTo.modality}
+                    {study.linkedTo.modalitySubtype ? ` / ${study.linkedTo.modalitySubtype}` : ''}
+                    {study.linkedTo.description ? ` · ${study.linkedTo.description}` : ''}
+                  </p>
+                </div>
+              )}
+              {study.linkedStudies && study.linkedStudies.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-secondary-400">{t('studies:details.followUpScans')}</p>
+                  {study.linkedStudies.map((linked) => (
+                    <div key={linked.id} className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-sm">
+                      <span className="text-blue-800">
+                        {linked.modality}
+                        {linked.modalitySubtype ? ` / ${linked.modalitySubtype}` : ''}
+                        {linked.description ? ` · ${linked.description}` : ''}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        linked.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                        linked.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' :
+                        'bg-secondary-100 text-secondary-600'
+                      }`}>{linked.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* DICOM Viewer */}
           <div className="card p-6">
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.dicomViewer')}</h2>
-              <p className="mt-1 text-sm text-secondary-500">
-                {t('studies:details.dicomViewerHint')}
-              </p>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-secondary-900">{t('studies:details.dicomViewer')}</h2>
+                <p className="mt-1 text-sm text-secondary-500">
+                  {t('studies:details.dicomViewerHint')}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {study.studyInstanceUID && (
+                  <WeasisViewerButton studyInstanceUID={study.studyInstanceUID} />
+                )}
+                <Button
+                  variant="secondary"
+                  onClick={handleDownloadForDesktop}
+                  disabled={downloadProgress !== null}
+                  className="relative gap-1.5 overflow-hidden text-sm"
+                  title={t('studies:details.downloadForDesktopHint')}
+                >
+                  {downloadProgress !== null && (
+                    <span
+                      className="absolute inset-y-0 inset-s-0 bg-blue-500/20 transition-[width] duration-200"
+                      style={{ width: `${downloadProgress}%` }}
+                    />
+                  )}
+                  <span className="relative flex items-center gap-1.5">
+                    <Download size={15} />
+                    {downloadProgress !== null
+                      ? t('studies:details.downloadingPercent', { percent: downloadProgress })
+                      : t('studies:details.downloadForDesktop')}
+                  </span>
+                </Button>
+                {downloadProgress !== null && (
+                  <Button
+                    variant="ghost"
+                    icon
+                    size="sm"
+                    onClick={handleCancelDownload}
+                    title={t('studies:details.cancelDownload')}
+                    aria-label={t('studies:details.cancelDownload')}
+                    className="text-secondary-500 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X size={15} />
+                  </Button>
+                )}
+              </div>
             </div>
             <OHIFViewer studyId={study.id} />
           </div>
@@ -1024,6 +1295,27 @@ const StudyDetails: React.FC = () => {
                       ))}
                     </optgroup>
                   </select>
+                  <input
+                    ref={templateFileInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                    className="hidden"
+                    onChange={handleTemplateFileUpload}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => templateFileInputRef.current?.click()}
+                    disabled={uploadingTemplate}
+                    title={t('studies:details.uploadTemplateHint')}
+                    className="gap-1 border border-secondary-200 whitespace-nowrap"
+                  >
+                    {uploadingTemplate ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span className="text-sm">{t('studies:details.uploadTemplate')}</span>
+                  </Button>
+                  {templateUploadError && (
+                    <span role="alert" className="text-xs text-red-600">{templateUploadError}</span>
+                  )}
                 </div>
               </div>
 
@@ -1064,17 +1356,52 @@ const StudyDetails: React.FC = () => {
                       <Trash2 size={16} />
                       {t('studies:details.clear')}
                     </Button>
+                    <div
+                      role="group"
+                      aria-label={t('studies:details.dictationLanguage')}
+                      className="inline-flex gap-1"
+                    >
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={dictationLang === 'en-US' ? 'primary' : 'secondary'}
+                        aria-pressed={dictationLang === 'en-US'}
+                        onClick={() => handleChangeDictationLang('en-US')}
+                        disabled={!speechState.supported}
+                      >
+                        EN
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={dictationLang === 'ar-SA' ? 'primary' : 'secondary'}
+                        aria-pressed={dictationLang === 'ar-SA'}
+                        onClick={() => handleChangeDictationLang('ar-SA')}
+                        disabled={!speechState.supported}
+                      >
+                        عربي
+                      </Button>
+                    </div>
                   </div>
                 </div>
+
+                <p className="mt-2 text-xs text-secondary-500">
+                  {dictationLang === 'ar-SA'
+                    ? t('studies:details.dictationCommandsHintAr')
+                    : t('studies:details.dictationCommandsHintEn')}
+                </p>
 
                 {speechState.error && (
                   <p className="mt-3 text-xs text-red-600">{speechState.error}</p>
                 )}
 
-                {speechState.transcript && (
+                {dictationText && (
                   <div className="mt-3 space-y-3">
-                    <div className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap">
-                      {speechState.transcript}
+                    <div
+                      dir="auto"
+                      className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 text-xs text-secondary-700 whitespace-pre-wrap"
+                    >
+                      {dictationText}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary"
@@ -1095,6 +1422,8 @@ const StudyDetails: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              <ReportPrivacyNotice />
 
               {/* Report Content */}
               <div className="space-y-1">
@@ -1242,10 +1571,19 @@ const StudyDetails: React.FC = () => {
                 <p className="text-sm text-[#cbd5e1]">{t('studies:details.center')}</p>
                 <p className="mt-1 font-medium text-white">{study.center.name}</p>
               </div>
-              <div>
-                <p className="text-sm text-[#cbd5e1]">{t('studies:details.price')}</p>
-                <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
-              </div>
+              {seesShareOnly ? (
+                myShare != null && (
+                  <div>
+                    <p className="text-sm text-[#cbd5e1]">{t('studies:details.yourShare', 'Your share')}</p>
+                    <p className="mt-1 text-2xl font-bold text-white">SDG {myShare}</p>
+                  </div>
+                )
+              ) : (
+                <div>
+                  <p className="text-sm text-[#cbd5e1]">{t('studies:details.price')}</p>
+                  <p className="mt-1 text-2xl font-bold text-white">SDG {study.price}</p>
+                </div>
+              )}
               <div>
                 <p className="text-sm text-[#cbd5e1]">{t('studies:details.reports')}</p>
                 <p className="mt-1 font-medium text-white">{reports.length}</p>
@@ -1440,7 +1778,7 @@ const StudyDetails: React.FC = () => {
                                           ? 'bg-secondary-100 text-secondary-500'
                                           : pendingAcceptance
                                           ? 'bg-orange-100 text-orange-700'
-                                          : 'bg-blue-100 text-blue-700'
+                                          : 'bg-blue-100 text-blue-300'
                                       )}>
                                         {c.isResolved ? t('studies:details.resolved') : pendingAcceptance ? t('studies:details.pending') : t('studies:details.active')}
                                       </span>
@@ -1512,7 +1850,7 @@ const StudyDetails: React.FC = () => {
                               'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold',
                               activeConsultation.isResolved
                                 ? 'bg-secondary-100 text-secondary-500'
-                                : 'bg-blue-100 text-blue-700'
+                                : 'bg-blue-100 text-blue-300'
                             )}>
                               {activeConsultation.isResolved ? t('studies:details.resolved') : t('studies:details.active')}
                             </span>
@@ -1870,6 +2208,27 @@ const StudyDetails: React.FC = () => {
                     ))}
                   </optgroup>
                 </select>
+                  <input
+                    ref={templateFileInputRef}
+                    type="file"
+                    accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                    className="hidden"
+                    onChange={handleTemplateFileUpload}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => templateFileInputRef.current?.click()}
+                    disabled={uploadingTemplate}
+                    title={t('studies:details.uploadTemplateHint')}
+                    className="gap-1 border border-secondary-200 whitespace-nowrap"
+                  >
+                    {uploadingTemplate ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span className="text-sm">{t('studies:details.uploadTemplate')}</span>
+                  </Button>
+                  {templateUploadError && (
+                    <span role="alert" className="text-xs text-red-600">{templateUploadError}</span>
+                  )}
 
                 {selectedTemplate && (
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

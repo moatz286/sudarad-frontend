@@ -11,6 +11,8 @@ describe('canAccessPage', () => {
   it('restricts a sub-admin role to its own allow-list', () => {
     expect(canAccessPage('library', 'SYSTEM_ADMIN', 'LIBRARY_MANAGER')).toBe(true);
     expect(canAccessPage('users', 'SYSTEM_ADMIN', 'LIBRARY_MANAGER')).toBe(false);
+    // The dashboard calls admin stats the backend refuses a library manager.
+    expect(canAccessPage('dashboard', 'SYSTEM_ADMIN', 'LIBRARY_MANAGER')).toBe(false);
 
     expect(canAccessPage('report', 'SYSTEM_ADMIN', 'REPORTS_VIEWER')).toBe(true);
     expect(canAccessPage('library', 'SYSTEM_ADMIN', 'REPORTS_VIEWER')).toBe(false);

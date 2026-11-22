@@ -37,7 +37,7 @@ describe('paymentsApi', () => {
     it('unwraps a { data } envelope', async () => {
       mock.onPost('/payments/study/initiate').reply(200, { data: payment });
 
-      const result = await paymentsApi.initiateStudyPayment('study-1', 'acct-1');
+      const result = await paymentsApi.initiateStudyPayment('study-1');
 
       expect(result).toEqual(payment);
     });
@@ -45,7 +45,7 @@ describe('paymentsApi', () => {
     it('returns the bare payload when there is no data wrapper', async () => {
       mock.onPost('/payments/study/initiate').reply(200, payment);
 
-      const result = await paymentsApi.initiateStudyPayment('study-1', 'acct-1');
+      const result = await paymentsApi.initiateStudyPayment('study-1');
 
       expect(result).toEqual(payment);
     });
@@ -53,33 +53,33 @@ describe('paymentsApi', () => {
 
   it('initiateStudyPayment POSTs studyId and accountId to /payments/study/initiate', async () => {
     mock.onPost('/payments/study/initiate').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ studyId: 'study-1', accountId: 'acct-1' });
+      expect(JSON.parse(config.data)).toEqual({ studyId: 'study-1' });
       return [200, { data: payment }];
     });
 
-    const result = await paymentsApi.initiateStudyPayment('study-1', 'acct-1');
+    const result = await paymentsApi.initiateStudyPayment('study-1');
 
     expect(result).toEqual(payment);
   });
 
-  it('initiateSecondOpinionPayment POSTs secondOpinionId and accountId to /payments/second-opinion/initiate', async () => {
+  it('initiateSecondOpinionPayment POSTs only the secondOpinionId to /payments/second-opinion/initiate', async () => {
     mock.onPost('/payments/second-opinion/initiate').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ secondOpinionId: 'so-1', accountId: 'acct-1' });
+      expect(JSON.parse(config.data)).toEqual({ secondOpinionId: 'so-1' });
       return [200, { data: { ...payment, purpose: 'SECOND_OPINION_FEE', secondOpinionId: 'so-1', studyId: null } }];
     });
 
-    const result = await paymentsApi.initiateSecondOpinionPayment('so-1', 'acct-1');
+    const result = await paymentsApi.initiateSecondOpinionPayment('so-1');
 
     expect(result.purpose).toBe('SECOND_OPINION_FEE');
   });
 
-  it('initiateLibrarySubscriptionPayment POSTs plan and accountId to /payments/library-subscription/initiate', async () => {
+  it('initiateLibrarySubscriptionPayment POSTs only the plan (the saved wallet is used) to /payments/library-subscription/initiate', async () => {
     mock.onPost('/payments/library-subscription/initiate').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ plan: 'YEARLY', accountId: 'acct-1' });
+      expect(JSON.parse(config.data)).toEqual({ plan: 'YEARLY' });
       return [200, { data: { ...payment, purpose: 'LIBRARY_SUBSCRIPTION', plan: 'YEARLY', studyId: null } }];
     });
 
-    const result = await paymentsApi.initiateLibrarySubscriptionPayment('YEARLY', 'acct-1');
+    const result = await paymentsApi.initiateLibrarySubscriptionPayment('YEARLY');
 
     expect(result.plan).toBe('YEARLY');
   });

@@ -20,7 +20,8 @@
     "back": "Back",
     "next": "Next",
     "viewDetails": "View Details",
-    "skipForNow": "Skip for now"
+    "skipForNow": "Skip for now",
+    "retry": "Retry"
   },
   "language": {
     "label": "Language",
@@ -59,6 +60,10 @@
     "userManagement": "User Management",
     "medicalCenters": "Medical Centers",
     "pricingApproval": "Pricing Approval",
+    "billing": "Billing",
+    "centerBilling": "Center Billing",
+    "radiologistRates": "Radiologist Rates",
+    "room": "Room",
     "systemMonitor": "System Monitor",
     "auditLogs": "Audit Logs",
     "auditLog": "Audit Log",
@@ -141,5 +146,64 @@
       "supportAgent": "Support Agent",
       "fallback": "User"
     }
+  },
+  "loading": "Loading…",
+  "clear": "Clear",
+  "confirm": {
+    "verifyCenter": {
+      "title": "Verify center",
+      "body": "Mark {{name}} as verified? Verified centers appear on the public map.",
+      "action": "Verify center"
+    },
+    "verifyRadiologist": {
+      "title": "Verify radiologist",
+      "body": "Mark {{name}} as verified? Check their license and certificate first.",
+      "action": "Verify radiologist"
+    },
+    "deactivateUser": {
+      "title": "Deactivate user",
+      "body": "Deactivate {{name}}? They will be signed out and unable to log in until you reactivate them.",
+      "action": "Deactivate"
+    },
+    "reactivateUser": {
+      "title": "Reactivate user",
+      "body": "Reactivate {{name}}? They will be able to log in again.",
+      "action": "Reactivate"
+    },
+    "approvePlan": {
+      "title": "Approve payment plan",
+      "body": "Approve {{name}}'s request to be billed every {{days}} days? From now on their cases are charged to a balance instead of being paid one by one.",
+      "action": "Approve plan"
+    },
+    "approveReport": {
+      "title": "Approve report",
+      "body": "Approve this report? The study is marked completed and your approval is recorded.",
+      "action": "Approve report"
+    },
+    "submitReport": {
+      "title": "Submit report",
+      "body": "Submit this report? It is finalized and sent to the center, and the study is marked completed.",
+      "action": "Submit report"
+    },
+    "submitSecondOpinion": {
+      "title": "Submit second opinion",
+      "body": "Submit your second opinion? It is sent to the requesting center.",
+      "action": "Submit opinion"
+    },
+    "cancelSecondOpinion": {
+      "title": "Cancel second opinion",
+      "action": "Cancel request"
+    },
+    "cancelRequest": {
+      "title": "Cancel study request",
+      "action": "Cancel request"
+    },
+    "removeRegistrar": {
+      "title": "Remove registrar",
+      "action": "Remove"
+    }
+  },
+  "reportPrivacy": {
+    "notice": "Don't write patient data in the report. Cases are identified by a reference number only — never type the patient's name, ID number, phone number or any other identifying detail in the findings or impression. Refer to \"the patient\" instead."
   }
 }

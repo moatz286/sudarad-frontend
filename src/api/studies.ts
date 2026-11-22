@@ -220,7 +220,6 @@ export const updateStudy = async (studyId: string, data: Partial<Study>): Promis
 
 /** Fetches a short-lived DICOM access token plus the viewer/DICOMweb endpoints needed to open a study in the OHIF-based viewer. `iframeViewerUrl`/`viewerToken` are for the embedded-iframe (postMessage) auth path; `viewerUrl`/`configUrl` are the self-contained, token-in-URL variant for contexts with no postMessage channel back to us (opening in a new tab, QR-code scans). */
 export const getStudyDicomToken = async (studyId: string): Promise<{
-  accessToken: string;
   studyInstanceUID: string;
   viewerUrl: string;
   configUrl: string;
@@ -235,6 +234,21 @@ export const getStudyDicomToken = async (studyId: string): Promise<{
   return extractData(response);
 };
 
+export interface WeasisLaunchLink {
+  launchUrl: string;
+  expiresAt: string;
+}
+
+/** Requests a one-time native Weasis launch URI for an authorized study. */
+export const getWeasisLaunchLink = async (
+  studyInstanceUID: string,
+): Promise<WeasisLaunchLink> => {
+  const response = await api.get('/dicom/weasis/launch-link', {
+    params: { studyInstanceUid: studyInstanceUID },
+  });
+  return extractData<WeasisLaunchLink>(response);
+};
+
 /** Fetches a URL (encoded as a QR code by the caller) that opens the study's viewer on another device — used to hand off viewing to e.g. a tablet at bedside. */
 export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   const response = await api.get(`/studies/${studyId}/viewer-qr`);
@@ -242,10 +256,65 @@ export const getViewerQrUrl = async (studyId: string): Promise<string> => {
   return data.url;
 };
 
+/**
+ * Downloads a study as a ZIP of raw .dcm files and saves it via the browser's
+ * normal download flow, for opening in a desktop viewer (e.g. RadiAnt) that
+ * has no WADO-RS support. There's no way to auto-launch the desktop app
+ * pointed at the saved file — browsers don't expose the download's local
+ * path to JS — so this is "download, then open manually" rather than a true
+ * one-click handoff.
+ */
+export const downloadStudyForDesktopViewer = async (
+  studyId: string,
+  studyInstanceUID: string,
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<void> => {
+  // The download response streams a ZIP whose final size isn't known until
+  // it finishes, so it can't carry a real Content-Length for onDownloadProgress
+  // to compute a percentage against. download-info's estimate (first
+  // instance's size × instance count) stands in for that — close enough in
+  // practice since instances within one study are near-identical in size —
+  // and progress is capped below 100% until the request actually completes,
+  // since the estimate can run a little ahead or behind the real total.
+  let estimatedTotalBytes: number | null = null;
+  try {
+    const infoResponse = await api.get(`/dicom/${studyId}/download-info`, { signal });
+    estimatedTotalBytes = extractData<{ estimatedTotalBytes: number | null }>(infoResponse).estimatedTotalBytes;
+  } catch (err) {
+    if (axios.isCancel(err)) throw err;
+    // No estimate — progress just won't be reported until completion.
+  }
+
+  const response = await api.get(`/dicom/${studyId}/download`, {
+    responseType: 'blob',
+    timeout: 300000,
+    signal,
+    onDownloadProgress: estimatedTotalBytes
+      ? (event) => {
+          const percent = Math.min(99, Math.round((event.loaded / estimatedTotalBytes!) * 100));
+          onProgress?.(percent);
+        }
+      : undefined,
+  });
+  onProgress?.(100);
+
+  const url = URL.createObjectURL(response.data as Blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${studyInstanceUID}.zip`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+
 /** Studies in the caller's own center with a finalized report awaiting release to the patient. */
-export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; total: number; page: number; limit: number }> => {
+export const getPendingRelease = async (page = 1, limit = 20): Promise<{ data: PendingReleaseItem[]; meta: StudyListMeta }> => {
   const response = await api.get('/studies/pending-release', { params: { page, limit } });
-  return extractData(response);
+  const data = extractData<PendingReleaseItem[]>(response);
+  const meta: StudyListMeta = response.data?.meta ?? { total: data.length, page, limit, totalPages: 1 };
+  return { data, meta };
 };
 
 export const getReleaseStatus = async (studyId: string): Promise<ReleaseStatusInfo> => {
@@ -277,3 +346,32 @@ export const revokeRelease = async (studyId: string, reason: string): Promise<Re
   return extractData(response);
 };
 
+
+/** Summary of an open study a follow-up scan can be attached to. */
+export interface FollowUpCandidate {
+  id: string;
+  studyInstanceUID: string;
+  modality: string;
+  modalitySubtype?: string;
+  description?: string;
+  status: string;
+  createdAt: string;
+}
+
+/**
+ * Lists the center's open studies for a given patient that a new scan could
+ * follow up (e.g. the same exam repeated with contrast). Pass the chosen
+ * study's id as `followUpOfStudyId` when creating the study request.
+ */
+export const getFollowUpCandidates = async (
+  patientId: string,
+): Promise<FollowUpCandidate[]> => {
+  const res = await api.get<{ data?: FollowUpCandidate[] } | FollowUpCandidate[]>(
+    '/studies/follow-up-candidates',
+    { params: { patientId } },
+  );
+  const body = res.data;
+  if (body && typeof body === 'object' && 'data' in body && Array.isArray(body.data))
+    return body.data;
+  return Array.isArray(body) ? body : [];
+};

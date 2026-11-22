@@ -18,7 +18,7 @@ import {
   FileText,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import CenterDetails from './CenterDetails';
 
@@ -328,7 +328,7 @@ const CenterManagement: React.FC = () => {
                         e.stopPropagation();
                         handleViewDetails(center.id);
                       }}
-                      className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                      className="text-blue-600 hover:text-blue-400 text-sm font-medium"
                     >
                       {t('common:actions.viewDetails')}
                     </Button>

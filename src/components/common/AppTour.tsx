@@ -248,7 +248,7 @@ const AppTour: React.FC<AppTourProps> = ({ steps, tourKey, onComplete, autoStart
               <div className="h-1 bg-gradient-to-r from-blue-500 to-blue-700" />
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                  <span className="text-xs font-semibold text-blue-400 bg-blue-50 px-2.5 py-1 rounded-full">
                     {t('tour.step', { current: step + 1, total: steps.length })}
                   </span>
                   <Button variant="link" onClick={finish} className="text-slate-400 hover:text-slate-600">

@@ -28,10 +28,13 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
     >
       <DialogTitle className="flex items-center gap-2 pb-2">
         <AlertTriangle className="text-red-500" size={24} />
-        <span className="text-xl font-semibold">Delete Study</span>
+        <span className="text-xl font-semibold text-gray-800">Delete Study</span>
       </DialogTitle>
       <DialogContent>
-        <p>
+        {/* No explicit color inherits the app's global (light-gray, meant
+            for the dark page background) body text color, which is
+            near-invisible against this white MUI dialog. */}
+        <p className="text-gray-800">
           Are you sure you want to delete the study for patient <strong className="font-semibold">{patientName}</strong>?
         </p>
         <p className="mt-2 text-sm text-red-600 bg-red-50 p-3 rounded-xl">

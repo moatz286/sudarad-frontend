@@ -6,6 +6,7 @@ export type ReportStatus = 'DRAFT' | 'FINAL' | 'AMENDED';
 export type ReleaseStatus = 'NOT_RELEASED' | 'RELEASED' | 'REVOKED';
 export type ReleasePolicy = 'MANUAL' | 'AUTO_ON_FINALIZE';
 export type ReportTemplateSectionType = 'clinical' | 'findings' | 'impression' | 'recommendation' | 'custom';
+export type PatientIdType = 'NATIONAL_ID' | 'PASSPORT' | 'GUARDIAN_ID';
 
 // types/index.ts or wherever your User type is defined
 export interface User {
@@ -47,6 +48,10 @@ export interface MedicalCenter {
   admin?: User;
   pricing?: CenterPricing[];
   contracts?: Contract[];
+  /** The center room's shared daily claim quota — null means uncapped. */
+  contractedDailyQuota?: number | null;
+  /** The center room's lead radiologist (Radiologist.id, not User.id) — null means unset. */
+  roomLeadRadiologistId?: string | null;
   _count?: {
     studies: number;
     contracts: number;
@@ -83,7 +88,7 @@ export interface Contract {
   center?: MedicalCenter;
   radiologist?: Radiologist;
   radiologistName?: string;
-  status?: 'active' | 'expired' | 'pending';
+  status?: 'PENDING' | 'ACCEPTED' | 'REJECTED';
 }
 
 export interface Radiologist {
@@ -140,13 +145,18 @@ export interface Study {
   patientName: string;
   patientAge?: number;
   patientGender?: string;
+  patientIdType?: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
   isTumorCase: boolean;
   isUrgent: boolean;
   status: StudyStatus;
+  /** What the center is billed. The API omits it for RADIOLOGIST and REGISTRAR callers — use `myShare` there. */
   price: number;
+  /** The caller's own share in SDG. Sent only to RADIOLOGIST (null for REGISTRAR until the registrar-share rule exists). */
+  myShare?: number | null;
   dicomPath: string;
   deadline: string;
   createdAt: string;
@@ -161,7 +171,15 @@ export interface Study {
   viewerMetadata?: DicomViewerMetadata;
   cancelledAt?: string | null;
   cancelledById?: string | null;
+  /** Main study this is a follow-up of (e.g. the same exam repeated with contrast). */
+  linkedTo?: { id: string; modality: string; modalitySubtype?: string; status: string; description?: string; createdAt: string } | null;
+  /** Follow-up scans that come with this study (same radiologist, same deadline). */
+  linkedStudies?: Array<{ id: string; modality: string; modalitySubtype?: string; status: string; description?: string; createdAt: string }>;
   cancelReason?: string | null;
+  /** Room-shift escalation: OWNER = reserved for the radiologist on shift, ROOM = open to the room's members only, null = ordinary pool. */
+  shiftStage?: 'OWNER' | 'ROOM' | null;
+  /** End of the current shift window (the next escalation step happens then). */
+  shiftDeadlineAt?: string | null;
 }
 
 export interface ReleaseStatusInfo {
@@ -267,11 +285,19 @@ export interface StudyRequest {
   patientId?: string;
   patientAge?: number;
   patientGender?: string;
+  patientIdType?: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   clinicalData: string;
   clinicalQuestion: string;
   requestImageUrl?: string;
+  /** Amount on the payment receipt (SDG). */
+  price?: number | null;
+  /** Payment receipt image the price is taken from. Absent on requests created before receipts were required. */
+  receiptUrl?: string | null;
+  /** Date read off the receipt; always the day the request was created. */
+  receiptDate?: string | null;
   status: StudyRequestStatus;
   studyId?: string;
   study?: { id: string; status: string; createdAt: string } | null;
@@ -326,7 +352,22 @@ export interface RadiologistProfileData extends BaseProfile {
   title?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  /** Bravo wallet number payouts are credited to (8-15 digits). */
+  bravoWalletId?: string;
+  /** Set once the wallet owner confirmed a Bravo OTP; cleared whenever bravoWalletId changes. */
+  bravoWalletVerifiedAt?: string | null;
   nationalId?: string;
+  /** Radiologist.id (not User.id) — needed to check against a center's roomLeadRadiologistId. */
+  id?: string;
+  /** The center this radiologist is under a permanent contract with, if any — used to show room-lead controls when applicable. */
+  contractedCenter?: {
+    center?: {
+      id: string;
+      name: string;
+      roomLeadRadiologistId?: string | null;
+      contractedDailyQuota?: number | null;
+    };
+  } | null;
 }
 
 export type ProfileData = SystemAdminProfile | CenterAdminProfile | RadiologistProfileData;
@@ -369,6 +410,8 @@ export interface UpdateRadiologistProfilePayload {
   avatarUrl?: string;
   signatureUrl?: string;
   accountNumber?: string;
+  /** Bravo wallet number payouts are credited to (8-15 digits). */
+  bravoWalletId?: string;
   certificate?: string;
   onboardingComplete?: boolean;
 }

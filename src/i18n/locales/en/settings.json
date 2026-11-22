@@ -9,7 +9,8 @@
     "notifications": "Notifications",
     "preferences": "Preferences",
     "agent": "DICOM Agent",
-    "release": "Patient Release"
+    "release": "Patient Release",
+    "reportTemplate": "Report template"
   },
   "release": {
     "autoReleaseTitle": "Auto-release on finalize",
@@ -59,7 +60,16 @@
     "saving": "Saving...",
     "saveChanges": "Save Changes",
     "saveSuccess": "Settings saved successfully",
-    "saveError": "Failed to save settings"
+    "saveError": "Failed to save settings",
+    "walletLabel": "Bravo Wallet Number",
+    "walletHint": "This wallet is debited for every payment you make to the platform (studies, second opinions, balance top-ups). You are never asked for it again.",
+    "walletPlaceholder": "e.g. 0115979161",
+    "walletVerified": "Verified",
+    "walletNotVerified": "Not verified yet",
+    "walletVerifyButton": "Verify wallet",
+    "walletSaveFirst": "Save your changes, then verify this wallet with a one-time code.",
+    "walletVerifyTitle": "Verify your wallet",
+    "walletVerifyBody": "Bravo sends a one-time code to this wallet. Confirming it proves the wallet is yours — 1 SDG is charged and refunded straight away."
   },
   "services": {
     "title": "Available Scan Types",
@@ -92,15 +102,20 @@
     "saveSuccess": "Preferences saved"
   },
   "agent": {
-    "tokenTitle": "Center JWT Token",
-    "tokenDescBefore": "Used to authenticate the Sudarad DICOM Agent. Paste this token into the agent's",
-    "tokenDescMiddle": "file as",
-    "tokenDescAfter": ".",
+    "tokenTitle": "Agent credentials",
+    "credentialsDesc": "Creates a separate login for the Sudarad DICOM Agent (its own session, so the agent refreshing its token never signs you out of the web app). Paste the values into the agent's .env file.",
+    "generate": "Generate agent credentials",
+    "generateAgain": "Generate new credentials",
+    "generating": "Generating…",
+    "generateFailed": "Could not generate agent credentials.",
     "hideToken": "Hide token",
     "revealToken": "Reveal token",
     "copy": "Copy",
     "copied": "Copied!",
-    "tokenConfidentialityWarning": "Keep this token confidential. Anyone with this token can upload studies on behalf of your center.",
+    "copyAll": "Copy all as .env",
+    "copyField": "Copy {{field}}",
+    "copyFailed": "Could not copy — select the value and copy it manually.",
+    "tokenConfidentialityWarning": "Keep these confidential — anyone with them can upload studies on behalf of your center. They are shown once; generate new credentials if you lose them.",
     "quickSetupTitle": "Quick Setup Reference",
     "linuxPasteInto": "Linux — paste into",
     "windowsPasteInto": "Windows — paste into",
@@ -138,6 +153,7 @@
       "location": "Location",
       "contact": "Contact & Web",
       "services": "Services",
+      "billing": "Payment",
       "done": "Done"
     },
     "cities": {
@@ -171,5 +187,18 @@
       "Bone Density (DEXA)": "Bone Density (DEXA)",
       "Oncology Imaging": "Oncology Imaging"
     }
+  },
+  "reportTemplate": {
+    "title": "Report template / letterhead",
+    "description": "Upload the template that contains your center's logo or letterhead. It is used as the header of your patients' report PDFs.",
+    "none": "No template uploaded yet.",
+    "upload": "Upload template",
+    "replace": "Replace template",
+    "remove": "Remove template",
+    "extractedText": "Text extracted from the template",
+    "formats": "Accepted: PNG, JPG, PDF or DOCX, up to 10 MB.",
+    "loadError": "Failed to load the report template",
+    "uploadError": "Failed to upload the template",
+    "removeError": "Failed to remove the template"
   }
 }

@@ -3,6 +3,7 @@ import MockAdapter from 'axios-mock-adapter';
 import api from './axios';
 import {
   createStudyRequest,
+  scanReceipt,
   getStudyRequests,
   getStudyRequestById,
   cancelStudyRequest,
@@ -36,6 +37,8 @@ describe('study-requests api', () => {
   });
 
   describe('createStudyRequest', () => {
+    const receiptFile = new File(['rcpt'], 'receipt.jpg', { type: 'image/jpeg' });
+
     it('POSTs a FormData body with the plain fields and unwraps the created request', async () => {
       mock.onPost('/study-requests').reply((config) => {
         expect(config.data).toBeInstanceOf(FormData);
@@ -46,6 +49,8 @@ describe('study-requests api', () => {
         expect(fd.get('clinicalQuestion')).toBe('Rule out mass');
         expect(fd.has('requestImage')).toBe(false);
         expect(fd.has('patientDoc')).toBe(false);
+        expect(fd.get('receipt')).toBe(receiptFile);
+        expect(fd.get('price')).toBe('350000');
         return [201, { data: studyRequest }];
       });
 
@@ -54,7 +59,8 @@ describe('study-requests api', () => {
         modality: 'CT',
         clinicalData: 'History of headaches',
         clinicalQuestion: 'Rule out mass',
-      });
+        price: 350000,
+      }, receiptFile);
 
       expect(result).toEqual(studyRequest);
     });
@@ -75,8 +81,9 @@ describe('study-requests api', () => {
         modality: 'CT',
         clinicalData: 'History of headaches',
         clinicalQuestion: 'Rule out mass',
+        price: 350000,
         notes: undefined,
-      });
+      }, receiptFile);
     });
 
     it('stringifies numeric fields and appends optional file attachments under their field names', async () => {
@@ -88,6 +95,7 @@ describe('study-requests api', () => {
         expect(fd.get('patientAge')).toBe('34');
         expect(fd.get('requestImage')).toBe(imageFile);
         expect(fd.get('patientDoc')).toBe(patientDocFile);
+        expect(fd.get('receipt')).toBe(receiptFile);
         return [201, { data: studyRequest }];
       });
 
@@ -98,10 +106,72 @@ describe('study-requests api', () => {
           modality: 'CT',
           clinicalData: 'History of headaches',
           clinicalQuestion: 'Rule out mass',
+          price: 350000,
         },
+        receiptFile,
         imageFile,
         patientDocFile,
       );
+    });
+
+    it('includes patientIdType and guardianRelationship when provided', async () => {
+      mock.onPost('/study-requests').reply((config) => {
+        const fd = config.data as FormData;
+        expect(fd.get('patientIdType')).toBe('GUARDIAN_ID');
+        expect(fd.get('guardianRelationship')).toBe('father');
+        return [201, { data: studyRequest }];
+      });
+
+      await createStudyRequest({
+        patientName: 'John Doe',
+        modality: 'CT',
+        clinicalData: 'History of headaches',
+        clinicalQuestion: 'Rule out mass',
+        price: 350000,
+        patientIdType: 'GUARDIAN_ID',
+        guardianRelationship: 'father',
+      }, receiptFile);
+    });
+
+    it('omits patientIdType and guardianRelationship when not provided', async () => {
+      mock.onPost('/study-requests').reply((config) => {
+        const fd = config.data as FormData;
+        expect(fd.has('patientIdType')).toBe(false);
+        expect(fd.has('guardianRelationship')).toBe(false);
+        return [201, { data: studyRequest }];
+      });
+
+      await createStudyRequest({
+        patientName: 'John Doe',
+        modality: 'CT',
+        clinicalData: 'History of headaches',
+        clinicalQuestion: 'Rule out mass',
+        price: 350000,
+      }, receiptFile);
+    });
+  });
+
+  describe('scanReceipt', () => {
+    it('POSTs the receipt as multipart field "receipt" and unwraps the scan', async () => {
+      const receiptFile = new File(['rcpt'], 'receipt.jpg', { type: 'image/jpeg' });
+      const scan = {
+        dates: ['2026-10-02'],
+        todayMatch: '2026-10-02',
+        amountCandidates: [350000, 250000],
+        suggestedAmount: 350000,
+      };
+      mock.onPost('/study-requests/receipt/scan').reply((config) => {
+        expect(config.data).toBeInstanceOf(FormData);
+        expect((config.data as FormData).get('receipt')).toBe(receiptFile);
+        return [201, { data: scan }];
+      });
+
+      expect(await scanReceipt(receiptFile)).toEqual(scan);
+    });
+
+    it('propagates a rejection from the server', async () => {
+      mock.onPost('/study-requests/receipt/scan').reply(400, { message: 'Receipt must be an image' });
+      await expect(scanReceipt(new File(['x'], 'r.pdf'))).rejects.toBeDefined();
     });
   });
 

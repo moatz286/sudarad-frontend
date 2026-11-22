@@ -14,7 +14,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale, formatCurrency } from '../../lib/formatters';
 import Button from '../common/Button';
 
@@ -240,8 +240,8 @@ const PricingApproval: React.FC = () => {
                           <Building2 size={16} className="text-secondary-400" />
                           <h3 className="font-semibold text-secondary-900">{request.center.name}</h3>
                         </div>
-                        <div className="flex items-center gap-4 text-sm">
-                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                          <span className="px-2 py-1 bg-blue-100 text-blue-300 rounded-lg">
                             {modalities.includes(request.modality)
                               ? t(`admin:pricingApproval.modalities.${request.modality}`)
                               : request.modality}

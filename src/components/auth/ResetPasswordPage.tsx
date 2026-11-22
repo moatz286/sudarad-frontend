@@ -67,7 +67,7 @@ const ResetPasswordPage: React.FC = () => {
           <p className="text-secondary-700 font-medium">{t('auth:resetPassword.noTokenFound')}</p>
           <p className="text-secondary-500 text-sm">
             {t('auth:resetPassword.noTokenHintPrefix')}{' '}
-            <Link to="/forgot-password" className="text-blue-600 hover:text-blue-700 font-medium">
+            <Link to="/forgot-password" className="text-blue-600 hover:text-blue-400 font-medium">
               {t('auth:resetPassword.requestNewOne')}
             </Link>.
           </p>
@@ -123,7 +123,7 @@ const ResetPasswordPage: React.FC = () => {
               {isInvalidToken && (
                 <Link
                   to="/forgot-password"
-                  className="inline-block mt-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  className="inline-block mt-2 text-sm text-blue-600 hover:text-blue-400 font-medium"
                 >
                   {t('auth:resetPassword.requestNewLink')}
                 </Link>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { Users, Plus, Trash2, CheckCircle, XCircle, Search, Stethoscope } from 'lucide-react';
 import { registrarApi } from '../../api/registrars';
 import type { SpecialistRegistrar, RegistrarCase, RegistrarProfile, PendingApprovalReport } from '../../api/registrars';
@@ -78,8 +79,15 @@ const TeachingPanel: React.FC = () => {
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleRemove = async (registrarUserId: string) => {
-    if (!confirm(t('panel.registrars.removeConfirm'))) return;
+    const ok = await confirm({
+      title: t('common:confirm.removeRegistrar.title'),
+      message: t('panel.registrars.removeConfirm'),
+      confirmLabel: t('common:confirm.removeRegistrar.action'),
+    });
+    if (!ok) return;
     try {
       await registrarApi.removeRegistrar(registrarUserId);
       toast.success(t('panel.registrars.removeSuccess'));
@@ -123,6 +131,7 @@ const TeachingPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       <h1 className="text-2xl font-bold text-slate-800">{t('panel.title')}</h1>
       <p className="text-slate-500 text-sm -mt-4">
         {t('panel.subtitle')}

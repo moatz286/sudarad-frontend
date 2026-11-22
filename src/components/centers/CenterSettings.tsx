@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send } from 'lucide-react';
-import api, { getAccessToken } from '../../api/axios';
+import { Save, Building2, MapPin, Phone, Mail, Globe, Bell, LoaderCircle, Settings, CreditCard, Landmark, Hash, Scan, Bot, Copy, Check, Eye, EyeOff, Send, FileText } from 'lucide-react';
+import api, { ENV_API_URL } from '../../api/axios';
+import { createAgentCredentials } from '../../api/auth';
+import AgentCredentialFields from './AgentCredentialFields';
+import { maskSecret } from '../../lib/maskSecret';
+import type { AgentCredentialField } from './AgentCredentialFields';
 import { cn, getErrorMessage } from '../../lib/utils';
 import FormField from '../common/FormField';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { initiateWalletVerification } from '../../api/payments';
+import CenterReportTemplateUpload from './CenterReportTemplateUpload';
 
 const ALL_SCAN_TYPES = [
   'CT', 'MRI', 'X-Ray', 'Ultrasound', 'Mammography', 'Fluoroscopy',
@@ -27,6 +34,8 @@ interface CenterData {
   latitude?: number | null;
   longitude?: number | null;
   phone: string;
+  walletAccountId?: string | null;
+  walletVerifiedAt?: string | null;
   email: string;
   website?: string;
   licenseNumber: string;
@@ -57,10 +66,16 @@ const CenterSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'services' | 'notifications' | 'preferences' | 'agent' | 'release' | 'reportTemplate'>('general');
   const [releasePolicy, setReleasePolicy] = useState<'MANUAL' | 'AUTO_ON_FINALIZE'>('MANUAL');
+  const [verifyWalletOpen, setVerifyWalletOpen] = useState(false);
+  // What the server holds — the typed value may differ until saved.
+  const [savedWallet, setSavedWallet] = useState('');
   const [tokenCopied, setTokenCopied] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
+  const [agentCreds, setAgentCreds] = useState<{ accessToken: string; refreshToken: string } | null>(null);
+  const [agentCredsLoading, setAgentCredsLoading] = useState(false);
+  const [agentCredsError, setAgentCredsError] = useState('');
   const [availableScans, setAvailableScans] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<NotificationSettings>({
     studyClaimed: true,
@@ -80,6 +95,7 @@ const CenterSettings: React.FC = () => {
       const response = await api.get('/centers/my-center');
       const data = response.data?.data || response.data;
       setCenter(data);
+      setSavedWallet(data?.walletAccountId ?? '');
       if (Array.isArray(data?.availableScans)) setAvailableScans(data.availableScans);
       if (data?.releasePolicy) setReleasePolicy(data.releasePolicy);
 
@@ -124,6 +140,9 @@ const CenterSettings: React.FC = () => {
         longitude: center.longitude ?? undefined,
       };
 
+      if (center.walletAccountId && center.walletAccountId.trim() !== '') {
+        updateData.walletAccountId = center.walletAccountId.trim();
+      }
       if (center.website && center.website.trim() !== '') {
         updateData.website = center.website;
       }
@@ -131,7 +150,10 @@ const CenterSettings: React.FC = () => {
       if (center.bankName !== undefined) updateData.bankName = center.bankName;
       if (center.iban !== undefined) updateData.iban = center.iban;
 
-      await api.patch(`/centers/${center.id}`, updateData);
+      const { data: saved } = await api.patch(`/centers/${center.id}`, updateData);
+      const savedData = saved?.data ?? saved;
+      setSavedWallet(savedData?.walletAccountId ?? center.walletAccountId ?? '');
+      setCenter((prev) => (prev ? { ...prev, walletVerifiedAt: savedData?.walletVerifiedAt ?? null } : prev));
       setSuccess(t('settings:general.saveSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -241,6 +263,7 @@ const CenterSettings: React.FC = () => {
             { id: 'preferences', labelKey: 'settings:tabs.preferences', icon: Settings },
             { id: 'agent', labelKey: 'settings:tabs.agent', icon: Bot },
             { id: 'release', labelKey: 'settings:tabs.release', icon: Send },
+            { id: 'reportTemplate', labelKey: 'settings:tabs.reportTemplate', icon: FileText },
           ] as const).map((tab) => {
             const Icon = tab.icon;
             return (
@@ -296,6 +319,33 @@ const CenterSettings: React.FC = () => {
                     placeholder={t('settings:general.phonePlaceholder')}
                   />
                 </div>
+              </FormField>
+
+              {/* Bravo wallet — saved once, used for every payment to the platform */}
+              <FormField id="center-wallet" label={t('settings:general.walletLabel')} hint={t('settings:general.walletHint')}>
+                <input
+                  id="center-wallet"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={center.walletAccountId ?? ''}
+                  onChange={(e) => setCenter({ ...center, walletAccountId: e.target.value.trim() })}
+                  className="w-full px-4 py-2.5 border border-secondary-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                  placeholder={t('settings:general.walletPlaceholder')}
+                />
+                {(center.walletAccountId ?? '').trim() !== '' && (
+                  (center.walletAccountId ?? '') !== savedWallet ? (
+                    <p className="mt-1 text-xs text-secondary-500">{t('settings:general.walletSaveFirst')}</p>
+                  ) : center.walletVerifiedAt ? (
+                    <p className="mt-1 text-xs font-medium text-emerald-700">✓ {t('settings:general.walletVerified')}</p>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-3">
+                      <span className="text-xs font-medium text-amber-700">{t('settings:general.walletNotVerified')}</span>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setVerifyWalletOpen(true)}>
+                        {t('settings:general.walletVerifyButton')}
+                      </Button>
+                    </div>
+                  )
+                )}
               </FormField>
 
               {/* City */}
@@ -568,6 +618,8 @@ const CenterSettings: React.FC = () => {
       )}
 
       {/* Patient Release Policy Tab */}
+      {activeTab === 'reportTemplate' && <CenterReportTemplateUpload />}
+
       {activeTab === 'release' && (
         <div className="card p-6">
           <div className="flex items-center justify-between py-3 border-b border-secondary-100">
@@ -605,18 +657,46 @@ const CenterSettings: React.FC = () => {
 
       {/* DICOM Agent Tab */}
       {activeTab === 'agent' && (() => {
-        const token = getAccessToken() || '';
-        const maskedToken = token ? `${token.slice(0, 20)}${'•'.repeat(20)}${token.slice(-8)}` : '';
+        // The agent talks to the API root; ENV_API_URL ends in /api/v1.
+        const agentApiUrl = ENV_API_URL.replace(/\/api\/v\d+\/?$/, '');
+        // One entry per .env line — each gets its own copy button, and the
+        // same list is joined into the paste-ready block below.
+        const placeholder = '<generate credentials above>';
+        const fields: AgentCredentialField[] = [
+          { key: 'SUDARAD_API', value: agentApiUrl },
+          { key: 'CENTER_TOKEN', value: agentCreds?.accessToken ?? placeholder, secret: !!agentCreds },
+          { key: 'CENTER_REFRESH_TOKEN', value: agentCreds?.refreshToken ?? placeholder, secret: !!agentCreds },
+          ...(center?.id ? [{ key: 'CENTER_ID', value: center.id }] : []),
+          { key: 'AE_TITLE', value: 'SUDARAD_AGENT' },
+          { key: 'LISTEN_PORT', value: '11112' },
+        ];
+        const envBlock = (reveal: boolean) =>
+          fields
+            .map((f) => `${f.key}=${f.secret && !reveal ? maskSecret(f.value) : f.value}`)
+            .join('\n');
 
-        const copyToken = () => {
-          navigator.clipboard.writeText(token);
+        const generateCredentials = async () => {
+          setAgentCredsLoading(true);
+          setAgentCredsError('');
+          try {
+            setAgentCreds(await createAgentCredentials());
+            setTokenVisible(false);
+          } catch (err) {
+            setAgentCredsError(getErrorMessage(err, t('settings:agent.generateFailed')));
+          } finally {
+            setAgentCredsLoading(false);
+          }
+        };
+
+        const copyEnv = () => {
+          navigator.clipboard.writeText(envBlock(true));
           setTokenCopied(true);
           setTimeout(() => setTokenCopied(false), 2000);
         };
 
         return (
           <div className="space-y-5">
-            {/* Token card */}
+            {/* Credentials card */}
             <div className="card p-6">
               <div className="flex items-start gap-3 mb-5">
                 <div className="p-2 rounded-xl bg-blue-50 text-blue-600 flex-shrink-0">
@@ -624,43 +704,59 @@ const CenterSettings: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold text-secondary-900">{t('settings:agent.tokenTitle')}</h3>
-                  <p className="text-sm text-secondary-500 mt-0.5">
-                    {t('settings:agent.tokenDescBefore')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">.env</code> {t('settings:agent.tokenDescMiddle')} <code className="text-xs bg-secondary-100 px-1 py-0.5 rounded">CENTER_TOKEN</code>{t('settings:agent.tokenDescAfter')}
-                  </p>
+                  <p className="text-sm text-secondary-500 mt-0.5">{t('settings:agent.credentialsDesc')}</p>
                 </div>
               </div>
 
-              <div className="bg-secondary-50 border border-secondary-200 rounded-xl p-3 flex items-center gap-3">
-                <code className="flex-1 text-xs font-mono text-secondary-700 break-all leading-relaxed select-all">
-                  {tokenVisible ? token : maskedToken}
-                </code>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <Button
-                    variant="ghost"
-                    icon
-                    size="md"
-                    onClick={() => setTokenVisible(v => !v)}
-                    className="rounded-lg hover:bg-secondary-200 text-secondary-500"
-                    title={tokenVisible ? t('settings:agent.hideToken') : t('settings:agent.revealToken')}
-                  >
-                    {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={copyToken}
-                    className={cn(
-                      'gap-1.5 rounded-lg',
-                      tokenCopied
-                        ? 'bg-green-100 text-green-700 hover:bg-green-100'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                    )}
-                  >
-                    {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
-                    {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copy')}
-                  </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={generateCredentials}
+                disabled={agentCredsLoading}
+                className="gap-2"
+              >
+                <Bot size={16} />
+                {agentCredsLoading
+                  ? t('settings:agent.generating')
+                  : agentCreds
+                    ? t('settings:agent.generateAgain')
+                    : t('settings:agent.generate')}
+              </Button>
+              {agentCredsError && (
+                <p role="alert" className="mt-3 text-sm text-red-600">{agentCredsError}</p>
+              )}
+
+              {agentCreds && (
+                <div className="mt-5 space-y-3">
+                  <AgentCredentialFields fields={fields} visible={tokenVisible} />
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="md"
+                      onClick={() => setTokenVisible(v => !v)}
+                      className="rounded-lg hover:bg-secondary-200 text-secondary-500"
+                      title={tokenVisible ? t('settings:agent.hideToken') : t('settings:agent.revealToken')}
+                    >
+                      {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={copyEnv}
+                      className={cn(
+                        'gap-1.5 rounded-lg',
+                        tokenCopied
+                          ? 'bg-green-100 text-green-700 hover:bg-green-100'
+                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                      )}
+                    >
+                      {tokenCopied ? <Check size={14} /> : <Copy size={14} />}
+                      {tokenCopied ? t('settings:agent.copied') : t('settings:agent.copyAll')}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <p className="mt-3 text-xs text-secondary-400">
                 {t('settings:agent.tokenConfidentialityWarning')}
@@ -673,21 +769,11 @@ const CenterSettings: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.linuxPasteInto')} <code className="normal-case font-mono">/opt/sudarad-agent/.env</code></p>
-                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
-{`SUDARAD_API=https://api.sudarad.io
-CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
-AE_TITLE=SUDARAD_AGENT
-LISTEN_PORT=11112`}
-                  </pre>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">{envBlock(tokenVisible)}</pre>
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-secondary-500 uppercase tracking-wider mb-2">{t('settings:agent.windowsPasteInto')} <code className="normal-case font-mono">C:\Program Files\Sudarad Agent\.env</code></p>
-                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">
-{`SUDARAD_API=https://api.sudarad.io
-CENTER_TOKEN=${tokenVisible ? token : '<paste token here>'}
-AE_TITLE=SUDARAD_AGENT
-LISTEN_PORT=11112`}
-                  </pre>
+                  <pre className="bg-secondary-900 text-secondary-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed">{envBlock(tokenVisible)}</pre>
                 </div>
               </div>
             </div>
@@ -768,6 +854,16 @@ LISTEN_PORT=11112`}
           </div>
         </div>
       )}
+
+      <PaymentOtpModal
+        open={verifyWalletOpen}
+        onClose={() => setVerifyWalletOpen(false)}
+        title={t('settings:general.walletVerifyTitle')}
+        amountLabel={t('settings:general.walletVerifyBody')}
+        askAccount={false}
+        onInitiate={() => initiateWalletVerification()}
+        onSuccess={() => setCenter((prev) => (prev ? { ...prev, walletVerifiedAt: new Date().toISOString() } : prev))}
+      />
     </motion.div>
   );
 };

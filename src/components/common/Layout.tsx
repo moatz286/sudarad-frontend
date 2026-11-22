@@ -35,6 +35,8 @@ import {
   Ticket,
   PlusCircle,
   BookOpen,
+  Wallet,
+  DoorOpen,
 } from 'lucide-react';
 import UploadTray from './UploadTray';
 import Tooltip from './Tooltip';
@@ -44,6 +46,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import api from '../../api/axios';
 import { getPendingRelease } from '../../api/studies';
 import { playNotificationSound } from '../../lib/notificationSound';
+import { useLogout } from '../../hooks/useLogout';
 
 type NavigationItem = {
   to: string;
@@ -60,12 +63,15 @@ const centerNavigationItems: NavigationItem[] = [
   { to: '/center/pending-release', labelKey: 'nav.pendingRelease',  icon: Send },
   { to: '/center/second-opinions', labelKey: 'nav.secondOpinions',  icon: MessageSquare },
   { to: '/center/radiologists',    labelKey: 'nav.radiologists',    icon: Users },
+  { to: '/center/room',            labelKey: 'nav.room',            icon: DoorOpen },
   { to: '/center/pricing',         labelKey: 'nav.pricing',         icon: CircleDollarSign },
+  { to: '/center/billing',         labelKey: 'nav.billing',         icon: Wallet },
   { to: '/center/settings',        labelKey: 'nav.settings',        icon: Settings },
 ];
 
 const radiologistNavigationItems: NavigationItem[] = [
   { to: '/radiologist/dashboard',      labelKey: 'nav.dashboard',        icon: LayoutDashboard },
+  { to: '/radiologist/room',           labelKey: 'nav.room',             icon: DoorOpen },
   { to: '/radiologist/available',      labelKey: 'nav.availableStudies', icon: Search },
   { to: '/radiologist/my-studies',     labelKey: 'nav.myStudies',        icon: Stethoscope },
   { to: '/radiologist/reports',        labelKey: 'nav.reports',          icon: FileText },
@@ -116,7 +122,8 @@ const Layout: React.FC = () => {
   // ✅ NEW: live unread notification count for the bell badge
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingReleaseCount, setPendingReleaseCount] = useState(0);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const handleLogout = useLogout();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -155,6 +162,16 @@ const Layout: React.FC = () => {
 
   // ✅ NEW: Poll unread notification count every 60s
   const previousUnreadCount = useRef<number | null>(null);
+  // Lock page scroll behind the mobile drawer so only the drawer's own nav scrolls.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     const fetchUnread = async () => {
       try {
@@ -185,8 +202,8 @@ const Layout: React.FC = () => {
     if (!isCenterAdmin) return;
     const fetchPendingRelease = async () => {
       try {
-        const { total } = await getPendingRelease(1, 1);
-        setPendingReleaseCount(total);
+        const { meta } = await getPendingRelease(1, 1);
+        setPendingReleaseCount(meta.total);
       } catch {
         // silent — badge just stays at its last value
       }
@@ -218,11 +235,6 @@ const Layout: React.FC = () => {
     const interval = setInterval(fetchOpenTickets, 60_000);
     return () => clearInterval(interval);
   }, [isCenterAdmin]);
-
-  const handleLogout = async () => {
-    logout();
-    navigate('/login');
-  };
 
   const handleProfileNavigation = () => navigate('/profile');
   const handleNotificationsNavigation = () => navigate('/notifications');
@@ -363,8 +375,8 @@ const Layout: React.FC = () => {
       <motion.aside
         initial={false}
         animate={{ width: sidebarCollapsed ? 88 : 280 }}
-        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-        className="fixed start-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
+        style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
+        className="fixed inset-s-0 z-50 hidden border-e border-slate-200 bg-slate-100 lg:flex lg:flex-col overflow-hidden"
       >
         <div className="flex h-full min-h-0 flex-col">
           <div
@@ -408,7 +420,7 @@ const Layout: React.FC = () => {
                   {initials}
                 </div>
                 {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                  <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                  <span className="absolute bottom-0 inset-e-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                 )}
               </div>
               {!sidebarCollapsed && (
@@ -429,7 +441,7 @@ const Layout: React.FC = () => {
             </Button>
           </div>
 
-          <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
           <div className="shrink-0 border-t border-slate-200 p-3">
             <Button
@@ -456,8 +468,8 @@ const Layout: React.FC = () => {
             animate={{ x: 0 }}
             exit={{ x: isRtl ? 320 : -320 }}
             transition={{ type: 'spring', damping: 24, stiffness: 260 }}
-            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100vh - var(--email-verify-banner-h, 0px))' }}
-            className="fixed start-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
+            style={{ top: 'var(--email-verify-banner-h, 0px)', height: 'calc(100dvh - var(--email-verify-banner-h, 0px))' }}
+            className="fixed inset-s-0 z-50 w-72 border-e border-slate-200 bg-slate-100 lg:hidden flex flex-col overflow-hidden"
           >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-20 items-center justify-between border-b border-slate-200 px-4">
@@ -494,7 +506,7 @@ const Layout: React.FC = () => {
                       {initials}
                     </div>
                     {user?.role === 'MEDICAL_CENTER_ADMIN' && (
-                      <span className="absolute bottom-0 end-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
+                      <span className="absolute bottom-0 inset-e-0 block h-3 w-3 rounded-full bg-green-400 ring-2 ring-secondary-50" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -508,7 +520,7 @@ const Layout: React.FC = () => {
                 </Button>
               </div>
 
-              <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
+              <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1 px-3 py-6">{renderNavItems()}{renderSupportSection()}</nav>
 
               <div className="shrink-0 border-t border-slate-200 p-3">
                 <Button
@@ -533,9 +545,12 @@ const Layout: React.FC = () => {
         by default and would require a custom config — replaced with arbitrary values.
       */}
       <main
+        // Reserve extra mobile space for the floating UploadTray so it never
+        // covers the last row of page content, including the safe-area inset.
+        style={{ paddingBottom: 'calc(var(--upload-tray-h, 0px) + env(safe-area-inset-bottom, 0px) + 1rem)' }}
         className={cn(
           'min-h-screen transition-all duration-300',
-          sidebarCollapsed ? 'lg:ms-22' : 'lg:ms-70'
+          sidebarCollapsed ? 'lg:ms-[88px]' : 'lg:ms-[280px]'
         )}
       >
         <header

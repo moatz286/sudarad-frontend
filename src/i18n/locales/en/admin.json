@@ -120,6 +120,32 @@
       "rootTopic": "Root Topic",
       "branch1": "Branch 1",
       "branch2": "Branch 2"
+    },
+    "cases": {
+      "title": "Cases on this mind map",
+      "hint": "Search completed cases by a word in the study or its report (e.g. GBM, TB), then pin them to a node. Save the map first if you just added the node.",
+      "nodeLabel": "Pin to node",
+      "searchLabel": "Search cases",
+      "searchPlaceholder": "e.g. GBM, TB, fracture",
+      "search": "Search",
+      "noResults": "No completed cases match.",
+      "pin": "Pin",
+      "alreadyPinned": "Pinned",
+      "pinned": "Case pinned",
+      "pinFailed": "Could not pin the case",
+      "unpinFailed": "Could not remove the case",
+      "searchFailed": "Search failed",
+      "pinnedHeading": "Pinned cases ({{count}})",
+      "privacyWarning": "Readers never see the report itself — only the teaching summary you write when you pin a case. Open each case, read its report for reference, and write the summary without the patient's name, ID or other identifying details.",
+      "impression": "Impression",
+      "pinDialog": {
+        "title": "Pin case with a teaching summary",
+        "referenceHint": "Report (for your reference only — readers will NOT see this):",
+        "summaryLabel": "Teaching summary shown to readers",
+        "summaryPlaceholder": "What to notice, the key findings and the teaching point…",
+        "summaryHint": "At least {{min}} characters. Do not include the patient's name, ID or other identifying details.",
+        "action": "Pin case"
+      }
     }
   },
   "centerManagement": {
@@ -194,6 +220,7 @@
       "overview": "Overview",
       "pricing": "Pricing",
       "contracts": "Contracts",
+      "room": "Room",
       "studies": "Recent Studies"
     },
     "metrics": {

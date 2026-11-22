@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Phone, Globe, FileText, ChevronRight, CheckCircle2, X, Scan } from 'lucide-react';
 import api from '../../api/axios';
+import { billingApi } from '../../api/billing';
+import type { BillingPeriodDays } from '../../api/billing';
+import { PeriodPicker } from './CenterBilling';
 import { toast } from 'react-toastify';
 import Button from '../common/Button';
 
@@ -11,7 +14,7 @@ interface Props {
   onSkip: () => void;
 }
 
-const STEP_KEYS = ['welcome', 'location', 'contact', 'services', 'done'] as const;
+const STEP_KEYS = ['welcome', 'location', 'contact', 'services', 'billing', 'done'] as const;
 
 const SUDAN_CITIES = [
   'Khartoum', 'Omdurman', 'Khartoum North', 'Port Sudan', 'Kassala',
@@ -32,10 +35,11 @@ const SCAN_TYPES = [
  * after the profile update request succeeds.
  */
 const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t } = useTranslation(['settings', 'common', 'billing']);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [selectedScans, setSelectedScans] = useState<string[]>([]);
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriodDays | null>(null);
   const [form, setForm] = useState({
     city: '',
     latitude: '',
@@ -64,6 +68,12 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
         availableScans: selectedScans,
         onboardingComplete: true,
       });
+      // The payment period only takes effect after a system admin approves
+      // it; a failure here shouldn't undo the profile, the center can pick
+      // it again from the Billing page.
+      if (billingPeriod) {
+        await billingApi.requestPlan(billingPeriod).catch(() => toast.error(t('settings:onboarding.saveFailed')));
+      }
       toast.success(t('settings:onboarding.completeSuccess'));
       onComplete();
     } catch {
@@ -172,6 +182,19 @@ const CenterOnboarding: React.FC<Props> = ({ onComplete, onSkip }) => {
       </fieldset>
       <div className="flex gap-3 pt-2">
         <Button variant="ghost" onClick={() => setStep(2)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">{t('common:actions.back')}</Button>
+        <Button variant="ghost" onClick={() => setStep(4)} className="flex-1 gap-2 py-2.5 bg-white text-blue-900 font-semibold hover:bg-white/90">
+          {t('common:actions.next')} <ChevronRight size={16} />
+        </Button>
+      </div>
+    </motion.div>,
+
+    // Step 4: Payment period (approved by a system admin before it applies)
+    <motion.div key="billing" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
+      <h2 className="text-2xl font-bold text-white">{t('billing:onboarding.title')}</h2>
+      <p className="text-white/60 text-sm">{t('billing:onboarding.subtitle')}</p>
+      <PeriodPicker value={billingPeriod} onChange={setBillingPeriod} tone="dark" />
+      <div className="flex gap-3 pt-2">
+        <Button variant="ghost" onClick={() => setStep(3)} className="px-5 py-2.5 border border-white/20 text-white text-sm hover:bg-white/10">{t('common:actions.back')}</Button>
         <Button
           variant="ghost"
           onClick={handleComplete}

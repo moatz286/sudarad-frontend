@@ -8,6 +8,11 @@ import api from '../api/axios';
 const VAPID_KEY = (import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined)?.trim() || undefined;
 const STORAGE_KEY = 'fcm_token_registered';
 
+/** Only same-origin, in-app paths are ever navigated to from a push payload. */
+function safeInAppPath(value: string | undefined): string | undefined {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : undefined;
+}
+
 /** Show a toast AND a native browser Notification (works even when tab is not focused). */
 function showAlert(title: string, body: string, url?: string) {
   playNotificationSound();
@@ -86,7 +91,8 @@ export function useFCMToken(userId: string | undefined) {
     const unsub = onMessage(messaging, (payload) => {
       const title = payload.notification?.title ?? 'Sudarad';
       const body  = payload.notification?.body  ?? '';
-      const url   = payload.data?.url;
+      // The backend puts the in-app route in data.path (data.url is the older name).
+      const url   = safeInAppPath(payload.data?.path ?? payload.data?.url);
       showAlert(title, body, url);
     });
     return unsub;

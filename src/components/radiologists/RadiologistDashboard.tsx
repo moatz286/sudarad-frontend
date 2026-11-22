@@ -26,6 +26,7 @@ import AppTour from '../common/AppTour';
 import type { TourStep } from '../common/AppTour';
 import DoctorConsultInbox from './DoctorConsultInbox';
 import type { Consultation } from '../../api/collaboration';
+import { consultationRoute } from '../../lib/notificationRoute';
 import Button from '../common/Button';
 import { formatDate, formatDateTime, formatCurrency } from '../../lib/formatters';
 
@@ -262,7 +263,7 @@ const RadiologistDashboard: React.FC = () => {
             <Button
               variant="link"
               onClick={() => navigate('/radiologist/my-studies')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 hover:text-blue-400"
             >
               {t('dashboard:radiologist.activeStudies.viewAll')}
             </Button>
@@ -370,7 +371,7 @@ const RadiologistDashboard: React.FC = () => {
                           <span className={cn(
                             'shrink-0 text-[11px] font-semibold rounded-full px-2.5 py-0.5',
                             accepted
-                              ? 'bg-blue-100 text-blue-700'
+                              ? 'bg-blue-100 text-blue-300'
                               : 'bg-orange-100 text-orange-700'
                           )}>
                             {accepted ? t('dashboard:radiologist.consultations.statusActive') : t('dashboard:radiologist.consultations.statusPending')}
@@ -399,7 +400,7 @@ const RadiologistDashboard: React.FC = () => {
                             <Button
                               variant="ghost"
                               size="xs"
-                              onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
+                              onClick={() => navigate(consultationRoute(c.id))}
                               className="gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                             >
                               <MessageSquare size={13} />
@@ -409,7 +410,7 @@ const RadiologistDashboard: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            onClick={() => navigate(`/radiologist/studies/${c.studyId}`)}
+                            onClick={() => navigate(`${consultationRoute(c.id)}#case`)}
                             className="rounded-lg border border-secondary-200 hover:border-secondary-300 text-secondary-600"
                           >
                             {t('dashboard:radiologist.consultations.viewStudy')}

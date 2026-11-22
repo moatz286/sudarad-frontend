@@ -1,17 +1,18 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import {
   AlertCircle, Archive, ArchiveRestore, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle, MessageSquarePlus,
-  X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter,
+  X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter, Upload,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../lib/utils';
 import {
   approveReport, archiveReport, unarchiveReport, getReports, getCenterRadiologistOptions,
   type ReportListMeta, requestSecondOpinion, type RequestSecondOpinionData,
-  listMyTemplates, createMyTemplate, updateMyTemplate, deleteMyTemplate,
+  listMyTemplates, createMyTemplate, updateMyTemplate, deleteMyTemplate, extractTemplateText,
   type SavedTemplate, type SavedTemplatePayload,
 } from '../../api/reports';
 import type { Report } from '../../types';
@@ -163,6 +164,28 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
   const [isDefault, setIsDefault] = useState(initial?.isDefault ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [extracting, setExtracting] = useState(false);
+
+  // Fills the template body from a PDF / DOCX / TXT file (text is extracted
+  // server-side). Appends to anything already typed; names an untitled
+  // template after the file.
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setExtracting(true);
+    setError('');
+    try {
+      const { text } = await extractTemplateText(file);
+      setContent((prev) => (prev.trim() ? `${prev.trim()}\n\n${text}` : text));
+      setTitle((prev) => prev.trim() || file.name.replace(/\.[^.]+$/, ''));
+    } catch (err) {
+      setError(getErrorMessage(err, t('reports:templateModal.uploadFailed')));
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,7 +270,27 @@ const TemplateModal: React.FC<TemplateModalProps> = ({ initial, onClose, onSaved
           </div>
 
           <div>
-            <label htmlFor="template-content" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:templateModal.contentLabel')}</label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label htmlFor="template-content" className="block text-xs font-medium text-slate-600">{t('reports:templateModal.contentLabel')}</label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                className="hidden"
+                onChange={handleFile}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={extracting}
+                title={t('reports:templateModal.uploadHint')}
+                className="gap-1 border border-slate-200 text-xs"
+              >
+                {extracting ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
+                {t('reports:templateModal.uploadFile')}
+              </Button>
+            </div>
             <textarea
               id="template-content"
               value={content}
@@ -390,7 +433,7 @@ const TemplatesTab: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-slate-900 truncate">{tpl.title}</span>
                   {tpl.isDefault && (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">{t('reports:templates.default')}</span>
+                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-300">{t('reports:templates.default')}</span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2 flex-wrap">
@@ -553,7 +596,16 @@ const ReportsPage: React.FC = () => {
     getCenterRadiologistOptions().then(setRadiologistOptions).catch(() => {});
   }, [isCenter]);
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleApprove = async (report: Report) => {
+    const ok = await confirm({
+      title: t('common:confirm.approveReport.title'),
+      message: t('common:confirm.approveReport.body'),
+      confirmLabel: t('common:confirm.approveReport.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     setApprovingId(report.id);
     try {
       await approveReport(report.id);
@@ -608,6 +660,7 @@ const ReportsPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
+      {confirmDialog}
         <div className="flex items-center gap-3 text-slate-600">
           <LoaderCircle className="animate-spin" size={22} />
           <span className="text-sm font-medium">{t('reports:list.loading')}</span>
@@ -672,7 +725,7 @@ const ReportsPage: React.FC = () => {
               onClick={() => setShowFilters(v => !v)}
               className={`gap-2 rounded-xl border px-3 py-1.5 text-sm ${
                 hasActiveFilters
-                  ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-50'
+                  ? 'border-blue-300 bg-blue-50 text-blue-300 hover:bg-blue-50'
                   : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -823,7 +876,7 @@ const ReportsPage: React.FC = () => {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {isApproved && (
-                        <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                        <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-300">
                           <CheckCircle2 size={11} />
                           {t('reports:list.card.approved')}
                         </span>

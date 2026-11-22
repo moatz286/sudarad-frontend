@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import Button from '../common/Button';
 import MindMapBuilder, { type MindMapNode } from '../common/MindMapBuilder';
 import MindMapViewer from '../common/MindMapViewer';
+import MindMapCasesPanel from './MindMapCasesPanel';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
@@ -325,7 +326,7 @@ const QuestionModal: React.FC<{
                   type="button"
                   variant="link"
                   onClick={addOption}
-                  className="gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium"
+                  className="gap-1 text-xs text-blue-600 hover:text-blue-400 font-medium"
                 >
                   <Plus size={12} /> {t('admin:libraryManagement.questionModal.addOption')}
                 </Button>
@@ -456,6 +457,7 @@ const MindMapModal: React.FC<{
             <label className="block text-sm font-medium text-slate-700 mb-2">{t('admin:libraryManagement.mindMapModal.structureLabel')}</label>
             <MindMapBuilder value={treeData} onChange={setTreeData} />
           </div>
+          {mindmap?.id && <MindMapCasesPanel mindMapId={mindmap.id} tree={treeData} />}
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={form.isPremium} onChange={e => setForm(f => ({ ...f, isPremium: e.target.checked }))} className="rounded" />
             {t('admin:libraryManagement.mindMapModal.premiumSubscription')}
@@ -592,7 +594,7 @@ const LibraryManagement: React.FC = () => {
                           </td>
                           <td className="px-5 py-3">{p.isPinned ? '📌' : '—'}</td>
                           <td className="px-5 py-3 flex gap-2">
-                            <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                             <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                           </td>
                         </tr>
@@ -616,7 +618,7 @@ const LibraryManagement: React.FC = () => {
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs text-slate-500">{p.isPinned ? `📌 ${t('admin:libraryManagement.postsTable.pinned')}` : t('admin:libraryManagement.postsTable.notPinned')}</span>
                         <div className="flex shrink-0 gap-2">
-                          <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                          <Button variant="ghost" icon size="xs" onClick={() => setPostModal(p)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                           <Button variant="ghost" icon size="xs" onClick={() => handleDeletePost(p.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                         </div>
                       </div>
@@ -656,7 +658,7 @@ const LibraryManagement: React.FC = () => {
                           </td>
                           <td className="px-5 py-3">{q.isPremium ? '🔒' : '—'}</td>
                           <td className="px-5 py-3 flex gap-2">
-                            <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                             <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                           </td>
                         </tr>
@@ -677,7 +679,7 @@ const LibraryManagement: React.FC = () => {
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs text-slate-500">{q.category}{q.isPremium ? ` · ${t('admin:libraryManagement.premiumBadge')}` : ''}</span>
                         <div className="flex shrink-0 gap-2">
-                          <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                          <Button variant="ghost" icon size="xs" onClick={() => setQuestionModal(q)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                           <Button variant="ghost" icon size="xs" onClick={() => handleDeleteQuestion(q.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                         </div>
                       </div>
@@ -711,7 +713,7 @@ const LibraryManagement: React.FC = () => {
                           <td className="px-5 py-3 text-slate-500">{m.category ?? '—'}</td>
                           <td className="px-5 py-3">{m.isPremium ? '🔒' : '—'}</td>
                           <td className="px-5 py-3 flex gap-2">
-                            <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                            <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                             <Button variant="ghost" icon size="xs" onClick={() => handleDeleteMindMap(m.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                           </td>
                         </tr>
@@ -731,7 +733,7 @@ const LibraryManagement: React.FC = () => {
                         {m.isPremium && <span className="shrink-0 text-xs text-slate-500">{t('admin:libraryManagement.premiumBadge')}</span>}
                       </div>
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-700 hover:bg-transparent"><Pencil size={15} /></Button>
+                        <Button variant="ghost" icon size="xs" onClick={() => setMindMapModal(m)} className="text-blue-500 hover:text-blue-400 hover:bg-transparent"><Pencil size={15} /></Button>
                         <Button variant="ghost" icon size="xs" onClick={() => handleDeleteMindMap(m.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={15} /></Button>
                       </div>
                     </div>

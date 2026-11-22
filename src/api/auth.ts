@@ -77,6 +77,16 @@ export const refreshToken = async (): Promise<{ accessToken: string; refreshToke
   return response.data?.data || response.data;
 };
 
+/**
+ * Creates credentials for the center's DICOM upload agent: a separate session
+ * (its own access + refresh token), so the agent refreshing its token never
+ * signs this admin out of the web app. Center admins only.
+ */
+export const createAgentCredentials = async (): Promise<{ accessToken: string; refreshToken: string }> => {
+  const response = await api.post('/auth/agent-credentials');
+  return response.data?.data || response.data;
+};
+
 export const logout = async (userId: string): Promise<void> => {
   await api.post('/auth/logout', { userId });
 };

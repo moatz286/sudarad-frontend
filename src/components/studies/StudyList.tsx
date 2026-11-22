@@ -26,7 +26,7 @@ import {
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { dateFnsLocale } from '../../lib/formatters';
 import type { Study } from '../../types';
 import * as studiesApi from '../../api/studies';
@@ -37,7 +37,7 @@ import { deleteStudy } from '../../api/studies';
 import { EditStudyModal } from './EditStudyModal';
 import { DeleteConfirmationModal } from '../common/DeleteConfirmationModal';
 import PaymentOtpModal from '../common/PaymentOtpModal';
-import { paymentsApi } from '../../api/payments';
+import { paymentsApi, saveCenterWallet, initiateWalletVerification } from '../../api/payments';
 import { cn } from '../../lib/utils';
 import Button from '../common/Button';
 
@@ -59,6 +59,19 @@ const inputSx = {
  * delete (with confirmation), and pay-to-unlock via {@link PaymentOtpModal}
  * for studies requiring payment before the report can be viewed.
  */
+/** What the center owes the platform for a case: 23% of its full price
+ *  (mirrors the backend's studyCenterCharge — a radiologist cancelling never discounts it). */
+const platformCommission = (study: { price?: number | null }) =>
+  (Math.round((study.price ?? 0) * 23) / 100).toFixed(2);
+
+/** Radiologists and registrars never see a study's total price — only their own
+ *  share of it, which the backend computes and sends as `myShare`. If it is
+ *  missing we show a dash rather than falling back to the total. */
+const studyAmount = (study: Study, shareOnly: boolean) => {
+  if (!shareOnly) return `SDG ${study.price}`;
+  return study.myShare != null ? `SDG ${study.myShare}` : '—';
+};
+
 const SEARCH_DEBOUNCE_MS = 400;
 
 const StudyList: React.FC = () => {
@@ -248,6 +261,7 @@ const StudyList: React.FC = () => {
   // possible anyway (see StudyFilters.search on the API client).
   const paginatedStudies = studies;
   const isCenterAdmin = user?.role === 'MEDICAL_CENTER_ADMIN';
+  const seesShareOnly = user?.role === 'RADIOLOGIST' || user?.role === 'REGISTRAR';
   
 
   const handleEditClick = (study: Study) => {
@@ -331,7 +345,7 @@ const StudyList: React.FC = () => {
       <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-blue-700">{t('studies:list.queueOverview')}</p>
+            <p className="text-sm font-semibold text-blue-300">{t('studies:list.queueOverview')}</p>
             <p className="mt-1 text-secondary-700">
               {t('studies:list.matchedFilters', { count: meta.total })}
             </p>
@@ -431,7 +445,9 @@ const StudyList: React.FC = () => {
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.modalityColumn')}</th>
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.statusColumn')}</th>
                     <th className="table-header px-4 py-3 text-start">{t('studies:list.deadlineColumn')}</th>
-                    <th className="table-header px-4 py-3 text-start">{t('studies:list.priceColumn')}</th>
+                    <th className="table-header px-4 py-3 text-start">
+                      {seesShareOnly ? t('studies:list.shareColumn', 'Your share') : t('studies:list.priceColumn')}
+                    </th>
                     <th className="table-header px-4 py-3 text-end">{t('studies:list.actionsColumn')}</th>
                   </tr>
                 </thead>
@@ -465,7 +481,7 @@ const StudyList: React.FC = () => {
                             {format(new Date(study.deadline), 'MMM dd, yyyy HH:mm', { locale: dateFnsLocale() })}
                           </p>
                         </td>
-                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">SDG {study.price}</td>
+                        <td className="px-4 py-4 text-sm font-medium text-secondary-900">{studyAmount(study, seesShareOnly)}</td>
                         <td className="px-4 py-4 text-end">
                           <Button
                             variant="ghost"
@@ -502,7 +518,7 @@ const StudyList: React.FC = () => {
                             <Button
                               variant="link"
                               onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
-                              className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                              className="text-sm font-medium text-blue-600 hover:text-blue-400"
                             >
                               {t('studies:list.clearFilters')}
                             </Button>
@@ -534,7 +550,7 @@ const StudyList: React.FC = () => {
                         <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium', modalityClass(study.modality))}>
                           {study.modality}
                         </span>
-                        <span className="text-sm font-medium text-secondary-900">SDG {study.price}</span>
+                        <span className="text-sm font-medium text-secondary-900">{studyAmount(study, seesShareOnly)}</span>
                       </div>
                       <Button
                         variant="ghost"
@@ -576,7 +592,7 @@ const StudyList: React.FC = () => {
                       <Button
                         variant="link"
                         onClick={() => { setSearchTerm(''); setFilters({ status: '', modality: '' }); }}
-                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                        className="text-sm font-medium text-blue-600 hover:text-blue-400"
                       >
                         {t('studies:list.clearFilters')}
                       </Button>
@@ -705,8 +721,11 @@ const StudyList: React.FC = () => {
           open
           onClose={() => setPaymentModalOpen(false)}
           title={t('studies:list.studyPayment')}
-          amountLabel={t('studies:list.payAmountLabel', { price: selectedStudyForAction.price, uid: selectedStudyForAction.studyInstanceUID })}
-          onInitiate={(accountId) => paymentsApi.initiateStudyPayment(selectedStudyForAction.id, accountId)}
+          amountLabel={t('studies:list.payAmountLabel', { price: platformCommission(selectedStudyForAction), uid: selectedStudyForAction.studyInstanceUID })}
+          askAccount={false}
+          onSaveWallet={saveCenterWallet}
+          onInitiateVerification={initiateWalletVerification}
+          onInitiate={() => paymentsApi.initiateStudyPayment(selectedStudyForAction.id)}
           onSuccess={() => setPaymentModalOpen(false)}
         />
       )}

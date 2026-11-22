@@ -2,12 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import AccountDeletionSection from '../common/AccountDeletionSection';
+import CenterRoom from '../centers/CenterRoom';
+import { centerRoomApi } from '../../api/centerRoom';
+import type { RoomLeadCenter } from '../../api/centerRoom';
 import {
   Award,
   BadgeCheck,
   BriefcaseBusiness,
   Building2,
   CreditCard,
+  Wallet,
   FileBadge2,
   LoaderCircle,
   Mail,
@@ -24,6 +28,8 @@ import * as radiologistsApi from '../../api/radiologists';
 import { getErrorMessage } from '../../lib/utils';
 import type { RadiologistProfileData, UpdateRadiologistProfilePayload } from '../../types';
 import Button from '../common/Button';
+import PaymentOtpModal from '../common/PaymentOtpModal';
+import { initiateWalletVerification } from '../../api/payments';
 
 const specializationOptions = [
   'NEURORADIOLOGY',
@@ -87,11 +93,13 @@ const RadiologistProfile: React.FC = () => {
   const { t } = useTranslation(['profile', 'common']);
   const { user } = useAuth();
   const [profile, setProfile] = useState<RadiologistProfileData | null>(null);
+  const [leadRooms, setLeadRooms] = useState<RoomLeadCenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  const [verifyWalletOpen, setVerifyWalletOpen] = useState(false);
 
   const {
     register,
@@ -116,6 +124,7 @@ const RadiologistProfile: React.FC = () => {
       avatarUrl: '',
       signatureUrl: '',
       accountNumber: '',
+      bravoWalletId: '',
     },
   });
 
@@ -147,6 +156,7 @@ const RadiologistProfile: React.FC = () => {
       avatarUrl: data.avatarUrl || '',
       signatureUrl: data.signatureUrl || '',
       accountNumber: data.accountNumber || '',
+      bravoWalletId: data.bravoWalletId || '',
     });
   }, [reset]);
 
@@ -167,6 +177,18 @@ const RadiologistProfile: React.FC = () => {
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    if (!profile?.id) {
+      setLeadRooms([]);
+      return;
+    }
+    let active = true;
+    void centerRoomApi.getMyLeadRooms()
+      .then((rooms) => { if (active) setLeadRooms(rooms); })
+      .catch((fetchError) => console.error('Failed to fetch led rooms:', fetchError));
+    return () => { active = false; };
+  }, [profile?.id]);
 
   const onSubmit = async (data: UpdateRadiologistProfilePayload & { specialInterestsInput: string }) => {
     try {
@@ -189,6 +211,8 @@ const RadiologistProfile: React.FC = () => {
         specialInterests: parseCommaSeparated(data.specialInterestsInput || ''),
         bio: data.bio?.trim(),
         accountNumber: data.accountNumber?.trim(),
+        // Backend validates it as 8-15 digits, so an empty field is omitted rather than sent as ''
+        bravoWalletId: data.bravoWalletId?.trim() || undefined,
         // Only include URL fields when they have a value — backend validates them as URLs
         ...(avatarUrl ? { avatarUrl } : {}),
         ...(signatureUrl ? { signatureUrl } : {}),
@@ -500,7 +524,7 @@ const RadiologistProfile: React.FC = () => {
                         key={option}
                         className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
                           checked
-                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            ? 'border-blue-200 bg-blue-50 text-blue-300'
                             : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300'
                         }`}
                       >
@@ -571,8 +595,48 @@ const RadiologistProfile: React.FC = () => {
                   placeholder={t('profile:form.accountNumberPlaceholder')}
                 />
               </div>
+
+              <div className="md:col-span-2">
+                <label htmlFor="radiologist-bravo-wallet" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <Wallet size={14} />
+                  {t('profile:form.bravoWalletId')}
+                </label>
+                <input
+                  id="radiologist-bravo-wallet"
+                  inputMode="numeric"
+                  {...register('bravoWalletId', { pattern: { value: /^\d{8,15}$/, message: t('profile:form.bravoWalletIdInvalid') } })}
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-hidden transition focus:border-blue-400"
+                  placeholder={t('profile:form.bravoWalletIdPlaceholder')}
+                />
+                {errors.bravoWalletId && <p className="mt-1 text-xs text-rose-600">{errors.bravoWalletId.message}</p>}
+                {(() => {
+                  const typed = (watch('bravoWalletId') || '').trim();
+                  const saved = profile?.bravoWalletId || '';
+                  if (!typed) return null;
+                  if (typed !== saved) return <p className="mt-1 text-xs text-slate-500">{t('profile:form.walletSaveFirst')}</p>;
+                  return profile?.bravoWalletVerifiedAt ? (
+                    <p className="mt-1 text-xs font-medium text-emerald-700">✓ {t('profile:form.walletVerified')}</p>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-3">
+                      <span className="text-xs font-medium text-amber-700">{t('profile:form.walletNotVerified')}</span>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setVerifyWalletOpen(true)}>
+                        {t('profile:form.walletVerifyButton')}
+                      </Button>
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
           </form>
+          <PaymentOtpModal
+            open={verifyWalletOpen}
+            onClose={() => setVerifyWalletOpen(false)}
+            title={t('profile:form.walletVerifyTitle')}
+            amountLabel={t('profile:form.walletVerifyBody')}
+            askAccount={false}
+            onInitiate={() => initiateWalletVerification()}
+            onSuccess={() => setProfile((prev) => (prev ? { ...prev, bravoWalletVerifiedAt: new Date().toISOString() } : prev))}
+          />
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="card p-6">
@@ -650,6 +714,17 @@ const RadiologistProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {leadRooms.map((center) => (
+        <CenterRoom
+          key={center.id}
+          centerId={center.id}
+          canManage={false}
+          isLead
+          leadId={center.roomLeadRadiologistId}
+          quota={center.contractedDailyQuota}
+        />
+      ))}
 
       <AccountDeletionSection />
     </motion.div>

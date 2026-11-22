@@ -52,6 +52,33 @@ export interface LibraryMindMap {
   createdAt: string;
 }
 
+/** A real completed case pinned to one node of a mind map. Readers get the curator's teaching summary (`note`) — never the report text — and the study carries no patient identity fields. */
+export interface MindMapCaseStudy {
+  id: string;
+  studyInstanceUID: string;
+  modality: string;
+  modalitySubtype?: string | null;
+  description?: string | null;
+  isTumorCase?: boolean;
+  completedAt?: string | null;
+  center?: { name: string } | null;
+}
+
+export interface MindMapCase {
+  id: string;
+  nodeId: string;
+  /** The curator's teaching summary shown to readers. */
+  note: string | null;
+  createdAt: string;
+  study: MindMapCaseStudy;
+}
+
+/** One hit of the curator's keyword search. Includes the report text so the curator can write a summary — curators only, never sent to readers. */
+export interface AdminSearchStudy extends MindMapCaseStudy {
+  reports: { id: string; content?: string | null; impression?: string | null }[];
+  mindMapCases: { id: string; mindMapId: string; nodeId: string }[];
+}
+
 export interface LibrarySubscription {
   id: string;
   userId: string;
@@ -82,6 +109,8 @@ export interface TeachingFavorite {
   studyId: string;
   radiologistId: string;
   notes?: string;
+  releasedToLibrary: boolean;
+  releasedAt?: string | null;
   createdAt: string;
   study: TeachingCaseStudy;
   radiologist?: { user: { firstName: string; lastName: string } };
@@ -127,6 +156,19 @@ export const libraryApi = {
     api.post<TeachingFavorite>('/teaching-library/favorites', { studyId, notes })
       .then(r => extract<TeachingFavorite>(r.data)),
 
+  /** Updates the notes on one of the caller's own teaching favorites. */
+  updateFavorite: (id: string, notes: string) =>
+    api.patch<TeachingFavorite>(`/teaching-library/favorites/${id}`, { notes })
+      .then(r => extract<TeachingFavorite>(r.data)),
+
+  /**
+   * Releases a bookmark into the public teaching library, or takes it back to
+   * private. true = visible to everyone; false = private to this radiologist.
+   */
+  setFavoriteReleased: (id: string, released: boolean) =>
+    api.patch<TeachingFavorite>(`/teaching-library/favorites/${id}/release`, { released })
+      .then(r => extract<TeachingFavorite>(r.data)),
+
   /** Removes one of the caller's own teaching favorites by its favorite id. */
   removeFavorite: (id: string) =>
     api.delete(`/teaching-library/favorites/${id}`).then(r => r.data),
@@ -148,6 +190,18 @@ export const libraryApi = {
   updateQuestion: (id: string, data: LibraryQuestionInput) => api.patch(`/teaching-library/questions/${id}`, data).then(r => r.data),
   deleteQuestion: (id: string) => api.delete(`/teaching-library/questions/${id}`).then(r => r.data),
 
+  /** Curator search: studies/reports matching a word (e.g. "GBM", "TB"), most recent first. */
+  adminSearch: (q: string, limit = 25) =>
+    api.get<AdminSearchStudy[]>('/teaching-library/admin/search', { params: { q, limit } })
+      .then(r => extract<AdminSearchStudy[]>(r.data)),
+  /** Cases pinned to a mind map (403 for a premium map without a subscription). */
+  getMindMapCases: (mindMapId: string, nodeId?: string) =>
+    api.get<MindMapCase[]>(`/teaching-library/mind-maps/${mindMapId}/cases`, { params: nodeId ? { nodeId } : {} })
+      .then(r => extract<MindMapCase[]>(r.data)),
+  linkMindMapCase: (mindMapId: string, body: { nodeId: string; studyId: string; note: string }) =>
+    api.post(`/teaching-library/mind-maps/${mindMapId}/cases`, body).then(r => r.data),
+  unlinkMindMapCase: (mindMapId: string, caseId: string) =>
+    api.delete(`/teaching-library/mind-maps/${mindMapId}/cases/${caseId}`).then(r => r.data),
   createMindMap: (data: LibraryMindMapInput) => api.post('/teaching-library/mind-maps', data).then(r => r.data),
   updateMindMap: (id: string, data: LibraryMindMapInput) => api.patch(`/teaching-library/mind-maps/${id}`, data).then(r => r.data),
   deleteMindMap: (id: string) => api.delete(`/teaching-library/mind-maps/${id}`).then(r => r.data),

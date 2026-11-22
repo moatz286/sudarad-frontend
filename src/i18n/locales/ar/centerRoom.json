@@ -1,0 +1,82 @@
+{
+  "title": "الغرفة",
+  "subtitle": "فريق أطباء الأشعة المتعاقدين والمساندين في المركز، وقائد الغرفة، والحد الأقصى اليومي المشترك للحالات.",
+  "loadError": "تعذر تحميل الغرفة",
+  "searchError": "تعذر البحث عن أطباء الأشعة",
+  "lead": {
+    "title": "قائد الغرفة",
+    "none": "لم يتم تحديد قائد",
+    "pick": "اختر قائدًا…",
+    "badge": "قائد الغرفة",
+    "saved": "تم تحديث قائد الغرفة",
+    "saveError": "تعذر تحديث قائد الغرفة"
+  },
+  "quota": {
+    "title": "الحد الأقصى اليومي للحالات",
+    "uncapped": "بدون حد",
+    "perDay": "{{count}} يوميًا",
+    "invalid": "يجب أن يكون الحد رقمًا صحيحًا موجبًا، أو فارغًا لعدم وجود حد",
+    "saved": "تم تحديث الحد الأقصى",
+    "saveError": "تعذر تحديث الحد الأقصى"
+  },
+  "members": {
+    "title": "الأعضاء ({{count}})",
+    "empty": "لا يوجد أعضاء في الغرفة بعد — وقّع عقدًا من صفحة أطباء الأشعة للبدء.",
+    "contracted": "متعاقد",
+    "covering": "مساند",
+    "since": "منذ {{date}}"
+  },
+  "coverage": {
+    "add": "إضافة مساندة",
+    "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني…",
+    "noResults": "لا يوجد أطباء أشعة مطابقون",
+    "added": "تم إرسال دعوة التغطية",
+    "addError": "تعذر إضافة المساندة",
+    "remove": "إنهاء المساندة",
+    "removed": "تم إنهاء المساندة",
+    "removeError": "تعذر إنهاء المساندة"
+  },
+  "schedule": {
+    "title": "أيام العمل المعيّنة",
+    "hoursPerDay": "ساعات العمل في اليوم",
+    "hours_one": "{{count}} ساعة",
+    "hours_other": "{{count}} ساعات",
+    "saved": "تم تحديث أيام العمل",
+    "saveError": "تعذر تحديث أيام العمل",
+    "days": {
+      "sunday": "الأحد",
+      "monday": "الاثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة",
+      "saturday": "السبت"
+    }
+  },
+  "coverageInvitationsTitle": "دعوات تغطية الغرفة",
+  "coverageInvitationSent": "تم إرسال دعوة التغطية",
+  "radiologist": {
+    "title": "الغرف والعقود",
+    "subtitle": "راجع دعوات المراكز وأدر الغرف التي تقودها.",
+    "invitationsTitle": "دعوات العقود",
+    "invitationsDescription": "يبدأ العقد بعد قبولك للدعوة فقط.",
+    "invitationsEmpty": "لا توجد دعوات عقود معلقة.",
+    "coverageInvitationsTitle": "دعوات تغطية الغرفة",
+    "coverageInvitationsDescription": "يبدأ الوصول المؤقت للغرفة بعد قبول الدعوة فقط.",
+    "coverageInvitationsEmpty": "لا توجد دعوات تغطية غرفة معلقة.",
+    "coverageInvitedBy": "الداعي: {{name}}",
+    "invitedOn": "تاريخ الدعوة {{date}}",
+    "accept": "قبول",
+    "reject": "رفض",
+    "accepting": "جارٍ القبول…",
+    "rejecting": "جارٍ الرفض…",
+    "accepted": "تم قبول دعوة العقد",
+    "rejected": "تم رفض دعوة العقد",
+    "coverageAccepted": "تم قبول دعوة تغطية الغرفة",
+    "coverageRejected": "تم رفض دعوة تغطية الغرفة",
+    "respondError": "تعذرت الاستجابة لدعوة العقد",
+    "roomsTitle": "الغرف التي تقودها",
+    "roomsEmpty": "لم يتم تعيينك قائدًا لغرفة حاليًا.",
+    "loadError": "تعذر تحميل معلومات الغرف والعقود"
+  }
+}

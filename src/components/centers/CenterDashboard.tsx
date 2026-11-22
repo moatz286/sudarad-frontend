@@ -12,7 +12,7 @@ import {
   Users,
   Shield,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -236,7 +236,7 @@ const CenterDashboard: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-xl">
+            <span className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-300 rounded-xl">
               <Activity size={18} />
               <span className="text-sm font-medium truncate max-w-[10rem] sm:max-w-xs">
                 {user?.medicalCenter?.name ?? t('dashboard:center.medicalCenterFallback')}
@@ -259,7 +259,7 @@ const CenterDashboard: React.FC = () => {
         <div className="bg-linear-to-r from-blue-50 to-blue-100 border-s-4 border-blue-500 rounded-2xl p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-semibold text-blue-700">{t('dashboard:center.performanceSnapshot.label')}</p>
+              <p className="text-sm font-semibold text-blue-300">{t('dashboard:center.performanceSnapshot.label')}</p>
               <p className="text-secondary-700 mt-1">
                 {t('dashboard:center.performanceSnapshot.description', {
                   pendingPhrase: t('dashboard:center.performanceSnapshot.pendingCount', { count: stats.pendingStudies }),
@@ -354,7 +354,7 @@ const CenterDashboard: React.FC = () => {
                           <Button
                             variant="link"
                             onClick={() => navigate(`/center/studies/${study.id}`)}
-                            className="text-blue-600 hover:text-blue-700 text-sm font-medium gap-1"
+                            className="text-blue-600 hover:text-blue-400 text-sm font-medium gap-1"
                           >
                             {t('dashboard:center.recentStudies.view')}
                             <ArrowRight size={14} />
@@ -392,7 +392,7 @@ const CenterDashboard: React.FC = () => {
                       <Button
                         variant="link"
                         onClick={() => navigate(`/center/studies/${study.id}`)}
-                        className="shrink-0 gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
+                        className="shrink-0 gap-1 text-sm font-medium text-blue-600 hover:text-blue-400"
                       >
                         {t('dashboard:center.recentStudies.view')}
                         <ArrowRight size={14} />

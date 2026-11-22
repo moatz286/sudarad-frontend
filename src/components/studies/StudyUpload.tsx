@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Alert,
   Checkbox,
@@ -29,6 +29,8 @@ import { getStudyRequestById, getStudyRequests } from '../../api/study-requests'
 import type { StudyRequest } from '../../types';
 import { MODALITY_SUBTYPES } from '../../lib/modalitySubtypes';
 import Button from '../common/Button';
+import type { PatientIdType } from '../../types';
+import { todayInAppZone } from '../../lib/dateTime';
 
 interface StudyFormData {
   studyInstanceUID: string;
@@ -37,6 +39,8 @@ interface StudyFormData {
   patientAge?: number;
   patientGender?: string;
   patientDob?: string;
+  patientIdType: PatientIdType;
+  guardianRelationship?: string;
   modality: string;
   modalitySubtype?: string;
   description?: string;
@@ -76,24 +80,6 @@ interface PricingInfo {
   price: number;
   isApproved: boolean;
 }
-
-const schema = yup.object({
-  studyInstanceUID: yup.string().required('Study Instance UID is required'),
-  patientId: yup.string().required('Patient ID is required'),
-  patientName: yup.string().required('Patient Name is required'),
-  patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
-  patientDob: yup
-    .string()
-    .optional()
-    .test('not-future', 'Date of birth cannot be in the future', (value) => {
-      if (!value) return true;
-      return new Date(value) <= new Date();
-    }),
-  patientGender: yup.string().optional(),
-  modality: yup.string().required('Modality is required'),
-  modalitySubtype: yup.string().optional(),
-  isTumorCase: yup.boolean().default(false),
-});
 
 const fieldSx = {
   '& .MuiOutlinedInput-root': {
@@ -156,6 +142,32 @@ const StudyUpload: React.FC = () => {
   const [pendingRequests, setPendingRequests] = useState<StudyRequest[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
 
+  // Mirrors the backend's @ValidateIf on guardianRelationship exactly: it's
+  // only required when patientIdType is GUARDIAN_ID.
+  const schema = useMemo(() => yup.object({
+    studyInstanceUID: yup.string().required('Study Instance UID is required'),
+    patientId: yup.string().required('Patient ID is required'),
+    patientName: yup.string().required('Patient Name is required'),
+    patientAge: yup.number().optional().nullable().transform((v) => (isNaN(v) ? null : v)),
+    patientDob: yup
+      .string()
+      .optional()
+      .test('not-future', 'Date of birth cannot be in the future', (value) => {
+        if (!value) return true;
+        return new Date(value) <= new Date();
+      }),
+    patientGender: yup.string().optional(),
+    patientIdType: yup.string().oneOf(['NATIONAL_ID', 'PASSPORT', 'GUARDIAN_ID']).default('NATIONAL_ID'),
+    guardianRelationship: yup.string().when('patientIdType', {
+      is: 'GUARDIAN_ID',
+      then: (s) => s.required(t('studies:upload.guardianRelationshipRequired')),
+      otherwise: (s) => s.optional(),
+    }),
+    modality: yup.string().required('Modality is required'),
+    modalitySubtype: yup.string().optional(),
+    isTumorCase: yup.boolean().default(false),
+  }), [t]);
+
   const { control, handleSubmit, register, setValue, watch, formState: { errors } } = useForm<StudyFormData>({
     resolver: yupResolver(schema) as unknown as Resolver<StudyFormData>,
     defaultValues: {
@@ -169,12 +181,15 @@ const StudyUpload: React.FC = () => {
       patientAge: undefined,
       patientDob: '',
       patientGender: '',
+      patientIdType: 'NATIONAL_ID',
+      guardianRelationship: '',
       description: '',
     },
   });
 
   const watchedModality = watch('modality');
   const watchedSubtype = watch('modalitySubtype');
+  const watchedPatientIdType = watch('patientIdType');
 
   // First, get the center ID
   useEffect(() => {
@@ -224,6 +239,8 @@ const StudyUpload: React.FC = () => {
     if (req.patientId) setValue('patientId', req.patientId);
     if (req.patientAge) setValue('patientAge', req.patientAge);
     if (req.patientGender) setValue('patientGender', req.patientGender);
+    if (req.patientIdType) setValue('patientIdType', req.patientIdType);
+    if (req.guardianRelationship) setValue('guardianRelationship', req.guardianRelationship);
     setValue('modality', req.modality);
   }, [setValue]);
 
@@ -278,17 +295,11 @@ const StudyUpload: React.FC = () => {
       setSelectedModalityPrice(pricing.price);
       const approved = pricing.isApproved === true;
       setIsModalityApproved(approved);
-      if (!approved) {
-        setError(t('studies:upload.pricingPendingApproval', { subtype: watchedSubtype }));
-      } else {
-        setError('');
-      }
     } else {
       setSelectedModalityPrice(null);
       setIsModalityApproved(false);
-      setError(t('studies:upload.pricingNotConfigured', { subtype: watchedSubtype }));
     }
-  }, [watchedModality, watchedSubtype, pricingInfo, t]);
+  }, [watchedModality, watchedSubtype, pricingInfo]);
 
   // Watch form values to detect if fields have content
   const watchedValues = watch();
@@ -618,6 +629,8 @@ const StudyUpload: React.FC = () => {
       patientAge: data.patientAge != null ? Number(data.patientAge) : undefined,
       patientGender: data.patientGender || undefined,
       patientDob: data.patientDob || undefined,
+      patientIdType: data.patientIdType,
+      guardianRelationship: data.patientIdType === 'GUARDIAN_ID' ? data.guardianRelationship : undefined,
       modality: data.modality,
       modalitySubtype: data.modalitySubtype || undefined,
       description: data.description || '',
@@ -687,7 +700,7 @@ const StudyUpload: React.FC = () => {
               {t('studies:upload.subtitle')}
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-700">
+          <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-blue-300">
             <UploadCloud size={18} />
             <span className="text-sm font-medium">{t('studies:upload.batchUpload')}</span>
           </div>
@@ -703,7 +716,7 @@ const StudyUpload: React.FC = () => {
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
             <div className="flex items-center gap-3">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-              <p className="text-blue-700">{t('studies:upload.extractingMetadata')}</p>
+              <p className="text-blue-300">{t('studies:upload.extractingMetadata')}</p>
             </div>
           </div>
         )}
@@ -740,7 +753,7 @@ const StudyUpload: React.FC = () => {
                   type="button"
                   variant="link"
                   onClick={() => navigate('/center/study-requests/new')}
-                  className="gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+                  className="gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-400"
                 >
                   <Plus size={14} />
                   {t('studies:upload.newRequest')}
@@ -779,7 +792,7 @@ const StudyUpload: React.FC = () => {
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-secondary-900 group-hover:text-blue-700">{req.patientName}</p>
+                        <p className="font-semibold text-secondary-900 group-hover:text-blue-400">{req.patientName}</p>
                         <p className="text-sm text-secondary-500 mt-0.5">
                           {req.modality}{req.modalitySubtype ? ` · ${req.modalitySubtype}` : ''}
                           {req.patientAge ? ` · ${req.patientAge}y` : ''}
@@ -804,7 +817,7 @@ const StudyUpload: React.FC = () => {
         {linkedRequest && (
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-blue-700 font-semibold text-sm">
+              <p className="flex items-center gap-2 text-blue-300 font-semibold text-sm">
                 <span className="inline-block w-2 h-2 rounded-full bg-blue-500" />
                 {t('studies:upload.studyRequestFor', { patientName: linkedRequest.patientName })}
               </p>
@@ -813,7 +826,7 @@ const StudyUpload: React.FC = () => {
                   type="button"
                   variant="link"
                   onClick={() => setLinkedRequest(null)}
-                  className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-2"
+                  className="text-xs text-blue-600 hover:text-blue-400 underline underline-offset-2"
                 >
                   {t('studies:upload.change')}
                 </Button>
@@ -821,11 +834,11 @@ const StudyUpload: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-secondary-700">
               <div>
-                <p className="text-xs text-secondary-400 mb-0.5">{t('studies:upload.clinicalData')}</p>
+                <p className="text-xs text-secondary-500 mb-0.5">{t('studies:upload.clinicalData')}</p>
                 <p className="whitespace-pre-line">{linkedRequest.clinicalData}</p>
               </div>
               <div>
-                <p className="text-xs text-secondary-400 mb-0.5">{t('studies:upload.clinicalQuestion')}</p>
+                <p className="text-xs text-secondary-500 mb-0.5">{t('studies:upload.clinicalQuestion')}</p>
                 <p className="whitespace-pre-line">{linkedRequest.clinicalQuestion}</p>
               </div>
             </div>
@@ -854,7 +867,7 @@ const StudyUpload: React.FC = () => {
                     <p className="mt-2 text-sm text-secondary-500">
                       {t('studies:upload.chooseFilesHint')}
                     </p>
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-blue-700 shadow-sm">
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-blue-300 shadow-sm">
                       <FolderOpen size={16} />
                       {t('studies:upload.browseFiles')}
                     </div>
@@ -940,7 +953,7 @@ const StudyUpload: React.FC = () => {
                       type="button"
                       variant="link"
                       onClick={() => extractAllMetadata(files)}
-                      className="text-sm text-blue-600 hover:text-blue-700"
+                      className="text-sm text-blue-600 hover:text-blue-400"
                     >
                       {t('studies:upload.reExtractMetadata')}
                     </Button>
@@ -1005,7 +1018,7 @@ const StudyUpload: React.FC = () => {
                     helperText={errors.patientDob?.message || t('studies:upload.patientDobHelper')}
                     slotProps={{
                       inputLabel: { shrink: true },
-                      htmlInput: { max: new Date().toISOString().slice(0, 10) },
+                      htmlInput: { max: todayInAppZone() },
                     }}
                     sx={fieldSx}
                   />
@@ -1028,6 +1041,38 @@ const StudyUpload: React.FC = () => {
                       )}
                     />
                   </FormControl>
+
+                  {/* Patient ID type */}
+                  <FormControl fullWidth sx={fieldSx}>
+                    <InputLabel id="patient-id-type-label" shrink={hasValue('patientIdType')}>
+                      {t('studies:upload.patientIdType')}
+                    </InputLabel>
+                    <Controller
+                      name="patientIdType"
+                      control={control}
+                      render={({ field }) => (
+                        <Select {...field} label={t('studies:upload.patientIdType')} labelId="patient-id-type-label">
+                          <MenuItem value="NATIONAL_ID">{t('studies:upload.idTypeNationalId')}</MenuItem>
+                          <MenuItem value="PASSPORT">{t('studies:upload.idTypePassport')}</MenuItem>
+                          <MenuItem value="GUARDIAN_ID">{t('studies:upload.idTypeGuardianId')}</MenuItem>
+                        </Select>
+                      )}
+                    />
+                  </FormControl>
+
+                  {/* Guardian relationship — only required when ID type is Guardian ID */}
+                  {watchedPatientIdType === 'GUARDIAN_ID' && (
+                    <TextField
+                      fullWidth
+                      label={t('studies:upload.guardianRelationship')}
+                      placeholder={t('studies:upload.guardianRelationshipPlaceholder')}
+                      {...register('guardianRelationship')}
+                      error={!!errors.guardianRelationship}
+                      helperText={errors.guardianRelationship?.message}
+                      slotProps={{ inputLabel: { shrink: hasValue('guardianRelationship') } }}
+                      sx={fieldSx}
+                    />
+                  )}
 
                   {/* Modality category */}
                   <FormControl fullWidth sx={fieldSx}>
@@ -1082,6 +1127,11 @@ const StudyUpload: React.FC = () => {
                           <span className="ms-2 text-xs text-amber-600">⚠ {t('studies:upload.pendingApproval')}</span>
                         ) : null}
                       </div>
+                      {selectedModalityPrice === null && (
+                        <p className="mt-2 text-xs text-amber-600">
+                          {t('studies:upload.pricingNotConfigured', { subtype: watchedSubtype })}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -1183,7 +1233,7 @@ const StudyUpload: React.FC = () => {
                   <p>✓ {t('studies:upload.autoFillStudyDescription')}</p>
                 </div>
                 <div className="mt-4 p-3 bg-blue-50 rounded-xl">
-                  <p className="text-xs text-blue-700">
+                  <p className="text-xs text-blue-300">
                     {t('studies:upload.autoFillHint')}
                   </p>
                 </div>
@@ -1210,9 +1260,8 @@ const StudyUpload: React.FC = () => {
             </Button>
             <Button variant="primary"
               type="submit"
-              disabled={!linkedRequest || files.length === 0 || extractingMetadata || !isModalityApproved || !selectedModalityPrice || loadingPricing}
+              disabled={!linkedRequest || files.length === 0 || extractingMetadata || loadingPricing}
               className="inline-flex items-center gap-2 disabled:opacity-50"
-              title={!isModalityApproved && watchedModality ? t('studies:upload.pricingNotApprovedTitle') : ""}
             >
               <UploadCloud size={18} />
               {t('studies:upload.startUpload')}

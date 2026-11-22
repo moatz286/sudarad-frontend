@@ -26,7 +26,10 @@ messaging.onBackgroundMessage((payload) => {
 // Open app or focus existing tab on notification click
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url ?? '/';
+  // data.path is what the backend sends (data.url is the older name). Only
+  // same-origin in-app paths are followed; anything else falls back to '/'.
+  const raw = event.notification.data?.path ?? event.notification.data?.url ?? '/';
+  const url = typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {

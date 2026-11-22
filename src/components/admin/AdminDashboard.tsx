@@ -376,7 +376,7 @@ const AdminDashboard: React.FC = () => {
                       navigate('/admin/studies?status=overdue');
                     }
                   }}
-                  className="text-blue-600 hover:text-blue-700 text-sm font-medium whitespace-nowrap"
+                  className="text-blue-600 hover:text-blue-400 text-sm font-medium whitespace-nowrap"
                 >
                   {t(`dashboard:admin.alarms.action.${alarm.actionKey}`)}
                 </Button>
@@ -445,7 +445,7 @@ const AdminDashboard: React.FC = () => {
               <Button
                 variant="link"
                 onClick={() => navigate('/admin/centers?filter=pending')}
-                className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
+                className="text-blue-600 hover:text-blue-400 text-sm font-medium flex items-center gap-1"
               >
                 {t('dashboard:admin.pendingApprovals.review')} <ChevronRight size={16} />
               </Button>
@@ -464,7 +464,7 @@ const AdminDashboard: React.FC = () => {
               <Button
                 variant="link"
                 onClick={() => navigate('/admin/radiologists?filter=pending')}
-                className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
+                className="text-blue-600 hover:text-blue-400 text-sm font-medium flex items-center gap-1"
               >
                 {t('dashboard:admin.pendingApprovals.review')} <ChevronRight size={16} />
               </Button>
@@ -483,7 +483,7 @@ const AdminDashboard: React.FC = () => {
               <Button
                 variant="link"
                 onClick={() => navigate('/admin/pricing')}
-                className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
+                className="text-blue-600 hover:text-blue-400 text-sm font-medium flex items-center gap-1"
               >
                 {t('dashboard:admin.pendingApprovals.review')} <ChevronRight size={16} />
               </Button>

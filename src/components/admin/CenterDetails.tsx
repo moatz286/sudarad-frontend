@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { useParams, useNavigate } from 'react-router-dom';
 import { cn, getErrorMessage } from '../../lib/utils';
 import {
@@ -30,10 +31,12 @@ import {
   Shield,
   Key,
   Check,
+  DoorOpen,
 } from 'lucide-react';
 import api from '../../api/axios';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 import { getAgentKeyStatus, setAgentKey as setAgentKeyApi } from '../../api/centers';
+import CenterRoom from '../centers/CenterRoom';
 import { toast } from 'react-toastify';
 import Button from '../common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
@@ -109,12 +112,13 @@ interface CenterDetailsProps {
  */
 const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVerified, isModal = false }) => {
   const { t } = useTranslation(['admin', 'common', 'studies']);
+  const { confirm, confirmDialog } = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [center, setCenter] = useState<MedicalCenter | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'pricing' | 'contracts' | 'studies'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'pricing' | 'contracts' | 'room' | 'studies'>('overview');
   const [verifying, setVerifying] = useState(false);
   const [agentKeyConfigured, setAgentKeyConfigured] = useState<boolean | null>(null);
   const [agentKeyInput, setAgentKeyInput] = useState('');
@@ -175,7 +179,15 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
 
   const handleVerifyCenter = async () => {
     if (!center) return;
-    
+
+    const ok = await confirm({
+      title: t('common:confirm.verifyCenter.title'),
+      message: t('common:confirm.verifyCenter.body', { name: center.name }),
+      confirmLabel: t('common:confirm.verifyCenter.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
+
     setVerifying(true);
     try {
       await api.post(`/centers/${center.id}/verify`);
@@ -209,7 +221,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
       case 'urgent':
         return 'bg-red-100 text-red-700';
       default:
-        return 'bg-blue-100 text-blue-700';
+        return 'bg-blue-100 text-blue-300';
     }
   };
 
@@ -394,6 +406,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
             { id: 'overview', label: t('admin:centerDetails.tabs.overview'), icon: Eye },
             { id: 'pricing', label: t('admin:centerDetails.tabs.pricing'), icon: DollarSign },
             { id: 'contracts', label: t('admin:centerDetails.tabs.contracts'), icon: Briefcase },
+            { id: 'room', label: t('admin:centerDetails.tabs.room'), icon: DoorOpen },
             { id: 'studies', label: t('admin:centerDetails.tabs.studies'), icon: FileText },
           ] as const).map((tab) => {
             const Icon = tab.icon;
@@ -697,6 +710,13 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
           </motion.div>
         )}
 
+        {/* Room Tab */}
+        {activeTab === 'room' && center && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <CenterRoom centerId={center.id} canManage isLead={false} />
+          </motion.div>
+        )}
+
         {/* Studies Tab */}
         {activeTab === 'studies' && (
           <motion.div
@@ -807,6 +827,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
 
   return (
     <div className="p-6">
+      {confirmDialog}
       {content}
     </div>
   );

@@ -322,7 +322,7 @@ const MindMapBuilder: React.FC<MindMapBuilderProps> = ({ value, onChange }) => {
         <Button
           variant="link"
           onClick={() => handleAddChild(value.id)}
-          className="gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-medium"
+          className="gap-1.5 text-xs text-blue-600 hover:text-blue-400 font-medium"
         >
           <Plus size={13} /> Add Branch
         </Button>

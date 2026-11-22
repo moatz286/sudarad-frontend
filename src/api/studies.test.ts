@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import MockAdapter from 'axios-mock-adapter';
-import axios from 'axios';
+import axios, { type AxiosProgressEvent } from 'axios';
 import api, { ensureFreshToken, setAccessToken } from './axios';
 import {
   initChunkedUpload,
@@ -15,7 +15,9 @@ import {
   cancelStudy,
   updateStudy,
   getStudyDicomToken,
+  getWeasisLaunchLink,
   getViewerQrUrl,
+  downloadStudyForDesktopViewer,
   getPendingRelease,
   getReleaseStatus,
   captureConsent,
@@ -395,6 +397,20 @@ describe('studies api', () => {
       expect(result).toEqual({ id: 's1', isUrgent: true });
     });
 
+    it('updateStudy PATCHes patientIdType and guardianRelationship', async () => {
+      mock.onPatch('/studies/s1').reply((config) => {
+        expect(JSON.parse(config.data)).toEqual({
+          patientIdType: 'GUARDIAN_ID',
+          guardianRelationship: 'mother',
+        });
+        return [200, { data: { id: 's1', patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' } }];
+      });
+
+      const result = await updateStudy('s1', { patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' });
+
+      expect(result).toEqual({ id: 's1', patientIdType: 'GUARDIAN_ID', guardianRelationship: 'mother' });
+    });
+
     it('deleteStudy DELETEs the study', async () => {
       mock.onDelete('/studies/s1').reply(204);
 
@@ -417,12 +433,30 @@ describe('studies api', () => {
   describe('viewer/DICOM token endpoints', () => {
     it('getStudyDicomToken GETs the token endpoint and unwraps it', async () => {
       mock.onGet('/dicom/token/study/s1').reply(200, {
-        data: { accessToken: 'tok', studyInstanceUID: '1.2.3', viewerUrl: 'v', configUrl: 'c', iframeViewerUrl: 'iv', viewerToken: 'vt' },
+        data: { studyInstanceUID: '1.2.3', viewerUrl: 'v', configUrl: 'c', iframeViewerUrl: 'iv', viewerToken: 'vt' },
       });
 
       const result = await getStudyDicomToken('s1');
 
-      expect(result).toMatchObject({ accessToken: 'tok', viewerToken: 'vt' });
+      expect(result).toMatchObject({ viewerToken: 'vt' });
+      expect(result).not.toHaveProperty('accessToken');
+    });
+
+    it('requests a one-time Weasis launch link by Study Instance UID', async () => {
+      mock.onGet('/dicom/weasis/launch-link').reply((config) => {
+        expect(config.params).toEqual({ studyInstanceUid: '1.2.3' });
+        return [200, {
+          data: {
+            launchUrl: 'weasis://?%24dicom%3Aget',
+            expiresAt: '2026-10-14T12:00:00.000Z',
+          },
+        }];
+      });
+
+      await expect(getWeasisLaunchLink('1.2.3')).resolves.toEqual({
+        launchUrl: 'weasis://?%24dicom%3Aget',
+        expiresAt: '2026-10-14T12:00:00.000Z',
+      });
     });
 
     it('getViewerQrUrl GETs the viewer-qr endpoint and returns the .url field', async () => {
@@ -432,41 +466,95 @@ describe('studies api', () => {
 
       expect(result).toBe('https://example.com/qr');
     });
+
+    it('downloadStudyForDesktopViewer fetches the ZIP as a blob and saves it via an anchor click', async () => {
+      const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
+      mock.onGet('/dicom/s1/download-info').networkError();
+      mock.onGet('/dicom/s1/download').reply((config) => {
+        expect(config.responseType).toBe('blob');
+        return [200, zipBlob];
+      });
+      const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      await downloadStudyForDesktopViewer('s1', 'uid-1');
+
+      expect(createObjectURL).toHaveBeenCalled();
+      expect(clickSpy).toHaveBeenCalled();
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+
+      clickSpy.mockRestore();
+      vi.unstubAllGlobals();
+    });
+
+    it('downloadStudyForDesktopViewer reports progress against the estimated total, capped at 99% until done', async () => {
+      const zipBlob = new Blob(['fake zip bytes'], { type: 'application/zip' });
+      mock.onGet('/dicom/s1/download-info').reply(200, { data: { instanceCount: 2, estimatedTotalBytes: 1000 } });
+      mock.onGet('/dicom/s1/download').reply((config) => {
+        config.onDownloadProgress?.({ loaded: 990, total: undefined } as unknown as AxiosProgressEvent);
+        return [200, zipBlob];
+      });
+      vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn().mockReturnValue('blob:mock-url'), revokeObjectURL: vi.fn() });
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      const onProgress = vi.fn();
+
+      await downloadStudyForDesktopViewer('s1', 'uid-1', onProgress);
+
+      expect(onProgress).toHaveBeenCalledWith(99);
+      expect(onProgress).toHaveBeenLastCalledWith(100);
+
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('downloadStudyForDesktopViewer rejects with a cancel error when the signal is aborted', async () => {
+      mock.onGet('/dicom/s1/download-info').reply(200, { data: { instanceCount: 1, estimatedTotalBytes: 1000 } });
+      mock.onGet('/dicom/s1/download').reply(200, new Blob(['zip']));
+      const controller = new AbortController();
+      controller.abort();
+
+      const promise = downloadStudyForDesktopViewer('s1', 'uid-1', undefined, controller.signal);
+
+      await expect(promise).rejects.toSatisfy((err: unknown) => axios.isCancel(err));
+    });
   });
 
   describe('release workflow', () => {
-    it('getPendingRelease sends default page/limit params and unwraps a double-enveloped page', async () => {
+    it('getPendingRelease sends default page/limit params and reads data + meta from the single-enveloped response', async () => {
+      // The backend's TransformInterceptor wraps the service's { data, meta }
+      // result as { data: [...], meta: {...} } — ONE level, not a double
+      // { data: { data, meta } } wrap. A prior bug had the service return a
+      // flat { data, total, page, limit } instead of { data, meta }, which
+      // the interceptor's generic passthrough silently reduced to just
+      // { data: [...] } (total/page/limit have no home in the envelope),
+      // crashing PendingReleaseList.tsx on an undefined `items`.
       mock.onGet('/studies/pending-release').reply((config) => {
         expect(config.params).toEqual({ page: 1, limit: 20 });
-        return [200, { data: { data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 } }];
+        return [200, { data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } }];
       });
 
       const result = await getPendingRelease();
 
-      expect(result).toEqual({ data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 });
+      expect(result).toEqual({ data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } });
     });
 
     it('getPendingRelease forwards custom page/limit', async () => {
       mock.onGet('/studies/pending-release').reply((config) => {
         expect(config.params).toEqual({ page: 3, limit: 5 });
-        return [200, { data: { data: [], total: 0, page: 3, limit: 5 } }];
+        return [200, { data: [], meta: { total: 0, page: 3, limit: 5, totalPages: 0 } }];
       });
 
       await getPendingRelease(3, 5);
     });
 
-    it('getPendingRelease over-unwraps a single-enveloped (non-double-wrapped) response', async () => {
-      // Edge case worth flagging: extractData unwraps ANY object that has a
-      // 'data' key, not just an outer axios envelope. If the backend ever
-      // returned the pagination object directly (one level, not
-      // double-wrapped as `{ data: { data, total, page, limit } }`),
-      // extractData would treat that object's own `data` array as the thing
-      // to unwrap and silently drop total/page/limit.
-      mock.onGet('/studies/pending-release').reply(200, { data: [{ studyId: 's1' }], total: 1, page: 1, limit: 20 });
+    it('getPendingRelease falls back to a derived meta when the backend omits it', async () => {
+      mock.onGet('/studies/pending-release').reply(200, { data: [{ studyId: 's1' }] });
 
       const result = await getPendingRelease();
 
-      expect(result).toEqual([{ studyId: 's1' }]);
+      expect(result).toEqual({ data: [{ studyId: 's1' }], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } });
     });
 
     it('getReleaseStatus GETs the release endpoint', async () => {

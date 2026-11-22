@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, X, Home, Info } from 'lucide-react';
 import type { MindMapNode } from './MindMapBuilder';
+import type { MindMapCase } from '../../api/library';
 import Button from './Button';
 
 const BG_GRADIENTS = [
@@ -15,10 +17,11 @@ const BG_GRADIENTS = [
 
 const DOT_COLORS = ['bg-blue-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400', 'bg-amber-400', 'bg-cyan-400'];
 
-/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. */
+/** Flattens the mind-map tree into a linear, depth-first sequence (each entry carrying its ancestor path) so the viewer can step through it slide-by-slide like a presentation rather than rendering a graph. Tolerates malformed/legacy data (missing `children`) since `data` is stored as an unvalidated JSON blob server-side — a bad record must not crash the whole page. */
 const flattenNodes = (node: MindMapNode, path: string[] = []): { node: MindMapNode; path: string[]; depth: number }[] => {
-  const current = { node, path: [...path, node.id], depth: path.length };
-  return [current, ...node.children.flatMap(child => flattenNodes(child, [...path, node.id]))];
+  const children = Array.isArray(node.children) ? node.children : [];
+  const current = { node: { ...node, children }, path: [...path, node.id], depth: path.length };
+  return [current, ...children.flatMap(child => flattenNodes(child, [...path, node.id]))];
 };
 
 interface MindMapViewerProps {
@@ -26,6 +29,8 @@ interface MindMapViewerProps {
   title?: string;
   onClose?: () => void;
   onAutoSave?: (currentNodeId: string) => void;
+  /** Real cases a curator pinned to nodes of this map; the ones for the current node are listed under it. */
+  cases?: MindMapCase[];
 }
 
 /**
@@ -34,7 +39,8 @@ interface MindMapViewerProps {
  * per node. `onAutoSave`, if given, is called periodically with the current
  * node id so a viewer's position can be resumed later.
  */
-const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave }) => {
+const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave, cases }) => {
+  const { t } = useTranslation('teaching');
   const allNodes = flattenNodes(data);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -43,6 +49,7 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
 
   const current = allNodes[currentIndex];
   const bgGradient = BG_GRADIENTS[currentIndex % BG_GRADIENTS.length];
+  const nodeCases = (cases ?? []).filter(c => c.nodeId === current.node.id);
 
   useEffect(() => {
     if (!onAutoSave) return;
@@ -249,6 +256,26 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {/* Real cases pinned to this node */}
+            {nodeCases.length > 0 && (
+              <div className="mb-6" data-testid="node-cases">
+                <p className="text-xs uppercase tracking-wide text-white/60 mb-2">{t('library.mindmaps.cases', { count: nodeCases.length })}</p>
+                <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {nodeCases.map(c => {
+                    return (
+                      <li key={c.id} className="bg-white/10 border border-white/20 rounded-xl p-3 text-sm text-white/90">
+                        <p className="font-medium text-white">
+                          {[c.study.modality, c.study.modalitySubtype].filter(Boolean).join(' · ')}
+                          {c.study.description ? ` — ${c.study.description}` : ''}
+                        </p>
+                        {c.note && <p className="text-white/80 mt-1 whitespace-pre-line">{c.note}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
 
             {/* Children preview */}
             {current.node.children.length > 0 && (

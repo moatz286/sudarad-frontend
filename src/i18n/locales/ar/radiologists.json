@@ -25,8 +25,12 @@
     "status": {
       "active": "نشط",
       "expiring": "ينتهي قريباً",
-      "expired": "منتهي"
-    }
+      "expired": "منتهي",
+      "terminated": "منتهٍ",
+      "pending": "الدعوة معلقة",
+      "rejected": "تم رفض الدعوة"
+    },
+    "terminate": "إنهاء العقد"
   },
   "available": {
     "emptyTitle": "لم يتم العثور على أطباء أشعة مطابقين لمعاييرك",
@@ -43,24 +47,15 @@
     "rate": "السعر",
     "ratePerCase": "{{rate}} جنيه سوداني/الحالة",
     "ratePerHour": "{{rate}} جنيه سوداني/الساعة",
-    "invite": "دعوة"
+    "invite": "دعوة",
+    "rateContracted": "متعاقد"
   },
   "inviteModal": {
     "title": "دعوة طبيب أشعة",
     "descriptionPrefix": "إرسال دعوة تعاقد إلى",
     "successMessage": "تم إرسال الدعوة إلى {{name}}",
     "errorMessage": "فشل إرسال الدعوة. يرجى المحاولة مرة أخرى.",
-    "contractType": "نوع العقد",
-    "contractTypePerCase": "بالحالة",
-    "contractTypeContracted": "تعاقد (شهري)",
-    "rate": "السعر (دولار أمريكي)",
-    "ratePlaceholder": "أدخل السعر",
-    "duration": "مدة العقد (بالأشهر)",
-    "durationMonths_one": "شهر واحد",
-    "durationMonths_two": "شهران",
-    "durationMonths_few": "{{count}} أشهر",
-    "durationMonths_many": "{{count}} شهرًا",
-    "durationMonths_other": "{{count}} شهرًا",
+    "fixedTermNotice": "سيتم إرسال دعوة لعقد ثابت لمدة سنة واحدة. تبدأ المدة عند قبول طبيب الأشعة؛ ويتم تحديد السعر بشكل منفصل ضمن معدلات أطباء الأشعة.",
     "sending": "جارٍ الإرسال...",
     "sendInvitation": "إرسال الدعوة"
   },
@@ -77,7 +72,17 @@
     "emptyTitle": "لا توجد عناصر محفوظة بعد",
     "browseStudies": "تصفح الفحوصات",
     "savedOn": "حُفظ في {{date}}",
-    "view": "عرض"
+    "view": "عرض",
+    "editNoteTitle": "تعديل الملاحظة",
+    "notePlaceholder": "أضف ملاحظة حول هذه الحالة...",
+    "cancel": "إلغاء",
+    "saveNote": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "releasedToLibrary": "في المكتبة",
+    "private": "خاص",
+    "clickToRelease": "نشر في مكتبة التعليم",
+    "clickToMakePrivate": "إزالة من مكتبة التعليم",
+    "releaseError": "تعذّر التحديث، حاول مرة أخرى."
   },
   "onboarding": {
     "welcomeTitle": "!مرحبًا دكتور",
@@ -116,5 +121,12 @@
       "Cardiac": "القلب",
       "Oncology": "الأورام"
     }
+  },
+  "terminateModal": {
+    "title": "إنهاء العقد",
+    "body": "هل تريد إنهاء العقد مع {{name}}؟ سيغادر الغرفة ويفقد دور قائد الغرفة إن كان يشغله. يمكنك التعاقد معه مرة أخرى لاحقاً.",
+    "confirm": "إنهاء العقد",
+    "ending": "جارٍ الإنهاء...",
+    "errorMessage": "تعذّر إنهاء العقد. حاول مرة أخرى."
   }
 }

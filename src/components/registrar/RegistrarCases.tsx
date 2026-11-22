@@ -68,7 +68,7 @@ const RegistrarCases: React.FC = () => {
                         c.study.status === 'COMPLETED'
                           ? 'bg-green-100 text-green-700'
                           : c.study.status === 'IN_PROGRESS'
-                          ? 'bg-blue-100 text-blue-700'
+                          ? 'bg-blue-100 text-blue-300'
                           : 'bg-amber-100 text-amber-700'
                       }`}>
                         {t(`dashboard:registrar.cases.status.${c.study.status}`, { defaultValue: c.study.status })}
@@ -102,7 +102,7 @@ const RegistrarCases: React.FC = () => {
                       c.study.status === 'COMPLETED'
                         ? 'bg-green-100 text-green-700'
                         : c.study.status === 'IN_PROGRESS'
-                        ? 'bg-blue-100 text-blue-700'
+                        ? 'bg-blue-100 text-blue-300'
                         : 'bg-amber-100 text-amber-700'
                     }`}>
                       {t(`dashboard:registrar.cases.status.${c.study.status}`, { defaultValue: c.study.status })}

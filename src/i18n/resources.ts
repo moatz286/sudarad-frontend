@@ -11,6 +11,8 @@ import enNotifications from './locales/en/notifications.json';
 import enPricing from './locales/en/pricing.json';
 import enTeaching from './locales/en/teaching.json';
 import enAdmin from './locales/en/admin.json';
+import enBilling from './locales/en/billing.json';
+import enCenterRoom from './locales/en/centerRoom.json';
 
 import arCommon from './locales/ar/common.json';
 import arAuth from './locales/ar/auth.json';
@@ -25,6 +27,8 @@ import arNotifications from './locales/ar/notifications.json';
 import arPricing from './locales/ar/pricing.json';
 import arTeaching from './locales/ar/teaching.json';
 import arAdmin from './locales/ar/admin.json';
+import arBilling from './locales/ar/billing.json';
+import arCenterRoom from './locales/ar/centerRoom.json';
 
 export const defaultNS = 'common';
 
@@ -43,6 +47,8 @@ export const resources = {
     pricing: enPricing,
     teaching: enTeaching,
     admin: enAdmin,
+    billing: enBilling,
+    centerRoom: enCenterRoom,
   },
   ar: {
     common: arCommon,
@@ -58,5 +64,7 @@ export const resources = {
     pricing: arPricing,
     teaching: arTeaching,
     admin: arAdmin,
+    billing: arBilling,
+    centerRoom: arCenterRoom,
   },
 } as const;

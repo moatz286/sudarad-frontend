@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, RefreshCw } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Clock, CheckCircle2, Receipt, RefreshCw, BookOpen, Stethoscope, Landmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { accountantApi } from '../../api/accountant';
 import type { AccountantDashboardStats } from '../../api/accountant';
@@ -39,6 +39,12 @@ export default function AccountantDashboard() {
     { label: t('dashboard:accountant.cards.totalPaidOut'),   value: `SDG ${fmt(stats.totalPaidOut)}`,   icon: CheckCircle2,  color: 'from-green-500 to-emerald-600' },
     { label: t('dashboard:accountant.cards.pendingPayouts'),  value: `SDG ${fmt(stats.pendingPayouts)}`, icon: Clock,         color: 'from-amber-500 to-orange-500' },
     { label: t('dashboard:accountant.cards.completedStudies'),value: stats.completedStudies.toString(),  icon: Receipt,       color: 'from-slate-600 to-slate-700' },
+    // Platform-only income streams — rendered only when the backend reports them.
+    ...(stats.totalPlatformIncome !== undefined ? [
+      { label: t('dashboard:accountant.cards.librarySubscriptions', { count: stats.librarySubscriptionCount ?? 0 }), value: `SDG ${fmt(stats.librarySubscriptionRevenue ?? 0)}`, icon: BookOpen, color: 'from-indigo-500 to-indigo-700' },
+      { label: t('dashboard:accountant.cards.secondOpinionFees', { count: stats.secondOpinionCount ?? 0 }), value: `SDG ${fmt(stats.secondOpinionRevenue ?? 0)}`, icon: Stethoscope, color: 'from-cyan-500 to-sky-700' },
+      { label: t('dashboard:accountant.cards.totalPlatformIncome'), value: `SDG ${fmt(stats.totalPlatformIncome)}`, icon: Landmark, color: 'from-violet-600 to-purple-800' },
+    ] : []),
   ] : [];
 
   return (

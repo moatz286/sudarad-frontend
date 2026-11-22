@@ -12,7 +12,7 @@ import * as studiesApi from '../../api/studies';
 import { useVerificationStatus } from '../../hooks/useVerificationStatus';
 import type { Study } from '../../types';
 import type { AvailableStudiesResponse } from '../../api/slots';
-import { format } from 'date-fns';
+import { format } from '../../lib/dateTime';
 
 /**
  * Marketplace of studies a radiologist can claim (contracted + public
@@ -65,6 +65,9 @@ const AvailableStudies: React.FC = () => {
 
   const renderStudyCard = (study: Study) => {
     const isClaiming = claiming === study.id;
+    // Radiologists only see their own share of a study (computed by the backend
+    // as `myShare`), never its total price. No share yet → show no amount.
+    const myShare = study.myShare;
     const cardError = claimErrors[study.id];
 
     return (
@@ -75,7 +78,7 @@ const AvailableStudies: React.FC = () => {
         className="card flex flex-col gap-4 p-5"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
+          <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-300">
             {study.modality}
           </span>
           {study.isUrgent && (
@@ -84,6 +87,14 @@ const AvailableStudies: React.FC = () => {
             </span>
           )}
         </div>
+
+        {study.shiftStage && study.shiftDeadlineAt && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {t(study.shiftStage === 'OWNER' ? 'studies:available.shiftReserved' : 'studies:available.shiftRoomOnly', {
+              time: format(new Date(study.shiftDeadlineAt), 'MMM d, HH:mm', { locale: dateFnsLocale() }),
+            })}
+          </p>
+        )}
 
         <div>
           <p className="font-semibold text-secondary-900">{study.patientName}</p>
@@ -98,10 +109,12 @@ const AvailableStudies: React.FC = () => {
             <Clock size={14} className="shrink-0" />
             <span>{t('studies:list.deadlineColumn')}: {format(new Date(study.deadline), 'MMM d, HH:mm', { locale: dateFnsLocale() })}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Banknote size={14} className="shrink-0" />
-            <span>SDG {study.price}</span>
-          </div>
+          {myShare != null && (
+            <div className="flex items-center gap-2">
+              <Banknote size={14} className="shrink-0" />
+              <span>{t('studies:available.yourShare', 'Your share')}: SDG {myShare}</span>
+            </div>
+          )}
         </div>
 
         {cardError && (
