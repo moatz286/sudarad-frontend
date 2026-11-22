@@ -73,7 +73,7 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
       <div>
         <label htmlFor="mm-case-node" className="block text-xs font-medium text-slate-600 mb-1">{t('admin:libraryManagement.cases.nodeLabel')}</label>
         <select id="mm-case-node" value={nodeId} onChange={e => setNodeId(e.target.value)}
-          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-100">
           {nodes.map(n => (<option key={n.id} value={n.id}>{`${'— '.repeat(n.depth)}${n.label}`}</option>))}
         </select>
       </div>
@@ -82,7 +82,7 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
         <input value={query} onChange={e => setQuery(e.target.value)} aria-label={t('admin:libraryManagement.cases.searchLabel')}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void runSearch(); } }}
           placeholder={t('admin:libraryManagement.cases.searchPlaceholder')}
-          className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
+          className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-100" />
         <Button type="button" variant="secondary" disabled={searching} onClick={() => void runSearch()}><Search size={14} /> {t('admin:libraryManagement.cases.search')}</Button>
       </div>
 
@@ -92,7 +92,7 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
           {results.map(r => {
             const already = r.mindMapCases.some(c => c.mindMapId === mindMapId && c.nodeId === nodeId);
             return (
-              <li key={r.id} className="bg-white border border-slate-200 rounded-xl p-3 text-xs flex gap-3 justify-between">
+              <li key={r.id} className="bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs flex gap-3 justify-between">
                 <div className="min-w-0">
                   <p className="font-medium text-slate-800">{[r.modality, r.modalitySubtype].filter(Boolean).join(' · ')}{r.center?.name ? ` — ${r.center.name}` : ''}</p>
                   {r.description && <p className="text-slate-600">{excerpt(r.description, 100)}</p>}
@@ -111,7 +111,7 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
         <p className="text-xs font-medium text-slate-600 mb-1">{t('admin:libraryManagement.cases.pinnedHeading', { count: cases.length })}</p>
         <ul className="space-y-1">
           {cases.map(c => (
-            <li key={c.id} className="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2">
+            <li key={c.id} className="flex items-center justify-between gap-2 text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
               <span className="min-w-0 truncate"><strong>{labelOf(c.nodeId)}</strong> — {[c.study.modality, c.study.description].filter(Boolean).join(' · ')}</span>
               <Button type="button" variant="ghost" icon size="xs" onClick={() => unpin(c.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={14} /></Button>
             </li>
