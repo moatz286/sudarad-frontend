@@ -135,7 +135,16 @@
       "pinFailed": "Could not pin the case",
       "unpinFailed": "Could not remove the case",
       "searchFailed": "Search failed",
-      "pinnedHeading": "Pinned cases ({{count}})"
+      "pinnedHeading": "Pinned cases ({{count}})",
+      "privacyWarning": "Readers see a pinned case's report exactly as it was written. Radiologists sometimes type the patient's name or ID into the report text, so read the full report (\"Read full report\") before pinning.",
+      "readReport": "Read full report",
+      "hideReport": "Hide report",
+      "impression": "Impression",
+      "confirmPin": {
+        "title": "Pin this case?",
+        "body": "Readers of this mind map will see the report text exactly as written. Pin it only if you have read it and it contains no patient name, ID or other identifying detail.",
+        "action": "Pin case"
+      }
     }
   },
   "centerManagement": {

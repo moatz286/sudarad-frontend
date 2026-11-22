@@ -38,7 +38,11 @@ describe('MindMapCasesPanel', () => {
     await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
     expect(await screen.findByText(/Likely GBM/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /pin$|^pin|admin:libraryManagement.cases.pin$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /cases\.pin$/ }));
+    // Pinning asks first — readers see the report text exactly as written.
+    expect(await screen.findByText(/confirmPin\.body/)).toBeTruthy();
+    expect(libraryApi.linkMindMapCase).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /confirmPin\.action/ }));
     await waitFor(() =>
       expect(libraryApi.linkMindMapCase).toHaveBeenCalledWith('mm-1', { nodeId: 'gbm', studyId: 'study-1' }),
     );
@@ -59,5 +63,26 @@ describe('MindMapCasesPanel', () => {
     await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
     fireEvent.click(screen.getByRole('button', { name: /search/i }));
     expect(outerSubmit).not.toHaveBeenCalled();
+  });
+
+  it('warns curators about patient names in report text, and lets them read the full report before pinning', async () => {
+    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
+    expect(screen.getByRole('note').textContent).toMatch(/privacyWarning/);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /cases\.readReport/ }));
+    expect(screen.getByTestId('full-report').textContent).toContain('Ring-enhancing lesion');
+    expect(screen.getByTestId('full-report').textContent).toContain('Likely GBM');
+  });
+
+  it('Cancel on the pin confirmation pins nothing', async () => {
+    render(<MindMapCasesPanel mindMapId="mm-1" tree={tree} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /cases\.pin$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /actions.cancel/ }));
+    await waitFor(() => expect(screen.queryByText(/confirmPin\.body/)).toBeNull());
+    expect(libraryApi.linkMindMapCase).not.toHaveBeenCalled();
   });
 });

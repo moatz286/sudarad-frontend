@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, Pin, Trash2 } from 'lucide-react';
+import { Search, Pin, Trash2, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { libraryApi } from '../../api/library';
 import type { AdminSearchStudy, MindMapCase } from '../../api/library';
 import type { MindMapNode } from '../common/MindMapBuilder';
 import Button from '../common/Button';
+import { useConfirm } from '../common/ConfirmDialog';
 import { getErrorMessage } from '../../lib/utils';
 
 /** Every node of the tree as { id, label } with its depth, for the node picker. */
@@ -28,6 +29,9 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
   const [results, setResults] = useState<AdminSearchStudy[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [cases, setCases] = useState<MindMapCase[]>([]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const { confirm, confirmDialog } = useConfirm();
+  const toggleExpanded = (id: string) => setExpanded(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   const loadCases = useCallback(async () => {
     try { setCases(await libraryApi.getMindMapCases(mindMapId)); } catch { setCases([]); }
@@ -46,6 +50,16 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
   };
 
   const pin = async (studyId: string) => {
+    // Readers see the report text exactly as the radiologist wrote it, and
+    // radiologists sometimes type the patient's name into it — so make the
+    // curator confirm they checked.
+    const ok = await confirm({
+      title: t('admin:libraryManagement.cases.confirmPin.title'),
+      message: t('admin:libraryManagement.cases.confirmPin.body'),
+      confirmLabel: t('admin:libraryManagement.cases.confirmPin.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     try {
       await libraryApi.linkMindMapCase(mindMapId, { nodeId, studyId });
       toast.success(t('admin:libraryManagement.cases.pinned'));
@@ -65,6 +79,11 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
 
   return (
     <div className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
+      {confirmDialog}
+      <div role="note" className="flex gap-2 items-start rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-600">
+        <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+        <p>{t('admin:libraryManagement.cases.privacyWarning')}</p>
+      </div>
       <div>
         <h3 className="text-sm font-semibold text-slate-800">{t('admin:libraryManagement.cases.title')}</h3>
         <p className="text-xs text-slate-500">{t('admin:libraryManagement.cases.hint')}</p>
@@ -97,6 +116,17 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
                   <p className="font-medium text-slate-800">{[r.modality, r.modalitySubtype].filter(Boolean).join(' · ')}{r.center?.name ? ` — ${r.center.name}` : ''}</p>
                   {r.description && <p className="text-slate-600">{excerpt(r.description, 100)}</p>}
                   <p className="text-slate-500 mt-1">{excerpt(r.reports[0]?.impression || r.reports[0]?.content)}</p>
+                  {(r.reports[0]?.content || r.reports[0]?.impression) && (
+                    <button type="button" onClick={() => toggleExpanded(r.id)} aria-expanded={expanded.has(r.id)}
+                      className="mt-1 text-blue-500 hover:underline">
+                      {expanded.has(r.id) ? t('admin:libraryManagement.cases.hideReport') : t('admin:libraryManagement.cases.readReport')}
+                    </button>
+                  )}
+                  {expanded.has(r.id) && (
+                    <div data-testid="full-report" className="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 p-2 text-slate-700">
+                      {[r.reports[0]?.impression && `${t('admin:libraryManagement.cases.impression')}: ${r.reports[0].impression}`, r.reports[0]?.content].filter(Boolean).join('\n\n')}
+                    </div>
+                  )}
                 </div>
                 <Button type="button" variant="secondary" size="sm" disabled={already} onClick={() => pin(r.id)}>
                   <Pin size={13} /> {already ? t('admin:libraryManagement.cases.alreadyPinned') : t('admin:libraryManagement.cases.pin')}
