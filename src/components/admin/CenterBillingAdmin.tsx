@@ -5,6 +5,7 @@ import { format } from '../../lib/dateTime';
 import { CheckCircle2, History, Scale, XCircle } from 'lucide-react';
 import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import Button from '../common/Button';
+import { useConfirm } from '../common/ConfirmDialog';
 import { billingApi } from '../../api/billing';
 import type { BillingAccount, LedgerEntry } from '../../api/billing';
 import { useAuth } from '../../hooks/useAuth';
@@ -27,6 +28,7 @@ type Dialogs =
  */
 const CenterBillingAdmin: React.FC = () => {
   const { t } = useTranslation(['billing', 'common']);
+  const { confirm, confirmDialog } = useConfirm();
   const { user } = useAuth();
   const canApprove = user?.role === 'SYSTEM_ADMIN';
   const [tab, setTab] = useState<'pending' | 'all'>(canApprove ? 'pending' : 'all');
@@ -69,6 +71,7 @@ const CenterBillingAdmin: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div>
         <h1 className="text-2xl font-bold text-slate-800">{t('billing:admin.title')}</h1>
         <p className="text-sm text-slate-500">{t('billing:admin.subtitle')}</p>
@@ -112,7 +115,15 @@ const CenterBillingAdmin: React.FC = () => {
                 {canApprove && a.billingPlanStatus === 'PENDING_APPROVAL' && (
                   <>
                     <Button variant="success" size="sm" className="gap-1" disabled={busy}
-                      onClick={() => run(() => billingApi.approvePlan(a.centerId), t('billing:admin.approved'))}>
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: t('common:confirm.approvePlan.title'),
+                          message: t('common:confirm.approvePlan.body', { name: a.centerName, days: a.requestedBillingPeriodDays }),
+                          confirmLabel: t('common:confirm.approvePlan.action'),
+                          tone: 'primary',
+                        });
+                        if (ok) run(() => billingApi.approvePlan(a.centerId), t('billing:admin.approved'));
+                      }}>
                       <CheckCircle2 size={14} /> {t('billing:admin.approve')}
                     </Button>
                     <Button variant="ghost" size="sm" className="gap-1 text-rose-600" onClick={() => setDialog({ kind: 'reject', account: a })}>

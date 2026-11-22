@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { cn } from '../../lib/utils';
 import {
   Search,
@@ -36,6 +37,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 /** System-admin listing of all platform users with search, role filtering, and activate/deactivate actions. */
 const UserManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
+  const { confirm, confirmDialog } = useConfirm();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -82,6 +84,15 @@ const UserManagement: React.FC = () => {
   }, [searchTerm, filterRole]);
 
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
+    const target = users.find(u => u.id === userId);
+    const key = currentStatus ? 'deactivateUser' : 'reactivateUser';
+    const ok = await confirm({
+      title: t(`common:confirm.${key}.title`),
+      message: t(`common:confirm.${key}.body`, { name: target ? `${target.firstName} ${target.lastName}` : '' }),
+      confirmLabel: t(`common:confirm.${key}.action`),
+      tone: currentStatus ? 'danger' : 'primary',
+    });
+    if (!ok) return;
     try {
       await api.patch(`/users/${userId}`, { isActive: !currentStatus });
       setUsers(prevUsers =>
@@ -133,6 +144,7 @@ const UserManagement: React.FC = () => {
       animate={{ opacity: 1 }}
       className="space-y-6"
     >
+      {confirmDialog}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { useParams, useNavigate } from 'react-router-dom';
 import { cn, getErrorMessage } from '../../lib/utils';
 import {
@@ -111,6 +112,7 @@ interface CenterDetailsProps {
  */
 const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVerified, isModal = false }) => {
   const { t } = useTranslation(['admin', 'common', 'studies']);
+  const { confirm, confirmDialog } = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [center, setCenter] = useState<MedicalCenter | null>(null);
@@ -177,7 +179,15 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
 
   const handleVerifyCenter = async () => {
     if (!center) return;
-    
+
+    const ok = await confirm({
+      title: t('common:confirm.verifyCenter.title'),
+      message: t('common:confirm.verifyCenter.body', { name: center.name }),
+      confirmLabel: t('common:confirm.verifyCenter.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
+
     setVerifying(true);
     try {
       await api.post(`/centers/${center.id}/verify`);
@@ -817,6 +827,7 @@ const CenterDetails: React.FC<CenterDetailsProps> = ({ centerId, onClose, onVeri
 
   return (
     <div className="p-6">
+      {confirmDialog}
       {content}
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import {
   AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
@@ -181,9 +182,18 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) { setError(t('reports:secondOpinions.submitModal.contentRequired')); return; }
+    const ok = await confirm({
+      title: t('common:confirm.submitSecondOpinion.title'),
+      message: t('common:confirm.submitSecondOpinion.body'),
+      confirmLabel: t('common:confirm.submitSecondOpinion.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     setSubmitting(true);
     setError('');
     try {
@@ -204,6 +214,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      {confirmDialog}
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -396,8 +407,15 @@ const SOCard: React.FC<{
     finally { setActing(false); }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleCancel = async () => {
-    if (!confirm(t('reports:secondOpinions.cancelConfirm'))) return;
+    const ok = await confirm({
+      title: t('common:confirm.cancelSecondOpinion.title'),
+      message: t('reports:secondOpinions.cancelConfirm'),
+      confirmLabel: t('common:confirm.cancelSecondOpinion.action'),
+    });
+    if (!ok) return;
     setActing(true);
     try {
       await cancelSecondOpinion(so.id);
@@ -411,6 +429,7 @@ const SOCard: React.FC<{
 
   return (
     <>
+      {confirmDialog}
       <div className="card min-w-0 p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

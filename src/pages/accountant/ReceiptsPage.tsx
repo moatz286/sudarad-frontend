@@ -6,6 +6,7 @@ import type { Receipt } from '../../api/accountant';
 import { toast } from 'react-toastify';
 import { format } from '../../lib/dateTime';
 import Button from '../../components/common/Button';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -45,9 +46,18 @@ export default function ReceiptsPage() {
   // A status-filter change starts back at page 0.
   useEffect(() => { setPage(0); }, [filter]);
 
-  const approve = async (id: string) => {
+  const { confirm, confirmDialog } = useConfirm();
+
+  const approve = async (r: Receipt) => {
+    const ok = await confirm({
+      title: 'Approve receipt',
+      message: `Approve this receipt of ${formatCurrency(r.amount)}${r.center?.name ? ` from ${r.center.name}` : ''}? The amount is counted as received and the study it pays for is treated as paid.`,
+      confirmLabel: 'Approve receipt',
+      tone: 'primary',
+    });
+    if (!ok) return;
     try {
-      await accountantApi.approveReceipt(id);
+      await accountantApi.approveReceipt(r.id);
       toast.success('Receipt approved');
       load();
     } catch { toast.error('Failed to approve'); }
@@ -65,6 +75,7 @@ export default function ReceiptsPage() {
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-center gap-3">
         <Filter size={16} className="text-slate-400" />
         {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
@@ -100,7 +111,7 @@ export default function ReceiptsPage() {
                       <Button variant="ghost" icon size="sm" onClick={() => setSelected(r)} className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="View"><Eye size={15} /></Button>
                       {r.status === 'PENDING' && (
                         <>
-                          <Button variant="ghost" icon size="sm" onClick={() => approve(r.id)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
+                          <Button variant="ghost" icon size="sm" onClick={() => approve(r)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
                           <Button variant="ghost" icon size="sm" onClick={() => setRejectId(r.id)} className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Reject"><XCircle size={15} /></Button>
                         </>
                       )}
@@ -132,7 +143,7 @@ export default function ReceiptsPage() {
                     <Button variant="ghost" icon size="sm" onClick={() => setSelected(r)} className="rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="View"><Eye size={15} /></Button>
                     {r.status === 'PENDING' && (
                       <>
-                        <Button variant="ghost" icon size="sm" onClick={() => approve(r.id)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
+                        <Button variant="ghost" icon size="sm" onClick={() => approve(r)} className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Approve"><CheckCircle2 size={15} /></Button>
                         <Button variant="ghost" icon size="sm" onClick={() => setRejectId(r.id)} className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Reject"><XCircle size={15} /></Button>
                       </>
                     )}

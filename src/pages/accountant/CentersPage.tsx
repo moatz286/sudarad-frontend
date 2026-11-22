@@ -6,6 +6,7 @@ import type { MedicalCenter } from '../../types';
 import { toast } from 'react-toastify';
 import Button from '../../components/common/Button';
 import { formatCurrency } from '../../lib/formatters';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 /** Accountant view of medical centers: suspend/unsuspend toggle and a pricing-override form (with a required reason, logged to the audit trail). */
 export default function CentersPage() {
@@ -23,8 +24,19 @@ export default function CentersPage() {
 
   useEffect(() => { load(); }, []);
 
-  const suspend = async (id: string) => {
-    try { await accountantApi.toggleSuspend(id); toast.success('Center suspension toggled'); load(); }
+  const { confirm, confirmDialog } = useConfirm();
+
+  const suspend = async (c: MedicalCenter) => {
+    const ok = await confirm({
+      title: c.isSuspended ? 'Unsuspend center' : 'Suspend center',
+      message: c.isSuspended
+        ? `Unsuspend ${c.name}? It will be able to upload and use the platform again.`
+        : `Suspend ${c.name}? Its staff will lose access to the platform until it is unsuspended.`,
+      confirmLabel: c.isSuspended ? 'Unsuspend' : 'Suspend center',
+      tone: c.isSuspended ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+    try { await accountantApi.toggleSuspend(c.id); toast.success('Center suspension toggled'); load(); }
     catch { toast.error('Failed'); }
   };
 
@@ -42,6 +54,7 @@ export default function CentersPage() {
 
   return (
     <div className="space-y-3">
+      {confirmDialog}
       {centers.map(c => (
         <div key={c.id} className="bg-slate-100 rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-4 px-5 py-4">
@@ -54,7 +67,7 @@ export default function CentersPage() {
               <p className="text-xs text-slate-500 mt-0.5">{c.city} · {c._count?.studies ?? 0} studies · {c.pricing?.length ?? 0} pricing entries</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Button variant="ghost" icon size="md" onClick={() => suspend(c.id)} title={c.isSuspended ? 'Unsuspend' : 'Suspend'}
+              <Button variant="ghost" icon size="md" onClick={() => suspend(c)} title={c.isSuspended ? 'Unsuspend' : 'Suspend'}
                 className={c.isSuspended ? 'text-emerald-600 hover:bg-emerald-50' : 'text-rose-500 hover:bg-rose-50'}>
                 {c.isSuspended ? <ToggleLeft size={20} /> : <ToggleRight size={20} />}
               </Button>

@@ -9,6 +9,7 @@ import { format } from '../../lib/dateTime';
 import Button from '../../components/common/Button';
 import { formatCurrency, dateFnsLocale } from '../../lib/formatters';
 import { getErrorMessage } from '../../lib/utils';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING:   'bg-amber-100 text-amber-700',
@@ -69,13 +70,28 @@ export default function PayoutsPage() {
     } catch { toast.error('Failed to create'); }
   };
 
-  const markComplete = async (id: string) => {
-    try { await accountantApi.markPayoutComplete(id); toast.success('Marked as completed'); load(); }
+  const { confirm, confirmDialog } = useConfirm();
+
+  const markComplete = async (p: AccountantPayout) => {
+    const ok = await confirm({
+      title: 'Mark payout as paid',
+      message: `Record ${formatCurrency(p.amount)} as already paid to this radiologist outside the platform? Nothing is sent — this only closes the payout, and it can't be sent again afterwards.`,
+      confirmLabel: 'Mark as paid',
+      tone: 'primary',
+    });
+    if (!ok) return;
+    try { await accountantApi.markPayoutComplete(p.id); toast.success('Marked as completed'); load(); }
     catch { toast.error('Failed'); }
   };
 
-  const cancel = async (id: string) => {
-    try { await accountantApi.cancelPayout(id); toast.success('Cancelled'); load(); }
+  const cancel = async (p: AccountantPayout) => {
+    const ok = await confirm({
+      title: 'Cancel payout',
+      message: `Cancel this ${formatCurrency(p.amount)} payout? The radiologist will not be paid for it.`,
+      confirmLabel: 'Cancel payout',
+    });
+    if (!ok) return;
+    try { await accountantApi.cancelPayout(p.id); toast.success('Cancelled'); load(); }
     catch { toast.error('Failed'); }
   };
 
@@ -84,7 +100,12 @@ export default function PayoutsPage() {
   const payViaBravo = async (p: AccountantPayout) => {
     const wallet = p.radiologist?.bravoWalletId;
     if (!wallet) { toast.error('This radiologist has no Bravo wallet number on file'); return; }
-    if (!window.confirm(`Send ${formatCurrency(p.amount)} to Bravo wallet ******${wallet.slice(-4)}? This moves real money from the settlement account.`)) return;
+    const ok = await confirm({
+      title: 'Send money to Bravo wallet',
+      message: `Send ${formatCurrency(p.amount)} to Bravo wallet ******${wallet.slice(-4)}? This moves real money from the settlement account and cannot be undone.`,
+      confirmLabel: `Send ${formatCurrency(p.amount)}`,
+    });
+    if (!ok) return;
     setBusyId(p.id);
     try {
       const res = await accountantApi.payPayoutViaBravo(p.id);
@@ -112,8 +133,8 @@ export default function PayoutsPage() {
       <div className="flex shrink-0 gap-1.5">
         <Button variant="ghost" icon size="sm" onClick={() => payViaBravo(p)} disabled={busyId === p.id || !p.radiologist?.bravoWalletId}
           title={p.radiologist?.bravoWalletId ? 'Pay via Bravo wallet' : 'No Bravo wallet on file'} className="rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50"><Wallet size={15} /></Button>
-        <Button variant="ghost" icon size="sm" onClick={() => markComplete(p.id)} title="Mark Complete (paid manually)" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
-        <Button variant="ghost" icon size="sm" onClick={() => cancel(p.id)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
+        <Button variant="ghost" icon size="sm" onClick={() => markComplete(p)} title="Mark Complete (paid manually)" className="rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"><CheckCircle2 size={15} /></Button>
+        <Button variant="ghost" icon size="sm" onClick={() => cancel(p)} title="Cancel" className="rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><XCircle size={15} /></Button>
       </div>
     );
     if (p.status === 'PROCESSING') return (
@@ -125,6 +146,7 @@ export default function PayoutsPage() {
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Filter size={16} className="text-slate-400" />

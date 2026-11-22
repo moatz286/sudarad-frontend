@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import { cn } from '../../lib/utils';
 import {
   Search,
@@ -54,6 +55,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 
 const RadiologistManagement: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
+  const { confirm, confirmDialog } = useConfirm();
   const [radiologists, setRadiologists] = useState<Radiologist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -99,6 +101,14 @@ const RadiologistManagement: React.FC = () => {
   }, [searchTerm, filterStatus]);
 
   const handleVerifyRadiologist = async (radiologistId: string) => {
+    const target = radiologists.find(r => r.id === radiologistId) ?? selectedRadiologist;
+    const ok = await confirm({
+      title: t('common:confirm.verifyRadiologist.title'),
+      message: t('common:confirm.verifyRadiologist.body', { name: target ? `${target.user.firstName} ${target.user.lastName}` : '' }),
+      confirmLabel: t('common:confirm.verifyRadiologist.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     try {
       await api.post(`/radiologists/${radiologistId}/verify`);
       setRadiologists(prev =>
@@ -133,6 +143,7 @@ const RadiologistManagement: React.FC = () => {
       animate={{ opacity: 1 }}
       className="space-y-6"
     >
+      {confirmDialog}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../common/ConfirmDialog';
 import {
   AlertCircle, Archive, ArchiveRestore, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle, MessageSquarePlus,
   X, Plus, Pencil, Trash2, BookTemplate, ChevronDown, Filter, Upload,
@@ -595,7 +596,16 @@ const ReportsPage: React.FC = () => {
     getCenterRadiologistOptions().then(setRadiologistOptions).catch(() => {});
   }, [isCenter]);
 
+  const { confirm, confirmDialog } = useConfirm();
+
   const handleApprove = async (report: Report) => {
+    const ok = await confirm({
+      title: t('common:confirm.approveReport.title'),
+      message: t('common:confirm.approveReport.body'),
+      confirmLabel: t('common:confirm.approveReport.action'),
+      tone: 'primary',
+    });
+    if (!ok) return;
     setApprovingId(report.id);
     try {
       await approveReport(report.id);
@@ -650,6 +660,7 @@ const ReportsPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
+      {confirmDialog}
         <div className="flex items-center gap-3 text-slate-600">
           <LoaderCircle className="animate-spin" size={22} />
           <span className="text-sm font-medium">{t('reports:list.loading')}</span>
