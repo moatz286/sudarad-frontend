@@ -62,6 +62,7 @@ import {
 } from '../../api/collaboration';
 import type { Consultation } from '../../api/collaboration';
 import Button from '../common/Button';
+import ReportPrivacyNotice from '../common/ReportPrivacyNotice';
 import ConsentBadge from '../common/ConsentBadge';
 import { useConsentConfirmGate } from '../../hooks/useConsentConfirmGate';
 
@@ -1421,6 +1422,8 @@ const StudyDetails: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              <ReportPrivacyNotice />
 
               {/* Report Content */}
               <div className="space-y-1">

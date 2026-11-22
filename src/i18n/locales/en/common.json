@@ -202,5 +202,8 @@
       "title": "Remove registrar",
       "action": "Remove"
     }
+  },
+  "reportPrivacy": {
+    "notice": "Don't write patient data in the report. Cases are identified by a reference number only — never type the patient's name, ID number, phone number or any other identifying detail in the findings or impression. Refer to \"the patient\" instead."
   }
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../common/ConfirmDialog';
+import ReportPrivacyNotice from '../common/ReportPrivacyNotice';
 import {
   AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, FileText, LoaderCircle,
   MessageSquarePlus, Star, ThumbsUp, ThumbsDown, X, PlayCircle, Send,
@@ -234,6 +235,7 @@ const SubmitModal: React.FC<{ so: SO; onClose: () => void; onDone: () => void }>
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <ReportPrivacyNotice />
           <div>
             <label htmlFor="so-report-content" className="block text-xs font-medium text-slate-600 mb-1">{t('reports:secondOpinions.submitModal.contentLabel')} <span className="text-red-500">*</span></label>
             <textarea
