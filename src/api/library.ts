@@ -52,6 +52,32 @@ export interface LibraryMindMap {
   createdAt: string;
 }
 
+/** A real completed case pinned to one node of a mind map. Studies never carry patient identity fields. */
+export interface MindMapCaseStudy {
+  id: string;
+  studyInstanceUID: string;
+  modality: string;
+  modalitySubtype?: string | null;
+  description?: string | null;
+  isTumorCase?: boolean;
+  completedAt?: string | null;
+  center?: { name: string } | null;
+  reports: { id: string; content?: string | null; impression?: string | null }[];
+}
+
+export interface MindMapCase {
+  id: string;
+  nodeId: string;
+  note: string | null;
+  createdAt: string;
+  study: MindMapCaseStudy;
+}
+
+/** One hit of the curator's keyword search over completed studies and their final reports. */
+export interface AdminSearchStudy extends MindMapCaseStudy {
+  mindMapCases: { id: string; mindMapId: string; nodeId: string }[];
+}
+
 export interface LibrarySubscription {
   id: string;
   userId: string;
@@ -163,6 +189,18 @@ export const libraryApi = {
   updateQuestion: (id: string, data: LibraryQuestionInput) => api.patch(`/teaching-library/questions/${id}`, data).then(r => r.data),
   deleteQuestion: (id: string) => api.delete(`/teaching-library/questions/${id}`).then(r => r.data),
 
+  /** Curator search: studies/reports matching a word (e.g. "GBM", "TB"), most recent first. */
+  adminSearch: (q: string, limit = 25) =>
+    api.get<AdminSearchStudy[]>('/teaching-library/admin/search', { params: { q, limit } })
+      .then(r => extract<AdminSearchStudy[]>(r.data)),
+  /** Cases pinned to a mind map (403 for a premium map without a subscription). */
+  getMindMapCases: (mindMapId: string, nodeId?: string) =>
+    api.get<MindMapCase[]>(`/teaching-library/mind-maps/${mindMapId}/cases`, { params: nodeId ? { nodeId } : {} })
+      .then(r => extract<MindMapCase[]>(r.data)),
+  linkMindMapCase: (mindMapId: string, body: { nodeId: string; studyId: string; note?: string }) =>
+    api.post(`/teaching-library/mind-maps/${mindMapId}/cases`, body).then(r => r.data),
+  unlinkMindMapCase: (mindMapId: string, caseId: string) =>
+    api.delete(`/teaching-library/mind-maps/${mindMapId}/cases/${caseId}`).then(r => r.data),
   createMindMap: (data: LibraryMindMapInput) => api.post('/teaching-library/mind-maps', data).then(r => r.data),
   updateMindMap: (id: string, data: LibraryMindMapInput) => api.patch(`/teaching-library/mind-maps/${id}`, data).then(r => r.data),
   deleteMindMap: (id: string) => api.delete(`/teaching-library/mind-maps/${id}`).then(r => r.data),

@@ -1,0 +1,122 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Search, Pin, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
+import { libraryApi } from '../../api/library';
+import type { AdminSearchStudy, MindMapCase } from '../../api/library';
+import type { MindMapNode } from '../common/MindMapBuilder';
+import Button from '../common/Button';
+import { getErrorMessage } from '../../lib/utils';
+
+/** Every node of the tree as { id, label } with its depth, for the node picker. */
+const flatten = (node: MindMapNode, depth = 0): { id: string; label: string; depth: number }[] => [
+  { id: node.id, label: node.label, depth },
+  ...(Array.isArray(node.children) ? node.children : []).flatMap(c => flatten(c, depth + 1)),
+];
+
+const excerpt = (text?: string | null, n = 160) => {
+  const t = (text ?? '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+
+/** Curator tool inside the mind-map editor: search completed cases by a word (GBM, TB…) and pin them to a node. */
+const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({ mindMapId, tree }) => {
+  const { t } = useTranslation(['admin']);
+  const nodes = useMemo(() => flatten(tree), [tree]);
+  const [nodeId, setNodeId] = useState(nodes[0]?.id ?? '');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<AdminSearchStudy[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [cases, setCases] = useState<MindMapCase[]>([]);
+
+  const loadCases = useCallback(async () => {
+    try { setCases(await libraryApi.getMindMapCases(mindMapId)); } catch { setCases([]); }
+  }, [mindMapId]);
+  useEffect(() => { void loadCases(); }, [loadCases]);
+
+  const runSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    setSearching(true);
+    try { setResults(await libraryApi.adminSearch(query.trim(), 50)); }
+    catch (err) { toast.error(getErrorMessage(err, t('admin:libraryManagement.cases.searchFailed'))); }
+    finally { setSearching(false); }
+  };
+
+  const pin = async (studyId: string) => {
+    try {
+      await libraryApi.linkMindMapCase(mindMapId, { nodeId, studyId });
+      toast.success(t('admin:libraryManagement.cases.pinned'));
+      await loadCases();
+      setResults(prev => prev && prev.map(r => (r.id === studyId ? { ...r, mindMapCases: [...r.mindMapCases, { id: 'new', mindMapId, nodeId }] } : r)));
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('admin:libraryManagement.cases.pinFailed')));
+    }
+  };
+
+  const unpin = async (caseId: string) => {
+    try { await libraryApi.unlinkMindMapCase(mindMapId, caseId); await loadCases(); }
+    catch (err) { toast.error(getErrorMessage(err, t('admin:libraryManagement.cases.unpinFailed'))); }
+  };
+
+  const labelOf = (id: string) => nodes.find(n => n.id === id)?.label ?? id;
+
+  return (
+    <div className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50">
+      <div>
+        <h3 className="text-sm font-semibold text-slate-800">{t('admin:libraryManagement.cases.title')}</h3>
+        <p className="text-xs text-slate-500">{t('admin:libraryManagement.cases.hint')}</p>
+      </div>
+
+      <div>
+        <label htmlFor="mm-case-node" className="block text-xs font-medium text-slate-600 mb-1">{t('admin:libraryManagement.cases.nodeLabel')}</label>
+        <select id="mm-case-node" value={nodeId} onChange={e => setNodeId(e.target.value)}
+          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+          {nodes.map(n => (<option key={n.id} value={n.id}>{`${'— '.repeat(n.depth)}${n.label}`}</option>))}
+        </select>
+      </div>
+
+      <form onSubmit={runSearch} className="flex gap-2">
+        <input value={query} onChange={e => setQuery(e.target.value)} aria-label={t('admin:libraryManagement.cases.searchLabel')}
+          placeholder={t('admin:libraryManagement.cases.searchPlaceholder')}
+          className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
+        <Button type="submit" variant="secondary" disabled={searching}><Search size={14} /> {t('admin:libraryManagement.cases.search')}</Button>
+      </form>
+
+      {results && (
+        <ul className="space-y-2 max-h-72 overflow-y-auto">
+          {results.length === 0 && <li className="text-xs text-slate-500">{t('admin:libraryManagement.cases.noResults')}</li>}
+          {results.map(r => {
+            const already = r.mindMapCases.some(c => c.mindMapId === mindMapId && c.nodeId === nodeId);
+            return (
+              <li key={r.id} className="bg-white border border-slate-200 rounded-xl p-3 text-xs flex gap-3 justify-between">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800">{[r.modality, r.modalitySubtype].filter(Boolean).join(' · ')}{r.center?.name ? ` — ${r.center.name}` : ''}</p>
+                  {r.description && <p className="text-slate-600">{excerpt(r.description, 100)}</p>}
+                  <p className="text-slate-500 mt-1">{excerpt(r.reports[0]?.impression || r.reports[0]?.content)}</p>
+                </div>
+                <Button type="button" variant="secondary" size="sm" disabled={already} onClick={() => pin(r.id)}>
+                  <Pin size={13} /> {already ? t('admin:libraryManagement.cases.alreadyPinned') : t('admin:libraryManagement.cases.pin')}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div>
+        <p className="text-xs font-medium text-slate-600 mb-1">{t('admin:libraryManagement.cases.pinnedHeading', { count: cases.length })}</p>
+        <ul className="space-y-1">
+          {cases.map(c => (
+            <li key={c.id} className="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2">
+              <span className="min-w-0 truncate"><strong>{labelOf(c.nodeId)}</strong> — {[c.study.modality, c.study.description].filter(Boolean).join(' · ')}</span>
+              <Button type="button" variant="ghost" icon size="xs" onClick={() => unpin(c.id)} className="text-red-400 hover:text-red-600 hover:bg-transparent"><Trash2 size={14} /></Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+};
+
+export default MindMapCasesPanel;

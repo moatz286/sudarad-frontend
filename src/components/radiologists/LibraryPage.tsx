@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Brain, HelpCircle, Crown, CheckCircle2, XCircle, ChevronRight, Lock, Images, Bookmark, BookmarkCheck, AlertTriangle, Trophy, X } from 'lucide-react';
 import { libraryApi } from '../../api/library';
-import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite } from '../../api/library';
+import type { LibraryPost, LibraryQuestion, LibraryMindMap, LibrarySubscription, TeachingFavorite, MindMapCase } from '../../api/library';
 import { paymentsApi, saveRadiologistWallet, initiateWalletVerification } from '../../api/payments';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
@@ -442,6 +442,15 @@ const QuizSessionModal: React.FC<{ topic: QuestionTopic; onClose: () => void }> 
 const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = ({ mindmap, isPremium }) => {
   const { t } = useTranslation('teaching');
   const [open, setOpen] = useState(false);
+  const [cases, setCases] = useState<MindMapCase[]>([]);
+
+  // Real cases a curator pinned to this map's nodes — loaded when it is opened.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    libraryApi.getMindMapCases(mindmap.id).then(c => { if (!cancelled) setCases(c); }).catch(() => { if (!cancelled) setCases([]); });
+    return () => { cancelled = true; };
+  }, [open, mindmap.id]);
 
   if (mindmap.isPremium && !isPremium) {
     return (
@@ -481,6 +490,7 @@ const MindMapCard: React.FC<{ mindmap: LibraryMindMap; isPremium: boolean }> = (
         <MindMapViewer
           data={mindmap.data as unknown as MindMapNode}
           title={mindmap.title}
+          cases={cases}
           onClose={() => setOpen(false)}
         />
       )}

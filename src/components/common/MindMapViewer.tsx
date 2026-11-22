@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, X, Home, Info } from 'lucide-react';
 import type { MindMapNode } from './MindMapBuilder';
+import type { MindMapCase } from '../../api/library';
 import Button from './Button';
 
 const BG_GRADIENTS = [
@@ -27,6 +29,8 @@ interface MindMapViewerProps {
   title?: string;
   onClose?: () => void;
   onAutoSave?: (currentNodeId: string) => void;
+  /** Real cases a curator pinned to nodes of this map; the ones for the current node are listed under it. */
+  cases?: MindMapCase[];
 }
 
 /**
@@ -35,7 +39,8 @@ interface MindMapViewerProps {
  * per node. `onAutoSave`, if given, is called periodically with the current
  * node id so a viewer's position can be resumed later.
  */
-const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave }) => {
+const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onAutoSave, cases }) => {
+  const { t } = useTranslation('teaching');
   const allNodes = flattenNodes(data);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -44,6 +49,7 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
 
   const current = allNodes[currentIndex];
   const bgGradient = BG_GRADIENTS[currentIndex % BG_GRADIENTS.length];
+  const nodeCases = (cases ?? []).filter(c => c.nodeId === current.node.id);
 
   useEffect(() => {
     if (!onAutoSave) return;
@@ -250,6 +256,29 @@ const MindMapViewer: React.FC<MindMapViewerProps> = ({ data, title, onClose, onA
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {/* Real cases pinned to this node */}
+            {nodeCases.length > 0 && (
+              <div className="mb-6" data-testid="node-cases">
+                <p className="text-xs uppercase tracking-wide text-white/60 mb-2">{t('library.mindmaps.cases', { count: nodeCases.length })}</p>
+                <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {nodeCases.map(c => {
+                    const report = c.study.reports?.[0];
+                    return (
+                      <li key={c.id} className="bg-white/10 border border-white/20 rounded-xl p-3 text-sm text-white/90">
+                        <p className="font-medium text-white">
+                          {[c.study.modality, c.study.modalitySubtype].filter(Boolean).join(' · ')}
+                          {c.study.description ? ` — ${c.study.description}` : ''}
+                        </p>
+                        {c.note && <p className="text-amber-200 mt-1">{c.note}</p>}
+                        {report?.impression && <p className="text-white/80 mt-1"><span className="text-white/50">{t('library.mindmaps.impression')} </span>{report.impression}</p>}
+                        {report?.content && <p className="text-white/70 mt-1 whitespace-pre-line line-clamp-6">{report.content}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
 
             {/* Children preview */}
             {current.node.children.length > 0 && (

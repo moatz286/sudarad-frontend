@@ -120,6 +120,22 @@
       "rootTopic": "Root Topic",
       "branch1": "Branch 1",
       "branch2": "Branch 2"
+    },
+    "cases": {
+      "title": "Cases on this mind map",
+      "hint": "Search completed cases by a word in the study or its report (e.g. GBM, TB), then pin them to a node. Save the map first if you just added the node.",
+      "nodeLabel": "Pin to node",
+      "searchLabel": "Search cases",
+      "searchPlaceholder": "e.g. GBM, TB, fracture",
+      "search": "Search",
+      "noResults": "No completed cases match.",
+      "pin": "Pin",
+      "alreadyPinned": "Pinned",
+      "pinned": "Case pinned",
+      "pinFailed": "Could not pin the case",
+      "unpinFailed": "Could not remove the case",
+      "searchFailed": "Search failed",
+      "pinnedHeading": "Pinned cases ({{count}})"
     }
   },
   "centerManagement": {

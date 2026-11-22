@@ -65,7 +65,9 @@
     "mindmaps": {
       "premiumNotice": "Mind maps are premium content. Subscribe above to access interactive mind maps for revision.",
       "premiumLocked": "Premium — subscribe to unlock",
-      "empty": "No mind maps available yet"
+      "empty": "No mind maps available yet",
+      "cases": "Cases ({{count}})",
+      "impression": "Impression:"
     }
   },
   "panel": {

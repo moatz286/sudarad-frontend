@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import Button from '../common/Button';
 import MindMapBuilder, { type MindMapNode } from '../common/MindMapBuilder';
 import MindMapViewer from '../common/MindMapViewer';
+import MindMapCasesPanel from './MindMapCasesPanel';
 
 type Tab = 'posts' | 'questions' | 'mindmaps';
 
@@ -456,6 +457,7 @@ const MindMapModal: React.FC<{
             <label className="block text-sm font-medium text-slate-700 mb-2">{t('admin:libraryManagement.mindMapModal.structureLabel')}</label>
             <MindMapBuilder value={treeData} onChange={setTreeData} />
           </div>
+          {mindmap?.id && <MindMapCasesPanel mindMapId={mindmap.id} tree={treeData} />}
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={form.isPremium} onChange={e => setForm(f => ({ ...f, isPremium: e.target.checked }))} className="rounded" />
             {t('admin:libraryManagement.mindMapModal.premiumSubscription')}
