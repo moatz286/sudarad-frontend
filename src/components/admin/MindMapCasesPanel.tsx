@@ -34,8 +34,10 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
   }, [mindMapId]);
   useEffect(() => { void loadCases(); }, [loadCases]);
 
-  const runSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // This panel renders inside the mind-map modal's <form>, so it must not be a
+  // <form> itself (nested forms are invalid, and a submit here would also save
+  // and close the modal). Search runs from a plain button / the Enter key.
+  const runSearch = async () => {
     if (!query.trim()) return;
     setSearching(true);
     try { setResults(await libraryApi.adminSearch(query.trim(), 50)); }
@@ -76,12 +78,13 @@ const MindMapCasesPanel: React.FC<{ mindMapId: string; tree: MindMapNode }> = ({
         </select>
       </div>
 
-      <form onSubmit={runSearch} className="flex gap-2">
+      <div className="flex gap-2">
         <input value={query} onChange={e => setQuery(e.target.value)} aria-label={t('admin:libraryManagement.cases.searchLabel')}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void runSearch(); } }}
           placeholder={t('admin:libraryManagement.cases.searchPlaceholder')}
           className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
-        <Button type="submit" variant="secondary" disabled={searching}><Search size={14} /> {t('admin:libraryManagement.cases.search')}</Button>
-      </form>
+        <Button type="button" variant="secondary" disabled={searching} onClick={() => void runSearch()}><Search size={14} /> {t('admin:libraryManagement.cases.search')}</Button>
+      </div>
 
       {results && (
         <ul className="space-y-2 max-h-72 overflow-y-auto">

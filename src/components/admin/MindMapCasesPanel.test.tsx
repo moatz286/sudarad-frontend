@@ -33,7 +33,7 @@ describe('MindMapCasesPanel', () => {
 
     fireEvent.change(screen.getByLabelText(/pin to node|تثبيت على العقدة|admin:libraryManagement.cases.nodeLabel/i), { target: { value: 'gbm' } });
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'GBM' } });
-    fireEvent.submit(screen.getByRole('textbox').closest('form')!);
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
 
     await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
     expect(await screen.findByText(/Likely GBM/)).toBeTruthy();
@@ -42,5 +42,22 @@ describe('MindMapCasesPanel', () => {
     await waitFor(() =>
       expect(libraryApi.linkMindMapCase).toHaveBeenCalledWith('mm-1', { nodeId: 'gbm', studyId: 'study-1' }),
     );
+  });
+
+  it('is not a <form> itself and a search never submits the surrounding modal form', async () => {
+    const outerSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(
+      <form onSubmit={outerSubmit}>
+        <MindMapCasesPanel mindMapId="mm-1" tree={tree} />
+      </form>,
+    );
+    expect(document.querySelectorAll('form').length).toBe(1);
+
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'GBM' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(libraryApi.adminSearch).toHaveBeenCalledWith('GBM', 50));
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+    expect(outerSubmit).not.toHaveBeenCalled();
   });
 });
