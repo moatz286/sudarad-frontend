@@ -7,7 +7,7 @@ import CenterOnboarding from '../centers/CenterOnboarding';
 import RadiologistOnboarding from '../radiologists/RadiologistOnboarding';
 
 // Paths that are fully public — never show onboarding overlay on these
-const PUBLIC_PATHS = ['/map', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/public'];
+const PUBLIC_PATHS = ['/map', '/shared', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/public'];
 
 // Purely synchronous (sessionStorage read only, no I/O), so this is computed
 // as derived state rather than in an effect.

@@ -236,5 +236,16 @@
       "AFTERNOON": "Afternoon",
       "EVENING": "Evening"
     }
+  },
+  "shared": {
+    "title": "Shared medical report",
+    "explain": "Enter the 6-digit PIN you received from the patient to view this report. The link expires automatically.",
+    "open": "View report",
+    "download": "Download PDF",
+    "wrongPin": "Wrong PIN. {{count}} attempts left.",
+    "locked": "Wrong PIN — this link is now locked. Ask the patient for a new one.",
+    "invalid": "This link is invalid or has expired.",
+    "tooMany": "Too many attempts. Wait a minute and try again.",
+    "network": "Couldn't reach the server. Check your connection."
   }
 }

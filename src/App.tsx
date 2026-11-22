@@ -32,6 +32,7 @@ import VerifyEmailPage from './components/auth/VerifyEmailPage';
 import DoctorConsultPage from './pages/DoctorConsultPage';
 import PublicViewerPage from './pages/PublicViewerPage';
 import CentersMapPage from './pages/CentersMapPage';
+import SharedReportPage from './pages/SharedReportPage';
 import CenterAppointments from './components/centers/CenterAppointments';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import AccountantLayout from './components/accountant/AccountantLayout';
@@ -329,6 +330,7 @@ function App() {
           <Route path="/doctor-consult" element={<DoctorConsultPage />} />
           <Route path="/public/viewer" element={<PublicViewerPage />} />
           <Route path="/map" element={<CentersMapPage />} />
+          <Route path="/shared/:token" element={<SharedReportPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Medical Center Admin Routes */}
