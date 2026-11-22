@@ -107,6 +107,16 @@ const AdminLayout: React.FC = () => {
   const adminRole = user?.adminRole ?? null;
   const visibleNavItems = navigationItems.filter(item => canAccessPage(item.page, user?.role, adminRole));
   const canSeeSupport = canAccessPage('support', user?.role, adminRole);
+
+  // Typing a URL for a page the role can't use (e.g. /admin/users as a library
+  // manager) lands on the first page it can, instead of a screen of 403s.
+  useEffect(() => {
+    const here = navigationItems.find((item) => matchesRoute(location.pathname, item.to));
+    if (here && !canAccessPage(here.page, user?.role, adminRole) && visibleNavItems[0]) {
+      navigate(visibleNavItems[0].to, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, user?.role, adminRole]);
   const portalLabel = t(user?.role === 'SUPPORT_AGENT' ? 'layout.role.supportAgent' : 'layout.role.systemAdmin');
 
   const [supportOpen, setSupportOpen] = useState(location.pathname.startsWith('/admin/support'));

@@ -150,7 +150,7 @@ const Login: React.FC = () => {
     if (isAuthenticated && user) {
       if (user.role === 'MEDICAL_CENTER_ADMIN') navigate('/center/dashboard', { replace: true });
       else if (user.role === 'RADIOLOGIST') navigate('/radiologist/dashboard', { replace: true });
-      else if (user.role === 'SYSTEM_ADMIN') navigate('/admin/dashboard', { replace: true });
+      else if (user.role === 'SYSTEM_ADMIN') navigate(user.adminRole === 'LIBRARY_MANAGER' ? '/admin/library' : '/admin/dashboard', { replace: true });
       else if (user.role === 'REGISTRAR') navigate('/registrar/dashboard', { replace: true });
       else navigate('/dashboard', { replace: true });
     }

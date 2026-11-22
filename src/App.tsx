@@ -285,7 +285,13 @@ const RootRedirect: React.FC = () => {
   }
 
   // Safely get the role redirect path
-  const redirectPath = user?.role ? roleRedirects[user.role] : null;
+  // A library manager is a SYSTEM_ADMIN sub-role confined to the teaching library.
+  const redirectPath =
+    user?.role === 'SYSTEM_ADMIN' && user.adminRole === 'LIBRARY_MANAGER'
+      ? '/admin/library'
+      : user?.role
+        ? roleRedirects[user.role]
+        : null;
   
   if (!redirectPath) {
     return <Navigate to="/login" replace />;
