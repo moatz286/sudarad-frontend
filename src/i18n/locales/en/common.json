@@ -246,6 +246,8 @@
     "locked": "Wrong PIN — this link is now locked. Ask the patient for a new one.",
     "invalid": "This link is invalid or has expired.",
     "tooMany": "Too many attempts. Wait a minute and try again.",
-    "network": "Couldn't reach the server. Check your connection."
+    "network": "Couldn't reach the server. Check your connection.",
+    "ready": "Your report is ready",
+    "openReport": "Open report"
   }
 }

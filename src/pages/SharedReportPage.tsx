@@ -61,6 +61,22 @@ const SharedReportPage: React.FC = () => {
   };
 
   if (pdfUrl) {
+    // Phones/tablets can't show a PDF inside a page (Chrome swaps in a bare
+    // "PDF… Open" placeholder that may do nothing), so give them real buttons.
+    const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    if (touch) {
+      return (
+        <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6 text-center">
+          <h1 className="text-xl font-semibold">{t('shared.ready')}</h1>
+          <a href={pdfUrl} target="_blank" rel="noreferrer" className="btn-primary rounded-xl px-5 py-3 text-center font-medium">
+            {t('shared.openReport')}
+          </a>
+          <a href={pdfUrl} download="report.pdf" className="rounded-xl border border-secondary-200 px-5 py-3 text-center font-medium">
+            {t('shared.download')}
+          </a>
+        </div>
+      );
+    }
     return (
       <div className="flex h-screen flex-col">
         <iframe title={t('shared.title')} src={pdfUrl} className="flex-1 w-full border-0" />
@@ -85,7 +101,7 @@ const SharedReportPage: React.FC = () => {
           maxLength={6}
           dir="ltr"
           aria-label="PIN"
-          className="input w-full text-center text-2xl tracking-[0.5em]"
+          className="w-full border border-secondary-200 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
           value={pin}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
         />
