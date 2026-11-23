@@ -39,8 +39,6 @@
   "schedule": {
     "title": "أيام العمل المعيّنة",
     "hoursPerDay": "ساعات العمل في اليوم",
-    "hours_one": "{{count}} ساعة",
-    "hours_other": "{{count}} ساعات",
     "saved": "تم تحديث أيام العمل",
     "saveError": "تعذر تحديث أيام العمل",
     "days": {
@@ -72,7 +70,12 @@
     "scanTypeFLUOROSCOPY": "التنظير الفلوروسكوبي",
     "coverageFor": "تغطية {{type}}",
     "reports": "يشخّص: {{types}}",
-    "reportsAll": "يشخّص كل أنواع الفحوصات"
+    "reportsAll": "يشخّص كل أنواع الفحوصات",
+    "hours_one": "ساعة واحدة",
+    "hours_two": "ساعتان",
+    "hours_few": "{{count}} ساعات",
+    "hours_many": "{{count}} ساعة",
+    "hours_other": "{{count}} ساعة"
   },
   "coverageInvitationsTitle": "دعوات تغطية الغرفة",
   "coverageInvitationSent": "تم إرسال دعوة التغطية",
