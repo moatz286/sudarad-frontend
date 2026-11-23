@@ -53,7 +53,7 @@ export interface RoomWeekdayAssignment {
   /** Scan type this schedule covers; 'ALL' = any scan. */
   modality?: ShiftModality;
   weekdays: number[];
-  durationHours: 8 | 12;
+  durationHours: 8 | 12 | 24;
   /** Khartoum hour (0-23) the shift starts; it runs durationHours from there. */
   startHour?: number;
 }
@@ -126,7 +126,7 @@ export const centerRoomApi = {
     api.delete(`/centers/${centerId}/room/coverage/${coverageId}`).then(unwrap<RoomCoverage>),
 
   /** Room-lead-only. Empty weekdays clears the member's recurring assignment. */
-  setWeekdayAssignment: (centerId: string, radiologistId: string, weekdays: number[], durationHours: 8 | 12 = 8, startHour = 8, modality: ShiftModality = 'ALL'): Promise<SavedWeekdayAssignment> =>
+  setWeekdayAssignment: (centerId: string, radiologistId: string, weekdays: number[], durationHours: 8 | 12 | 24 = 8, startHour = 8, modality: ShiftModality = 'ALL'): Promise<SavedWeekdayAssignment> =>
     api.patch(`/centers/${centerId}/room/schedule/${radiologistId}`, { weekdays, durationHours, startHour, modality }).then(unwrap<SavedWeekdayAssignment>),
 
   /** Center admin (own center) or SYSTEM_ADMIN only. The radiologist must already be an active room member. */

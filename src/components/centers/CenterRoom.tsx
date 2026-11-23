@@ -99,7 +99,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   const [addingId, setAddingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [weekdayDrafts, setWeekdayDrafts] = useState<Record<string, number[]>>({});
-  const [durationDrafts, setDurationDrafts] = useState<Record<string, 8 | 12>>({});
+  const [durationDrafts, setDurationDrafts] = useState<Record<string, 8 | 12 | 24>>({});
   const [startHourDrafts, setStartHourDrafts] = useState<Record<string, number>>({});
   // Which scan type's schedule each member card is editing (default: any scan).
   const [scanTypeDrafts, setScanTypeDrafts] = useState<Record<string, ShiftModality>>({});
@@ -461,7 +461,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                         {t('centerRoom:schedule.hoursPerDay')}
                       </legend>
                       <div className="inline-flex overflow-hidden rounded-md border border-slate-300">
-                        {([8, 12] as const).map((hours) => (
+                        {([8, 12, 24] as const).map((hours) => (
                           <button
                             key={hours}
                             type="button"
