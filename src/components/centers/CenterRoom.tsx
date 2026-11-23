@@ -432,7 +432,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                           [m.radiologistId]: event.target.value as ShiftModality,
                         }))}
                         aria-label={t('centerRoom:schedule.scanType') as string}
-                        className="ms-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-700"
+                        className="ms-2 rounded-md border border-slate-300 bg-slate-100 px-2 py-1 text-sm font-normal text-slate-700"
                       >
                         {SHIFT_MODALITIES.map((modality) => (
                           <option key={modality} value={modality}>
@@ -473,7 +473,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                             className={`px-3 py-1.5 text-sm ${
                               (durationDrafts[dk(m.radiologistId)] ?? 8) === hours
                                 ? 'bg-emerald-700 text-white'
-                                : 'bg-white text-slate-700 hover:bg-slate-50'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                             }`}
                           >
                             {t('centerRoom:schedule.hours', { count: hours })}
@@ -489,7 +489,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                           ...current,
                           [dk(m.radiologistId)]: Number(event.target.value),
                         }))}
-                        className="ms-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-700"
+                        className="ms-2 rounded-md border border-slate-300 bg-slate-100 px-2 py-1 text-sm font-normal text-slate-700"
                       >
                         {Array.from({ length: 24 }, (_, hour) => (
                           <option key={hour} value={hour}>{`${String(hour).padStart(2, '0')}:00`}</option>
