@@ -35,6 +35,7 @@ import CentersMapPage from './pages/CentersMapPage';
 import SharedReportPage from './pages/SharedReportPage';
 import CenterAppointments from './components/centers/CenterAppointments';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import SudaCarePrivacy from './pages/SudaCarePrivacy';
 import AccountantLayout from './components/accountant/AccountantLayout';
 import AccountantDashboard from './pages/accountant/AccountantDashboard';
 import ReceiptsPage from './pages/accountant/ReceiptsPage';
@@ -332,6 +333,7 @@ function App() {
           <Route path="/map" element={<CentersMapPage />} />
           <Route path="/shared/:token" element={<SharedReportPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/sudacare/privacy" element={<SudaCarePrivacy />} />
 
           {/* Medical Center Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={['MEDICAL_CENTER_ADMIN']} />}>
