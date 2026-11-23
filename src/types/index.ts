@@ -340,6 +340,7 @@ export interface RadiologistProfileData extends BaseProfile {
   specialization: string[];
   workPreference: WorkPreference;
   specialInterests: string[];
+  reportableModalities?: string[];
   bio?: string;
   certificate?: string;
   profileImage?: string;
@@ -406,6 +407,8 @@ export interface UpdateRadiologistProfilePayload {
   specialization?: string[];
   workPreference?: WorkPreference;
   specialInterests?: string[];
+  /** Scan types this radiologist reports (CT, MRI, XRAY, FLUOROSCOPY); empty = all. */
+  reportableModalities?: string[];
   bio?: string;
   avatarUrl?: string;
   signatureUrl?: string;

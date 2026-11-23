@@ -84,7 +84,15 @@
     "walletVerifyButton": "Verify wallet",
     "walletSaveFirst": "Save your changes, then verify this wallet with a one-time code.",
     "walletVerifyTitle": "Verify your wallet",
-    "walletVerifyBody": "Bravo sends a one-time code to this wallet. Confirming it proves the wallet is yours — 1 SDG is charged and refunded straight away."
+    "walletVerifyBody": "Bravo sends a one-time code to this wallet. Confirming it proves the wallet is yours — 1 SDG is charged and refunded straight away.",
+    "reportableModalities": "Scan types I report",
+    "reportableModalitiesHint": "Leave all unticked if you report every scan type. Room shifts are only offered for the scan types you tick.",
+    "modality": {
+      "CT": "CT",
+      "MRI": "MRI",
+      "XRAY": "X-ray",
+      "FLUOROSCOPY": "Fluoroscopy"
+    }
   },
   "summary": {
     "title": "Profile Summary",

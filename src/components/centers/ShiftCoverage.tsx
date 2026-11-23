@@ -13,21 +13,43 @@ const cellClass = (count: number, dayHasShifts: boolean) => {
  * Seven 24-hour bars showing how many room members are on shift each hour,
  * with a plain sentence for every day that doesn't add up to exactly 24 hours.
  */
-export const ShiftCoverage = ({ coverage }: { coverage: DayCoverage[] }) => {
+export const ShiftCoverage = ({ coverageByModality }: { coverageByModality: Record<string, DayCoverage[]> }) => {
+  const { t } = useTranslation(['centerRoom']);
+  const types = Object.keys(coverageByModality);
+  if (types.length === 0) return null;
+  const showHeading = types.length > 1 || types[0] !== 'ALL';
+
+  return (
+    <div className="space-y-4">
+      {types.map((type) => (
+        <ShiftCoverageChart
+          key={type}
+          coverage={coverageByModality[type]}
+          heading={showHeading
+            ? (t('centerRoom:schedule.coverageFor', { type: t(`centerRoom:schedule.scanType${type === 'ALL' ? 'All' : type}`) }) as string)
+            : undefined}
+          testPrefix={type === 'ALL' ? '' : `${type}-`}
+        />
+      ))}
+    </div>
+  );
+};
+
+const ShiftCoverageChart = ({ coverage, heading, testPrefix }: { coverage: DayCoverage[]; heading?: string; testPrefix: string }) => {
   const { t } = useTranslation(['centerRoom']);
   const days = coverage.filter((day) => day.hours.length === 24);
   if (days.length === 0) return null;
 
   return (
     <section aria-label={t('centerRoom:schedule.coverageTitle') as string} className="mb-4 rounded-xl border border-slate-200 p-3">
-      <h3 className="text-sm font-semibold text-slate-700">{t('centerRoom:schedule.coverageTitle')}</h3>
+      <h3 className="text-sm font-semibold text-slate-700">{heading ?? t('centerRoom:schedule.coverageTitle')}</h3>
       <p className="mb-3 text-xs text-slate-500">{t('centerRoom:schedule.coverageHint')}</p>
       <div className="space-y-1.5" dir="ltr">
         {days.map((day) => {
           const dayHasShifts = day.hours.some((count) => count > 0);
           const label = t(`centerRoom:schedule.days.${dayKeys[day.weekday]}`);
           return (
-            <div key={day.weekday} className="flex items-center gap-2" data-testid={`coverage-day-${day.weekday}`}>
+            <div key={day.weekday} className="flex items-center gap-2" data-testid={`coverage-day-${testPrefix}${day.weekday}`}>
               <span className="w-12 shrink-0 text-xs text-slate-600">{label}</span>
               <div className="grid flex-1 grid-cols-[repeat(24,minmax(0,1fr))] gap-px overflow-hidden rounded">
                 {day.hours.map((count, hour) => (
@@ -52,14 +74,14 @@ export const ShiftCoverage = ({ coverage }: { coverage: DayCoverage[] }) => {
           if (!dayHasShifts) return null;
           if (day.uncoveredHours > 0) {
             return (
-              <li key={day.weekday} className="text-rose-700" data-testid={`coverage-gap-${day.weekday}`}>
+              <li key={day.weekday} className="text-rose-700" data-testid={`coverage-gap-${testPrefix}${day.weekday}`}>
                 {t('centerRoom:schedule.gapWarning', { day: label, count: day.uncoveredHours })}
               </li>
             );
           }
           if (day.overlapHours > 0) {
             return (
-              <li key={day.weekday} className="text-amber-700" data-testid={`coverage-overlap-${day.weekday}`}>
+              <li key={day.weekday} className="text-amber-700" data-testid={`coverage-overlap-${testPrefix}${day.weekday}`}>
                 {t('centerRoom:schedule.overlapNote', { day: label, count: day.overlapHours })}
               </li>
             );

@@ -62,7 +62,16 @@
     "noShifts": "No shifts",
     "legendOne": "1 on shift",
     "legendMany": "2+ on shift",
-    "legendNone": "Nobody"
+    "legendNone": "Nobody",
+    "scanType": "Scan type",
+    "scanTypeAll": "All scans",
+    "scanTypeCT": "CT",
+    "scanTypeMRI": "MRI",
+    "scanTypeXRAY": "X-ray",
+    "scanTypeFLUOROSCOPY": "Fluoroscopy",
+    "coverageFor": "{{type}} coverage",
+    "reports": "Reports: {{types}}",
+    "reportsAll": "Reports all scan types"
   },
   "coverageInvitationsTitle": "Room coverage invitations",
   "coverageInvitationSent": "Coverage invitation sent",

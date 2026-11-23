@@ -5,8 +5,8 @@ import { format } from '../../lib/dateTime';
 import { Crown, Gauge, Search, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react';
 import Button from '../common/Button';
 import ShiftCoverage from './ShiftCoverage';
-import { centerRoomApi } from '../../api/centerRoom';
-import type { Room, RoomContract, RoomCoverage } from '../../api/centerRoom';
+import { centerRoomApi, SHIFT_MODALITIES } from '../../api/centerRoom';
+import type { Room, RoomContract, RoomCoverage, ShiftModality } from '../../api/centerRoom';
 import { getMyCenter, getCenterById } from '../../api/centers';
 import { dateFnsLocale } from '../../lib/formatters';
 import { getErrorMessage } from '../../lib/utils';
@@ -101,6 +101,10 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   const [weekdayDrafts, setWeekdayDrafts] = useState<Record<string, number[]>>({});
   const [durationDrafts, setDurationDrafts] = useState<Record<string, 8 | 12>>({});
   const [startHourDrafts, setStartHourDrafts] = useState<Record<string, number>>({});
+  // Which scan type's schedule each member card is editing (default: any scan).
+  const [scanTypeDrafts, setScanTypeDrafts] = useState<Record<string, ShiftModality>>({});
+  const scanTypeOf = (radiologistId: string): ShiftModality => scanTypeDrafts[radiologistId] ?? 'ALL';
+  const dk = (radiologistId: string) => `${radiologistId}:${scanTypeOf(radiologistId)}`;
   const [savingWeekdayId, setSavingWeekdayId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -119,13 +123,13 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       const r = await centerRoomApi.getRoom(id);
       setRoom(r);
       setWeekdayDrafts(Object.fromEntries(
-        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.weekdays]),
+        (r.weekdayAssignments ?? []).map((assignment) => [`${assignment.radiologistId}:${assignment.modality ?? 'ALL'}`, assignment.weekdays]),
       ));
       setDurationDrafts(Object.fromEntries(
-        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.durationHours ?? 8]),
+        (r.weekdayAssignments ?? []).map((assignment) => [`${assignment.radiologistId}:${assignment.modality ?? 'ALL'}`, assignment.durationHours ?? 8]),
       ));
       setStartHourDrafts(Object.fromEntries(
-        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.startHour ?? 8]),
+        (r.weekdayAssignments ?? []).map((assignment) => [`${assignment.radiologistId}:${assignment.modality ?? 'ALL'}`, assignment.startHour ?? 8]),
       ));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:loadError')));
@@ -228,11 +232,12 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   };
 
   const toggleWeekday = (radiologistId: string, weekday: number, checked: boolean) => {
+    const key = dk(radiologistId);
     setWeekdayDrafts((current) => {
-      const selected = current[radiologistId] ?? [];
+      const selected = current[key] ?? [];
       return {
         ...current,
-        [radiologistId]: checked
+        [key]: checked
           ? [...selected, weekday].sort()
           : selected.filter((day) => day !== weekday),
       };
@@ -246,16 +251,18 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       const assignment = await centerRoomApi.setWeekdayAssignment(
         centerId,
         radiologistId,
-        weekdayDrafts[radiologistId] ?? [],
-        durationDrafts[radiologistId] ?? 8,
-        startHourDrafts[radiologistId] ?? 8,
+        weekdayDrafts[dk(radiologistId)] ?? [],
+        durationDrafts[dk(radiologistId)] ?? 8,
+        startHourDrafts[dk(radiologistId)] ?? 8,
+        scanTypeOf(radiologistId),
       );
-      setWeekdayDrafts((current) => ({ ...current, [radiologistId]: assignment.weekdays }));
-      setDurationDrafts((current) => ({ ...current, [radiologistId]: assignment.durationHours }));
-      setStartHourDrafts((current) => ({ ...current, [radiologistId]: assignment.startHour ?? 8 }));
-      if (assignment.coverage) {
-        const coverage = assignment.coverage;
-        setRoom((current) => (current ? { ...current, coverage } : current));
+      const key = dk(radiologistId);
+      setWeekdayDrafts((current) => ({ ...current, [key]: assignment.weekdays }));
+      setDurationDrafts((current) => ({ ...current, [key]: assignment.durationHours }));
+      setStartHourDrafts((current) => ({ ...current, [key]: assignment.startHour ?? 8 }));
+      if (assignment.coverage || assignment.coverageByModality) {
+        const { coverage, coverageByModality } = assignment;
+        setRoom((current) => (current ? { ...current, coverage, coverageByModality } : current));
       }
       toast.success(t('centerRoom:schedule.saved'));
     } catch (err) {
@@ -367,7 +374,9 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
           </div>
         )}
 
-        {room?.coverage && <ShiftCoverage coverage={room.coverage} />}
+        {room && (room.coverageByModality || room.coverage) && (
+          <ShiftCoverage coverageByModality={room.coverageByModality ?? { ALL: room.coverage ?? [] }} />
+        )}
 
         {members.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-400">{t('centerRoom:members.empty')}</p>
@@ -414,13 +423,31 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                 </div>
                 {isLead && (
                   <div className="mt-3 border-t border-slate-100 pt-3">
+                    <label className="mb-3 block text-xs font-semibold text-slate-600">
+                      {t('centerRoom:schedule.scanType')}
+                      <select
+                        value={scanTypeOf(m.radiologistId)}
+                        onChange={(event) => setScanTypeDrafts((current) => ({
+                          ...current,
+                          [m.radiologistId]: event.target.value as ShiftModality,
+                        }))}
+                        aria-label={t('centerRoom:schedule.scanType') as string}
+                        className="ms-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-700"
+                      >
+                        {SHIFT_MODALITIES.map((modality) => (
+                          <option key={modality} value={modality}>
+                            {t(`centerRoom:schedule.scanType${modality === 'ALL' ? 'All' : modality}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <p className="mb-2 text-xs font-semibold text-slate-600">{t('centerRoom:schedule.title')}</p>
                     <div className="flex flex-wrap gap-2">
                       {weekdays.map((day, weekday) => (
                         <label key={day} className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700">
                           <input
                             type="checkbox"
-                            checked={(weekdayDrafts[m.radiologistId] ?? []).includes(weekday)}
+                            checked={(weekdayDrafts[dk(m.radiologistId)] ?? []).includes(weekday)}
                             onChange={(event) => toggleWeekday(m.radiologistId, weekday, event.target.checked)}
                             aria-label={t(`centerRoom:schedule.days.${day}`)}
                             className="accent-emerald-600"
@@ -438,13 +465,13 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                           <button
                             key={hours}
                             type="button"
-                            aria-pressed={(durationDrafts[m.radiologistId] ?? 8) === hours}
+                            aria-pressed={(durationDrafts[dk(m.radiologistId)] ?? 8) === hours}
                             onClick={() => setDurationDrafts((current) => ({
                               ...current,
-                              [m.radiologistId]: hours,
+                              [dk(m.radiologistId)]: hours,
                             }))}
                             className={`px-3 py-1.5 text-sm ${
-                              (durationDrafts[m.radiologistId] ?? 8) === hours
+                              (durationDrafts[dk(m.radiologistId)] ?? 8) === hours
                                 ? 'bg-emerald-700 text-white'
                                 : 'bg-white text-slate-700 hover:bg-slate-50'
                             }`}
@@ -457,10 +484,10 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                     <label className="mt-3 block text-xs font-semibold text-slate-600">
                       {t('centerRoom:schedule.startsAt')}
                       <select
-                        value={startHourDrafts[m.radiologistId] ?? 8}
+                        value={startHourDrafts[dk(m.radiologistId)] ?? 8}
                         onChange={(event) => setStartHourDrafts((current) => ({
                           ...current,
-                          [m.radiologistId]: Number(event.target.value),
+                          [dk(m.radiologistId)]: Number(event.target.value),
                         }))}
                         className="ms-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-700"
                       >
@@ -470,9 +497,9 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                       </select>
                       <span className="ms-2 font-normal text-slate-500">
                         {t('centerRoom:schedule.endsAt', {
-                          time: `${String(((startHourDrafts[m.radiologistId] ?? 8) + (durationDrafts[m.radiologistId] ?? 8)) % 24).padStart(2, '0')}:00`,
+                          time: `${String(((startHourDrafts[dk(m.radiologistId)] ?? 8) + (durationDrafts[dk(m.radiologistId)] ?? 8)) % 24).padStart(2, '0')}:00`,
                         })}
-                        {(startHourDrafts[m.radiologistId] ?? 8) + (durationDrafts[m.radiologistId] ?? 8) >= 24
+                        {(startHourDrafts[dk(m.radiologistId)] ?? 8) + (durationDrafts[dk(m.radiologistId)] ?? 8) >= 24
                           ? ` (${t('centerRoom:schedule.nextDay')})`
                           : ''}
                       </span>

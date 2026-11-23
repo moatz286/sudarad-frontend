@@ -63,7 +63,16 @@
     "noShifts": "لا ورديات",
     "legendOne": "واحد في الوردية",
     "legendMany": "اثنان أو أكثر",
-    "legendNone": "لا أحد"
+    "legendNone": "لا أحد",
+    "scanType": "نوع الفحص",
+    "scanTypeAll": "كل الفحوصات",
+    "scanTypeCT": "الأشعة المقطعية",
+    "scanTypeMRI": "الرنين المغناطيسي",
+    "scanTypeXRAY": "الأشعة السينية",
+    "scanTypeFLUOROSCOPY": "التنظير الفلوروسكوبي",
+    "coverageFor": "تغطية {{type}}",
+    "reports": "يشخّص: {{types}}",
+    "reportsAll": "يشخّص كل أنواع الفحوصات"
   },
   "coverageInvitationsTitle": "دعوات تغطية الغرفة",
   "coverageInvitationSent": "تم إرسال دعوة التغطية",

@@ -79,6 +79,7 @@ const normalizeProfile = (raw: RawRadiologistProfile): RadiologistProfileData =>
   specialization: raw.specialization || [],
   workPreference: raw.workPreference || 'PER_CASE',
   specialInterests: raw.specialInterests || [],
+  reportableModalities: raw.reportableModalities || [],
   certificate: isValidUrl(raw.certificate) ? raw.certificate : undefined,
   avatarUrl: isValidUrl(raw.avatarUrl) ? raw.avatarUrl : (isValidUrl(raw.profileImage) ? raw.profileImage : undefined),
 });
@@ -129,6 +130,7 @@ const RadiologistProfile: React.FC = () => {
   });
 
   const selectedSpecializations = watch('specialization') || [];
+  const selectedModalities = watch('reportableModalities') || [];
 
   const workPreferenceOptions: Array<{ value: 'PER_CASE' | 'CONTRACTED'; label: string }> = useMemo(
     () => [
@@ -151,6 +153,7 @@ const RadiologistProfile: React.FC = () => {
       specialization: data.specialization || [],
       workPreference: data.workPreference || 'PER_CASE',
       specialInterests: data.specialInterests || [],
+      reportableModalities: data.reportableModalities || [],
       specialInterestsInput: formatList(data.specialInterests),
       bio: data.bio || '',
       avatarUrl: data.avatarUrl || '',
@@ -209,6 +212,7 @@ const RadiologistProfile: React.FC = () => {
         specialization: data.specialization || [],
         workPreference: data.workPreference,
         specialInterests: parseCommaSeparated(data.specialInterestsInput || ''),
+        reportableModalities: data.reportableModalities || [],
         bio: data.bio?.trim(),
         accountNumber: data.accountNumber?.trim(),
         // Backend validates it as 8-15 digits, so an empty field is omitted rather than sent as ''
@@ -548,6 +552,37 @@ const RadiologistProfile: React.FC = () => {
                 {selectedSpecializations.length === 0 ? (
                   <p className="mt-2 text-sm text-amber-600">{t('profile:form.specializationsRequired')}</p>
                 ) : null}
+              </div>
+
+              <div className="md:col-span-2">
+                <p className="mb-1 text-sm font-medium text-slate-700">{t('profile:form.reportableModalities')}</p>
+                <p className="mb-2 text-xs text-slate-500">{t('profile:form.reportableModalitiesHint')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {(['CT', 'MRI', 'XRAY', 'FLUOROSCOPY'] as const).map((modality) => {
+                    const checked = selectedModalities.includes(modality);
+                    return (
+                      <label
+                        key={modality}
+                        className={`flex items-center gap-2 rounded-2xl border px-4 py-2 text-sm ${
+                          checked ? 'border-blue-200 bg-blue-50 text-blue-300' : 'border-slate-200 bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(event) => setValue(
+                            'reportableModalities',
+                            event.target.checked
+                              ? [...selectedModalities, modality]
+                              : selectedModalities.filter((item) => item !== modality),
+                            { shouldDirty: true },
+                          )}
+                        />
+                        <span>{t(`profile:form.modality.${modality}`)}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="md:col-span-2">
