@@ -49,7 +49,19 @@ export interface RoomWeekdayAssignment {
   radiologistId: string;
   weekdays: number[];
   durationHours: 8 | 12;
+  /** Khartoum hour (0-23) the shift starts; it runs durationHours from there. */
+  startHour?: number;
 }
+
+/** One weekday of the room's schedule: members on shift in each of its 24 hours. */
+export interface DayCoverage {
+  weekday: number;
+  hours: number[];
+  uncoveredHours: number;
+  overlapHours: number;
+}
+
+export type SavedWeekdayAssignment = RoomWeekdayAssignment & { coverage?: DayCoverage[] };
 
 export interface RoomLeadCenter {
   id: string;
@@ -68,6 +80,7 @@ export interface Room {
   contracts: RoomContract[];
   coverages: RoomCoverage[];
   weekdayAssignments: RoomWeekdayAssignment[];
+  coverage?: DayCoverage[];
 }
 
 const unwrap = <T,>(r: { data: unknown }): T => {
@@ -103,8 +116,8 @@ export const centerRoomApi = {
     api.delete(`/centers/${centerId}/room/coverage/${coverageId}`).then(unwrap<RoomCoverage>),
 
   /** Room-lead-only. Empty weekdays clears the member's recurring assignment. */
-  setWeekdayAssignment: (centerId: string, radiologistId: string, weekdays: number[], durationHours: 8 | 12 = 8): Promise<RoomWeekdayAssignment> =>
-    api.patch(`/centers/${centerId}/room/schedule/${radiologistId}`, { weekdays, durationHours }).then(unwrap<RoomWeekdayAssignment>),
+  setWeekdayAssignment: (centerId: string, radiologistId: string, weekdays: number[], durationHours: 8 | 12 = 8, startHour = 8): Promise<SavedWeekdayAssignment> =>
+    api.patch(`/centers/${centerId}/room/schedule/${radiologistId}`, { weekdays, durationHours, startHour }).then(unwrap<SavedWeekdayAssignment>),
 
   /** Center admin (own center) or SYSTEM_ADMIN only. The radiologist must already be an active room member. */
   setLead: (centerId: string, radiologistId: string): Promise<{ id: string; roomLeadRadiologistId: string | null }> =>

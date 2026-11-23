@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { format } from '../../lib/dateTime';
 import { Crown, Gauge, Search, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react';
 import Button from '../common/Button';
+import ShiftCoverage from './ShiftCoverage';
 import { centerRoomApi } from '../../api/centerRoom';
 import type { Room, RoomContract, RoomCoverage } from '../../api/centerRoom';
 import { getMyCenter, getCenterById } from '../../api/centers';
@@ -99,6 +100,7 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [weekdayDrafts, setWeekdayDrafts] = useState<Record<string, number[]>>({});
   const [durationDrafts, setDurationDrafts] = useState<Record<string, 8 | 12>>({});
+  const [startHourDrafts, setStartHourDrafts] = useState<Record<string, number>>({});
   const [savingWeekdayId, setSavingWeekdayId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -121,6 +123,9 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
       ));
       setDurationDrafts(Object.fromEntries(
         (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.durationHours ?? 8]),
+      ));
+      setStartHourDrafts(Object.fromEntries(
+        (r.weekdayAssignments ?? []).map((assignment) => [assignment.radiologistId, assignment.startHour ?? 8]),
       ));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:loadError')));
@@ -243,9 +248,15 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
         radiologistId,
         weekdayDrafts[radiologistId] ?? [],
         durationDrafts[radiologistId] ?? 8,
+        startHourDrafts[radiologistId] ?? 8,
       );
       setWeekdayDrafts((current) => ({ ...current, [radiologistId]: assignment.weekdays }));
       setDurationDrafts((current) => ({ ...current, [radiologistId]: assignment.durationHours }));
+      setStartHourDrafts((current) => ({ ...current, [radiologistId]: assignment.startHour ?? 8 }));
+      if (assignment.coverage) {
+        const coverage = assignment.coverage;
+        setRoom((current) => (current ? { ...current, coverage } : current));
+      }
       toast.success(t('centerRoom:schedule.saved'));
     } catch (err) {
       toast.error(getErrorMessage(err, t('centerRoom:schedule.saveError')));
@@ -356,6 +367,8 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
           </div>
         )}
 
+        {room?.coverage && <ShiftCoverage coverage={room.coverage} />}
+
         {members.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-400">{t('centerRoom:members.empty')}</p>
         ) : (
@@ -441,6 +454,29 @@ const CenterRoom: React.FC<CenterRoomProps> = ({
                         ))}
                       </div>
                     </fieldset>
+                    <label className="mt-3 block text-xs font-semibold text-slate-600">
+                      {t('centerRoom:schedule.startsAt')}
+                      <select
+                        value={startHourDrafts[m.radiologistId] ?? 8}
+                        onChange={(event) => setStartHourDrafts((current) => ({
+                          ...current,
+                          [m.radiologistId]: Number(event.target.value),
+                        }))}
+                        className="ms-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-700"
+                      >
+                        {Array.from({ length: 24 }, (_, hour) => (
+                          <option key={hour} value={hour}>{`${String(hour).padStart(2, '0')}:00`}</option>
+                        ))}
+                      </select>
+                      <span className="ms-2 font-normal text-slate-500">
+                        {t('centerRoom:schedule.endsAt', {
+                          time: `${String(((startHourDrafts[m.radiologistId] ?? 8) + (durationDrafts[m.radiologistId] ?? 8)) % 24).padStart(2, '0')}:00`,
+                        })}
+                        {(startHourDrafts[m.radiologistId] ?? 8) + (durationDrafts[m.radiologistId] ?? 8) >= 24
+                          ? ` (${t('centerRoom:schedule.nextDay')})`
+                          : ''}
+                      </span>
+                    </label>
                     <div className="mt-2 flex justify-end">
                       <Button
                         variant="secondary"

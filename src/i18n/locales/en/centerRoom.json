@@ -50,7 +50,19 @@
       "thursday": "Thu",
       "friday": "Fri",
       "saturday": "Sat"
-    }
+    },
+    "startsAt": "Shift starts at (Khartoum time)",
+    "endsAt": "Ends {{time}}",
+    "nextDay": "next day",
+    "coverageTitle": "Daily coverage",
+    "coverageHint": "Each bar is one day (00:00–24:00, Khartoum time). Green = one specialist, amber = overlapping specialists, red = nobody on shift.",
+    "gapWarning": "{{day}}: {{count}} hours have nobody on shift — cases arriving then go to the open pool.",
+    "overlapNote": "{{day}}: {{count}} hours have more than one specialist on shift.",
+    "fullDay": "{{day}}: all 24 hours covered.",
+    "noShifts": "No shifts",
+    "legendOne": "1 on shift",
+    "legendMany": "2+ on shift",
+    "legendNone": "Nobody"
   },
   "coverageInvitationsTitle": "Room coverage invitations",
   "coverageInvitationSent": "Coverage invitation sent",

@@ -87,14 +87,15 @@ describe('centerRoomApi', () => {
 
   it('setWeekdayAssignment PATCHes the selected weekdays and duration', async () => {
     mock.onPatch('/centers/c1/room/schedule/r2').reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ weekdays: [1, 4], durationHours: 12 });
-      return [200, { data: { radiologistId: 'r2', weekdays: [1, 4], durationHours: 12 } }];
+      expect(JSON.parse(config.data)).toEqual({ weekdays: [1, 4], durationHours: 12, startHour: 20 });
+      return [200, { data: { radiologistId: 'r2', weekdays: [1, 4], durationHours: 12, startHour: 20 } }];
     });
 
-    expect(await centerRoomApi.setWeekdayAssignment('c1', 'r2', [1, 4], 12)).toEqual({
+    expect(await centerRoomApi.setWeekdayAssignment('c1', 'r2', [1, 4], 12, 20)).toEqual({
       radiologistId: 'r2',
       weekdays: [1, 4],
       durationHours: 12,
+      startHour: 20,
     });
   });
 
