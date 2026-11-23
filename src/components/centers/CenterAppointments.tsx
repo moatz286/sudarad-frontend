@@ -86,10 +86,12 @@ const CenterAppointments: React.FC = () => {
         ) : (
           <ul className="space-y-3">
             {items.map((a) => (
-              <li key={a.id} className="rounded-xl border border-secondary-200 bg-white p-4 dark:bg-secondary-900">
+              <li key={a.id} className="card p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="font-medium">
-                    {a.patient.user.firstName} {a.patient.user.lastName} · <span dir="ltr">{a.patient.phone}</span>
+                    {/* Accounts created from a study carry the placeholder name "Patient <phone>" — show the phone once. */}
+                    {a.patient.user.firstName === 'Patient' ? null : <>{a.patient.user.firstName} {a.patient.user.lastName} · </>}
+                    <span dir="ltr">{a.patient.phone}</span>
                   </div>
                   <span className="text-xs rounded-full bg-secondary-100 px-2 py-0.5">{t(`appointments.status.${a.status}`)}</span>
                 </div>
@@ -109,7 +111,7 @@ const CenterAppointments: React.FC = () => {
                       <input
                         type="datetime-local"
                         aria-label={t('appointments.exactTime')}
-                        className="input"
+                        className="border border-secondary-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                         value={when[a.id] ?? ''}
                         onChange={(e) => setWhen((w) => ({ ...w, [a.id]: e.target.value }))}
                       />
@@ -118,7 +120,7 @@ const CenterAppointments: React.FC = () => {
                       type="text"
                       maxLength={500}
                       placeholder={t('appointments.notePlaceholder')}
-                      className="input flex-1 min-w-[10rem]"
+                      className="flex-1 min-w-[10rem] border border-secondary-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={note[a.id] ?? ''}
                       onChange={(e) => setNote((n) => ({ ...n, [a.id]: e.target.value }))}
                     />
