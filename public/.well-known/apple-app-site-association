@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["UHD7R7499W.io.sudarad.app"],
+        "components": [
+          { "/": "/sudacare/*", "exclude": true },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  }
+}
